@@ -1,0 +1,106 @@
+import {timeString as format,placeNo,finishOrder} from './race.js';
+import {board,record,rename,initials,fastest} from './records.js';
+
+const $=id=>document.getElementById(id);
+const difficulty=['Beginner','Intermediate','Advanced'];
+const course=night=>night?'Halloween':'Sunny';
+const word=type=>type==='race'?'Race':'Time Trial';
+function node(tag,text,cls=''){
+ const el=document.createElement(tag);el.textContent=text;el.className=cls;return el
+}
+function row(parent,...cells){
+ const r=node('div','','line');r.append(...cells);parent.append(r);return r
+}
+function renderTable(id,data,current,compact=false){
+ const root=$(id);root.replaceChildren();
+ if(!data.top.length){
+  const box=node('div','','empty');
+  box.append(node('b','No times yet'),node('span','Finish three laps to set the first time.'));
+  root.append(box);return;
+ }
+ if(!compact)row(root,...['#','Driver','Lap 1','Lap 2','Lap 3','Total'].map(x=>node('span',x))).classList.add('heading');
+ data.top.forEach((e,i)=>{
+  const rank=node('b',String(i+1),'rank');
+  const name=node('span',e.name,'tag');
+  const splits=compact?[]:e.laps.map(ms=>node('span',format(ms),ms===fastest(e)?'quick':''));
+  const r=row(root,rank,name,...splits,node('b',format(e.total)));
+  if(e.id===current)r.classList.add('mine');
+ });
+}
+export function results({getRun,config,retry,home}){
+ let focus;
+ function showScores(){
+  const {night,level,type}=config();
+  focus=document.activeElement;
+  $('filterType').value=type==='trial'?'trial':'race';
+  $('filterTrack').value=night?'night':'day';$('filterLevel').value=level;
+  $('scores').hidden=false;
+  document.body.classList.add('showBoard');$('finish').inert=true;$('home').inert=true;document.querySelector('nav').inert=true;
+  fillScores();$('closeScores').focus({preventScroll:true});
+ }
+ function fillScores(){
+  const data=board({type:$('filterType').value,night:$('filterTrack').value==='night',level:+$('filterLevel').value});
+  const lap=data.quick;
+  $('recordLap').replaceChildren();
+  if(lap)$('recordLap').append(node('span','Fastest lap'),node('b',format(fastest(lap))),node('span',lap.name));
+  renderTable('scoreTable',data,getRun()?.record?.entry.id)
+ }
+ function hideScores(){
+  $('scores').hidden=true;document.body.classList.remove('showBoard');
+  $('finish').inert=false;$('home').inert=false;document.querySelector('nav').inert=false;
+  focus?.focus({preventScroll:true});
+ }
+ function renderRanks(run){
+  const {entry,rank,persistent,lapBest}=run.record;
+  const grid=run.type==='race';
+  $('rankTitle').textContent=grid?'Race results':'Top times';
+  $('saved').textContent=!persistent?'Storage unavailable · times last for this session':
+   rank<=5?'Saved in this browser · No. '+rank+' on the leaderboard':
+   lapBest?'Fastest lap saved in this browser':'Outside the top five';
+  if(!grid){renderTable('rankRows',board(run),entry.id,true);return}
+  const ranks=$('rankRows');ranks.replaceChildren();
+  finishOrder(run).forEach(({bot,ms,remaining},index)=>{
+   const dot=node('i','');
+   dot.style.background=bot?'#'+bot.paint.toString(16).padStart(6,'0'):'#ffffff';
+   const name=node('span',bot?.name||entry.name+' · You','racer');name.prepend(dot);
+   const score=node('b',ms!=null?format(ms):remaining+' m left');
+   const r=row(ranks,node('b',index+1,'rank'),name,score);
+   if(!bot)r.classList.add('mine')
+  })
+ }
+ function finish(run){
+  const {entry,lastBest,lapBest}=record(run);
+  $('resultTrack').textContent=[course(run.night),word(run.type),difficulty[run.level]].join('   /   ');
+  $('resultTitle').textContent=run.type==='race'?(run.place===1?'YOU WIN!':placeNo(run.place).toUpperCase()+' PLACE'):
+   (lastBest==null?'TIME SET!':entry.total<lastBest?'NEW BEST!':'TRIAL COMPLETE');
+  $('driver').value=entry.name;$('totalTime').textContent=format(entry.total);
+  $('personal').textContent=lastBest==null?'First time':entry.total===lastBest?'Best matched':
+   (entry.total<lastBest?'New best!  −':'+')+format(Math.abs(lastBest-entry.total))+(entry.total<lastBest?'':' vs best');
+  $('splits').replaceChildren();
+  entry.laps.forEach((ms,i)=>{
+   const best=ms===fastest(entry);
+   const r=row($('splits'),node('span','Lap '+(i+1)),node('small',best?(lapBest?'LAP RECORD':'FASTEST'):''),node('b',format(ms)));
+   if(best)r.classList.add('quick')
+  });
+  renderRanks(run);
+  $('again').textContent=run.type==='race'?'Race again':'Try again';
+  $('finish').hidden=false;$('again').focus({preventScroll:true});
+ }
+ function commitName(){
+  let run=getRun();
+  if(!run?.record)return;
+  rename(run,$('driver').value);$('driver').value=run.record.entry.name;
+  renderRanks(run)
+ }
+ $('driver').onfocus=e=>e.target.select();
+ $('driver').oninput=e=>{e.target.value=initials(e.target.value);if(e.target.value)commitName()};
+ $('driver').onblur=commitName;
+ $('driver').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+ $('trophy').onclick=$('compare').onclick=showScores;
+ $('closeScores').onclick=hideScores;
+ $('scores').onclick=e=>{if(e.target===$('scores'))hideScores()};
+ for(const id of ['filterType','filterTrack','filterLevel'])$(id).onchange=fillScores;
+ $('again').onclick=()=>{$('finish').hidden=true;retry()};
+ $('mainMenu').onclick=()=>{$('finish').hidden=true;home()};
+ return {finish,hideScores};
+}

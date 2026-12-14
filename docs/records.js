@@ -1,0 +1,51 @@
+// Local family records. Only a finished three-lap run is eligible.
+const fallback=new Map();
+const keyFor=({type,night,level})=>'nedsCar.records.v1.'+[type,night?'night':'day',level].join('.');
+function read(key){
+ if(fallback.has(key))return fallback.get(key);
+ try{return localStorage.getItem(key)}catch{return null}
+}
+function write(key,value){
+ try{localStorage.setItem(key,value);fallback.delete(key);return true}
+ catch{fallback.set(key,value);return false}
+}
+export const initials=name=>String(name||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3);
+const driverKey='nedsCar.driver';
+export const driverName=()=>initials(read(driverKey))||'NED';
+function isEntry(e){
+ return !!e&&e.name&&initials(e.name)===e.name&&Array.isArray(e.laps)&&e.laps.length===3&&
+ e.laps.every(v=>Number.isSafeInteger(v)&&v>0)&&e.laps.reduce((a,b)=>a+b,0)===e.total&&
+ Number.isSafeInteger(e.date)&&Number.isInteger(e.place)&&e.place>=1&&e.place<=5
+}
+const empty=()=>({top:[],quick:null});
+export function board(filter){
+ try{
+  const data=JSON.parse(read(keyFor(filter)));
+  if(!Array.isArray(data?.top))return empty();
+  const top=data.top.filter(isEntry).sort((a,b)=>a.total-b.total).slice(0,5);
+  return {top,quick:isEntry(data.quick)?data.quick:top[0]||null};
+ }catch{return empty()}
+}
+export const fastest=e=>e?Math.min(...e.laps):null;
+export function record(run){
+ if(!run.done||!['trial','race'].includes(run.type)||run.laps.length!==3)return null;
+ if(run.record)return run.record;
+ const entry={id:Date.now().toString(36)+Math.random().toString(36).slice(-6),date:Date.now(),
+  name:driverName(),laps:run.laps.slice(),total:run.lastSplit,place:run.place};
+ if(!isEntry(entry))return null;
+ const table=board(run),lastBest=table.top[0]?.total??null;
+ const lapBest=fastest(table.quick)==null||fastest(entry)<fastest(table.quick);
+ if(lapBest)table.quick=entry;
+ table.top.push(entry);table.top.sort((a,b)=>a.total-b.total);
+ const rank=table.top.indexOf(entry)+1;table.top.length=Math.min(5,table.top.length);
+ const persistent=write(keyFor(run),JSON.stringify(table));
+ run.record={entry,rank,lapBest,lastBest,persistent};
+ return run.record;
+}
+export function rename(run,value){
+ const name=initials(value);
+ if(!name||!run?.record)return;
+ let b=board(run),e=run.record.entry;e.name=name;
+ for(let row of [...b.top,b.quick])if(row&&row.id===e.id)row.name=name;
+ write(driverKey,name);run.record.persistent=write(keyFor(run),JSON.stringify(b));
+}

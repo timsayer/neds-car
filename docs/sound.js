@@ -1,0 +1,72 @@
+import {wrap,length} from './track.js';
+const clips=['motor','start','thunder','groan','howl','air','boost','cave','skid','snarl'];
+export function sound(){
+ let ctx,bus,master,on=true,loops={},loading,alive=false;
+ const data={},buf={};
+ function preload(){
+  for(let n of clips)data[n]=fetch('./audio/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+ }
+ const gain=(v,t)=>{let g=ctx.createGain();g.gain.value=v;g.connect(t);return g};
+ function init(){
+  if(!window.AudioContext)return;
+  if(!ctx){
+   ctx=new AudioContext();
+   const comp=ctx.createDynamicsCompressor();comp.threshold.value=-12;comp.ratio.value=4;comp.connect(ctx.destination);
+   master=gain(on?.86:0,comp);bus=gain(0,master);
+   loading=Promise.all(clips.map(async n=>{
+    try{let a=await data[n];if(a)buf[n]=await ctx.decodeAudioData(a)}catch{}
+   })).then(()=>{
+    for(let [id,n,pan,cut] of [['bass','motor',-.18,520],['rev','motor',.16,5100],['rival','motor',0,3400],['air','air',0,6000],['storm','cave',0,4800],['skid','skid',0,6200]]){
+     if(!buf[n])continue;
+     let src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),p=ctx.createStereoPanner(),mix=gain(0,bus);
+     src.buffer=buf[n];src.loop=true;f.frequency.value=cut;p.pan.value=pan;src.connect(f).connect(p).connect(mix);src.start(0,id==='rev'?1.11:id==='rival'?.37:0);loops[id]={src,mix,p};
+    }
+   });
+  }
+  ctx.resume().catch(()=>{});
+ }
+ function fx(n,pan=0,volume=.7,rate=1){
+  if(!ctx||!on)return;
+  loading.then(()=>{
+   if(!buf[n]||!on||!alive)return;
+   let src=ctx.createBufferSource(),p=ctx.createStereoPanner(),mix=gain(volume,bus);
+   src.buffer=buf[n];src.playbackRate.value=rate;p.pan.value=pan;
+   src.connect(p).connect(mix);
+   const d=src.buffer.duration/rate;
+   mix.gain.setValueAtTime(volume,ctx.currentTime+d*.7);mix.gain.linearRampToValueAtTime(0,ctx.currentTime+d);
+   src.start();src.onended=()=>{src.disconnect();p.disconnect();mix.disconnect()};
+  });
+ }
+ function update(running,q,night,field,volume=1){
+  alive=running;if(!ctx)return;
+  const t=ctx.currentTime;
+  bus.gain.setTargetAtTime(running?volume:0,t,.046);
+  if(!running)return;
+  let v=q.speed,gear=Math.min(4,Math.floor(v/10)),rpm=(v-gear*6.5)/15;
+  function set(id,value,rate,pan){
+   const l=loops[id];if(!l)return;
+   l.mix.gain.setTargetAtTime(value,t,.09);l.src.playbackRate.setTargetAtTime(rate,t,.092);
+   if(pan!==undefined)l.p.pan.setTargetAtTime(pan,t,.076);
+  }
+  let load=q.throttle||0;
+  set('bass',.54+.14*load,(night?.57:.71)+rpm*.41);
+  set('rev',.14+.28*load+Math.min(v/120,.25),(night?.85:.98)+rpm*.71+.08*load,.17+q.steer*.19);
+  // Bring a passing engine into the stereo field, including alongside or
+  // just behind the player, where the chase camera cannot see it.
+  let near=19,pan=0,pitch=1;
+  if(field)for(let c of field){
+   if(c===q||c.roll?.stopped)continue;
+   const dz=wrap(c.s-q.s+length/2)-length/2,dx=c.x-q.x;
+   const distance=Math.hypot(dx,dz);
+   if(distance>=near)continue;
+   near=distance;pan=dx/(distance+.5);
+   pitch=.71+.023*c.speed+Math.max(-.15,Math.min(.15,Math.sign(dz)*(v-c.speed)*.012));
+  }
+  set('rival',.33*(1-near/19)**1.45,pitch,pan);
+  set('air',Math.min(.68,v*.018),.67+v*.021,-q.steer*.27);
+  set('storm',night?.39:0,.82);
+  set('skid',q.spin>0?.44:q.oil>0?.24:q.slide>.5?.16:0,.8+Math.min(.5,v/80),q.steer*.5);
+ }
+ preload();
+ return {init,update,fx,mute(value){on=!value;if(ctx)master.gain.setTargetAtTime(on?.86:0,ctx.currentTime,.03)}};
+}

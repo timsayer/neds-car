@@ -1,0 +1,108 @@
+import {length,frame} from './track.js';
+import {LINE,placeNo} from './race.js';
+import {clamp,TAU} from './render.js';
+
+const W=240,H=174;
+const colour=b=>'#'+b.paint.toString(16).padStart(6,'0');
+function path(s){
+ const f=frame(s);return {x:f.pos.x,y:f.pos.z,angle:Math.atan2(f.dir.x,-f.dir.z)}
+}
+function geometry(){
+ const points=Array.from({length:360},(_,i)=>path(i*length/360));
+ const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
+ const left=Math.min(...xs),top=Math.min(...ys);
+ const w=Math.max(...xs)-left,h=Math.max(...ys)-top;
+ const scale=Math.min((W-52)/w,(H-47)/h);
+ const project=({x,y,angle})=>({x:W/2+scale*(x-left-w/2),y:H/2+scale*(y-top-h/2),angle});
+ const canvas=document.createElement('canvas');canvas.width=W*2;canvas.height=H*2;
+ const c=canvas.getContext('2d');c.scale(2,2);
+ c.beginPath();c.lineJoin='round';
+ for(let p of points){const {x,y}=project(p);c.lineTo(x,y)}
+ c.closePath();
+ for(let [width,col] of [[16,'#050921'],[12,'#dce6ff'],[7,'#545680']]){
+  c.lineWidth=width;c.strokeStyle=col;c.stroke()
+ }
+ const flag=project(path(LINE));
+ c.save();c.translate(flag.x,flag.y);c.rotate(flag.angle);
+ for(let i=-3;i<3;i++)for(let j=-1;j<=0;j++){
+  c.fillStyle=(i+j)%2?'white':'#050921';c.fillRect(i*3,j*4,3.2,4.1)
+ }
+ c.restore();
+ return {canvas,project};
+}
+export function relativeGap(car,player){
+ if(car.finish!=null)return 'Finished';
+ const d=Math.round(car.dist-player.dist);
+ return d===0?'Level':Math.abs(d)+' m '+(d>0?'ahead':'behind');
+}
+function circle(c,x,y,r,fill,stroke){
+ c.beginPath();c.arc(x,y,r,0,TAU);c.fillStyle=fill;c.fill();
+ if(stroke){c.lineWidth=2.1;c.strokeStyle=stroke;c.stroke()}
+}
+// Draw exact anchors first. When karts are nose to tail, fan out just their
+// numbered badges and connect them to the true positions on the racing line.
+function drawCars(c,track,field){
+ const positions=field.map(car=>track.project(path(car.finish!=null?LINE:car.s)));
+ const dots=positions.map(({x,y})=>({x,y}));
+ for(let n=0;n<8;n++)for(let i=0;i<dots.length;i++)for(let j=i+1;j<dots.length;j++){
+  const a=dots[i],b=dots[j];
+  const vx=b.x-a.x,vy=b.y-a.y,d=Math.hypot(vx,vy),space=i?22:25;
+  if(d>=space)continue;
+  const angle=d<.35?j*2.4:Math.atan2(vy,vx);
+  const shift=(space-d)*(i?.5:1);
+  const dx=Math.cos(angle)*shift,dy=Math.sin(angle)*shift;
+  if(i){a.x=clamp(a.x-dx,12,W-12);a.y=clamp(a.y-dy,12,H-12)}
+  b.x=clamp(b.x+dx,12,W-12);b.y=clamp(b.y+dy,12,H-12)
+ }
+ for(let i=1;i<dots.length;i++){
+  const a=positions[i],b=dots[i],col=colour(field[i].bot);
+  c.strokeStyle=col;c.lineWidth=2.4;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();
+  circle(c,a.x,a.y,3.6,col)
+ }
+ c.font='bold 15px Arial';c.textAlign='center';c.textBaseline='middle';
+ for(let i=1;i<dots.length;i++){
+  const {x,y}=dots[i];
+  circle(c,x,y,10,colour(field[i].bot),'#080c27');
+  c.fillStyle=i===2||i===3?'white':'#08102c';c.fillText(i,x,y+.7);
+ }
+ const me=positions[0];c.save();c.translate(me.x,me.y);c.rotate(me.angle);
+ circle(c,0,0,14,'#091534','#ffe04d');
+ c.beginPath();c.moveTo(0,-11);c.lineTo(8,8);c.lineTo(0,4);c.lineTo(-8,8);c.closePath();
+ c.fillStyle='white';c.fill();c.restore()
+}
+export function circuitMap(){
+ const box=document.getElementById('raceMap'),canvas=document.getElementById('mapView');
+ const ctx=canvas.getContext('2d'),gaps=document.getElementById('gaps');
+ let track,rows=[],last=-1;
+ function setup(run){
+  box.hidden=run?.type!=='race';
+  if(box.hidden)return;
+  track=geometry();last=-1;gaps.replaceChildren();
+  rows=run.field.slice(1).map(({bot})=>{
+   const el=document.createElement('div'),badge=document.createElement('b');
+   const name=document.createElement('span'),gap=document.createElement('span');
+   badge.style.backgroundColor=colour(bot);badge.textContent=bot.id+1;
+   if(bot.id===1||bot.id===2)badge.style.color='white';
+   name.textContent=bot.name;el.append(badge,name,gap);gaps.append(el);
+   return {el,gap}
+  });
+  update(run)
+ }
+ function update(run){
+  if(box.hidden||run.elapsed-last<.05)return;
+  last=run.elapsed;
+  ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,W,H);
+  ctx.drawImage(track.canvas,0,0,W,H);drawCars(ctx,track,run.field);
+  const me=run.field[0];
+  const order=run.field.slice(1).sort((a,b)=>(a.finish??Infinity)-(b.finish??Infinity)||b.dist-a.dist);
+  order.forEach((car,rank)=>{
+   const {gap,el}=rows[car.bot.id];
+   const text=car.finish!=null?placeNo(rank+1)+' · Done':relativeGap(car,me);
+   if(gap.textContent!==text)gap.textContent=text;
+   if(+el.style.order!==rank)el.style.order=rank;
+   const status=car.finish!=null?'done':car.dist<me.dist?'behind':'ahead';
+   if(el.className!==status)el.className=status
+  })
+ }
+ return {setup,update}
+}

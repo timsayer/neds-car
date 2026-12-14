@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#062457">
+<title>Ned’s Car</title>
+<link rel="preload" as="font" href="lilita-one.woff2" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="race.css">
+<link rel="stylesheet" href="finish.css">
+</head>
+<body data-state="home" class="night" data-mode="0">
+<canvas id="sky" aria-hidden="true"></canvas>
+<canvas id="game" aria-label="3D kart circuit"></canvas>
+<canvas id="mist" aria-hidden="true"></canvas>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="cupIcon" viewBox="0 0 32 32"><path d="M9 5H3q0 11 9 11m11-11h6q0 11-9 11M16 19v6m-6 3h12m-8-2h4"/><path fill="currentColor" d="M9 4h14q0 15-7 15T9 4Z"/></symbol>
+<symbol id="timerIcon" viewBox="0 0 32 32"><circle cx="16" cy="18" r="11"/><path d="M12 3h8m-4 1v3m9 2 2-2m-11 5v6l5 2"/></symbol>
+<symbol id="loopIcon" viewBox="0 0 32 32"><path d="M16 16C12 10 10 9 7 9a7 7 0 0 0 0 14q4 0 9-7c4-6 6-7 9-7a7 7 0 0 1 0 14q-4 0-9-7" transform="translate(2 0) scale(.875 1)"/></symbol>
+<symbol id="closeIcon" viewBox="0 0 32 32"><path d="m7 7 18 18M25 7 7 25"/></symbol>
+<symbol id="soundIcon" viewBox="0 0 32 32"><path d="M4 12h5l7-6v20l-7-6H4z" fill="currentColor"/><path d="M21 11q4 5 0 10M25 7q8 9 0 18"/></symbol>
+<symbol id="muteIcon" viewBox="0 0 32 32"><path d="M4 12h5l7-6v20l-7-6H4z" fill="currentColor"/><path d="m21 12 8 8m0-8-8 8"/></symbol>
+<symbol id="fullIcon" viewBox="0 0 32 32"><path d="M5 12V5h7m8 0h7v7m0 8v7h-7m-8 0H5v-7"/></symbol>
+<symbol id="exitIcon" viewBox="0 0 32 32"><path d="M12 5v7H5m22 0h-7V5M5 20h7v7m8 0v-7h7"/></symbol>
+<symbol id="pauseIcon" viewBox="0 0 32 32"><path stroke-width="6" d="M11 8v16M21 8v16"/></symbol>
+<symbol id="camIcon" viewBox="0 0 32 32"><path d="M6 10h4l2-4h8l2 4h4q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V13q0-3 3-3Z"/><circle cx="16" cy="17" r="5"/></symbol>
+<symbol id="phoneIcon" viewBox="0 0 32 32"><rect x="3" y="8" width="26" height="16" rx="3"/><path d="M24 15v2"/></symbol>
+<symbol id="playIcon" viewBox="0 0 32 32"><path fill="currentColor" d="M8 5v22l19-11Z"/></symbol>
+<symbol id="steerIcon" viewBox="0 0 32 32"><path stroke-width="5" d="M20 6 10 16l10 10"/></symbol>
+<symbol id="flagIcon" viewBox="0 0 32 32"><path d="m5 28 4-24m0 2q5-3 10 0t10 0l-2 13q-5 3-10 0t-10 0"/><path fill="currentColor" stroke="none" d="m9 6 7-1-1 7-7 1zm6 6 6 2-1 7-6-2zm7-5 6 1-1 6-6 .4z"/></symbol>
+</defs></svg>
+<main id="home">
+<div class="tracks" role="group" aria-label="Choose circuit">
+<button id="dark" aria-pressed="true"><svg viewBox="0 0 32 32"><path d="M16 8C8 3 1 9 2 18s8 12 14 10c7 2 13-2 14-10S24 4 16 8Z" fill="currentColor"/><path d="M15 9q2-6 6-6" fill="none" stroke="currentColor" stroke-width="4"/><path d="m6 12 8 4-7 1zm20 0-8 4 7 1zM7 19l5 2 2-2 3 3 3-2 5-1-4 5H11z" fill="#210f26"/></svg>Halloween</button>
+<button id="day" aria-pressed="false"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="7" fill="currentColor"/><path stroke="currentColor" stroke-width="3" d="M16 1v5m0 20v5M1 16h5m20 0h5M5 5l4 4m14 14 4 4M5 27l4-4M23 9l4-4"/></svg>Sunny</button>
+</div>
+<h1 aria-label="Ned’s Car">
+<svg viewBox="0 0 630 390" aria-hidden="true">
+<defs>
+<linearGradient id="ice" x2="0%" y2="100%"><stop offset="55%" stop-color="#fff"/><stop offset="56%" stop-color="#eaf7ff"/><stop offset="100%" stop-color="#aedfff"/></linearGradient>
+<linearGradient id="sun" x2="0%" y2="100%"><stop stop-color="#fff67b"/><stop offset="51%" stop-color="#ffda1c"/><stop offset="52%" stop-color="#ffbb0a"/><stop offset="100%" stop-color="#ff8213"/></linearGradient>
+<g id="word">
+<text x="93" y="170" textLength="460" lengthAdjust="spacingAndGlyphs" font-size="196">NED’S</text>
+<text x="155" y="334" textLength="365" lengthAdjust="spacingAndGlyphs" font-size="220">CAR</text>
+</g>
+<g id="wing">
+<path fill="#10244b" stroke="#10244b" stroke-width="16" d="M169 220Q110 205 29 213l42 32 77 7-61 10 37 30h48z"/>
+<path fill="#fff" d="M169 220Q110 205 29 213l42 32 77 7-61 10 37 30h48z"/>
+<path fill="#10244b" d="M66 211h29l3 17-26-1zm32 17 27 1 2 20-27-2zm24-16 30 3 2 17-29-3zm5 37 27 2 2 20-26-1zm-22 22 25-1 2 20h-10z"/>
+</g>
+</defs>
+<g transform="translate(10 14) rotate(-6 310 190) skewX(-10)" stroke-linejoin="round">
+<use href="#wing"/><use href="#wing" transform="translate(660 0) scale(-1 1)"/>
+<g fill="#10244b" stroke="#10244b">
+<use href="#word" stroke-width="32" y="15"/><use href="#word" stroke-width="30"/>
+</g>
+<use href="#word" stroke="#2572ab" fill="#2572ab" y="7" stroke-width="6"/>
+<use href="#word" stroke="#10244b" fill="#10244b" stroke-width="6"/>
+<text x="93" y="170" textLength="460" lengthAdjust="spacingAndGlyphs" font-size="196" fill="url(#ice)">NED’S</text>
+<text x="155" y="334" textLength="365" lengthAdjust="spacingAndGlyphs" font-size="220" fill="url(#sun)">CAR</text>
+<path fill="white" d="M97 26q3 22 22 23-19 2-22 24-3-22-22-24 19-2 22-23m390 158q2 16 17 18-15 3-17 18-2-15-18-18 16-2 18-18"/>
+</g></svg>
+</h1>
+<div class="launch">
+<div class="modes" role="group" aria-label="Driving mode">
+<button data-level="0" aria-pressed="true">Beginner</button><button data-level="1" aria-pressed="false">Intermediate</button><button data-level="2" aria-pressed="false">Advanced</button>
+</div>
+<button class="primary" id="drive" disabled><svg><use href="#flagIcon"/></svg><span>RACE</span><small>3 laps<br>4 rivals</small></button>
+<div class="choices">
+<button id="trial"><svg><use href="#timerIcon"/></svg><span>Time Trial<small>3 laps</small></span></button>
+<button id="practice"><svg><use href="#loopIcon"/></svg><span>Practice<small>Endless</small></span></button>
+</div>
+<div class="hint" id="hint"><span id="keys"><kbd>←</kbd> <kbd>→</kbd> to steer</span><span id="tiltHint"><svg><use href="#phoneIcon"/></svg> Tilt to steer</span></div>
+</div>
+</main>
+<nav>
+<button class="round" id="trophy" title="Leaderboard" aria-label="Leaderboard"><svg><use href="#cupIcon"/></svg></button>
+<button id="camera" class="round" title="Change camera (C)" aria-label="Change camera"><svg><use href="#camIcon"/></svg></button>
+<button id="sound" class="round" title="Toggle sound" aria-label="Toggle sound"><svg><use href="#soundIcon"/></svg></button>
+<button id="fullscreen" class="round" title="Full screen" aria-label="Full screen"><svg><use href="#fullIcon"/></svg></button>
+<button id="pause" class="round" title="Pause" aria-label="Pause"><svg><use href="#pauseIcon"/></svg></button>
+</nav>
+<section id="hud">
+<div class="metrics"><div class="lap"><svg><use href="#flagIcon"/></svg> LAP <span id="lap">1</span></div><div id="position" hidden></div><div class="mph"><b id="mph">0</b> MPH</div></div>
+<div id="timing" hidden>
+<div><svg><use href="#timerIcon"/></svg><span id="lapClock"></span></div>
+<small id="benchmark"></small>
+</div>
+<aside id="raceMap" hidden aria-label="Circuit and rival gaps">
+<canvas id="mapView" width="480" height="348" aria-label="You are the white arrow"></canvas>
+<div id="gaps"></div>
+</aside>
+<div id="inputs">
+<button class="round touch" id="left" aria-label="Steer left"><svg><use href="#steerIcon"/></svg></button>
+<button class="round touch" id="right" aria-label="Steer right"><svg><use href="#steerIcon"/></svg></button>
+</div>
+</section>
+<div id="pedals">
+<button class="round" id="brake" aria-label="Brake">BRAKE</button>
+<button class="round" id="gas" aria-label="Accelerate">GO</button>
+</div>
+<div id="notice" role="status" hidden></div>
+<div id="overlay" hidden><div class="panel">
+<h2>PAUSED</h2>
+<button class="primary" id="resume"><svg><use href="#playIcon"/></svg> RESUME</button>
+<button id="motion" class="sub">Tilt steering</button>
+<button id="centre" class="sub">Re-centre steering</button>
+<button id="restart" class="sub">Restart drive</button>
+<button id="homeButton" class="sub">Back to start</button>
+<a href="credits.html" target="_blank" rel="noopener">Sound credits</a>
+</div></div>
+<div id="victory" hidden>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<div id="ribbon" role="status"><div id="headline"></div><div id="flagTime"></div></div>
+<div id="crossings"></div>
+</div>
+<div id="curtain"></div>
+<div id="finish" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+<div class="paper results">
+<header><div><small id="resultTrack"></small><h2 id="resultTitle"></h2></div>
+<div class="nameField"><label for="driver">Initials</label><input id="driver" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"></div></header>
+<div class="columns">
+<section>
+<div class="total"><div><small>3 laps</small><b id="totalTime"></b></div><span id="personal"></span></div>
+<div id="splits"></div>
+</section>
+<section class="standings"><h3 id="rankTitle"></h3><div id="rankRows"></div></section>
+</div>
+<div id="saved"></div>
+<footer><button id="mainMenu" class="sub">Menu</button><button id="compare" class="sub"><svg><use href="#cupIcon"/></svg>Leaderboard</button><button id="again" class="primary">Race again</button></footer>
+</div></div>
+<div id="scores" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="scoreTitle">
+<div class="paper scores">
+<header><h2 id="scoreTitle"><svg><use href="#cupIcon"/></svg>LEADERBOARD</h2><button id="closeScores" class="round" aria-label="Close leaderboard"><svg><use href="#closeIcon"/></svg></button></header>
+<div class="filters">
+<select id="filterType" aria-label="Event"><option value="race">Race</option><option value="trial">Time Trial</option></select>
+<select id="filterTrack" aria-label="Circuit"><option value="night">Halloween</option><option value="day">Sunny</option></select>
+<select id="filterLevel" aria-label="Difficulty"><option value="0">Beginner</option><option value="1">Intermediate</option><option value="2">Advanced</option></select>
+</div>
+<div id="recordLap"></div>
+<div id="scoreTable"></div>
+<div class="footnote">Five fastest three-lap times in this browser</div>
+</div></div>
+<div id="rotate"><svg><use href="#phoneIcon"/></svg>Turn your screen sideways</div>
+<div id="loading">Starting the engine…</div>
+<script type="module" src="game.js"></script>
+</body></html>

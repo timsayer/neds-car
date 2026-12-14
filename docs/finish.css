@@ -1,0 +1,57 @@
+#raceMap{
+ position:absolute;right:var(--right);top:calc(max(var(--safe),env(safe-area-inset-top)) + var(--size) + 1.9vmin);
+ width:clamp(135px,31vmin,224px);padding:.4em .56em .52em;
+ background:linear-gradient(155deg,#132e58db,#070f2bea);border:1px solid #c2dcff9c;
+ border-radius:1.12em;box-shadow:0 .22em .7em #0104194f;
+ font-size:clamp(11px,2.47vmin,17px);font-variant-numeric:tabular-nums;
+}
+.night #raceMap{background:linear-gradient(150deg,#301548d9,#100c29ee);border-color:#d9bdff99}
+#mapView{display:block;width:100%;height:auto;margin-bottom:.22em}
+#gaps{display:flex;flex-direction:column;gap:.19em;padding-top:.39em;border-top:1px solid #ffffff35}
+#gaps>div,#crossings>div{display:flex;align-items:center;gap:.32em;line-height:1.12}
+#gaps b,#crossings b{display:grid;place-items:center;border-radius:50%;width:1.21em;height:1.21em;background:white;color:#07102a;font-size:.92em;font-weight:400}
+#gaps span:last-child,#crossings span:last-child{margin-left:auto;font-size:.94em;color:#ffe59c}
+#gaps .behind span:last-child{color:#86ffe0}
+#gaps .done span:last-child{color:#cdd4ff}
+@media (max-height:350px){
+ #raceMap{top:calc(var(--safe) + 49px);padding:.32em .44em;width:128px;font-size:10px}
+ #mapView{height:min(26vh,82px);object-fit:contain}
+}
+@media (max-height:275px){#raceMap{width:106px;font-size:9px}#gaps{gap:0}#mapView{height:21vh}}
+@media(max-aspect-ratio:1/1){#raceMap{display:none}}
+[data-state=coast] :is(nav,#hud,#pedals,#notice){display:none!important}
+#victory,#confetti,#curtain{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#victory{z-index:3;overflow:hidden;background:linear-gradient(#0509143f,transparent 30%)}
+#curtain{z-index:5;background:#07091a;opacity:0}
+body:not([data-state=coast]):not([data-state=finish]) #curtain{display:none}
+[data-state=finish] #curtain{animation:fadeTrack 1.09s ease-out both}
+[data-state=finish] #finish{animation:revealScore 1.07s ease-in-out both}
+[data-state=finish] #finish .paper{animation:lift 1.05s ease-out both}
+@keyframes fadeTrack{from{opacity:1}to{opacity:0}}
+@keyframes revealScore{0%,9%{opacity:0}100%{opacity:1}}
+@keyframes lift{from{transform:translateY(2.65vmin)}to{transform:none}}
+#ribbon{position:absolute;top:4vmin;left:50%;text-align:center;transform:translateX(-50%) skew(-7deg);animation:raiseFlag .6s cubic-bezier(.16,.84,.35,1.2) both}
+@keyframes raiseFlag{from{transform:translate(-50%,-105%) skew(-7deg);opacity:0}}
+#headline{
+ background:linear-gradient(#fff486,#ffc434 49%,#ffab14 51%,#ff8514);
+ padding:.09em .55em .115em;border:.073em solid #141334;border-radius:.29em;
+ color:#161435;font:400 clamp(27px,7.37vmin,83px)/1 Lilita;letter-spacing:.018em;
+ box-shadow:0 .087em #0c0d25,0 .19em .72em #04081b70,inset 0 .048em #ffffba;
+ text-shadow:0 .032em #fffcac;position:relative;white-space:nowrap;
+}
+#headline:before,#headline:after{content:'';position:absolute;z-index:-1;top:.21em;width:1.41em;height:.79em;background:repeating-conic-gradient(#f4f6ff 0 25%,#131027 0 50%) 0 0/.4em .4em;box-shadow:0 .07em #081027}
+#headline:before{left:-1.25em;transform:rotate(7deg)}#headline:after{right:-1.25em;transform:rotate(-7deg)}
+#flagTime{font-size:clamp(14px,3.16vmin,30px);background:#141334;border-radius:0 0 .68em .68em;padding:.31em .82em .27em;margin:auto;width:max-content;box-shadow:0 .17em .43em #06011e4a}
+#crossings{position:absolute;right:var(--right);top:max(var(--safe),env(safe-area-inset-top));font-size:clamp(11px,2.49vmin,20px);width:10.86em}
+#crossings>div{background:#0c1236ed;color:white;border:1px solid #bbc7f880;margin-bottom:.23em;padding:.43em .59em;border-radius:.59em;animation:arrive .38s ease-out both}
+#crossings>div.you{background:#ffd84e;color:#18102f;border-color:#fff9b3}
+#crossings>div.you span:last-child{color:inherit}
+@keyframes arrive{from{opacity:0;transform:translateX(40%)}}
+@media(max-aspect-ratio:3/2){
+ #crossings{font-size:clamp(10px,2.01vmin,18px)}
+ #headline{font-size:clamp(23px,6.6vmin,72px)}
+}
+@media(max-height:380px),(max-width:660px){
+ [data-event=race][data-state=drive] #notice{top:calc(var(--safe) + 57px);font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){#ribbon,#crossings>div,[data-state=finish] #finish .paper{animation:none}}

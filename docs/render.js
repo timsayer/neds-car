@@ -1,0 +1,361 @@
+// Shared 3D geometry for the WebGL and software paths.
+import * as T from './three.js';
+import {RoundedBoxGeometry} from './round.js';
+export {T};
+export const V=(...p)=>new T.Vector3(...p), PI=Math.PI, TAU=PI*2, clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+export function group(parent,x=0,y=0,z=0){
+  const q=new T.Object3D();q.position.set(x,y,z);if(parent)parent.add(q);return q;
+}
+export function mesh(p,geo,color,x=0,y=0,z=0,gloss=.02){
+  const q=group(p,x,y,z);q.geo=geo;q.color=color;q.gloss=gloss;return q;
+}
+const cache=new Map();
+function shape(k,fn){if(!cache.has(k))cache.set(k,fn());return cache.get(k)}
+export function ball(p,c,x,y,z,w,h,d,g=.05,n=16){
+ const q=mesh(p,shape('s'+n,()=>new T.SphereGeometry(1,n,Math.max(5,n*.625|0))),c,x,y,z,g);
+ q.scale.set(w,h,d);return q;
+}
+export function box(p,c,x,y,z,w,h,d,r=0,g=.05){
+ if(r)return mesh(p,shape([w,h,d,r].join(),()=>new RoundedBoxGeometry(w,h,d,r>.05?2:1,r)),c,x,y,z,g);
+ const q=mesh(p,shape('b',()=>new T.BoxGeometry()),c,x,y,z,g);q.scale.set(w,h,d);return q;
+}
+export function cyl(p,c,x,y,z,r,h,rt=r,n=16,g=.03){
+ let q=mesh(p,shape('c'+[rt/r,n],()=>new T.CylinderGeometry(rt/r,1,1,n)),c,x,y,z,g);
+ q.scale.set(r,h,r);return q;
+}
+export function ring(p,c,x,y,z,r,t,g=.08,n=32){
+ return mesh(p,shape('t'+[r,t,n],()=>new T.TorusGeometry(r,t,7,n)),c,x,y,z,g);
+}
+export function rod(p,c,a,b,r,g=.04,n=10){
+ const d=V(...b).sub(V(...a)), mid=V(...a).addScaledVector(d,.5);
+ const q=cyl(p,c,mid.x,mid.y,mid.z,r,d.length(),r,n,g);
+ q.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return q;
+}
+export function faces(p,c,v,idx,g=-1){
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v.flat(),3));
+ geo.setIndex(idx);geo.computeVertexNormals();return mesh(p,geo,c,0,0,0,g);
+}
+export function quad(p,c,...v){return faces(p,c,v,[0,1,2,0,2,3])}
+export function shade(p,x,y,z,w,d,opacity=.45,soft=.55){
+ const v=[[0,0,0]],a=[opacity],idx=[];
+ for(let j=0;j<2;j++)for(let i=0;i<24;i++){
+  let r=j?1:soft, t=i*TAU/24;
+  v.push([r*Math.cos(t),0,r*Math.sin(t)]);a.push(j?0:opacity);
+  let k=i+1,l=(i+1)%24+1;
+  if(j)idx.push(k,k+24,l,l,k+24,l+24);else idx.push(0,k,l);
+ }
+ let q=faces(p,0x101331,v,idx);q.alpha=a;q.position.set(x,y,z);q.scale.set(w,1,d);return q;
+}
+// Collapse rigid parts into indexed batches, storing the local normal and paint at each vertex.
+export function batch(p){
+ p.updateWorldMatrix(true,true);const inv=p.matrixWorld.clone().invert(),buf=[],tri=[],sh=[],bounds=new T.Box3(),point=V(),normal=V();
+ p.traverse(q=>{
+  if(!q.geo)return;
+  const m=inv.clone().multiply(q.matrixWorld),nm=new T.Matrix3().getNormalMatrix(m);
+  let b=buf.length/11,geo=q.geo,ix=geo.index?.array,{position:pos,normal:n}=geo.attributes,c=q.color;
+  for(let i=0;i<pos.count;i++){
+   point.fromBufferAttribute(pos,i).applyMatrix4(m);bounds.expandByPoint(point);
+   normal.fromBufferAttribute(n,i).applyMatrix3(nm).normalize();
+   const col=Array.isArray(c)?c[i]:c;
+   buf.push(point.x,point.y,point.z,normal.x,normal.y,normal.z,col>>16,(col>>8)&255,col&255,q.gloss,q.alpha?q.alpha[i]:1)
+  }
+  let arr=q.alpha?sh:tri;for(let i=0;i<(ix?ix.length:pos.count);i++)arr.push(b+(ix?ix[i]:i));
+ });
+ p.clear();p.data={v:new Float32Array(buf),idx:new Uint32Array(tri),sh:new Uint32Array(sh),sphere:bounds.getBoundingSphere(new T.Sphere())};return p;
+}
+export function renderer(canvas,forceSoftware=false){
+ let gl=!forceSoftware&&canvas.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'high-performance'});
+ const sky=[[0,153,245],[66,199,255],[180,239,255],[242,250,228]];
+ let gpu,ctx,pixels,depth,img,W,H;
+ if(gl){
+  const pr=gl.createProgram();
+  function shader(kind,src){let s=gl.createShader(kind);gl.shaderSource(s,src);gl.compileShader(s);
+   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(pr,s)}
+  shader(gl.VERTEX_SHADER,`#version 300 es
+  layout(location=0) in vec3 xyz;
+  layout(location=1) in vec3 norm;
+  layout(location=2) in vec3 paint;
+  layout(location=3) in vec2 surface;
+  uniform mat4 model;
+  uniform mat4 viewProj;
+  uniform vec3 eye;
+  uniform vec4 night;
+  uniform vec4 beam;
+  out vec3 wp;
+  out float road;
+  out vec4 col;
+  void main(){
+    wp=vec3(0.);road=0.;
+    if(surface.x < -1.5){
+      gl_Position=vec4(xyz.xy,0.99999,1.0);col=vec4(paint/255.,1.);return;
+    }
+    vec3 p=(model*vec4(xyz,1.)).xyz;
+    gl_Position=viewProj*vec4(p,1.);
+    float depth=gl_Position.w;
+    vec3 rgb=paint;
+    float spec=surface.x;
+    if(spec>=0.){
+      vec3 n=mat3(model)*norm;
+      vec3 sunDir=vec3(.46,.81,-.36);
+      float sun=max(0.,dot(n,sunDir));
+      float l=.75+.16*n.y+.32*sun;
+      float shine=0.,rim=0.;
+      if(spec>.001&&depth<32.){
+        vec3 e=normalize(eye-p);
+        float facing=abs(dot(e,n));
+        float refl=2.*sun*facing-dot(e,sunDir);
+        float edge=max(0.,1.-facing);
+        rim=edge*edge*(.4+max(0.,n.y))*(25.+spec*85.);
+        shine=255.*spec*pow(clamp(refl,0.,1.),22.)+rim;
+      }
+      rgb=rgb*vec3(l,l+.015,.91+.11*n.y+.12*sun)+shine+vec3(0.,rim*.13,rim*.32+4.);
+    }
+    float fog=clamp((depth-20.)/210.,0.,1.);
+    fog*=1.28-.38*fog;
+    if(night.x>.5){
+      wp=p;
+      if(spec< -1.15)road=1.;
+      if(spec>=0.){
+        vec3 n=mat3(model)*norm;
+        float edge=pow(1.-abs(clamp(dot(n,normalize(eye-p)),-1.,1.)),3.);
+        rgb*=vec3(.77,.76,.96);
+        rgb+=vec3(52.,115.,180.)*edge*max(0.,n.y+.25)*min(1.,spec*6.);
+        rgb+=vec3(12.,17.,23.)*max(0.,n.y);
+      }
+      float mist=1.-exp(-max(0.,depth-6.)*.023);
+      vec3 haze=mix(vec3(62.,83.,128.),vec3(40.,27.,80.),smoothstep(0.,14.,p.y));
+      rgb=mix(rgb,haze,mist);
+      rgb+=vec3(68.,109.,157.)*night.y*(.34+mist);
+    }else rgb=mix(rgb,vec3(186.,232.,255.),fog);
+    col=vec4(clamp(rgb/255.,0.,1.),surface.y);
+  }`);
+  shader(gl.FRAGMENT_SHADER,`#version 300 es
+  precision highp float;
+  in vec4 col;
+  out vec4 outColor;
+  in vec3 wp;
+  in float road;
+  uniform vec3 eye;
+  uniform vec4 night;
+  uniform vec4 beam;
+  uniform sampler2D grit;
+  void main(){
+    vec3 c=col.rgb;
+    if(night.x>.5){
+      vec2 delta=wp.xz-beam.xy;
+      float ahead=dot(delta,beam.zw);
+      float side=abs(dot(delta,vec2(beam.w,-beam.z)));
+      float dist=length(eye-wp);
+      float light=(1.-smoothstep(3.,24.,ahead))*smoothstep(1.,3.,ahead)
+        *(1.-smoothstep(.3,.95+max(ahead,0.)*.35,abs(side-.91)));
+      if(road>.5){
+        vec2 uv=wp.xz;
+        vec3 a=texture(grit,uv*.14).rgb;
+        float b=texture(grit,uv*.041+a.gb*.022).g;
+        float wet=smoothstep(.45,.78,b+a.g*.11);
+        vec2 ref=gl_FragCoord.xy/night.zw;
+        float f=1.-smoothstep(9.,63.,dist);
+        float grain=a.r*.084+a.g*.067-.076;
+        float trail=ref.x+.18*grain+.068*(a.b-.5);
+        c+=f*(grain*.62+vec3(.066,.16,.22)*wet*(.37+.6*a.r)+
+          vec3(.62,.22,.035)*pow(max(0.,1.-abs(abs(trail-.5)-.34)*7.),4.)*(.16+wet)*a.b+
+          vec3(.23,.41,.64)*exp(-abs(trail-.54)*12.)*(.12+wet)*a.r);
+        c+=light*vec3(.48,.44,.29)*(.45+wet*.38+grain);
+      }else if(wp.y<3.&&col.a>.99){
+        c+=light*vec3(.24,.17,.075)*max(0.,1.-wp.y/3.);
+      }
+    }
+    outColor=vec4(c,col.a);
+  }`);
+  gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));
+  gl.useProgram(pr);gl.enable(gl.DEPTH_TEST);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  const grain=new Uint8Array(256*256*4);
+  let seed=791;
+  const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  for(let i=0;i<grain.length;i++)grain[i]=rnd()*256;
+  function sample(x,y,step){
+   let i=Math.floor(x/step)*step,j=Math.floor(y/step)*step;
+   let a=x/step-Math.floor(x/step),b=y/step-Math.floor(y/step);
+   a=a*a*(3-2*a);b=b*b*(3-2*b);
+   let get=(x,y)=>grain[4*((y&255)*256+(x&255))];
+   return ((1-a)*get(i,j)+a*get(i+step,j))*(1-b)+b*((1-a)*get(i,j+step)+a*get(i+step,j+step))
+  }
+  for(let j=0;j<256;j++)for(let i=0;i<256;i++){
+   let k=(j*256+i)*4;
+   grain[k+1]=.44*sample(i,j,16)+.28*sample(i,j,8)+.18*sample(i,j,4)+.1*sample(i,j,2);
+   grain[k+2]=.64*sample(i,j*4,8)+.36*sample(i,j*4,4);
+  }
+  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,grain);gl.generateMipmap(gl.TEXTURE_2D);
+  const loc=s=>gl.getUniformLocation(pr,s),nightU=loc('night'),beamU=loc('beam'),model=loc('model'),vp=loc('viewProj'),pos=loc('eye');
+  const cache=new WeakMap(),shaded=[];
+  function upload(data){
+   const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,data.v,gl.STATIC_DRAW);
+   const combined=new Uint32Array(data.idx.length+data.sh.length);
+   combined.set(data.idx);combined.set(data.sh,data.idx.length);
+   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,combined,gl.STATIC_DRAW);
+   for(let i=0;i<4;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i===3?2:3,gl.FLOAT,false,44,i*12)}
+   cache.set(data,vao);return vao;
+  }
+  const skyData={v:[],idx:[],sh:[]};
+  for(const [i,y] of [1,.48,.04,-1].entries()){
+   for(let x of [-1,1])skyData.v.push(x,y,0,0,0,0,...sky[i],-2,1);
+   if(i){let a=2*i;skyData.idx.push(a-2,a-1,a,a-1,a+1,a)}
+  }
+  skyData.v=new Float32Array(skyData.v);
+  const skyVAO=upload(skyData);
+  gpu=(world,eye)=>{
+   gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
+   gl.uniformMatrix4fv(vp,false,cam.elements);gl.uniform3f(pos,eye.x,eye.y,eye.z);
+   gl.uniform4f(nightU,night?1:0,flash,W,H);gl.uniform4f(beamU,...beam);
+   if(!night){gl.bindVertexArray(skyVAO);gl.drawElements(gl.TRIANGLES,18,gl.UNSIGNED_INT,0)}
+   shaded.length=0;
+   world.traverseVisible(obj=>{
+    const data=obj.data;if(!data||!inView(obj,eye))return;
+    gl.bindVertexArray(cache.get(data)||upload(data));
+    gl.uniformMatrix4fv(model,false,obj.matrixWorld.elements);
+    gl.drawElements(gl.TRIANGLES,data.idx.length,gl.UNSIGNED_INT,0);
+    if(data.sh.length)shaded.push(obj);
+   });
+   gl.enable(gl.BLEND);gl.depthMask(false);
+   for(let obj of shaded){
+    gl.bindVertexArray(cache.get(obj.data));gl.uniformMatrix4fv(model,false,obj.matrixWorld.elements);
+    gl.drawElements(gl.TRIANGLES,obj.data.sh.length,gl.UNSIGNED_INT,obj.data.idx.length*4);
+   }
+   gl.depthMask(true);gl.disable(gl.BLEND);
+  };
+ }else ctx=canvas.getContext('2d',{alpha:true});
+ function resize(w,h){
+  if(W===w&&H===h)return;
+  W=canvas.width=w;H=canvas.height=h;
+  if(gpu)gl.viewport(0,0,W,H);
+  else{img=ctx.createImageData(W,H);pixels=new Uint32Array(img.data.buffer);depth=new Float32Array(W*H)}
+ }
+ let out=new Float32Array(7*131072),indices=new Uint32Array(524288),shadows=new Uint32Array(65536);
+ const space=new T.Matrix4(),cam=new T.Matrix4(),frustum=new T.Frustum(),sphere=new T.Sphere();
+ function inView(obj,eye){
+  sphere.copy(obj.data.sphere).applyMatrix4(obj.matrixWorld);
+  return frustum.intersectsSphere(sphere)&&(!obj.range||sphere.center.distanceToSquared(eye)<obj.range*obj.range);
+ }
+ let night=false,flash=0,beam=[0,0,0,-1];
+ function draw(scene,camera,options={}){
+  night=!!options.night;flash=options.flash||0;beam=options.beam||beam;
+  scene.updateMatrixWorld();camera.updateMatrixWorld();
+  cam.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(cam);
+  if(gpu)return gpu(scene,camera.position);
+  let nv=0,ni=0,ns=0;
+  // The sky is drawn at the far plane, aligned with the horizon.
+  
+  if(night)pixels.fill(0);else for(let j=0;j<4;j++){
+   let y=[1,.48,.04,-1][j];
+   for(let x of [-1,1]){out.set([x*650,y*650,650,...sky[j],1],nv*7);nv++}
+   let a=2*j;if(j){indices.set([a-2,a-1,a,a-1,a+1,a],ni);ni+=6}
+  }
+  let eye=camera.position;
+  scene.traverseVisible(obj=>{
+   const data=obj.data;if(!data)return;
+   if(!inView(obj,eye))return;
+   const {v,idx,sh}=data, m=space.multiplyMatrices(cam,obj.matrixWorld).elements,wm=obj.matrixWorld.elements;
+   if((nv+v.length/11+4)*7>out.length){let tmp=new Float32Array(out.length*2+v.length);tmp.set(out);out=tmp}
+   if(ni+idx.length>indices.length){let tmp=new Uint32Array(indices.length*2+idx.length);tmp.set(indices);indices=tmp}
+   if(ns+sh.length>shadows.length){let tmp=new Uint32Array(shadows.length*2+sh.length);tmp.set(shadows);shadows=tmp}
+   for(let i=0;i<idx.length;i++)indices[ni++]=nv+idx[i];
+   for(let i=0;i<sh.length;i++)shadows[ns++]=nv+sh[i];
+   for(let i=0;i<v.length;i+=11){
+    const x=v[i],y=v[i+1],z=v[i+2],k=nv++*7;
+    out[k]=m[0]*x+m[4]*y+m[8]*z+m[12];out[k+1]=m[1]*x+m[5]*y+m[9]*z+m[13];
+    const d=out[k+2]=m[3]*x+m[7]*y+m[11]*z+m[15];
+    let r=v[i+6],g=v[i+7],b=v[i+8],spec=v[i+9];
+    if(spec>=0){
+     const u=v[i+3],a=v[i+4],w=v[i+5],
+      nx=wm[0]*u+wm[4]*a+wm[8]*w,ny=wm[1]*u+wm[5]*a+wm[9]*w,nz=wm[2]*u+wm[6]*a+wm[10]*w;
+     const sun=Math.max(0,nx*.46+ny*.81-nz*.36),l=.75+.16*ny+.32*sun;
+     let shine=0,rim=0;
+     if(spec>.001&&d<32){
+      const ex=eye.x-(wm[0]*x+wm[4]*y+wm[8]*z+wm[12]),ey=eye.y-(wm[1]*x+wm[5]*y+wm[9]*z+wm[13]),ez=eye.z-(wm[2]*x+wm[6]*y+wm[10]*z+wm[14]);
+      const inv=1/Math.sqrt(ex*ex+ey*ey+ez*ez+.00001),facing=Math.abs((ex*nx+ey*ny+ez*nz)*inv);
+      const refl=(2*sun*facing-(ex*.46+ey*.81-ez*.36)*inv);
+      const edge=Math.max(0,1-facing);
+      rim=edge*edge*(.4+Math.max(0,ny))*(25+spec*85);
+      shine=255*spec*(refl>.72?Math.pow(Math.min(1,refl),22):0)+rim;
+     }
+     r=r*l+shine;g=g*(l+.015)+shine+rim*.13;b=b*(.91+.11*ny+.12*sun)+shine+rim*.32+4;
+    }
+    if(night){
+     let height=wm[1]*x+wm[5]*y+wm[9]*z+wm[13];
+     if(spec>=0){r*=.79;g*=.79;b*=.98}
+     if(spec< -1.15){
+      let dx=wm[0]*x+wm[4]*y+wm[8]*z+wm[12]-beam[0],dz=wm[2]*x+wm[6]*y+wm[10]*z+wm[14]-beam[1];
+      let along=dx*beam[2]+dz*beam[3],side=Math.abs(dx*beam[3]-dz*beam[2]);
+      let lit=clamp((along-1)/2)*clamp((24-along)/18)*clamp(1.3-Math.abs(side-1)/(.95+Math.max(along,0)*.35));
+      let grit=10*Math.sin(dx*133+dz*828);
+      r+=lit*83+grit;g+=lit*81+grit;b+=lit*61+grit;
+     }
+     let mist=1-Math.exp(-Math.max(0,d-6)*.023),fall=clamp(height/14);
+     r+=(62-22*fall-r)*mist+flash*68*(.34+mist);
+     g+=(83-56*fall-g)*mist+flash*109*(.34+mist);
+     b+=(128-48*fall-b)*mist+flash*157*(.34+mist);
+    }
+    let fog=night?0:clamp((d-20)/210);fog*=1.28-.38*fog;
+    out[k+3]=clamp(r+(186-r)*fog,0,255);out[k+4]=clamp(g+(232-g)*fog,0,255);out[k+5]=clamp(b+(255-b)*fog,0,255);
+    out[k+6]=v[i+10];
+   }
+  });
+  {depth.fill(0);soft(nv,indices,ni,shadows,ns);ctx.putImageData(img,0,0)}
+ }
+ // Software projection. Clip against the near plane, then scan-convert with reciprocal depth.
+ function soft(nv,idx,ni,sh,ns){
+  const v=out;
+  function project(k){
+   let iz=1/v[k+2];v[k]=(1+v[k]*iz)*W*.5;v[k+1]=(1-v[k+1]*iz)*H*.5;v[k+2]=iz
+  }
+  for(let i=0;i<nv*7;i+=7)if(v[i+2]>=.05)project(i);else v[i+2]-=1;
+  function intersect(i,j,k){
+   const iz=v[i+2],z=1/iz,t=(.05-z)/(v[j+2]+1-z);
+   v[k]=((v[i]/W*2-1)*z)*(1-t)+v[j]*t;v[k+1]=((1-v[i+1]/H*2)*z)*(1-t)+v[j+1]*t;v[k+2]=.05;
+   for(let l=3;l<7;l++)v[k+l]=v[i+l]*(1-t)+v[j+l]*t;project(k);return k;
+  }
+  function triangle(a,b,c,blend){
+   if(v[b+1]<v[a+1]){let t=a;a=b;b=t}
+   if(v[c+1]<v[a+1]){let t=a;a=c;c=t}
+   if(v[c+1]<v[b+1]){let t=b;b=c;c=t}
+   const x=v[a],y=v[a+1],dx=v[c]-x,dy=v[c+1]-y,bx=v[b]-x,by=v[b+1]-y;
+   const first=Math.max(0,Math.ceil(y-.5)),last=Math.min(H,Math.ceil(v[c+1]-.5));
+   if(first>=last||Math.max(x,v[b],v[c])<0||Math.min(x,v[b],v[c])>=W)return;
+   const det=bx*dy-by*dx;if(Math.abs(det)<.0001)return;
+   const X=dy/det,Y=-by/det,U=-dx/det,L=bx/det;
+   const dz=v[b+2]-v[a+2],ez=v[c+2]-v[a+2],dr=v[b+3]-v[a+3],er=v[c+3]-v[a+3],dg=v[b+4]-v[a+4],eg=v[c+4]-v[a+4],db=v[b+5]-v[a+5],eb=v[c+5]-v[a+5],da=v[b+6]-v[a+6],ea=v[c+6]-v[a+6];
+   const iz=dz*X+ez*Y,ir=dr*X+er*Y,ig=dg*X+eg*Y,ib=db*X+eb*Y,ia=da*X+ea*Y;
+   for(let row=first;row<last;row++){
+    let h=row+.5-y,x0=x+h*dx/dy,x1=h<by?x+h*bx/by:v[b]+(h-by)*(dx-bx)/(dy-by);
+    let start=Math.max(0,Math.ceil(Math.min(x0,x1)-.5)),end=Math.min(W,Math.ceil(Math.max(x0,x1)-.5));
+    if(end<=start)continue;
+    const f=(start+.5-x)*X+h*U,s=(start+.5-x)*Y+h*L;
+    let z=v[a+2]+dz*f+ez*s,r=v[a+3]+dr*f+er*s,g=v[a+4]+dg*f+eg*s,bl=v[a+5]+db*f+eb*s,alpha=v[a+6]+da*f+ea*s;
+    let i=row*W+start,stop=row*W+end;
+    if(blend){
+     for(;i<stop;i++,z+=iz,alpha+=ia)if(z>depth[i]){
+      const col=pixels[i],m=1-alpha;
+      pixels[i]=0xff000000|((col&255)*m+16*alpha)|((((col>>8)&255)*m+19*alpha)<<8)|((((col>>16)&255)*m+49*alpha)<<16);
+     }
+    }else for(;i<stop;i++,z+=iz,r+=ir,g+=ig,bl+=ib)if(z>depth[i]){
+      depth[i]=z;pixels[i]=0xff000000|r|(g<<8)|(bl<<16);
+    }
+   }
+  }
+  const k=nv*7;
+  for(let pass=0;pass<2;pass++){
+   let arr=pass?sh:idx,N=pass?ns:ni;
+   for(let i=0;i<N;i+=3){
+    let a=arr[i]*7,b=arr[i+1]*7,c=arr[i+2]*7;
+    let mask=(v[a+2]>0?1:0)|(v[b+2]>0?2:0)|(v[c+2]>0?4:0);
+    if(mask===7){triangle(a,b,c,pass);continue}if(!mask)continue;
+    if(mask===2||mask===5){let t=b;b=a;a=t}
+    if(mask===4||mask===3){let t=c;c=a;a=t}
+    if(v[a+2]>0)triangle(a,intersect(a,b,k),intersect(a,c,k+7),pass);
+    else{intersect(b,a,k);intersect(c,a,k+7);triangle(k,b,c,pass);triangle(k,c,k+7,pass)}
+   }
+  }
+ }
+ return {draw,resize,hardware:!!gpu};
+}
