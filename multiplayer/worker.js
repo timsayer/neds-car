@@ -17,7 +17,9 @@ async function scores(env,token,game){
   if([302,303].includes(r.status)){
    const next=new URL(r.headers.get('location'));
    if(next.origin!=='https://script.googleusercontent.com')return {ok:false};
-   r=await fetch(next,{redirect:'error',signal:AbortSignal.timeout(10000)});
+   // Older Worker compatibility dates reject redirect: error before any I/O.
+   // This fresh GET carries no credentials and accepts only a direct success.
+   r=await fetch(next.href,{method:'GET',redirect:'manual',signal:AbortSignal.timeout(10000)});
   }
   if(r.ok)return await r.json();
  }catch{}
@@ -26,7 +28,7 @@ async function scores(env,token,game){
 export default {
  async fetch(req,env){
   const url=new URL(req.url),origin=req.headers.get('Origin');
-  if(url.pathname==='/health')return Response.json({game:'Ned’s Car',version:1,scores:!!env.MATCH_KEY});
+  if(url.pathname==='/health')return Response.json({game:'Ned’s Car',version:2,scores:!!env.MATCH_KEY});
   if(!allowed(origin,url))return new Response('Origin unavailable',{status:403});
   const room=k=>env.ROOMS.get(env.ROOMS.idFromName(k));
   const json=x=>Response.json(x,{headers:{'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store','Vary':'Origin'}});
