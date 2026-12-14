@@ -11,8 +11,9 @@ export function pads(scene){
   let type=['boost','gravel','boost','oil','boost','oil','boost','gravel'][index%8],
    x=[0,-2.9,2.3,2.7,0,-2.4,-2.28,2.42][index%8];
   index++;
-  let p=along(scene,s,x,.029);
   list.push({type,x,s});
+  if(!scene)continue;
+  let p=along(scene,s,x,.029);
   if(type==='boost'){
    box(p,0x0a537d,0,0,0,3.34,.042,4.5,0,-1);
    for(let i of [-1,1]){

@@ -1,0 +1,58 @@
+import {chooseTrack,length} from '../docs/track.js';
+import {fresh,advance,pads} from '../docs/drive.js';
+import {contact,park,rollOut,LINE,LAPS} from '../docs/race.js';
+import {fields} from '../docs/net.js';
+const h=1/120;
+export const neutral=()=>({input:0,gas:false,brake:false});
+export function grid(names,night,level){
+ chooseTrack(night);
+ const field=names.map((name,i)=>{
+  const dist=i<2?9:4;
+  return Object.assign(fresh(),{name,x:i%2?2.2:-2.2,s:dist,dist,laps:[],events:{},ms:0});
+ });
+ return {night,level,field,items:pads(),elapsed:0,ticks:0,contacts:[],parked:[0,0],deadline:480};
+}
+export const order=r=>r.field.slice().sort((a,b)=>
+ (a.finish??Infinity)-(b.finish??Infinity)||Number(!!a.dnf)-Number(!!b.dnf)||b.dist-a.dist);
+export function simulate(r,target,inputs){
+ // A Worker isolate can serve multiple circuits. Select the cached course
+ // again on each synchronous pass, never across an await.
+ chooseTrack(r.night);
+ const {field,night,level,items}=r;
+ const stop=Math.floor(target/h+1e-7);
+ while(r.ticks<stop){
+  const from=r.elapsed;r.elapsed=++r.ticks*h;
+  for(let i=0;i<field.length;i++){
+   const q=field[i];
+   if(q.dnf||q.finish!=null)continue;
+   const c=inputs[i],prev=q.dist;
+   const e=advance(q,c.input,h,level,night,c.gas,c.brake,items);
+   for(const key of ['hit','crash','scare','effect'])if(e[key])q.events[key]=e[key];
+   const gate=LINE+(q.laps.length+1)*length;
+   if(q.dist>=gate){
+    const t=from+h*(gate-prev)/(q.dist-prev),ms=Math.round(t*1000);
+    q.laps.push(ms-q.ms);q.ms=ms;q.events.lap=true;
+    if(q.laps.length===LAPS){q.finish=t;r.deadline=Math.min(r.deadline,t+60)}
+   }
+   if(r.elapsed>=r.deadline&&q.finish==null)q.dnf=true;
+  }
+  for(let i=0;i<field.length;i++)for(let j=i+1;j<field.length;j++){
+   const a=field[i],b=field[j],k=i*4+j;
+   if(a.dnf||b.dnf||a.finish!=null||b.finish!=null)continue;
+   if(contact(a,b,night,r.contacts[k]>from)){
+    r.contacts[k]=from+.54;
+    a.events.bump=b.x>a.x?1:-1;b.events.bump=-a.events.bump;
+    a.events.intensity=Math.abs(a.jolt);b.events.intensity=Math.abs(b.jolt);
+   }
+  }
+  for(const car of field.filter(c=>c.finish!=null&&!c.roll).sort((a,b)=>a.finish-b.finish))park(r,car);
+  for(const car of field)if(car.roll)rollOut(car,r.elapsed);
+ }
+}
+export function frame(r){
+ const ranked=order(r);
+ return r.field.map(q=>({
+  v:fields.map(k=>Math.round(q[k]*1000)/1000),laps:q.laps,pos:ranked.indexOf(q)+1,
+  finish:q.finish,roll:q.roll&&{side:q.roll.side,stopped:q.roll.stopped},dnf:q.dnf
+ }));
+}

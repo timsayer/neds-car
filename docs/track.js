@@ -6,9 +6,11 @@ curve.arcLengthDivisions=2000;
 export let length=curve.getLength();export const wrap=s=>(s%length+length)%length;
 const count=2048;
 let path=Array.from({length:count},(_,i)=>curve.getPointAt(i/count));
+const paths=new Map();
 export function chooseTrack(night){
  curve=night?dark:day;curve.arcLengthDivisions=2000;length=curve.getLength();
- path=Array.from({length:count},(_,i)=>curve.getPointAt(i/count));
+ if(!paths.has(curve))paths.set(curve,Array.from({length:count},(_,i)=>curve.getPointAt(i/count)));
+ path=paths.get(curve);
 }
 export function point(s){
  let u=wrap(s)/length*count,i=Math.floor(u);return path[i%count].clone().lerp(path[(i+1)%count],u-i);

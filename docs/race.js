@@ -125,7 +125,7 @@ export function contact(a,b,night,cool=false){
  return true;
 }
 export const CELEBRATION=6.5;
-function park(run,car){
+export function park(run,car){
  // Stagger finishers along the verges, with a clear approach through the middle.
  let lane=car.x<0?0:1,other=1-lane;
  if(run.parked[lane]>run.parked[other]&&(Math.abs(car.x)<1.5||run.parked[lane]>=3))lane=other;
@@ -136,7 +136,7 @@ function park(run,car){
  car.grit=car.hit=car.shock=car.oil=car.boost=car.drag=car.spin=car.throttle=car.slide=0;
 }
 // Keep the scoring distance frozen. Only the visual pose travels past the line.
-function rollOut(car,time){
+export function rollOut(car,time){
  const r=car.roll;
  if(!r||r.stopped)return;
  const u=clamp((time-car.finish)/r.span);
@@ -228,7 +228,7 @@ export function liveLap(run){
 export function finishOrder(run){
  // During the roll-out, unfinished drivers are still racing for position.
  return run.field.slice().sort((a,b)=>aheadOf(a,b)?-1:aheadOf(b,a)?1:0).map(car=>({
-  bot:car.bot,ms:car.finish!=null?Math.round(car.finish*1000):null,
+  bot:car.bot,dnf:car.dnf,ms:car.finish!=null?Math.round(car.finish*1000):null,
   remaining:Math.max(0,Math.ceil(run.finishLine-car.dist))
  }));
 }

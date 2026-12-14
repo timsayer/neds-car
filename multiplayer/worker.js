@@ -1,0 +1,188 @@
+import {alphabet,validCode} from '../docs/net.js';
+import {grid,neutral,simulate,order,frame} from './race.js';
+const endpoint='https://script.google.com/macros/s/AKfycbxzTkNxF-XN3BnWv8Fra2xjYwnKdA4Lu6Xjdmx2RYS86Ed-jfrzNuqaMyJIHYr_kIUU/exec';
+const random=()=>crypto.randomUUID().replaceAll('-','');
+const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>alphabet[v&31]).join('');
+const allowed=(origin,url)=>origin==='https://timsayer.github.io'||
+ (['localhost','127.0.0.1'].includes(url.hostname)&&/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin));
+const send=(s,m)=>{try{s.send(JSON.stringify(m))}catch{}};
+const close=(s,reason)=>{try{s.close(4000,reason)}catch{}};
+async function scores(env,token,game){
+ if(!env.MATCH_KEY)return {ok:false};
+ try{
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
+  const id=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
+  const body=JSON.stringify({auth:env.MATCH_KEY,id,action:game?'save':'read',...game});
+  let r=await fetch(endpoint,{method:'POST',body,redirect:'manual',signal:AbortSignal.timeout(12000)});
+  if([302,303].includes(r.status)){
+   const next=new URL(r.headers.get('location'));
+   if(next.origin!=='https://script.googleusercontent.com')return {ok:false};
+   r=await fetch(next,{redirect:'error',signal:AbortSignal.timeout(10000)});
+  }
+  if(r.ok)return await r.json();
+ }catch{}
+ return {ok:false};
+}
+export default {
+ async fetch(req,env){
+  const url=new URL(req.url),origin=req.headers.get('Origin');
+  if(url.pathname==='/health')return Response.json({game:'Ned’s Car',version:1,scores:!!env.MATCH_KEY});
+  if(!allowed(origin,url))return new Response('Origin unavailable',{status:403});
+  const room=k=>env.ROOMS.get(env.ROOMS.idFromName(k));
+  const json=x=>Response.json(x,{headers:{'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store','Vary':'Origin'}});
+  const route=url.pathname.slice(1);
+  if(req.method==='POST'&&route==='create'){
+   for(let i=0;i<3;i++){
+    const key=code(),ticket=random();
+    const out=await room(key).fetch('https://room/init',{method:'POST',body:ticket});
+    if(out.ok)return json({code:key,ticket});
+   }
+   return json({error:'Busy. Please try again.'});
+  }
+  if(req.method==='POST'&&route==='scores'&&+req.headers.get('Content-Length')===32){
+   const token=await req.text();
+   if(/^[a-f0-9]{32}$/.test(token))return json(await scores(env,token));
+  }
+  if(validCode(route)&&req.headers.get('Upgrade')?.toLowerCase()==='websocket')return room(route).fetch(req);
+  return new Response('No race here',{status:404});
+ }
+};
+export class RaceRoom {
+ constructor(ctx,env){this.env=env;this.ctx=ctx;this.players=[];this.unclaimed=0}
+ async fetch(req){
+  if(req.method==='POST'){
+   const ticket=await req.text();
+   if(this.owner&&Date.now()<this.expires)return new Response(null,{status:409});
+   if(this.owner)this.end();
+   this.owner=ticket;this.expires=Date.now()+60000;
+   return new Response(null,{status:201});
+  }
+  if(!this.owner||Date.now()>this.expires||this.unclaimed>=8)return new Response(null,{status:404});
+  const [client,ws]=Object.values(new WebSocketPair());
+  ws.accept();this.unclaimed++;
+  let p=null,budget=55,stamp=Date.now(),pending=true,closed=false;
+  const clear=()=>{if(pending){pending=false;this.unclaimed--}};
+  const timeout=setTimeout(()=>{if(!p){clear();close(ws,'Join timed out')}},10000);
+  const disconnect=()=>{
+   if(closed)return;
+   closed=true;clear();clearTimeout(timeout);
+   if(!p||p.ws!==ws)return;
+   p.ws=null;p.gone=Date.now();p.input=neutral();p.ready=false;
+   if(!this.race)this.roster();
+  };
+  ws.addEventListener('close',disconnect);ws.addEventListener('error',disconnect);
+  ws.addEventListener('message',e=>{
+   const now=Date.now();budget=Math.min(55,budget+(now-stamp)*.032)-1;stamp=now;
+   if(closed)return;
+   if(budget<0||typeof e.data!=='string'||e.data.length>512)return close(ws,'Check your connection');
+   let m;try{m=JSON.parse(e.data)}catch{return close(ws,'Invalid message')}
+   if(!m||typeof m!=='object')return;
+   if(!p){
+    clear();clearTimeout(timeout);
+    p=this.join(ws,m);
+    if(!p)closed=true;
+    return;
+   }
+   if(p.ws!==ws)return;
+   if(m.t==='leave'){
+    disconnect();
+    if(this.race){const q=this.race.field[this.players.indexOf(p)];if(q&&q.finish==null)q.dnf=true}
+    else{this.players=this.players.filter(a=>a!==p);this.roster()}
+    return close(ws,'Left race');
+   }
+   if(m.t==='input'&&this.race&&Number.isFinite(m.steer)){
+    p.input={input:Math.max(-1,Math.min(1,m.steer)),gas:m.gas===true,brake:m.brake===true};p.last=now;
+   }
+   if(m.t==='ready'&&!this.race){p.ready=!!m.value;this.roster()}
+   if(m.t==='start'&&this.host()===p&&!this.race&&this.players.length>=2&&this.players.every(a=>a.ws&&(a===p||a.ready))){
+    this.race=grid(this.players.map(a=>a.name),this.night,this.level);
+    this.start=now+3400;this.expires=now+600000;
+    for(const a of this.players)this.launch(a);
+    clearInterval(this.timer);this.timer=setInterval(()=>this.tick(),50)
+   }
+  });
+  return new Response(null,{status:101,webSocket:client});
+ }
+ host(){return this.players.find(a=>a.ws)}
+ join(ws,m){
+  const deny=reason=>{close(ws,reason);return null};
+  if(m.t!=='join'||!this.owner)return deny('Room expired');
+  let p=this.players.find(a=>a.ticket===m.ticket);
+  if(!p){
+   if(this.race)return deny('The race has started');
+   if(!this.players.length){
+    if(m.ticket!==this.owner||typeof m.night!=='boolean'||![0,1,2].includes(m.level))return deny('Create another room');
+    this.level=m.level;this.night=m.night;this.expires=Date.now()+900000;
+    this.timer=setInterval(()=>this.clean(),2000);
+   }
+   if(this.players.length>=4)return deny('Room full');
+   if(typeof m.name!=='string'||!/^[A-Z0-9]{1,3}$/.test(m.name))return deny('Choose a racing tag');
+   if(this.players.some(a=>a.name===m.name))return deny('Tag taken. Try another');
+   p={name:m.name,ticket:random(),ready:false,input:neutral()};this.players.push(p);
+  }
+  if(p.ws)close(p.ws,'Seat reopened');
+  p.ws=ws;p.gone=0;
+  send(ws,{t:'seat',ticket:p.ticket,name:p.name});
+  if(this.race){this.launch(p);if(this.final)this.sendResult(p)}
+  else this.roster();
+  return p;
+ }
+ roster(){
+  if(!this.players.length)return this.end();
+  const host=this.host();
+  this.players.forEach((p,i)=>{
+   if(p.ws)send(p.ws,{t:'room',me:i,night:this.night,level:this.level,host:this.players.indexOf(host),
+    seats:this.players.map(a=>({name:a.name,online:!!a.ws,ready:a.ready}))});
+  });
+ }
+ clean(){
+  if(Date.now()>this.expires)return this.end();
+  if(this.race)return;
+  const count=this.players.length;
+  this.players=this.players.filter(a=>a.ws||Date.now()-a.gone<15000);
+  if(count!==this.players.length)this.roster();
+ }
+ launch(p){
+  send(p.ws,{t:'grid',me:this.players.indexOf(p),names:this.players.map(a=>a.name),night:this.night,
+   level:this.level,wait:Math.max(0,this.start-Date.now())});
+ }
+ tick(){
+  const r=this.race,now=Date.now();
+  if(!r||now>this.expires)return this.end();
+  if(now<this.start)return;
+  const inputs=this.players.map((p,i)=>{
+   const q=r.field[i];
+   if(!p.ws&&now-p.gone>=15000&&q.finish==null)q.dnf=true;
+   return now-p.last<850?p.input:neutral();
+  });
+  // Reject client clocks. Catch up in bounded chunks if the host was busy.
+  simulate(r,Math.min((now-this.start)/1000,r.elapsed+.75),inputs);
+  const cars=frame(r);
+  this.players.forEach((p,i)=>{
+   const q=r.field[i];
+   if(p.ws)send(p.ws,{t:'frame',time:r.elapsed,cars,events:q.events});
+   q.events={};
+  });
+  if(!this.final&&r.field.every(q=>q.finish!=null||q.dnf)){
+   this.final={night:this.night,level:this.level,rows:order(r).map(({name,laps})=>({name,laps}))};
+   this.ended=now;this.expires=now+120000;
+   const token=random(),match=this.final;
+   this.players.forEach(a=>this.sendResult(a));
+   if(match.rows.some(a=>a.laps.length===3)){
+    this.ctx.waitUntil(scores(this.env,token,match).then(v=>{
+     if(this.final!==match)return;
+     this.resultKey=v.ok?token:null;this.players.forEach(a=>this.sendResult(a))
+    }));
+   }
+  }
+  if(this.final&&now-this.ended>=3000){
+   clearInterval(this.timer);this.timer=setInterval(()=>this.clean(),3000);
+  }
+ }
+ sendResult(p){if(p.ws)send(p.ws,{t:'result',game:this.final,key:this.resultKey,cars:frame(this.race),time:this.race.elapsed})}
+ end(){
+  clearInterval(this.timer);
+  for(const a of this.players)if(a.ws)close(a.ws,'Room expired');
+  this.owner=this.race=this.final=this.resultKey=null;this.players=[];
+ }
+}
