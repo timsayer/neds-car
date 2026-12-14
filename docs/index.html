@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="race.css">
 <link rel="stylesheet" href="finish.css">
+<link rel="stylesheet" href="online.css">
 </head>
 <body data-state="home" class="night" data-mode="0">
 <canvas id="sky" aria-hidden="true"></canvas>
@@ -36,6 +37,7 @@
 <button id="dark" aria-pressed="true"><svg viewBox="0 0 32 32"><path d="M16 8C8 3 1 9 2 18s8 12 14 10c7 2 13-2 14-10S24 4 16 8Z" fill="currentColor"/><path d="M15 9q2-6 6-6" fill="none" stroke="currentColor" stroke-width="4"/><path d="m6 12 8 4-7 1zm20 0-8 4 7 1zM7 19l5 2 2-2 3 3 3-2 5-1-4 5H11z" fill="#210f26"/></svg>Halloween</button>
 <button id="day" aria-pressed="false"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="7" fill="currentColor"/><path stroke="currentColor" stroke-width="3" d="M16 1v5m0 20v5M1 16h5m20 0h5M5 5l4 4m14 14 4 4M5 27l4-4M23 9l4-4"/></svg>Sunny</button>
 </div>
+<button id="friends" hidden><svg viewBox="0 0 32 32"><circle cx="11" cy="10" r="5"/><path d="M2 26v-2c0-9 18-9 18 0v2ZM21 6a5 5 0 0 1 0 10m3 3q6 1 6 7h-5"/></svg>Race friends</button>
 <h1 aria-label="Ned’s Car">
 <svg viewBox="0 0 630 390" aria-hidden="true">
 <defs>
@@ -142,6 +144,28 @@
 <div id="recordLap"></div>
 <div id="scoreTable"></div>
 <div class="footnote">Five fastest three-lap times in this browser</div>
+</div></div>
+<div id="social" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="socialTitle">
+<div class="paper online">
+<header><div><small id="socialTrack"></small><h2 id="socialTitle">RACE FRIENDS</h2></div>
+<button class="round" id="backOnline" aria-label="Close friends"><svg><use href="#closeIcon"/></svg></button></header>
+<div id="connect">
+<label for="tag">Your racing tag <small>Use up to 3 letters or numbers</small></label>
+<input id="tag" placeholder="ABC" maxlength="3" spellcheck="false" autocapitalize="characters" autocomplete="off">
+<div class="onlineCols">
+<div><b>Host a race</b><span id="trackInfo"></span><button id="hostRace" class="primary">Create room</button></div>
+<div><label for="joinCode">Have a code?</label><input id="joinCode" placeholder="6 letters or numbers" maxlength="8" spellcheck="false" autocapitalize="characters" autocomplete="off"><button id="joinRace" class="sub">Join race</button></div>
+</div>
+<small>Use a made-up tag. Share invites with friends only. Result links show tags and lap times for up to 30 days.</small>
+<button id="lastRace" class="sub" hidden>Last race results</button>
+</div>
+<div id="lobby" hidden>
+<div class="onlineCols"><div><small>Room code</small><b id="roomCode"></b><button class="sub" id="copyRoom">Copy invite</button></div>
+<div id="players"></div></div>
+<button class="primary" id="readyBtn">Ready</button>
+</div>
+<div id="archive" hidden></div>
+<div id="networkStatus" role="status"></div>
 </div></div>
 <div id="rotate"><svg><use href="#phoneIcon"/></svg>Turn your screen sideways</div>
 <div id="loading">Starting the engine…</div>

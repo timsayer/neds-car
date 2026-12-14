@@ -1,0 +1,196 @@
+import {fields,validCode,course} from './net.js';
+import {fresh} from './drive.js';
+import {wrap,length} from './track.js';
+import {GRID,LINE,LAPS,timeString} from './race.js';
+import {initials} from './records.js';
+const $=id=>document.getElementById(id);
+const local=['127.0.0.1','localhost'].includes(location.hostname);
+// Turn this on only once the production room service has been verified.
+const enabled=local;
+const service=local?'http://127.0.0.1:8877':'https://neds-car-racing.tim-sayer.workers.dev';
+const url=key=>location.origin+location.pathname+'#'+key;
+const show=(id,text)=>$(id).textContent=text;
+const notice=s=>show('networkStatus',s);
+const read=(k,session=false)=>{try{return (session?sessionStorage:localStorage).getItem('kart.'+k)||''}catch{return ''}};
+const save=(k,s,session=false)=>{try{(session?sessionStorage:localStorage).setItem('kart.'+k,s)}catch{}};
+const waitFor=ms=>AbortSignal.timeout(ms);
+const copy=async(link,button,label)=>{
+ try{await navigator.clipboard.writeText(link);button.textContent='Copied!';setTimeout(()=>button.textContent=label,1700)}
+ catch{window.prompt('Copy this link',link)}
+};
+function clearHash(){history.replaceState(null,'',location.pathname+location.search)}
+export function friends(api){
+ let room,me,code='',name='',ticket='',socket,starting=false,run,latest,events={},at=0,sent=0,attempts=0,timer,session=0,received=0;
+ const post=async(path,body)=>await (await fetch(service+'/'+path,{method:'POST',body,signal:waitFor(15000)})).json();
+ const send=m=>{if(socket?.readyState===1&&socket.bufferedAmount<4000)socket.send(JSON.stringify(m))};
+ function panel(page){
+  $('social').hidden=!page;
+  $('home').inert=!!page;document.querySelector('nav').inert=!!page;
+  for(const id of ['connect','lobby','archive'])$(id).hidden=id!==page;
+  show('socialTitle',page==='lobby'?'STARTING GRID':page==='archive'?'RACE RESULTS':'RACE FRIENDS');
+  notice('');
+ }
+ function open(){
+  panel('connect');
+  const {night,level}=api.settings();
+  show('socialTrack','2–4 drivers  /  3 laps');
+  show('trackInfo',course(night,level));$('lastRace').hidden=!read('result');
+  $('tag').value=initials(read('tag'));
+  $('joinCode').value=code;
+  busy(false);
+ }
+ function busy(v){starting=v;$('hostRace').disabled=$('joinRace').disabled=v}
+ function stop(){
+  session++;clearTimeout(timer);clearInterval(received);send({t:'leave'});socket?.close();socket=null;
+  if(code)save(code,'',true);
+  clearHash();code=name=ticket='';room=run=latest=null;events={};attempts=0;panel(null);busy(false);
+  document.body.classList.remove('connected');
+ }
+ function fail(msg){
+  const prev=code;stop();api.exit();open();$('joinCode').value=prev;notice(msg);
+ }
+ function roster(m){
+  panel('lobby');room=m;me=m.me;
+  show('roomCode',code);show('socialTrack',course(m.night,m.level)+'  /  3 laps');
+  const seats=$('players');seats.replaceChildren();
+  m.seats.forEach((p,i)=>{
+   const el=document.createElement('span'),tag=document.createElement('b'),status=document.createElement('small');
+   tag.style.color=i===me?'#fff':'#'+GRID[i].paint.toString(16).padStart(6,'0');
+   tag.textContent=p.name+(i===me?' · You':'');
+   status.textContent=!p.online?'Offline':i===m.host?'Host':p.ready?'Ready':'Waiting';
+   el.append(tag,status);seats.append(el);
+  });
+  const host=m.host===me,ready=m.seats.every((p,i)=>p.online&&(i===me||p.ready));
+  $('readyBtn').disabled=host&&(m.seats.length<2||!ready);
+  show('readyBtn',host?'Start race':m.seats[me].ready?'Cancel ready':'Ready');
+  notice(host?(m.seats.length<2?'Share the link or code with a friend.':ready?'All set. Hold your device sideways.':'Waiting for everyone to tap Ready.'):'The host starts the race. Hold your device sideways.');
+ }
+ function start(m){
+  me=m.me;panel(null);document.body.classList.add('connected');
+  if(run)return;
+  const field=m.names.map((tag,i)=>Object.assign(fresh(),{x:i%2?2.2:-2.2,dist:i<2?9:4,s:i<2?9:4,
+   slot:i,bot:i===me?null:{...GRID[i],name:tag,id:i}}));
+  const player=field.splice(me,1)[0];field.unshift(player);
+  api.select(m.night,m.level);
+  run={online:true,name:m.names[me],type:'race',night:m.night,level:m.level,field,elapsed:0,
+   place:me+1,laps:[],lineTime:0,lastSplit:0,finishLine:LINE+length*LAPS,waitingUntil:performance.now()+m.wait};
+  api.start(run);
+ }
+ function got(m){
+  if(m.t==='seat'){
+   attempts=0;ticket=m.ticket;name=m.name;save(code,ticket,true);save('tag',name);
+   history.replaceState(null,'','#race='+code);
+   return;
+  }
+  if(m.t==='room')return roster(m);
+  if(m.t==='grid')return start(m);
+  if(!run||!m.cars)return;
+  latest=m;at=performance.now();Object.assign(events,m.events);
+  if(m.t==='result'){
+   run.final=m.game;run.key=m.key;
+   if(m.key)save('result',m.key);
+  }
+  if(run.done){apply(1);api.update(run)}
+ }
+ function connect(){
+  const ws=socket=new WebSocket(service.replace(/^http/,'ws')+'/'+code);
+  clearTimeout(timer);
+  timer=setTimeout(()=>{if(socket===ws&&!attempts&&starting)ws.close()},10000);
+  ws.onopen=()=>{if(socket===ws)send({t:'join',name,ticket,...api.settings()})};
+  ws.onmessage=e=>{
+   if(socket!==ws)return;
+   clearTimeout(timer);busy(false);got(JSON.parse(e.data));
+  };
+  ws.onclose=e=>{
+   if(socket!==ws||run?.final)return;
+   if(e.code===4000)return fail(e.reason||'Room closed');
+   if(!ticket||attempts++>=5)return fail('Room unavailable. Check the code and try again.');
+   if(run)api.note('Reconnecting…',1800);else notice('Reconnecting…');
+   timer=setTimeout(connect,900+attempts*230)
+  };
+ }
+ async function join(create){
+  if(starting)return;
+  name=initials($('tag').value);
+  if(!name){notice('Choose a made-up racing tag.');$('tag').focus();return}
+  code=create?'':$('joinCode').value.trim().toUpperCase();
+  if(!create&&!validCode(code)){notice('Enter the six-character room code.');return}
+  const id=++session;
+  busy(true);notice(create?'Creating a room…':'Joining your friends…');
+  try{
+   await api.prepare();if(id!==session)return;
+   if(create){
+    const m=await post('create');if(id!==session)return;
+    if(!validCode(m.code)||!m.ticket)throw Error();
+    code=m.code;ticket=m.ticket;
+   }else ticket=read(code,true);
+   connect();
+   received=setInterval(()=>{
+    if(run&&latest&&!run.final&&at&&performance.now()-at>5000&&socket?.readyState===1){at=performance.now();socket.close()}
+   },2000)
+  }catch{if(id===session)fail('Could not reach the race server. Please try again.')}
+ }
+ function apply(dt){
+  if(!latest||!run)return;
+  const age=Math.min(.10,(performance.now()-at)/1000);
+  const k=1-Math.exp(-Math.max(0,dt)*32);
+  for(const q of run.field){
+   const snap=latest.cars[q.slot],v=snap.v;
+   const oldX=q.x,oldS=q.s,oldYaw=q.yaw;
+   fields.forEach((key,i)=>q[key]=v[i]);
+   q.finish=snap.finish;q.roll=snap.roll;q.dnf=snap.dnf;
+   // Only visual interpolation lives here. Times, positions and collisions
+   // always use the server snapshot, even when the connection stalls.
+   if(!snap.dnf&&!snap.finish){
+    const gap=wrap(q.s+q.speed*age-oldS+length/2)-length/2;
+    if(Math.abs(gap)<5&&k<1){
+     q.s=wrap(oldS+gap*k);q.x=oldX+(q.x+q.side*age-oldX)*k;q.yaw=oldYaw+(q.yaw-oldYaw)*k
+    }
+   }
+  }
+  const mine=latest.cars[me];
+  run.place=mine.pos;run.laps=mine.laps;run.lastSplit=mine.laps.reduce((s,x)=>s+x,0);
+  run.elapsed=mine.finish??latest.time;run.done=mine.finish!=null;
+  if(mine.dnf&&!run.retired){run.retired=true;queueMicrotask(()=>{if(run?.retired)fail('Race over. You didn’t finish in time.')})}
+ }
+ function step(dt,steer,gas,brake){
+  const now=performance.now();
+  if(now-sent>=48){send({t:'input',steer:Math.round(steer*1000)/1000,gas,brake});sent=now}
+  apply(dt);
+  const e=events;events={};return e;
+ }
+ async function results(key){
+  panel('archive');show('socialTrack','Friends · 3 laps');$('archive').replaceChildren();notice('Loading results…');
+  const id=session;
+  try{
+   const data=await post('scores',key);
+   if(session!==id)return;
+   if(!data.ok)throw Error();
+   const game=data.race;
+   show('socialTrack',course(game.night,game.level)+' · '+new Date(game.at).toLocaleDateString('en-GB'));
+   game.rows.forEach(({name,laps},i)=>{
+    const line=document.createElement('div');line.className='scoreLine';
+    const rank=document.createElement('b'),splits=document.createElement('small'),total=document.createElement('span');
+    rank.textContent=(i+1)+'  '+name;splits.textContent=laps.map(timeString).join('  /  ');
+    total.textContent=laps.length===3?timeString(laps.reduce((a,b)=>a+b,0)):'DNF';
+    line.append(rank,splits,total);$('archive').append(line);
+   });notice('Lap times and total race time');
+  }catch{if(session===id)notice('Results unavailable. The link may have expired.')}
+ }
+ $('friends').hidden=!enabled;$('friends').onclick=open;
+ $('tag').oninput=e=>e.target.value=initials(e.target.value);
+ $('joinCode').oninput=e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+ $('hostRace').onclick=()=>join(true);$('joinRace').onclick=()=>join(false);
+ $('lastRace').onclick=()=>results(read('result'));
+ $('readyBtn').onclick=()=>send(room.host===me?{t:'start'}:{t:'ready',value:!room.seats[me].ready});
+ $('copyRoom').onclick=()=>copy(url('race='+code),$('copyRoom'),'Copy invite');
+ $('backOnline').onclick=()=>{stop();api.exit()};
+ function invite(){
+  if(!enabled)return;
+  const match=location.hash.slice(1);
+  if(match.startsWith('race=')&&validCode(match.slice(5))){code=match.slice(5);open();notice('Choose your racing tag and tap Join race.')}
+  if(/^result=[a-f0-9]{32}$/.test(match))results(match.slice(7));
+ }
+ return {invite,stop,open,step,apply,get rolling(){return !!latest},
+  share:r=>copy(url('result='+r.key),$('compare'),'Copy results')};
+}

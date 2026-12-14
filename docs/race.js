@@ -12,7 +12,7 @@ export const GRID=[
 export const LINE=14;
 export const LAPS=3;
 const gap=(from,to)=>wrap(to-from+length/2)-length/2;
-const aheadOf=(a,b)=>a.finish!=null?(b.finish==null||a.finish<b.finish):(b.finish==null&&a.dist>b.dist);
+const aheadOf=(a,b)=>!!a.dnf!==!!b.dnf?!a.dnf:a.finish!=null?(b.finish==null||a.finish<b.finish):(b.finish==null&&a.dist>b.dist);
 export function placeNo(n){return n+(['','st','nd','rd'][n]||'th')}
 export function timeString(ms){
  if(ms==null)return '–';

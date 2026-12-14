@@ -27,7 +27,7 @@ function renderTable(id,data,current,compact=false){
   if(e.id===current)r.classList.add('mine');
  });
 }
-export function results({getRun,config,retry,home}){
+export function results({getRun,config,retry,home,share}){
  let focus;
  function showScores(){
   const {night,level,type}=config();
@@ -57,18 +57,26 @@ export function results({getRun,config,retry,home}){
   $('saved').textContent=!persistent?'Storage unavailable · times last for this session':
    rank<=5?'Saved in this browser · No. '+rank+' on the leaderboard':
    lapBest?'Fastest lap saved in this browser':'Outside the top five';
+  if(run.online){
+   $('saved').textContent=!run.final?'Waiting for the other drivers…':run.key?'Race saved · Share results with your friends':run.key===null?'Race complete · Cloud results unavailable':'Saving your race…';
+   $('compare').disabled=!run.key;$('compare').textContent='Copy results';
+  }
   if(!grid){renderTable('rankRows',board(run),entry.id,true);return}
   const ranks=$('rankRows');ranks.replaceChildren();
-  finishOrder(run).forEach(({bot,ms,remaining},index)=>{
+  finishOrder(run).forEach(({bot,ms,remaining,dnf},index)=>{
    const dot=node('i','');
    dot.style.background=bot?'#'+bot.paint.toString(16).padStart(6,'0'):'#ffffff';
    const name=node('span',bot?.name||entry.name+' · You','racer');name.prepend(dot);
-   const score=node('b',ms!=null?format(ms):remaining+' m left');
+   const score=node('b',ms!=null?format(ms):dnf?'DNF':remaining+' m left');
    const r=row(ranks,node('b',index+1,'rank'),name,score);
    if(!bot)r.classList.add('mine')
   })
  }
+ const compareContent=$('compare').innerHTML;
  function finish(run){
+  $('compare').disabled=false;$('compare').innerHTML=compareContent;
+  $('driver').readOnly=!!run.online;
+  $('compare').onclick=run.online?()=>share(run):showScores;
   const {entry,lastBest,lapBest}=record(run);
   $('resultTrack').textContent=[course(run.night),word(run.type),difficulty[run.level]].join('   /   ');
   $('resultTitle').textContent=run.type==='race'?(run.place===1?'YOU WIN!':placeNo(run.place).toUpperCase()+' PLACE'):
@@ -82,13 +90,17 @@ export function results({getRun,config,retry,home}){
    const r=row($('splits'),node('span','Lap '+(i+1)),node('small',best?(lapBest?'LAP RECORD':'FASTEST'):''),node('b',format(ms)));
    if(best)r.classList.add('quick')
   });
+  if(run.online){
+   $('personal').textContent='Friends';
+   $('resultTrack').textContent=[course(run.night),'Friends',difficulty[run.level]].join('   /   ');
+  }
   renderRanks(run);
-  $('again').textContent=run.type==='race'?'Race again':'Try again';
+  $('again').textContent=run.online?'New room':run.type==='race'?'Race again':'Try again';
   $('finish').hidden=false;$('again').focus({preventScroll:true});
  }
  function commitName(){
   let run=getRun();
-  if(!run?.record)return;
+  if(!run?.record||run.online)return;
   rename(run,$('driver').value);$('driver').value=run.record.entry.name;
   renderRanks(run)
  }
@@ -102,5 +114,5 @@ export function results({getRun,config,retry,home}){
  for(const id of ['filterType','filterTrack','filterLevel'])$(id).onchange=fillScores;
  $('again').onclick=()=>{$('finish').hidden=true;retry()};
  $('mainMenu').onclick=()=>{$('finish').hidden=true;home()};
- return {finish,hideScores};
+ return {finish,hideScores,refresh:renderRanks};
 }

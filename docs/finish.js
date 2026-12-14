@@ -78,7 +78,7 @@ export function startFinish(run){
 }
 export function showFinish(run,dt){
  run.sceneTime+=dt;
- stepFinish(run,dt);
+ if(!run.online)stepFinish(run,dt);
  if(run.type==='race')standings(run);
  spray($('confetti'),run.bits,run.sceneTime);
  const fade=smooth((run.sceneTime-CELEBRATION)/FADE);
@@ -86,7 +86,7 @@ export function showFinish(run,dt){
  if(fade<1)return false;
  // Only after the view has faded, fast-forward distant drivers under the
  // same physics rules. Keep even unusually long races off the critical frame.
- if(run.field.some(c=>c.finish==null)&&run.post.elapsed-run.elapsed<360){
+ if(!run.online&&run.field.some(c=>c.finish==null)&&run.post.elapsed-run.elapsed<360){
   stepFinish(run,4);return false;
  }
  $('victory').hidden=true;

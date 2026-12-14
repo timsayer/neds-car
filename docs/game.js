@@ -1,3 +1,4 @@
+import {friends} from './online.js';
 import {darkWorld} from './night.js';
 import {reaperKart} from './monsters.js';
 import {weather} from './weather.js';
@@ -59,7 +60,19 @@ const keys=new Set(),touch=new Map();
 let run=null,eventType='race',drawRivals,previousBest,shownPlace,count=0;
 const mini=circuitMap(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const screens=results({getRun:()=>run,config:()=>({type:eventType,night,level}),
- retry:()=>{initAudio();begin()},home:goHome});
+ retry:()=>{if(run?.online){goHome();net.open()}else{initAudio();begin()}},home:goHome,share:r=>net.share(r)});
+const net=friends({
+ settings:()=>({night,level}),
+ prepare:async()=>{initAudio();if(useTilt)useTilt=await tilt.start()},
+ select:(dark,n)=>{selectTrack(dark);mode(n)},
+ exit:goHome,note:tell,
+ update:r=>{if(state==='finish')screens.refresh(r)},
+ start:r=>{
+  run=r;eventType='race';q=r.field[0];q.level=level;drawRivals??=garage(scene);
+  document.body.dataset.event='race';$('timing').hidden=$('position').hidden=false;
+  previousBest=null;mini.setup(run);updateLap();updateTimes();countdown();
+ }
+});
 function initAudio(){audioMix.init()}
 function audio(){
  const coasting=state==='coast';
@@ -172,6 +185,8 @@ function begin(){
  updateLap();updateTimes();countdown();
 }
 function goHome(){
+ if(run?.online)net.stop();
+ $('finish').hidden=true;
  tilt.stop();document.body.classList.toggle('noSensor',!useTilt);
  reset();mode(level);change('home');
 }
@@ -188,10 +203,15 @@ async function launch(type='race'){
  $('drive').disabled=false;begin();
 }
 function pause(){
+ if(run?.online){
+  if(q.finish!=null||state==='finish'||state==='coast')return;
+  document.querySelector('#overlay h2').textContent='RACE LIVE';
+ }else document.querySelector('#overlay h2').textContent='PAUSED';
  if(state==='drive'||state==='ready'){change('pause');$('resume').focus({preventScroll:true})}
 }
 function resume(){
  if(state!=='pause')return;
+ if(run.online){change(net.rolling?'drive':'ready');return}
  if(useTilt||!run.elapsed)countdown();else change('drive');
 }
 function swap(){
@@ -231,6 +251,7 @@ for(let side of ['left','right','gas','brake']){
 }
 window.addEventListener('keydown',e=>{
  let k=e.key.toLowerCase();
+ if(!$('social').hidden){if(k==='escape')$('backOnline').click();return}
  if(!$('scores').hidden){if(k==='escape')screens.hideScores();return}
  if(state==='coast')return;
  if(state==='finish'){
@@ -245,19 +266,24 @@ window.addEventListener('keydown',e=>{
  if(k==='enter'&&state==='home'&&document.activeElement===document.body)launch();
 });
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
-window.addEventListener('blur',()=>{release();if(state==='drive')pause()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();last=performance.now();audio()});
+window.addEventListener('blur',()=>{release();if(state==='drive'&&!run?.online)pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){release();if(!run?.online)pause()}last=performance.now();audio()});
 window.addEventListener('resize',()=>{
  size();
  if(state==='drive'||state==='ready'){
   if(portrait()){pausedPortrait=true;audio()}
-  else if(pausedPortrait){pausedPortrait=false;countdown()}
+  else if(pausedPortrait){pausedPortrait=false;if(run?.online)tilt.reset();else countdown()}
  }
 });
-screen.orientation?.addEventListener?.('change',()=>{if(useTilt&&(state==='ready'||state==='drive'))countdown()});
+screen.orientation?.addEventListener?.('change',()=>{if(useTilt&&(state==='ready'||state==='drive')){if(run?.online)tilt.reset();else countdown()}});
 function tick(time){
  let dt=clamp((time-last)*.001,0,1);last=time;
+ if(run?.online&&state==='pause'&&net.rolling){
+  net.step(dt,0,false,false);
+  if(run.done)change('drive');
+ }
  if(state==='coast'){
+  if(run.online)net.apply(dt);
   if(document.hidden||portrait()){audio();if(dirty)render(0);requestAnimationFrame(tick);return}
   dt=Math.min(.5,dt);
   nowTime+=dt;
@@ -267,7 +293,15 @@ function tick(time){
  if(state==='ready'&&portrait())pausedPortrait=true;
  if(state==='ready'&&!portrait()){
   let elapsed=time-startTime;
-  if(count&&elapsed<2400){
+  if(run?.online){
+   if(!net.rolling){
+    const n=Math.max(1,Math.min(3,Math.ceil((run.waitingUntil-performance.now())/1000)));
+    if(count!==n){count=n;tell(String(n),0)}
+   }else{
+    ready=tilt.ready;change('drive');dt=0;
+    tell(level===2&&!run.elapsed?(mobile?'Hold GO to accelerate':'Hold ↑ to accelerate'):'GO!',level===2?1850:780)
+   }
+  }else if(count&&elapsed<2400){
    const number=3-Math.max(0,Math.floor(elapsed/800));
    if(count!==number){count=number;tell(String(count),0)}
   }else if(elapsed>1150&&(!useTilt||tilt.ready||elapsed>1900)){
@@ -282,7 +316,7 @@ function tick(time){
   const input=l||rt?Number(rt)-Number(l):useTilt?tilt.value:0;
   const gas=held.includes('gas')||keys.has('arrowup')||keys.has('w'),brake=held.includes('brake')||keys.has('arrowdown')||keys.has('s');
   if(level===2&&gas&&q.dist===0)tell('',0);
-  const {hit,bump,intensity,lap,effect,crash,scare}=stepRun(run,dt,input,gas,brake);
+  const {hit,bump,intensity,lap,effect,crash,scare}=run.online?net.step(dt,input,gas,brake):stepRun(run,dt,input,gas,brake);
   if(run.done){
    document.body.classList.remove('boost');
    // Save at the flag. Leaving the page mid-celebration cannot lose the run.
@@ -300,6 +334,7 @@ function tick(time){
    }else if(scare.near)tell('Dodged!',510)
   }
   if(bump)fx('skid',bump*.69,.16+.32*intensity,.6+.26*intensity);
+  if(run.online&&!lap&&$('lap').textContent!==Math.min(LAPS,q.lap)+'/'+LAPS)updateLap();
   if(lap){
    updateLap();
    const next=q.lap===LAPS?'Final lap!':'Lap '+q.lap;
@@ -327,4 +362,4 @@ function tick(time){
  if(dirty)render(dt);
  requestAnimationFrame(tick);
 }
-selectTrack(true);size();render(0);$('drive').disabled=false;$('loading').hidden=true;requestAnimationFrame(tick);
+selectTrack(true);size();render(0);net.invite();$('drive').disabled=false;$('loading').hidden=true;requestAnimationFrame(tick);

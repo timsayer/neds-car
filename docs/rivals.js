@@ -101,6 +101,6 @@ function build(scene,g,id){
 export function garage(scene){
  const models=GRID.map((g,id)=>build(scene,g,id));
  return function update(run,viewer,dt,clock,first){
-  models.forEach((pose,i)=>pose(run?.field[i+1],viewer,dt,clock,first));
+  models.forEach((pose,i)=>{const car=run?.field.find(q=>q.bot?.id===i);pose(car?.dnf?null:car,viewer,dt,clock,first)});
  };
 }

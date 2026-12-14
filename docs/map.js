@@ -63,7 +63,7 @@ function drawCars(c,track,field){
  for(let i=1;i<dots.length;i++){
   const {x,y}=dots[i];
   circle(c,x,y,10,colour(field[i].bot),'#080c27');
-  c.fillStyle=i===2||i===3?'white':'#08102c';c.fillText(i,x,y+.7);
+  const id=field[i].bot.id;c.fillStyle=id===1||id===2?'white':'#08102c';c.fillText(id+1,x,y+.7);
  }
  const me=positions[0];c.save();c.translate(me.x,me.y);c.rotate(me.angle);
  circle(c,0,0,14,'#091534','#ffe04d');
@@ -84,7 +84,7 @@ export function circuitMap(){
    badge.style.backgroundColor=colour(bot);badge.textContent=bot.id+1;
    if(bot.id===1||bot.id===2)badge.style.color='white';
    name.textContent=bot.name;el.append(badge,name,gap);gaps.append(el);
-   return {el,gap}
+   return {el,gap,id:bot.id}
   });
   update(run)
  }
@@ -96,8 +96,8 @@ export function circuitMap(){
   const me=run.field[0];
   const order=run.field.slice(1).sort((a,b)=>(a.finish??Infinity)-(b.finish??Infinity)||b.dist-a.dist);
   order.forEach((car,rank)=>{
-   const {gap,el}=rows[car.bot.id];
-   const text=car.finish!=null?placeNo(rank+1)+' · Done':relativeGap(car,me);
+   const {gap,el}=rows.find(x=>x.id===car.bot.id);
+   const text=car.dnf?'DNF':car.finish!=null?placeNo(rank+1)+' · Done':relativeGap(car,me);
    if(gap.textContent!==text)gap.textContent=text;
    if(+el.style.order!==rank)el.style.order=rank;
    const status=car.finish!=null?'done':car.dist<me.dist?'behind':'ahead';

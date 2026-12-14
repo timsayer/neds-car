@@ -31,8 +31,9 @@ export function record(run){
  if(!run.done||!['trial','race'].includes(run.type)||run.laps.length!==3)return null;
  if(run.record)return run.record;
  const entry={id:Date.now().toString(36)+Math.random().toString(36).slice(-6),date:Date.now(),
-  name:driverName(),laps:run.laps.slice(),total:run.lastSplit,place:run.place};
+  name:run.name||driverName(),laps:run.laps.slice(),total:run.lastSplit,place:run.place};
  if(!isEntry(entry))return null;
+ if(run.online)return run.record={entry,rank:run.place,lapBest:false,lastBest:null,persistent:false};
  const table=board(run),lastBest=table.top[0]?.total??null;
  const lapBest=fastest(table.quick)==null||fastest(entry)<fastest(table.quick);
  if(lapBest)table.quick=entry;
