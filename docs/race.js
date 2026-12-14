@@ -19,7 +19,7 @@ export function timeString(ms){
  let t=Math.max(0,Math.round(ms)),m=Math.floor(t/60000);
  return m+':'+String(Math.floor(t/1000)%60).padStart(2,'0')+'.'+String(t%1000).padStart(3,'0')
 }
-export function startRun(player,type,level,night,items,phase=0){
+export function startRun(player,type,level,night,items,phase=0,count=LAPS){
  const field=[player];
  if(type==='race')GRID.forEach((g,id)=>{
   let q=fresh();
@@ -27,8 +27,8 @@ export function startRun(player,type,level,night,items,phase=0){
   q.dist=q.s=g.offset;q.x=g.lane;
   field.push(q)
  });
- return {type,field,level,night,items,elapsed:0,carry:0,laps:[],lineTime:type==='trial'?null:0,
-  lastSplit:0,parked:[0,0],done:false,contacts:[],finishLine:LINE+LAPS*length,place:field.length,planIn:0}
+ return {type,count,field,level,night,items,elapsed:0,carry:0,laps:[],lineTime:type==='trial'?null:0,
+  lastSplit:0,parked:[0,0],done:false,contacts:[],finishLine:LINE+count*length,place:field.length,planIn:0}
 }
 function plan(run,q){
  const {night,level,field,items,elapsed}=run,b=q.bot;
@@ -130,7 +130,7 @@ export function park(run,car){
  let lane=car.x<0?0:1,other=1-lane;
  if(run.parked[lane]>run.parked[other]&&(Math.abs(car.x)<1.5||run.parked[lane]>=3))lane=other;
  const row=run.parked[lane]++,side=lane===0?-1:1;
- const travel=16.4-row*4.75-(lane?.61:0);
+ const travel=(run.field.length>6?20.5:16.4)-row*4.75-(lane?.61:0);
  car.roll={x:car.x,yaw:car.yaw,speed:car.speed,side,travel,
   span:clamp(1.98*travel/Math.max(1,car.speed),.92,2.18)};
  car.grit=car.hit=car.shock=car.oil=car.boost=car.drag=car.spin=car.throttle=car.slide=0;
@@ -162,7 +162,7 @@ function raceStep(run,dt,controls,events){
   if(car.finish!=null)continue;
   const ai=car.bot,prev=car.dist;
   const e=advance(car,ai?clamp((ai.lane-car.x)*.43,-1,1):controls.input,dt,level,night,
-   ai?true:controls.gas,ai?false:controls.brake,items);
+   ai?true:controls.gas,ai?false:controls.brake,items,!ai&&controls.reverse);
   const crossing=at=>from+dt*(at-prev)/(car.dist-prev);
   if(!ai){
    events.hit||=e.hit;events.crash||=e.crash;events.effect||=e.effect;events.scare||=e.scare;
@@ -193,14 +193,14 @@ function raceStep(run,dt,controls,events){
  }
  run.place=1+field.slice(1).filter(c=>aheadOf(c,player)).length;
 }
-export function stepRun(run,seconds,input,gas,brake){
+export function stepRun(run,seconds,input,gas,brake,reverse){
  const events={};
  if(run.done)return events;
  if(run.type==='practice'){
   run.elapsed+=seconds;
-  return advance(run.field[0],input,seconds,run.level,run.night,gas,brake,run.items)
+  return advance(run.field[0],input,seconds,run.level,run.night,gas,brake,run.items,reverse)
  }
- const controls={input,gas,brake};
+ const controls={input,gas,brake,reverse};
  // Fixed ticks keep acceleration, pickups and impacts independent of display
  // refresh rate. Fractions are carried to the next frame, never dropped.
  const step=1/120;

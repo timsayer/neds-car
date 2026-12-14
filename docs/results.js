@@ -3,7 +3,8 @@ import {board,record,rename,initials,fastest} from './records.js';
 
 const $=id=>document.getElementById(id);
 const difficulty=['Beginner','Intermediate','Advanced'];
-const course=night=>night?'Halloween':'Sunny';
+import {courses,trackId} from './courses.js';
+const course=run=>courses[trackId(run.track,run.night)].name;
 const word=type=>type==='race'?'Race':'Time Trial';
 function node(tag,text,cls=''){
  const el=document.createElement(tag);el.textContent=text;el.className=cls;return el
@@ -15,14 +16,15 @@ function renderTable(id,data,current,compact=false){
  const root=$(id);root.replaceChildren();
  if(!data.top.length){
   const box=node('div','','empty');
-  box.append(node('b','No times yet'),node('span','Finish three laps to set the first time.'));
+  box.append(node('b','No times yet'),node('span','Finish a race to set the first time.'));
   root.append(box);return;
  }
- if(!compact)row(root,...['#','Driver','Lap 1','Lap 2','Lap 3','Total'].map(x=>node('span',x))).classList.add('heading');
+ const wide=data.top[0].laps.length!==3;
+ if(!compact)row(root,...(wide?['#','Driver','Best','Total']:['#','Driver','Lap 1','Lap 2','Lap 3','Total']).map(x=>node('span',x))).classList.add('heading');
  data.top.forEach((e,i)=>{
   const rank=node('b',String(i+1),'rank');
   const name=node('span',e.name,'tag');
-  const splits=compact?[]:e.laps.map(ms=>node('span',format(ms),ms===fastest(e)?'quick':''));
+  const splits=compact?[]:wide?[node("span",format(fastest(e)),"quick")]:e.laps.map(ms=>node('span',format(ms),ms===fastest(e)?'quick':''));
   const r=row(root,rank,name,...splits,node('b',format(e.total)));
   if(e.id===current)r.classList.add('mine');
  });
@@ -30,16 +32,18 @@ function renderTable(id,data,current,compact=false){
 export function results({getRun,config,retry,home,share}){
  let focus;
  function showScores(){
-  const {night,level,type}=config();
+  const {night,level,type,track,count}=config();
+  $("filterCount").value=count||3;
   focus=document.activeElement;
   $('filterType').value=type==='trial'?'trial':'race';
-  $('filterTrack').value=night?'night':'day';$('filterLevel').value=level;
+  $('filterTrack').value=track<5?String(track):night?'night':'day';$('filterLevel').value=level;
   $('scores').hidden=false;
   document.body.classList.add('showBoard');$('finish').inert=true;$('home').inert=true;document.querySelector('nav').inert=true;
   fillScores();$('closeScores').focus({preventScroll:true});
  }
  function fillScores(){
-  const data=board({type:$('filterType').value,night:$('filterTrack').value==='night',level:+$('filterLevel').value});
+  $('scoreTable').classList.toggle('short',$('filterCount').value!=='3');
+  const data=board({track:+$('filterTrack').value,count:+$('filterCount').value,type:$('filterType').value,night:$('filterTrack').value==='night',level:+$('filterLevel').value});
   const lap=data.quick;
   $('recordLap').replaceChildren();
   if(lap)$('recordLap').append(node('span','Fastest lap'),node('b',format(fastest(lap))),node('span',lap.name));
@@ -59,8 +63,13 @@ export function results({getRun,config,retry,home,share}){
    lapBest?'Fastest lap saved in this browser':'Outside the top five';
   if(run.online){
    $('saved').textContent=!run.final?'Waiting for the other drivers…':run.key?'Race saved · Share results with your friends':run.key===null?'Race complete · Copy the times to share':'Saving your race…';
+   if(run.final&&run.key){
+    const pts=run.final.rows.find(row=>row.name===entry.name)?.points||0;
+    $('saved').textContent=pts?'Saved   ·   +'+pts+' points   ·   +'+(pts+run.count)+' coins   ·   +'+run.count*10+' XP':'Saved   ·   Two human finishers needed for points'
+   }
    $('compare').disabled=!run.final;$('compare').textContent='Copy results';
   }
+  if(run.story)$('saved').textContent='★'.repeat(run.stars)+'☆'.repeat(3-run.stars)+'   ·   '+(run.track===4?'Polar Cup complete!':'Next stop — '+courses[run.track+1].name);
   if(!grid){renderTable('rankRows',board(run),entry.id,true);return}
   const ranks=$('rankRows');ranks.replaceChildren();
   finishOrder(run).forEach(({bot,ms,remaining,dnf},index)=>{
@@ -76,9 +85,11 @@ export function results({getRun,config,retry,home,share}){
  function finish(run){
   $('compare').disabled=false;$('compare').innerHTML=compareContent;
   $('driver').readOnly=!!run.online;
+  document.querySelector('.nameField label').textContent=run.online?'Driver':'Initials';
+  document.querySelector('.total small').textContent=run.count+(run.count===1?' lap':' laps');
   $('compare').onclick=run.online?()=>share(run):showScores;
   const {entry,lastBest,lapBest}=record(run);
-  $('resultTrack').textContent=[course(run.night),word(run.type),difficulty[run.level]].join('   /   ');
+  $('resultTrack').textContent=[course(run),word(run.type),difficulty[run.level]].join('   /   ');
   $('resultTitle').textContent=run.type==='race'?(run.place===1?'YOU WIN!':placeNo(run.place).toUpperCase()+' PLACE'):
    (lastBest==null?'TIME SET!':entry.total<lastBest?'NEW BEST!':'TRIAL COMPLETE');
   $('driver').value=entry.name;$('totalTime').textContent=format(entry.total);
@@ -92,7 +103,7 @@ export function results({getRun,config,retry,home,share}){
   });
   if(run.online){
    $('personal').textContent='Friends';
-   $('resultTrack').textContent=[course(run.night),'Friends',difficulty[run.level]].join('   /   ');
+   $('resultTrack').textContent=[course(run),'Friends',difficulty[run.level]].join('   /   ');
   }
   renderRanks(run);
   $('again').textContent=run.online?'New room':run.type==='race'?'Race again':'Try again';
@@ -111,7 +122,8 @@ export function results({getRun,config,retry,home,share}){
  $('trophy').onclick=$('compare').onclick=showScores;
  $('closeScores').onclick=hideScores;
  $('scores').onclick=e=>{if(e.target===$('scores'))hideScores()};
- for(const id of ['filterType','filterTrack','filterLevel'])$(id).onchange=fillScores;
+ courses.slice(0,5).forEach((c,i)=>$('filterTrack').add(new Option(c.name,i)));
+ for(const id of ['filterCount','filterType','filterTrack','filterLevel'])$(id).onchange=fillScores;
  $('again').onclick=()=>{$('finish').hidden=true;retry()};
  $('mainMenu').onclick=()=>{$('finish').hidden=true;home()};
  return {finish,hideScores,refresh:renderRanks};

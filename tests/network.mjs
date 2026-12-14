@@ -22,5 +22,5 @@ for(let level=0;level<3;level++){
  }
 }
 const wait=race(false,2,2);simulate(wait,230,[neutral(),{...neutral(),gas:true}]);
-assert(wait.field[0].dnf);assert.equal(order(wait)[0].name,'BBB');
-console.log('Cross-circuit room isolation, server laps, placements and cut-off passed.');
+assert(!wait.field[0].dnf&&wait.field[0].finish==null);assert.equal(order(wait)[0].name,'BBB');
+console.log('Cross-circuit room isolation, server laps, placements and unlimited finish wait passed.');

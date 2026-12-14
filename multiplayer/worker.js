@@ -1,8 +1,9 @@
-import {alphabet,validCode} from '../docs/net.js';
+import {League,digest,internal,newCode as code,validKey} from './board.js';
+import {trackId,trimDesign,lapsAllowed,nick,points} from '../docs/courses.js';
+import {validCode} from '../docs/net.js';
 import {grid,neutral,simulate,order,frame} from './race.js';
 const endpoint='https://script.google.com/macros/s/AKfycbxzTkNxF-XN3BnWv8Fra2xjYwnKdA4Lu6Xjdmx2RYS86Ed-jfrzNuqaMyJIHYr_kIUU/exec';
 const random=()=>crypto.randomUUID().replaceAll('-','');
-const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>alphabet[v&31]).join('');
 const allowed=(origin,url)=>origin==='https://timsayer.github.io'||
  (['localhost','127.0.0.1'].includes(url.hostname)&&/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin));
 const send=(s,m)=>{try{s.send(JSON.stringify(m))}catch{}};
@@ -28,11 +29,16 @@ async function scores(env,token,game){
 export default {
  async fetch(req,env){
   const url=new URL(req.url),origin=req.headers.get('Origin');
-  if(url.pathname==='/health')return Response.json({game:'Ned’s Car',version:2,scores:!!env.MATCH_KEY});
+  if(url.pathname==='/health')return Response.json({game:'Ned’s Car',version:3,seats:8,scores:!!env.MATCH_KEY});
   if(!allowed(origin,url))return new Response('Origin unavailable',{status:403});
   const room=k=>env.ROOMS.get(env.ROOMS.idFromName(k));
   const json=x=>Response.json(x,{headers:{'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store','Vary':'Origin'}});
   const route=url.pathname.slice(1);
+  if(req.method==='POST'&&route==='profile'){
+   const size=+req.headers.get('Content-Length');
+   if(!size||size>768)return json({error:'Invalid profile request'});
+   try{return json(await internal(env,'profile',await req.json()))}catch{return json({error:'Rankings unavailable. Try again.'})}
+  }
   if(req.method==='POST'&&route==='create'){
    for(let i=0;i<3;i++){
     const key=code(),ticket=random();
@@ -43,7 +49,10 @@ export default {
   }
   if(req.method==='POST'&&route==='scores'&&+req.headers.get('Content-Length')===32){
    const token=await req.text();
-   if(/^[a-f0-9]{32}$/.test(token))return json(await scores(env,token));
+   if(validKey(token)){
+    const data=await internal(env,'lookup',{id:await digest(token)}).catch(()=>null);
+    return json(data?.ok?data:await scores(env,token))
+   }
   }
   if(validCode(route)&&req.headers.get('Upgrade')?.toLowerCase()==='websocket')return room(route).fetch(req);
   return new Response('No race here',{status:404});
@@ -53,6 +62,10 @@ export class RaceRoom {
  constructor(ctx,env){this.env=env;this.ctx=ctx;this.players=[];this.unclaimed=0}
  async fetch(req){
   if(req.method==='POST'){
+   if(new URL(req.url).hostname==='league'){
+    this.league??=new League(this.ctx.storage);
+    return Response.json(await this.league.serve(new URL(req.url).pathname.slice(1),await req.json()))
+   }
    const ticket=await req.text();
    if(this.owner&&Date.now()<this.expires)return new Response(null,{status:409});
    if(this.owner)this.end();
@@ -93,12 +106,12 @@ export class RaceRoom {
     return close(ws,'Left race');
    }
    if(m.t==='input'&&this.race&&Number.isFinite(m.steer)){
-    p.input={input:Math.max(-1,Math.min(1,m.steer)),gas:m.gas===true,brake:m.brake===true};p.last=now;
+    p.input={input:Math.max(-1,Math.min(1,m.steer)),gas:m.gas===true,brake:m.brake===true,reverse:m.reverse===true,auto:m.auto===true};p.last=now;if(m.gas||m.reverse||Math.abs(m.steer)>.11)p.recoverUntil=0;
    }
    if(m.t==='ready'&&!this.race){p.ready=!!m.value;this.roster()}
    if(m.t==='start'&&this.host()===p&&!this.race&&this.players.length>=2&&this.players.every(a=>a.ws&&(a===p||a.ready))){
-    this.race=grid(this.players.map(a=>a.name),this.night,this.level);
-    this.start=now+3400;this.expires=now+600000;
+    this.race=grid(this.players.map(a=>a.name),this.night,this.level,this.track,this.count,this.boosts);
+    this.start=now+3400;this.expires=Infinity;
     for(const a of this.players)this.launch(a);
     clearInterval(this.timer);this.timer=setInterval(()=>this.tick(),50)
    }
@@ -114,14 +127,19 @@ export class RaceRoom {
    if(this.race)return deny('The race has started');
    if(!this.players.length){
     if(m.ticket!==this.owner||typeof m.night!=='boolean'||![0,1,2].includes(m.level))return deny('Create another room');
-    this.level=m.level;this.night=m.night;this.expires=Date.now()+900000;
+    this.level=m.level;this.track=trackId(m.track,m.night);this.night=this.track===6;
+    this.count=lapsAllowed.includes(m.count)?m.count:3;this.boosts=m.boosts!==false;
+    this.modern=validKey(m.secret);this.expires=Date.now()+900000;
     this.timer=setInterval(()=>this.clean(),2000);
    }
-   if(this.players.length>=4)return deny('Room full');
-   if(typeof m.name!=='string'||!/^[A-Z0-9]{1,3}$/.test(m.name))return deny('Choose a racing tag');
+   if(this.players.length>=(this.modern?8:4))return deny('Room full');
+   if(this.modern!==validKey(m.secret))return deny('Refresh the game to join');
+   if(this.modern&&this.players.some(a=>a.secret===m.secret))return deny('This driver is already racing');
+   if(typeof m.name!=='string'||!m.name||m.name!==nick(m.name))return deny('Choose a racing tag');
    if(this.players.some(a=>a.name===m.name))return deny('Tag taken. Try another');
-   p={name:m.name,ticket:random(),ready:false,input:neutral()};this.players.push(p);
+   p={name:m.name,secret:this.modern?m.secret:null,design:trimDesign(m.design),ticket:random(),ready:false,input:neutral()};this.players.push(p);
   }
+  if(this.race?.field[this.players.indexOf(p)]?.dnf)return deny("You left the race");
   if(p.ws)close(p.ws,'Seat reopened');
   p.ws=ws;p.gone=0;
   send(ws,{t:'seat',ticket:p.ticket,name:p.name});
@@ -133,7 +151,7 @@ export class RaceRoom {
   if(!this.players.length)return this.end();
   const host=this.host();
   this.players.forEach((p,i)=>{
-   if(p.ws)send(p.ws,{t:'room',me:i,night:this.night,level:this.level,host:this.players.indexOf(host),
+   if(p.ws)send(p.ws,{t:'room',me:i,track:this.track,count:this.count,boosts:this.boosts,night:this.night,level:this.level,host:this.players.indexOf(host),
     seats:this.players.map(a=>({name:a.name,online:!!a.ws,ready:a.ready}))});
   });
  }
@@ -145,7 +163,7 @@ export class RaceRoom {
   if(count!==this.players.length)this.roster();
  }
  launch(p){
-  send(p.ws,{t:'grid',me:this.players.indexOf(p),names:this.players.map(a=>a.name),night:this.night,
+  send(p.ws,{t:'grid',me:this.players.indexOf(p),track:this.track,count:this.count,boosts:this.boosts,designs:this.players.map(a=>a.design),names:this.players.map(a=>a.name),night:this.night,
    level:this.level,wait:Math.max(0,this.start-Date.now())});
  }
  tick(){
@@ -155,9 +173,19 @@ export class RaceRoom {
   const inputs=this.players.map((p,i)=>{
    const q=r.field[i];
    if(!p.ws&&now-p.gone>=15000&&q.finish==null)q.dnf=true;
-   return now-p.last<850?p.input:neutral();
+   let c=now-p.last<850?p.input:neutral();
+   if(q.dist>(p.progress??-10)+1){
+    p.progress=q.dist;p.moving=now;
+   }
+   if(!p.ws)return {...neutral(),offline:true};
+   // A live connection may go hands-free. Disconnections get a short
+   // reconnect window, then retire without touching career totals.
+   if(now-(p.moving||this.start)>8500)p.recoverUntil=now+3500;
+   if(now<p.recoverUntil||now-(p.last||this.start)>2200)c={...neutral(),auto:true};
+   return c;
   });
   // Reject client clocks. Catch up in bounded chunks if the host was busy.
+  if(!this.players.some(p=>p.ws)&&r.field.every(q=>q.dnf))return this.end();
   simulate(r,Math.min((now-this.start)/1000,r.elapsed+.75),inputs);
   const cars=frame(r);
   this.players.forEach((p,i)=>{
@@ -166,25 +194,40 @@ export class RaceRoom {
    q.events={};
   });
   if(!this.final&&r.field.every(q=>q.finish!=null||q.dnf)){
-   this.final={night:this.night,level:this.level,rows:order(r).map(({name,laps})=>({name,laps}))};
+   const sorted=order(r);
+   const ranked=this.modern&&sorted.filter(q=>q.finish!=null).length>=2;
+   this.final={at:now,night:this.night,track:this.track,level:this.level,count:this.count,ranked,
+    rows:sorted.map(({name,laps,finish},i)=>({name,laps,points:ranked&&finish!=null?points[i]:0}))};
    this.ended=now;this.expires=now+120000;
    const token=random(),match=this.final;
    this.players.forEach(a=>this.sendResult(a));
-   if(match.rows.some(a=>a.laps.length===3)){
-    this.ctx.waitUntil(scores(this.env,token,match).then(v=>{
-     if(this.final!==match)return;
-     this.resultKey=v.ok?token:null;this.players.forEach(a=>this.sendResult(a))
-    }));
-   }
+   const keys=sorted.map(q=>this.players[r.field.indexOf(q)].secret);
+   this.ctx.waitUntil(this.save(match,token,keys));
   }
   if(this.final&&now-this.ended>=3000){
    clearInterval(this.timer);this.timer=setInterval(()=>this.clean(),3000);
   }
  }
+ async save(game,token,keys){
+  const id=await digest(token);
+  const drivers=await Promise.all(keys.map(k=>k?digest(k):null));
+  // The original Google archive understands classic three-lap grids only.
+  if(game.track>=5&&game.count===3&&game.rows.length<=4&&game.rows.every(r=>/^[A-Z0-9]{1,3}$/.test(r.name))){
+   this.ctx.waitUntil(scores(this.env,token,game))
+  }
+  for(let i=0;i<4;i++){
+   const saved=await internal(this.env,'flag',{id,game,drivers}).catch(()=>null);
+   if(saved?.ok){if(this.final===game)this.resultKey=token;break}
+   await new Promise(ok=>setTimeout(ok,300*(1<<i)))
+  }
+  if(this.final!==game)return;
+  this.resultKey??=null;
+  this.players.forEach(p=>this.sendResult(p));
+ }
  sendResult(p){if(p.ws)send(p.ws,{t:'result',game:this.final,key:this.resultKey,cars:frame(this.race),time:this.race.elapsed})}
  end(){
   clearInterval(this.timer);
   for(const a of this.players)if(a.ws)close(a.ws,'Room expired');
-  this.owner=this.race=this.final=this.resultKey=null;this.players=[];
+  this.owner=this.race=this.final=null;this.resultKey=undefined;this.players=[];
  }
 }

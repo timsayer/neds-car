@@ -1,35 +1,50 @@
 # Ned’s Car
 
-[Play Ned’s Car](https://timsayer.github.io/neds-car/)
+[Play Ned’s Car](https://timsayer.github.io/neds-car/) in landscape on a phone, tablet or computer. Pick a nickname, driver and kart in Garage. Use an invented name. Names and career stats appear on the public leaderboard.
 
-Turn a phone or tablet sideways. Tilt or use the steering buttons. On a computer use the arrow keys or WASD. C changes camera. P pauses solo play. Beginner drives automatically. Intermediate adds the brake. Advanced needs the accelerator.
+## Race friends
 
-## Hosting
+The host chooses a circuit, difficulty, 1, 3, 5 or 10 laps and whether boost pads appear. Share the room link or six digits privately. Up to eight drivers can enter before the start. Guests tap Ready, then the host starts. A free starting grid has no computer entries. If the host leaves the lobby another connected player can start.
 
-GitHub Pages publishes the docs folder of main. The two solo circuits, practice, timed runs and computer races work independently of the online services. Solo times belong to the browser that set them. [Sound credits and licences](docs/credits.html).
+Opening the menu while racing puts the kart on autopilot. A stranded kart also gets a brief recovery assist online. Leaving retires it immediately. A lost connection gets 15 seconds to reconnect. After the flag, finishers park and watch the rest of the field, with no winner-based time limit. Once everyone has finished or retired, the game fades into results. Copy results shares the final times by link when the server has saved them.
 
-## Friends
+## Rankings, teams and recovery
 
-Use two to four devices. The host picks a track and difficulty, selects Race friends, chooses a made-up tag and creates a room. Copy the invitation to trusted friends. Guests can alternatively enter the six-character code. Check the tags, have the guests tap Ready, then start the race. A race lasts three laps. Results show other drivers crossing in real time. When everyone finishes, Copy results puts the finishing order and lap times on the clipboard. If the optional Google archive is connected it copies a read-only results link instead.
+Two or more distinct human profiles must finish. Places 1–8 score 12, 9, 7, 5, 4, 3, 2 and 1 points respectively. Ties in points favour more wins and then fewer races. Local races, practice, story, time trials and retired entries earn nothing and add no laps. Each ranked lap gives 10 XP and one coin. Each point also gives one coin. Special paint costs 25 coins and leaves points intact. All kart designs have the same performance. Average lap time is total race time divided by laps, across all ranked tracks.
 
-Anyone with a room code can join before the host starts. No free text or public matchmaking. Use distinct tags of one to three letters or digits. The host role passes to a connected guest when the host leaves the lobby. A short interruption triggers automatic reconnection. A reload in the same tab lets you rejoin with the saved seat key. After 15 seconds disconnected, a driver retires. Opening the menu during an online race leaves the clock running. Finish within one minute of the winner and eight minutes of the start.
+All time and This week show everyone, or the current members of a group or team. The week starts on Monday at midnight UTC. Each driver can belong to one named group and one named team. Group and team invite numbers are separate from race numbers.
 
-Cloudflare runs each live race in a separate Durable Object. It accepts steering and pedals, computes the positions, bumps, lap times and finishing order, and sends updates to each device. The service has no persistent race state beyond the optional results archive. A server restart may end a room.
+One browser profile holds one online driver key. After the first ranked result or club membership, use Garage → Rewards → Move your driver to copy the key somewhere private before changing devices. Anyone with that key controls the career. Race codes and result links never contain it. Story stars, garage choices and solo records stay in the browser.
 
-The separate Google Apps Script uses project properties to store results. Each record holds the race date, track, difficulty, tags and splits. Holders of a private results link can view it for up to 30 days. New saves prune expired records and retain at most 250 races. A tab holds its own seat key. A browser remembers the last racing tag, the last race results and any associated link. No Google or GitHub login is needed to drive.
+## Driving
 
-## Development
+Beginner provides automatic acceleration and lane assistance. Intermediate uses GO and BRAKE with guided steering. Advanced adds spins and reverse. Tilt to turn or use the on-screen controls. If motion sensors are available you can enable Tilt pedals in the harder modes. Hold the device upright to brake, tip its top edge away from you to accelerate, and use the buttons to override it. Steering is calibrated during the countdown. Motion needs HTTPS and permission on supported devices.
 
-Run the following commands from the repository root with Node 22 or later.
+On a keyboard use the arrows or WASD, X for reverse, C for chase, cockpit or overhead view and hold R to look back. P pauses solo play. The mirror button works while held.
+
+Solo offers computer races, time trials and endless practice. Story awards one star for finishing, two for a podium and three for a win. A finish opens the next chapter. All five circuits are open immediately for quick races and friends. Classics keeps Sunny and Halloween with their original karts. [Sound credits and licences](docs/credits.html).
+
+## Hosting and development
+
+GitHub Pages serves docs from main. Cloudflare builds the race server from the separate private timsayer/neds-car-racing repository. Publish shared physics to both repositories. Each race runs in a Durable Object. Its simulation accepts controls, computes progress, resolves contact and owns the race clock. Active rooms are temporary and can end on a Worker restart. A separate object in the same binding keeps persistent SQLite race results, weekly and all-time totals, memberships and cosmetic purchases. Results are written once per race in a transaction. The legacy Google Apps Script archive handles old links and compatible classic races only. Its MATCH_KEY stays in encrypted Worker settings.
+
+Use Node 22.13 or later. Regenerate the client bundle after source edits and change its query version in docs/index.html for each release.
 
 ```sh
+npx esbuild docs/game.js --bundle --format=esm --external:./three.js --outfile=docs/grid.js
 node tests/test.mjs
 node tests/race.test.mjs
 node tests/finish.test.mjs
 node tests/network.mjs
 node tests/scores.mjs
+node tests/tour.mjs
 ```
 
-In separate terminals run `npx wrangler@4 dev --local --port 8877` and `python3 -m http.server 8080 --directory docs`. Open http://127.0.0.1:8080/ in two browsers. Motion controls require a secure context. With ws and Playwright available, run `node tests/rooms.cjs` and `LONG=1 node tests/friends.cjs`. Use CHROME to point to the local Chromium executable.
+Run `npx wrangler@4 dev --local --port 8877` and `python3 -m http.server 8080 --directory docs` in separate terminals. With ws and Playwright available, point CHROME at Chromium and run the following locally. The portraits script regenerates the garage thumbnails from the actual character meshes.
 
-The Worker entry point is multiplayer/worker.js. Build from the repository root with `npx wrangler deploy`. Deploy the Apps Script in multiplayer/Code.gs as a separate web app, run prepare once as owner and set the same MATCH_KEY as an encrypted Worker runtime secret. Never commit the key. The Worker checks the results token hash and passes the service key only to the configured Google deployment. A failed save leaves the live finishing order available. The public game connects to neds-car-racing.tim-sayer.workers.dev. Its production Worker builds from the separate private repository timsayer/neds-car-racing. When publishing physics changes, update the server and client together.
+```sh
+node tests/league.cjs
+LONG=1 node tests/friends.cjs
+node tests/pages.cjs
+node tests/portraits.cjs
+```

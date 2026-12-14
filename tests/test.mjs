@@ -62,7 +62,7 @@ for(let night of [true,false]){
   }
   for(let j=0;j<60*160;j++){
    let result=advance(q,mode===0?0:mode===1?.28*Math.sin(j*.024):.76*Math.sin(j*.029),1/60,mode,night,true,false,marks);
-   assert(q.speed>0&&Number.isFinite(q.x)&&Math.abs(q.x)<=6.92);
+   assert((mode===2?q.speed>=0:q.speed>0)&&Number.isFinite(q.x)&&Math.abs(q.x)<=6.92);
    spins+=Number(result.crash);hits+=Number(result.hit);peak=Math.max(peak,q.speed);boosts+=+(result.effect==='boost');
    if(actors)actors(j/60,q,false,false,true,(name)=>sound.push(name))
   }

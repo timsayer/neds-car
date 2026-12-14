@@ -1,6 +1,6 @@
-// Local family records. Only a finished three-lap run is eligible.
+// Keep the original three-lap classic keys for existing family records.
 const fallback=new Map();
-const keyFor=({type,night,level})=>'nedsCar.records.v1.'+[type,night?'night':'day',level].join('.');
+const keyFor=({type,night,level,track,count=3})=>'nedsCar.records.v1.'+[type,track<5?'tour'+track:night?'night':'day',level].join('.')+(count===3?'':'.'+count);
 function read(key){
  if(fallback.has(key))return fallback.get(key);
  try{return localStorage.getItem(key)}catch{return null}
@@ -13,7 +13,7 @@ export const initials=name=>String(name||'').toUpperCase().replace(/[^A-Z0-9]/g,
 const driverKey='nedsCar.driver';
 export const driverName=()=>initials(read(driverKey))||'NED';
 function isEntry(e){
- return !!e&&e.name&&initials(e.name)===e.name&&Array.isArray(e.laps)&&e.laps.length===3&&
+ return !!e&&e.name&&initials(e.name)===e.name&&Array.isArray(e.laps)&&[1,3,5,10].includes(e.laps.length)&&
  e.laps.every(v=>Number.isSafeInteger(v)&&v>0)&&e.laps.reduce((a,b)=>a+b,0)===e.total&&
  Number.isSafeInteger(e.date)&&Number.isInteger(e.place)&&e.place>=1&&e.place<=5
 }
@@ -28,12 +28,12 @@ export function board(filter){
 }
 export const fastest=e=>e?Math.min(...e.laps):null;
 export function record(run){
- if(!run.done||!['trial','race'].includes(run.type)||run.laps.length!==3)return null;
+ if(!run.done||!['trial','race'].includes(run.type)||run.laps.length!==(run.count||3))return null;
  if(run.record)return run.record;
  const entry={id:Date.now().toString(36)+Math.random().toString(36).slice(-6),date:Date.now(),
   name:run.name||driverName(),laps:run.laps.slice(),total:run.lastSplit,place:run.place};
- if(!isEntry(entry))return null;
  if(run.online)return run.record={entry,rank:run.place,lapBest:false,lastBest:null,persistent:false};
+ if(!isEntry(entry))return null;
  const table=board(run),lastBest=table.top[0]?.total??null;
  const lapBest=fastest(table.quick)==null||fastest(entry)<fastest(table.quick);
  if(lapBest)table.quick=entry;

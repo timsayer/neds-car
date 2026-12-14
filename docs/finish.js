@@ -81,14 +81,13 @@ export function showFinish(run,dt){
  if(!run.online)stepFinish(run,dt);
  if(run.type==='race')standings(run);
  spray($('confetti'),run.bits,run.sceneTime);
- const fade=smooth((run.sceneTime-CELEBRATION)/FADE);
+ const waiting=run.online?!run.final:run.field.some(c=>c.finish==null);
+ if(waiting){$('flagTime').textContent='Finished  '+run.field.filter(c=>c.finish!=null||c.dnf).length+' / '+run.field.length;return false}
+ run.fadeAt??=Math.max(CELEBRATION,run.sceneTime+2.2);
+ $('flagTime').textContent=timeString(run.lastSplit);
+ const fade=smooth((run.sceneTime-run.fadeAt)/FADE);
  $('curtain').style.opacity=fade;
  if(fade<1)return false;
- // Only after the view has faded, fast-forward distant drivers under the
- // same physics rules. Keep even unusually long races off the critical frame.
- if(!run.online&&run.field.some(c=>c.finish==null)&&run.post.elapsed-run.elapsed<360){
-  stepFinish(run,4);return false;
- }
  $('victory').hidden=true;
  return true
 }

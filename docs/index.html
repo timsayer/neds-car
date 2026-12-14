@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="race.css">
 <link rel="stylesheet" href="finish.css">
 <link rel="stylesheet" href="online.css">
+<link rel="stylesheet" href="tour.css?v=6">
 </head>
 <body data-state="home" class="night" data-mode="0">
 <canvas id="sky" aria-hidden="true"></canvas>
@@ -33,11 +34,6 @@
 <symbol id="flagIcon" viewBox="0 0 32 32"><path d="m5 28 4-24m0 2q5-3 10 0t10 0l-2 13q-5 3-10 0t-10 0"/><path fill="currentColor" stroke="none" d="m9 6 7-1-1 7-7 1zm6 6 6 2-1 7-6-2zm7-5 6 1-1 6-6 .4z"/></symbol>
 </defs></svg>
 <main id="home">
-<div class="tracks" role="group" aria-label="Choose circuit">
-<button id="dark" aria-pressed="true"><svg viewBox="0 0 32 32"><path d="M16 8C8 3 1 9 2 18s8 12 14 10c7 2 13-2 14-10S24 4 16 8Z" fill="currentColor"/><path d="M15 9q2-6 6-6" fill="none" stroke="currentColor" stroke-width="4"/><path d="m6 12 8 4-7 1zm20 0-8 4 7 1zM7 19l5 2 2-2 3 3 3-2 5-1-4 5H11z" fill="#210f26"/></svg>Halloween</button>
-<button id="day" aria-pressed="false"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="7" fill="currentColor"/><path stroke="currentColor" stroke-width="3" d="M16 1v5m0 20v5M1 16h5m20 0h5M5 5l4 4m14 14 4 4M5 27l4-4M23 9l4-4"/></svg>Sunny</button>
-</div>
-<button id="friends" hidden><svg viewBox="0 0 32 32"><circle cx="11" cy="10" r="5"/><path d="M2 26v-2c0-9 18-9 18 0v2ZM21 6a5 5 0 0 1 0 10m3 3q6 1 6 7h-5"/></svg>Race friends</button>
 <h1 aria-label="Ned’s Car">
 <svg viewBox="0 0 630 390" aria-hidden="true">
 <defs>
@@ -66,25 +62,50 @@
 </g></svg>
 </h1>
 <div class="launch">
+<button class="primary" id="friends"><svg><use href="#flagIcon"/></svg>RACE FRIENDS</button>
+<div class="choices"><button id="solo"><svg><use href="#timerIcon"/></svg>Solo</button><button id="custom"><svg><use href="#steerIcon"/></svg>Garage</button></div>
+<button id="league"><svg><use href="#cupIcon"/></svg> Rankings &amp; teams</button>
+</div>
+<div id="pick"><button id="prev" aria-label="Previous circuit">‹</button><button id="mapName"></button><button id="next" aria-label="Next circuit">›</button></div>
+<div id="pit" hidden>
+<div class="paper">
+<header><h2 id="pitTitle">SOLO</h2><button class="round" id="pitClose" aria-label="Return home"><svg><use href="#closeIcon"/></svg></button></header>
+<div id="single">
+<div class="tabs"><button id="free">Quick race</button><button id="story">Story</button><button id="original">Classics</button></div>
+<div id="storyPath"></div>
+<div id="raceOptions">
+<select id="circuit" aria-label="Choose circuit"></select>
+<p id="description"></p>
 <div class="modes" role="group" aria-label="Driving mode">
-<button data-level="0" aria-pressed="true">Beginner</button><button data-level="1" aria-pressed="false">Intermediate</button><button data-level="2" aria-pressed="false">Advanced</button>
+<button data-level="0" aria-pressed="true">Beginner</button><button data-level="1">Intermediate</button><button data-level="2">Advanced</button>
 </div>
-<button class="primary" id="drive" disabled><svg><use href="#flagIcon"/></svg><span>RACE</span><small>3 laps<br>4 rivals</small></button>
-<div class="choices">
-<button id="trial"><svg><use href="#timerIcon"/></svg><span>Time Trial<small>3 laps</small></span></button>
-<button id="practice"><svg><use href="#loopIcon"/></svg><span>Practice<small>Endless</small></span></button>
+<p id="hint"><span id="keys"></span></p>
+<div class="rules"><select id="lapChoice" aria-label="Laps"><option value="1">1 lap</option><option value="3" selected>3 laps</option><option value="5">5 laps</option><option value="10">10 laps</option></select>
+<button class="chip" id="padsToggle" aria-pressed="true">Boosts on</button><button id="pitch" class="chip">Tilt pedals</button></div>
 </div>
-<div class="hint" id="hint"><span id="keys"><kbd>←</kbd> <kbd>→</kbd> to steer</span><span id="tiltHint"><svg><use href="#phoneIcon"/></svg> Tilt to steer</span></div>
+<button class="primary" id="drive" disabled>Race computer</button>
+<div class="choices"><button id="trial">Time trial</button><button id="practice">Practice ∞</button></div>
 </div>
+<div id="workshop">
+<label class="driverLabel">Nickname <input id="pilotName" maxlength="12" placeholder="Pick a nickname" autocomplete="off" spellcheck="false"></label>
+<div class="tabs"><button id="heads">Drivers</button><button id="paintShop">Kart</button><button id="wallet">Rewards</button></div>
+<div id="roster"></div><div id="kit"></div>
+<div id="shop"><p id="balance"></p><button id="buy8" class="chip"></button><button id="buy9" class="chip"></button><p>One coin per point and per ranked lap. All paint jobs have identical handling.</p>
+<details><summary>Move your driver</summary><p>Keep this private. Anyone with this key can use your profile. Save it before clearing your browser.</p><button id="backup" class="chip">Copy private key</button><input type="password" placeholder="Saved driver key" id="restoreKey" autocomplete="off"><button id="restore" class="chip">Load saved driver</button></details></div>
+<div id="garageMessage" role="status"></div>
+<footer><button class="sub" id="turnKart">Turn kart</button><button class="primary" id="doneKart">Done</button></footer>
+</div>
+</div></div>
 </main>
 <nav>
-<button class="round" id="trophy" title="Leaderboard" aria-label="Leaderboard"><svg><use href="#cupIcon"/></svg></button>
+<button class="round" id="trophy" title="Solo leaderboard" aria-label="Solo leaderboard"><svg><use href="#cupIcon"/></svg></button>
 <button id="camera" class="round" title="Change camera (C)" aria-label="Change camera"><svg><use href="#camIcon"/></svg></button>
 <button id="sound" class="round" title="Toggle sound" aria-label="Toggle sound"><svg><use href="#soundIcon"/></svg></button>
 <button id="fullscreen" class="round" title="Full screen" aria-label="Full screen"><svg><use href="#fullIcon"/></svg></button>
 <button id="pause" class="round" title="Pause" aria-label="Pause"><svg><use href="#pauseIcon"/></svg></button>
 </nav>
-<section id="hud">
+<section id="hud"><div id="labels"></div>
+<button id="rear" class="round" title="Hold to look behind (R)" aria-label="Hold to look behind"><svg viewBox="0 0 32 32"><path d="M4 9h24l2 12H2ZM16 4v5M11 25l5-4 5 4"/></svg></button>
 <div class="metrics"><div class="lap"><svg><use href="#flagIcon"/></svg> LAP <span id="lap">1</span></div><div id="position" hidden></div><div class="mph"><b id="mph">0</b> MPH</div></div>
 <div id="timing" hidden>
 <div><svg><use href="#timerIcon"/></svg><span id="lapClock"></span></div>
@@ -100,6 +121,7 @@
 </div>
 </section>
 <div id="pedals">
+<button class="round" id="reverse" aria-label="Reverse">REV</button>
 <button class="round" id="brake" aria-label="Brake">BRAKE</button>
 <button class="round" id="gas" aria-label="Accelerate">GO</button>
 </div>
@@ -135,28 +157,47 @@
 </div></div>
 <div id="scores" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="scoreTitle">
 <div class="paper scores">
-<header><h2 id="scoreTitle"><svg><use href="#cupIcon"/></svg>LEADERBOARD</h2><button id="closeScores" class="round" aria-label="Close leaderboard"><svg><use href="#closeIcon"/></svg></button></header>
-<div class="filters">
+<header><h2 id="scoreTitle"><svg><use href="#cupIcon"/></svg>SOLO TIMES</h2><button id="closeScores" class="round" aria-label="Close leaderboard"><svg><use href="#closeIcon"/></svg></button></header>
+<div class="filters"><select id="filterCount" aria-label="Laps"><option value="1">1 lap</option><option selected value="3">3 laps</option><option value="5">5 laps</option><option value="10">10 laps</option></select>
 <select id="filterType" aria-label="Event"><option value="race">Race</option><option value="trial">Time Trial</option></select>
 <select id="filterTrack" aria-label="Circuit"><option value="night">Halloween</option><option value="day">Sunny</option></select>
 <select id="filterLevel" aria-label="Difficulty"><option value="0">Beginner</option><option value="1">Intermediate</option><option value="2">Advanced</option></select>
 </div>
 <div id="recordLap"></div>
 <div id="scoreTable"></div>
-<div class="footnote">Five fastest three-lap times in this browser</div>
+<div class="footnote">Five fastest times in this browser</div>
+</div></div>
+<div id="ranking" class="sheet" hidden role="dialog" aria-label="Rankings">
+<div class="paper">
+<header><h2>RANKINGS</h2><button class="round" id="closeRank" aria-label="Close rankings"><svg><use href="#closeIcon"/></svg></button></header>
+<div class="tabs"><button id="career">All time</button><button id="weekly">This week</button><button id="clubs">Groups &amp; teams</button></div>
+<div id="tables">
+<div class="rules"><select id="scope" aria-label="View rankings for"><option value="world">Everyone</option><option value="crew">My group</option><option value="team">My team</option></select><span id="summary"></span></div>
+<div id="leaders"></div>
+<footer><button class="sub" id="earlier">Previous</button><button class="sub" id="later">Next</button></footer>
+<p>Two or more human finishers score 12 · 9 · 7 · 5 · 4 · 3 · 2 · 1. Weekly scores start on Monday at 00:00 UTC. Every ranked lap earns 10 XP.</p>
+</div>
+<div id="clubForm" hidden>
+<label id="clubIdentity">Driver nickname <input id="clubNick" placeholder="Use a made-up name" maxlength="12"></label>
+<div id="memberships"></div>
+<select id="kind" aria-label="Kind of club"><option value="crew">Group</option><option value="team">Team</option></select>
+<div class="onlineCols"><div><input id="clubTitle" placeholder="Choose a name" maxlength="20"><button class="chip" id="makeClub">Create</button></div><div><input id="clubCode" placeholder="6 digits" inputmode="numeric" maxlength="6"><button class="chip" id="joinClub">Join</button></div></div>
+<p>One group and one team per driver. Creating or joining another replaces that membership. Share the code with friends only.</p>
+</div>
+<div id="rankNotice" role="status"></div>
 </div></div>
 <div id="social" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="socialTitle">
 <div class="paper online">
 <header><div><small id="socialTrack"></small><h2 id="socialTitle">RACE FRIENDS</h2></div>
 <button class="round" id="backOnline" aria-label="Close friends"><svg><use href="#closeIcon"/></svg></button></header>
 <div id="connect">
-<label for="tag">Your racing tag <small>Use up to 3 letters or numbers</small></label>
-<input id="tag" placeholder="ABC" maxlength="3" spellcheck="false" autocapitalize="characters" autocomplete="off">
-<div class="onlineCols">
-<div><b>Host a race</b><span id="trackInfo"></span><button id="hostRace" class="primary">Create room</button></div>
-<div><label for="joinCode">Have a code?</label><input id="joinCode" placeholder="6 letters or numbers" maxlength="8" spellcheck="false" autocapitalize="characters" autocomplete="off"><button id="joinRace" class="sub">Join race</button></div>
+<label for="tag">Nickname <small>Public in rankings • no real names</small></label>
+<input id="tag" placeholder="RACER" maxlength="12" spellcheck="false" autocapitalize="characters" autocomplete="off">
+<div id="hostOptions"></div><div class="onlineCols">
+<div><div id="trackInfo"></div><button id="hostRace" class="primary">Create room</button></div>
+<div><label for="joinCode">Have a code?</label><input id="joinCode" placeholder="6 digits" maxlength="8" spellcheck="false" autocapitalize="characters" autocomplete="off"><button id="joinRace" class="sub">Join race</button></div>
 </div>
-<small>Use a made-up tag. Share invites with friends only. Everyone in the race can see and copy tags and lap times.</small>
+<small>Share the code with friends only. The host chooses the race settings.</small>
 <button id="lastRace" class="sub" hidden>Last race results</button>
 </div>
 <div id="lobby" hidden>
@@ -169,5 +210,5 @@
 </div></div>
 <div id="rotate"><svg><use href="#phoneIcon"/></svg>Turn your screen sideways</div>
 <div id="loading">Starting the engine…</div>
-<script type="module" src="game.js?v=5.1"></script>
+<script type="module" src="grid.js?v=6"></script>
 </body></html>

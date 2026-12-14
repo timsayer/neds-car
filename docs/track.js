@@ -1,32 +1,55 @@
+import {tours} from './courses.js';
 import {T,V,group,quad,box,ball,mesh,rod,cyl,shade,batch,faces,PI,TAU,clamp} from './render.js';
 const day=new T.CatmullRomCurve3([[0,0],[0,-38],[19,-76],[57,-89],[96,-73],[135,-69],[173,-85],[210,-75],[228,-40],[215,0],[169,15],[137,51],[91,79],[42,81],[7,57],[0,29]].map(([x,z])=>V(x,0,z)),true);
 const dark=new T.CatmullRomCurve3([[0,0],[0,-52],[-26,-104],[10,-143],[57,-115],[77,-64],[113,-45],[153,-74],[158,-132],[203,-147],[246,-104],[226,-55],[191,-15],[207,33],[174,76],[122,58],[91,39],[60,52],[27,66],[3,50],[0,26]].map(([x,z])=>V(x,0,z)),true);
-let curve=day;
-curve.arcLengthDivisions=2000;
-export let length=curve.getLength();export const wrap=s=>(s%length+length)%length;
-const count=2048;
-let path=Array.from({length:count},(_,i)=>curve.getPointAt(i/count));
-const paths=new Map();
-export function chooseTrack(night){
- curve=night?dark:day;curve.arcLengthDivisions=2000;length=curve.getLength();
- if(!paths.has(curve))paths.set(curve,Array.from({length:count},(_,i)=>curve.getPointAt(i/count)));
- path=paths.get(curve);
+const curves=tours.map(({path})=>new T.CatmullRomCurve3(path.map(([x,n,h=0])=>V(x,h,-n)),true)).concat(day,dark);
+export let length,current;
+export const wrap=s=>(s%length+length)%length;
+const count=2048,paths=new Map();
+let path,turns,banks;
+export function chooseTrack(id){
+ current=typeof id==='boolean'?(id?6:5):id;
+ const curve=curves[current];curve.arcLengthDivisions=2000;length=curve.getLength();
+ if(!paths.has(curve)){
+  path=Array.from({length:count},(_,i)=>curve.getPointAt(i/count));
+  const tangents=path.map((_,i)=>point(length*i/count+1).sub(point(length*i/count-1)).normalize());
+  const step=Math.round(3*count/length);
+  turns=tangents.map((_,i)=>{
+   const a=tangents[(i+count-step)%count],b=tangents[(i+step)%count];
+   return (a.x*b.z-a.z*b.x)*count/(2*step*length)
+  });
+  banks=turns.map((_,i)=>{
+   const d=Math.min(i,count-i)*length/count;
+   const roll=(turns[i]+turns[(i+16)%count]+turns[(i+count-16)%count])/3;
+   return -clamp(roll*(tours[current]?.banks||0),-.245,.245)*clamp((d-32)/21)*(1-clamp((27-fordDistance(i/count*length))/12))
+  });
+  paths.set(curve,{path,turns,banks})
+ }else ({path,turns,banks}=paths.get(curve));
 }
+export function fordDistance(s){return Math.abs(s-(tours[current]?.ford??-1)*length)}
+export function depthAt(s,x){
+ const wet=clamp((12-fordDistance(s))/4);
+ return wet*(.56+(current===4?-x:x)*.056)
+}
+chooseTrack(false);
 export function point(s){
  let u=wrap(s)/length*count,i=Math.floor(u);return path[i%count].clone().lerp(path[(i+1)%count],u-i);
 }
+function sample(s,a){let u=wrap(s)/length*count,i=Math.floor(u);return a[i%count]*(1-u+i)+a[(i+1)%count]*(u-i)}
+export function bend(s){return sample(s,turns)}
 export function frame(s){
- const pos=point(s),dir=point(s+1).sub(point(s-1)).normalize(),right=V(-dir.z,0,dir.x);
- return {pos,dir,right,yaw:Math.atan2(-dir.x,-dir.z),at:(x,h=0)=>pos.clone().addScaledVector(right,x).add(V(0,h,0))};
+ const pos=point(s),dir=point(s+1).sub(point(s-1)).normalize(),bank=sample(s,banks);
+ const right=V(-dir.z,0,dir.x).normalize().applyAxisAngle(dir,-bank),up=right.clone().cross(dir);
+ return {pos,dir,right,up,bank,pitch:Math.asin(dir.y),yaw:Math.atan2(-dir.x,-dir.z),at:(x,h=0)=>pos.clone().addScaledVector(right,x).addScaledVector(up,h)};
 }
-export function bend(s){
- let a=frame(s-3).dir,b=frame(s+3).dir;return (a.x*b.z-a.z*b.x)/6;
+export function pose(obj,f,x,height,yaw=0,roll=0){
+ obj.position.copy(f.at(x,height));obj.rotation.set(f.pitch,f.yaw,f.bank,'YXZ');obj.rotateY(-yaw);obj.rotateZ(roll)
 }
 const scarlet=0xf7313c,white=0xfff9e9,navy=0x16274f,gold=0xffbd18,teal=0x08bcb8;
 let seed=43242;
 const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
 const pick=arr=>arr[Math.floor(rand()*arr.length)];
-export function along(p,s,x=0,y=0){const f=frame(s),q=group(p,...f.at(x,y).toArray());q.rotation.y=f.yaw;return q}
+export function along(p,s,x=0,y=0){const f=frame(s),q=group(p,...f.at(x,y).toArray());q.rotation.set(f.pitch,f.yaw,f.bank,'YXZ');return q}
 export function d2(x,z){
  let best=1e8;for(let i=0;i<count;i+=8)best=Math.min(best,(path[i].x-x)**2+(path[i].z-z)**2);return best;
 }
@@ -65,6 +88,9 @@ function course(scene){
  for(let x=-160;x<390;x+=20)for(let z=-235;z<235;z+=20)
   quad(base,0x88cd40,[x,-.04,z],[x+20,-.04,z],[x+20,-.04,z+20],[x,-.04,z+20]);
  batch(base);
+ gantry(scene);
+}
+export function gantry(scene){
  // Starting grid
  let start=along(scene,14);
  for(let i=0;i<20;i++)for(let j=0;j<3;j++)box(start,(i+j)%2?white:0x202540,-5.51+i*.58,.016,(j-1)*.58,.582,.008,.582,0,-1);

@@ -1,19 +1,20 @@
 import {monsterStrike} from './haunts.js';
-import {bend,length,wrap,along} from './track.js';
+import {bend,length,wrap,along,depthAt,fordDistance} from './track.js';
 import {clamp,PI,TAU,group,box,ball,ring,quad,batch} from './render.js';
 export function fresh(){
  return {s:0,x:0,side:0,speed:0,steer:0,yaw:0,bounce:0,lap:1,dist:0,spin:0,slide:0,boost:0,oil:0,grit:0,throttle:0,hit:0,drag:0,jolt:0,shock:0,spinLock:0,used:new Set()};
 }
-export function pads(scene){
+export function pads(scene,boosts=true){
  const list=[];
  let index=0;
  for(let s=57;s<length-34;s+=58){
   let type=['boost','gravel','boost','oil','boost','oil','boost','gravel'][index%8],
    x=[0,-2.9,2.3,2.7,0,-2.4,-2.28,2.42][index%8];
   index++;
+  if((!boosts&&type==='boost')||fordDistance(s)<16)continue;
   list.push({type,x,s});
   if(!scene)continue;
-  let p=along(scene,s,x,.029);
+  let p=along(scene,s,x,.058);
   if(type==='boost'){
    box(p,0x0a537d,0,0,0,3.34,.042,4.5,0,-1);
    for(let i of [-1,1]){
@@ -37,7 +38,7 @@ export function pads(scene){
 }
 const limitedBend=(s,night)=>night?6.38:6.92-1.35*clamp(1-Math.max(0,Math.abs(s-14)-3)/10);
 export function limitAt(s,night){return limitedBend(s,night)}
-export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,items=[]){
+export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,items=[],reverse=false){
  let hit=false,effect='',crash=false,scare;
  const before=q.lap,pro=mode===2,easy=mode===0;
  for(let t=dt;t>0;t-=1/90){
@@ -48,12 +49,21 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
   if(q.boost>0)target=(q.bot?q.bot.targetSpeed:cap)+9;
   if(q.grit)target*=.58;
   if(q.drag)target=Math.min(target,q.speed+1);
-  const pedal=brake&&!easy;
-  q.throttle=pedal||q.spin?0:pro&&!gas&&!q.boost?0:1;
-  if(q.spin)q.speed=Math.max(1,q.speed-h*14);
+  const water=depthAt(q.s,q.x);
+  if(water>.1&&!q.wet)effect='splash';
+  q.wet=water>.1;
+  const backing=reverse&&pro&&!q.bot;
+  const pedal=brake&&!easy&&!q.bot;
+  q.throttle=pedal||q.spin?0:!easy&&!gas&&!q.boost&&!q.bot?0:1;
+  if(backing){
+   q.boost=q.spin=q.bounce=0;q.speed=Math.max(-6,q.speed-18*h);
+   q.yaw*=Math.exp(-3*h);
+  }else if(q.speed<0)q.speed=Math.min(0,q.speed+14*h);
+  else if(q.spin)q.speed=Math.max(1,q.speed-h*14);
   else if(pedal)q.speed=Math.max(0,q.speed-17*h);
-  else if(pro&&!q.throttle)q.speed=Math.max(0,q.speed-(1.8+.13*q.speed)*h);
+  else if(!easy&&!q.throttle)q.speed=Math.max(0,q.speed-(1.8+.13*q.speed)*h);
   else q.speed+=clamp(((pro&&!q.bot&&!q.boost&&!q.grit&&!q.drag?cap:target)-q.speed)*1.42,-15,q.boost?21:q.bot?q.bot.accel:pro?9:7.5)*h;
+  if(water)q.speed*=Math.exp(-1.23*water*h);
   q.steer+=(input-q.steer)*(1-Math.exp(-(q.oil?3.6:10)*h));
   let edge=clamp((Math.abs(q.x)-4.33)/2.5);
   let push=(easy?7.45:9.16)*q.steer-(easy?1.06:.52)*q.x-(easy?65:104)*turn;
@@ -87,10 +97,13 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
    q.x=Math.sign(q.x)*(limit-.01);q.side=-Math.sign(q.x)*4.65;q.bounce=.36;
    q.speed*=easy?.82:pro?.45:.64;hit=true;
    if(!easy){q.hit=.33;q.boost=0;q.yaw=-Math.sign(q.x)*.18}
+   if(pro&&!q.bot&&!backing&&q.steer*Math.sign(q.x)>.35){
+    q.speed=q.side=q.bounce=0;q.yaw=0;q.x=Math.sign(q.x)*limit;
+   }
   }
   const ds=h*q.speed*Math.cos(q.yaw)/clamp(1-curve*q.x,.76,1.24);
   q.dist+=ds;q.s=wrap(q.s+ds);q.lap=1+Math.max(0,Math.floor((q.dist-14)/length));
-  for(let item of items){
+  if(!backing)for(let item of items){
    if(Math.abs(q.s-item.s)>2.24||Math.abs(q.x-item.x)>2.04)continue;
    if(q.used.has(item))continue;
    q.used.add(item);effect=item.type;
@@ -99,19 +112,22 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
    else{q.grit=1.41;q.boost=0;q.speed*=.64}
   }
   if(night)scare=monsterStrike(q,mode)||scare;
-  if(q.lap!==before&&q.used.size)q.used.clear()
+  if(q.lap>before&&q.used.size)q.used.clear()
  }
  return {hit,lap:q.lap!==before,effect,crash,scare};
 }
 export function newMotion(){
+ let pitch=0;
  let samples=0,zero=null,current=null,last=0,source='',filtered=0,active=false;
  const delta=x=>Math.atan2(Math.sin(x),Math.cos(x));
- function receive(x,y,kind,time){
+ function receive(x,y,kind,time,z=0){
   if(!active||!Number.isFinite(x+y)||Math.hypot(x,y)<.19)return;
   if(kind!==source){
    if(source&&time-last<700)return;
    source=kind;zero=null;samples=0;current=null;filtered=0;
   }
+  // Tilt away from vertical is independent of rotation within the screen plane.
+  pitch+=(Math.atan2(Math.abs(z),Math.hypot(x,y))*180/PI-pitch)*(samples?.23:1);
   let a=Math.atan2(x,y);
   if(current===null)current=a;
   current+=delta(a-current)*clamp((time-last)/85,.12,1);
@@ -123,12 +139,12 @@ export function newMotion(){
  }
  function listenMotion(e){
   let g=e.accelerationIncludingGravity;
-  if(g&&g.x!=null&&g.y!=null)receive(g.x/9.81,g.y/9.81,'motion',performance.now());
+  if(g&&g.x!=null&&g.y!=null)receive(g.x/9.81,g.y/9.81,'motion',performance.now(),(g.z||0)/9.81);
  }
  function listenOrientation(e){
   if(e.gamma==null||e.beta==null)return;
   const b=e.beta*PI/180,a=e.gamma*PI/180;
-  receive(-Math.cos(b)*Math.sin(a),Math.sin(b),'orientation',performance.now());
+  receive(-Math.cos(b)*Math.sin(a),Math.sin(b),'orientation',performance.now(),Math.cos(b)*Math.cos(a));
  }
  function reset(){samples=0;zero=null;filtered=0;current=null;source='';last=0}
  function stop(){active=false;reset();window.removeEventListener('devicemotion',listenMotion);window.removeEventListener('deviceorientation',listenOrientation)}
@@ -141,5 +157,5 @@ export function newMotion(){
   window.addEventListener('devicemotion',listenMotion);window.addEventListener('deviceorientation',listenOrientation);
   return true;
  }
- return {start,stop,reset,receive,get ready(){return samples>=4&&performance.now()-last<1200},get value(){return this.ready?filtered:0}};
+ return {start,stop,reset,receive,get ready(){return samples>=4&&performance.now()-last<1200},get power(){return this.ready?(pitch>31?1:pitch<14?-1:0):0},get value(){return this.ready?filtered:0}};
 }

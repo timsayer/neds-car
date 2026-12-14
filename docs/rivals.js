@@ -1,4 +1,4 @@
-import {PI,group,box,ball,cyl,rod,shade,batch,clamp,ring} from './render.js';
+import {TAU,PI,group,box,ball,cyl,rod,shade,batch,clamp,ring} from './render.js';
 import {frame,wrap,length,bend} from './track.js';
 import {GRID} from './race.js';
 const ink=0x12152e,white=0xfffbec,alloy=0x9ab2ce,both=[-1,1];
@@ -97,6 +97,27 @@ function build(scene,g,id){
   head.position.y=1.46+.019*Math.sin(clock*9+id)+.045*(car.grit?Math.sin(clock*56):0);
   for(let {w,front} of wheels){w.rotation.order='YXZ';w.rotation.y=front?-turn*.36:0;w.rotation.x-=dt*car.speed/.37}
  };
+}
+import {makeKart} from './kart.js';
+import {pose} from './track.js';
+export function paddock(scene){
+ const fleet=group(scene);
+ let models=[],game;
+ return (run,viewer,dt,clock,cockpit,rear,high)=>{
+  if(run!==game){
+   fleet.clear();game=run;
+   models=run?run.field.slice(1).map((car,i)=>makeKart(fleet,car.design||[[1,2,6,3][i],i%3,[2,5,1,3][i],i,i%3,i,i%3,i%3,i%3,i,i,1+i],true)):[]
+  }
+  models.forEach((m,i)=>{
+   const car=run.field[i+1],gap=wrap(car.s-viewer.s+length/2)-length/2;
+   m.root.visible=!car.dnf&&(viewer.finish!=null?Math.abs(gap)<105:
+    rear?gap<1&&gap>-100:gap<100&&gap>(cockpit?-1.72:high?-15:-5.1)&&
+      (high||gap>=-1.93||Math.abs(car.x-viewer.x)>=1.89));
+   if(!m.root.visible)return;
+   pose(m.root,frame(car.s),car.x,.013,car.yaw+(car.spin?TAU*car.spin/1.12:0),car.shock*.13*car.jolt);
+   m.animate(dt,car.speed,clamp(car.yaw*1.7+bend(car.s)*5,-1,1),clock,false,false)
+  })
+ }
 }
 export function garage(scene){
  const models=GRID.map((g,id)=>build(scene,g,id));

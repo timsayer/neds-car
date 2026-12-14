@@ -65,7 +65,14 @@ export function batch(p){
 }
 export function renderer(canvas,forceSoftware=false){
  let gl=!forceSoftware&&canvas.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'high-performance'});
- const sky=[[0,153,245],[66,199,255],[180,239,255],[242,250,228]];
+ const skies=[
+ [[12,108,212],[53,179,255],[180,239,255],[242,250,228]],
+ [[40,91,167],[216,141,117],[255,210,150],[255,232,174]],
+ [[4,116,199],[30,211,254],[180,249,251],[210,250,255]],
+ [[86,64,160],[217,138,201],[255,204,193],[254,231,189]],
+ [[19,32,95],[40,111,177],[141,224,243],[214,248,255]]
+ ];
+ let sky=[[0,153,245],[66,199,255],[180,239,255],[242,250,228]];
  let gpu,ctx,pixels,depth,img,W,H;
  if(gl){
   const pr=gl.createProgram();
@@ -81,6 +88,7 @@ export function renderer(canvas,forceSoftware=false){
   uniform vec3 eye;
   uniform vec4 night;
   uniform vec4 beam;
+  uniform vec3 hazeColour;
   out vec3 wp;
   out float road;
   out vec4 col;
@@ -94,6 +102,9 @@ export function renderer(canvas,forceSoftware=false){
     float depth=gl_Position.w;
     vec3 rgb=paint;
     float spec=surface.x;
+    wp=p;
+    if(spec< -1.37)road=2.;
+    else if(spec< -1.12)road=1.;
     if(spec>=0.){
       vec3 n=mat3(model)*norm;
       vec3 sunDir=vec3(.46,.81,-.36);
@@ -126,7 +137,7 @@ export function renderer(canvas,forceSoftware=false){
       vec3 haze=mix(vec3(62.,83.,128.),vec3(40.,27.,80.),smoothstep(0.,14.,p.y));
       rgb=mix(rgb,haze,mist);
       rgb+=vec3(68.,109.,157.)*night.y*(.34+mist);
-    }else rgb=mix(rgb,vec3(186.,232.,255.),fog);
+    }else rgb=mix(rgb,hazeColour,fog);
     col=vec4(clamp(rgb/255.,0.,1.),surface.y);
   }`);
   shader(gl.FRAGMENT_SHADER,`#version 300 es
@@ -139,6 +150,7 @@ export function renderer(canvas,forceSoftware=false){
   uniform vec4 night;
   uniform vec4 beam;
   uniform sampler2D grit;
+  uniform float time;
   void main(){
     vec3 c=col.rgb;
     if(night.x>.5){
@@ -163,6 +175,20 @@ export function renderer(canvas,forceSoftware=false){
         c+=light*vec3(.48,.44,.29)*(.45+wet*.38+grain);
       }else if(wp.y<3.&&col.a>.99){
         c+=light*vec3(.24,.17,.075)*max(0.,1.-wp.y/3.);
+      }
+    }
+    else if(road>.5){
+      float distanceFade=1.-smoothstep(13.,105.,length(wp-eye));
+      vec2 uv=wp.xz;
+      if(road>1.5){
+        float wave=texture(grit,uv*vec2(.026,.115)+vec2(.016,.011)*time).g;
+        float crest=texture(grit,uv*vec2(.019,.047)-.013*time).b;
+        float glint=pow(smoothstep(.49,.85,wave*crest+.19),2.);
+        c+=distanceFade*(vec3(.19,.32,.4)*(wave-.34)+glint*vec3(.8,1.,1.));
+      }else{
+        vec3 a=texture(grit,uv*.18).rgb;
+        float flecks=(a.r-.5)*.082+(a.g-.5)*.084;
+        c+=distanceFade*flecks;
       }
     }
     outColor=vec4(c,col.a);
@@ -203,8 +229,15 @@ export function renderer(canvas,forceSoftware=false){
    if(i){let a=2*i;skyData.idx.push(a-2,a-1,a,a-1,a+1,a)}
   }
   skyData.v=new Float32Array(skyData.v);
-  const skyVAO=upload(skyData);
+  let skyVAO=upload(skyData),lastSky;
+  const hazeU=loc('hazeColour'),timeU=loc('time');
   gpu=(world,eye)=>{
+   if(lastSky!==sky){
+    lastSky=sky;
+    for(let i=0;i<8;i++)skyData.v.set(sky[i>>1],11*i+6);
+    skyVAO=upload(skyData);gl.uniform3f(hazeU,...sky[2]);
+   }
+   gl.uniform1f(timeU,clock);
    gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
    gl.uniformMatrix4fv(vp,false,cam.elements);gl.uniform3f(pos,eye.x,eye.y,eye.z);
    gl.uniform4f(nightU,night?1:0,flash,W,H);gl.uniform4f(beamU,...beam);
@@ -237,8 +270,9 @@ export function renderer(canvas,forceSoftware=false){
   sphere.copy(obj.data.sphere).applyMatrix4(obj.matrixWorld);
   return frustum.intersectsSphere(sphere)&&(!obj.range||sphere.center.distanceToSquared(eye)<obj.range*obj.range);
  }
- let night=false,flash=0,beam=[0,0,0,-1];
+ let clock=0,night=false,flash=0,beam=[0,0,0,-1];
  function draw(scene,camera,options={}){
+  clock=options.time||0;sky=skies[options.track]||skies[0];
   night=!!options.night;flash=options.flash||0;beam=options.beam||beam;
   scene.updateMatrixWorld();camera.updateMatrixWorld();
   cam.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(cam);
@@ -297,7 +331,7 @@ export function renderer(canvas,forceSoftware=false){
      b+=(128-48*fall-b)*mist+flash*157*(.34+mist);
     }
     let fog=night?0:clamp((d-20)/210);fog*=1.28-.38*fog;
-    out[k+3]=clamp(r+(186-r)*fog,0,255);out[k+4]=clamp(g+(232-g)*fog,0,255);out[k+5]=clamp(b+(255-b)*fog,0,255);
+    out[k+3]=clamp(r+(sky[2][0]-r)*fog,0,255);out[k+4]=clamp(g+(sky[2][1]-g)*fog,0,255);out[k+5]=clamp(b+(sky[2][2]-b)*fog,0,255);
     out[k+6]=v[i+10];
    }
   });

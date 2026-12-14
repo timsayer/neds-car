@@ -12,8 +12,8 @@ async function test(){
   }
   const shot=async(p,label)=>{if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+label+'.png'})};
   const a=await create(root,844,390);
-  await shot(a,'home');await a.click('#day');await a.click('#friends');
-  await a.fill('#tag','RED');await shot(a,'join');
+  await shot(a,'home');await a.click('#friends');
+  await a.selectOption('#lapChoice','1');await a.fill('#tag','RED');await shot(a,'join');
   await a.click('#hostRace');await a.waitForSelector('#roomCode');const code=await a.textContent('#roomCode');
   assert.equal(code.length,6);
   const b=await create(root+'#race='+code,720,360);await b.waitForSelector('#connect');
@@ -24,12 +24,12 @@ async function test(){
   for(const p of [a,b]){await p.waitForSelector('[data-state="drive"] #hud');assert.equal(await p.locator('#gaps>div').count(),1);assert.equal(await p.locator('.night').count(),0)}
   await a.keyboard.down('ArrowRight');await b.keyboard.down('ArrowLeft');
   await a.waitForTimeout(750);await a.keyboard.up('ArrowRight');await b.keyboard.up('ArrowLeft');
-  await shot(a,'driving');await shot(b,'racing');console.log('Two mobile screens joined through a link, started Sunny, and drove in the same race.');
+  await shot(a,'driving');await shot(b,'racing');console.log('Two mobile screens joined through a link, started Alpine Blue, and drove in the same race.');
   if(process.env.LONG){
    for(const p of [a,b])await p.waitForSelector('[data-state="finish"] #finish',{timeout:300000});
    for(const p of [a,b]){assert.equal(await p.locator('#rankRows .line').count(),2);console.log(await p.textContent('#rankRows'));await shot(p,p===a?'finishA':'finishB')}
    assert.deepEqual(await a.locator('#rankRows .line b:last-child').allTextContents(),await b.locator('#rankRows .line b:last-child').allTextContents());
-   await b.click('#mainMenu');await b.click('#practice');await b.waitForSelector('[data-state="drive"] #hud');
+   await b.click('#mainMenu');await b.click('#solo');await b.click('#practice');await b.waitForSelector('[data-state="drive"] #hud');
    assert(!await b.locator('#raceMap').isVisible());console.log('Returned to solo practice.');
   }
   assert.deepEqual(errors,[]);

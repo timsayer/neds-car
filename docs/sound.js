@@ -42,7 +42,7 @@ export function sound(){
   const t=ctx.currentTime;
   bus.gain.setTargetAtTime(running?volume:0,t,.046);
   if(!running)return;
-  let v=q.speed,gear=Math.min(4,Math.floor(v/10)),rpm=(v-gear*6.5)/15;
+  let v=Math.abs(q.speed),gear=Math.min(4,Math.floor(v/10)),rpm=(v-gear*6.5)/15;
   function set(id,value,rate,pan){
    const l=loops[id];if(!l)return;
    l.mix.gain.setTargetAtTime(value,t,.09);l.src.playbackRate.setTargetAtTime(rate,t,.092);
@@ -55,7 +55,7 @@ export function sound(){
   // just behind the player, where the chase camera cannot see it.
   let near=19,pan=0,pitch=1;
   if(field)for(let c of field){
-   if(c===q||c.roll?.stopped)continue;
+   if(c===q||c.dnf||c.roll?.stopped)continue;
    const dz=wrap(c.s-q.s+length/2)-length/2,dx=c.x-q.x;
    const distance=Math.hypot(dx,dz);
    if(distance>=near)continue;

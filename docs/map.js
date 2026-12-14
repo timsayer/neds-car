@@ -92,7 +92,7 @@ export function circuitMap(){
   if(box.hidden||run.elapsed-last<.05)return;
   last=run.elapsed;
   ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,W,H);
-  ctx.drawImage(track.canvas,0,0,W,H);drawCars(ctx,track,run.field);
+  ctx.drawImage(track.canvas,0,0,W,H);drawCars(ctx,track,run.field.filter(q=>!q.dnf));
   const me=run.field[0];
   const order=run.field.slice(1).sort((a,b)=>(a.finish??Infinity)-(b.finish??Infinity)||b.dist-a.dist);
   order.forEach((car,rank)=>{

@@ -1,25 +1,37 @@
 import {T,V,PI,TAU,group,box,ball,cyl,ring,rod,mesh,shade,batch,faces} from './render.js';
+import {portrait} from './drivers.js';
+import {paint,trimDesign} from './courses.js';
 const ruby=0xef1931,red=0xff3026,amber=0xffb213,cream=0xfff6da,snow=0xffffff,ink=0x10162b,tyre=0x20243a,rim=0xc8dced,steel=0x566481,sea=0x00b8bf,teal=0x00778e,blue=0x172e58,orange=0xff8016;
 const both=[-1,1];
-function badge(p,x,y,z,r,side=1){
+function badge(p,x,y,z,r,side=1,num=8){
  let q=group(p,x,y,z);q.rotation.y=side===1?0:PI;
  cyl(q,blue,0,0,0,r,.018,r,40).rotation.x=PI/2;
  ring(q,snow,0,0,.011,r*.94,r*.055);
- for(let j of both)ring(q,snow,0,j*r*.28,.02,r*(j>0?.27:.30),r*.105,0,24).scale.z=.42;
+ const pattern=['abcdef','bc','abged','abgcd','fgbc','afgcd','afgecd','abc','abcdefg','abfgcd'][num];
+ for(let i=0;i<7;i++)if(pattern.includes('abcdefg'[i])){
+  const [x,y]=[[0,.56],[.333,.28],[.333,-.28],[0,-.56],[-.333,-.28],[-.333,.28],[0,0]][i];
+  box(q,snow,x*r,y*r,.025,(x?.149:.739)*r,(x?.593:.149)*r,.018,.005)
+ }
  return q;
 }
-export function wheel(p,s,front){
+export function wheel(p,s,front,style,light){
+ const count=style?[6,5,10][style[4]]:6;
+ const rim=style?[0xdbedff,0x41435b,0xffae12,0x0ff6d3][style[5]]:0xc8dced;
  let radius=front?.355:.397,wide=front?.36:.46;
  let pivot=group(p,(front?.83:.84)*s,radius,front?-.87:.83);
  const spin=group(pivot),q=group(spin);q.rotation.z=-s*PI/2;
  const profile=[[.3,-1],[.72,-1],[.89,-.95],[.97,-.8],[1,-.62],[1,-.36],[.978,-.32],[.978,-.28],[1,-.24],[1,.24],[.978,.28],[.978,.32],[1,.36],[1,.62],[.985,.76],[.94,.9],[.85,.985],[.70,1.02],[.57,1.01],[.52,.96],[.52,.82],[.3,.82]];
- mesh(q,new T.LatheGeometry(profile.map(([a,b])=>new T.Vector2(radius*a,wide*.5*b)),40),tyre,0,0,0,.058);
+ mesh(q,new T.LatheGeometry(profile.map(([a,b])=>new T.Vector2(radius*a,wide*.5*b)),light?15:36),tyre,0,0,0,.058);
  cyl(q,ink,0,0,0,radius*.6,wide*.91,radius*.6,32);
- for(let [rad,t,y,c] of [[.79,.009,1.01,amber],[.59,.018,1.01,rim],[.5,.018,1,steel],[.18,.016,1.06,amber]]){
+ for(let [rad,t,y,c] of [[.79,style?.[6]===1?.044:.009,1.01,style?.[6]===1?snow:amber],[.59,.018,1.01,rim],[.5,.018,1,steel],[.18,.016,1.06,amber]]){
   ring(q,c,0,wide*.5*y,0,radius*rad,t,.22).rotation.x=PI/2;
  }
- for(let i=0;i<6;i++){
-  const a=group(q);a.rotation.y=i*PI/3;
+ if(style?.[6]===2)for(let i=0;i<18;i++){
+  const p=group(q);p.rotation.y=TAU*i/18;
+  box(p,ink,0,0,radius,.072,wide*.81,.042)
+ }
+ for(let i=0;i<count;i++){
+  const a=group(q);a.rotation.y=i*TAU/count;
   box(a,rim,0,wide*.502,radius*.31,.043,.029,radius*.43,.009,.19).rotation.y=.23;
   
  }
@@ -104,7 +116,13 @@ export function steering(p){
  }
  batch(wheel);return wheel;
 }
-export function makeKart(scene){
+export function makeKart(scene,design,light=false){
+ const style=design?trimDesign(design):null;
+ const red=style?paint[style[2]]:0xff3026;
+ const ruby=((red&0xfefefe)>>1)+((red&0xfcfcfc)>>2);
+ const cream=style?[0xfff6da,0x151730,0x00ffff,0xffed14,0xff4064][style[3]]:0xfff6da;
+ const sea=style?[0x0b4585,0xe13031,0x0eb993,0xfb5a9f,0x7e3ac9][style[9]]:0x00b8bf;
+ const lampColour=style?[0xfffee0,0x7aecff,0xff7bb5][style[8]]:0xfffee0;
  const root=group(scene),lean=group(root),body=group(lean),driver=group(lean),parts=[];
  shade(body,0,.029,.015,1.4,1.81,.61,.62);
  shade(body,-.19,.028,.14,1.46,1.84,.32,.79);
@@ -120,7 +138,7 @@ export function makeKart(scene){
  box(bonnet,red,0,0,0,.934,.411,1.043,.184,.38);
  box(bonnet,cream,0,.006,-.007,.271,.424,1.045,.124,.23);
  for(let s of both)box(bonnet,amber,s*.192,.205,-.01,.035,.012,.75,.005,.14);
- badge(bonnet,0,.225,-.115,.211).rotation.x=-PI/2;
+ badge(bonnet,0,.225,-.115,.211,1,style?.[11]).rotation.x=-PI/2;
  box(body,ink,0,.196,-1.392,1.954,.182,.362,.088,.08);
  box(body,ruby,0,.309,-1.387,1.937,.191,.362,.082,.34);
  box(body,red,0,.386,-1.4,1.877,.092,.306,.046,.41);
@@ -128,7 +146,7 @@ export function makeKart(scene){
  for(let i=-3;i<=3;i++)box(body,0x424865,i*.106,.307,-1.609,.034,.116,.016,.008).rotation.z=-.29;
  for(let s of both){
   for(let front of [true,false]){
-   let wh=wheel(root,s,front);parts.push(wh);
+   let wh=wheel(root,s,front,style,light);parts.push(wh);
    let {x,z}=wh.pivot.position;
    rod(body,steel,[0,.336,z],[x,.336,z],.069);
    shade(body,x,.032,z,.37,.48,.74,.39);
@@ -141,34 +159,56 @@ export function makeKart(scene){
   let lamp=group(body,s*.697,.364,-1.535);
   box(lamp,blue,0,0,0,.38,.153,.103,.05);
   box(lamp,amber,0,0,-.044,.317,.116,.057,.028);
-  box(lamp,0xfffee0,0,.012,-.069,.267,.071,.029,.014,-1);
+  box(lamp,lampColour,0,.012,-.069,.267,.071,.029,.014,-1);
   rod(driver,sea,[s*.302,.934,.101],[s*.445,.746,-.116],.103);
   ball(driver,teal,s*.434,.769,-.118,.116,.11,.125);
   rod(driver,sea,[s*.438,.769,-.122],[s*.316,.921,-.416],.09);
+  if(style?.[1]===1){
+   for(const z of [-.87,.83]){
+    box(body,red,s*.828,.802,z,.516,.119,.9,.055,.31);
+    box(body,cream,s*.985,.85,z,.063,.07,.83,.024)
+   }
+   cyl(body,ink,s*.225,.666,-1.31,.134,.107,.134,16).rotation.x=PI/2;
+   ball(body,lampColour,s*.225,.666,-1.377,.114,.114,.041,-1,12)
+  }else if(style?.[1]===2){
+   bonnet.scale.x=.737;
+   box(body,red,s*.808,.626,-.099,.413,.17,1.04,.078,.28).rotation.y=-s*.39;
+   box(body,cream,s*.907,.441,-1.357,.076,.26,.547,.026).rotation.x=.156;
+   box(body,ink,s*.685,.21,-1.49,.65,.07,.463,.025)
+  }
   // Twin exhaust cans, tail lights and wing pylons
   rod(body,steel,[s*.458,.47,.859],[s*.458,.47,1.37],.126,.31,24);
   ring(body,rim,s*.458,.47,1.377,.111,.023,.31);
   cyl(body,ink,s*.458,.47,1.384,.093,.01,.093,24).rotation.x=PI/2;
   ring(body,0x66263a,s*.458,.47,1.395,.066,.008);
+  if(style?.[7]!==2){
   box(body,ink,s*.478,.809,1.045,.084,.474,.125,.033).rotation.x=.32;
   box(body,amber,s*.86,1.042,1.099,.071,.26,.495,.034,.25).rotation.x=-.14;
+  if(style?.[7]===1){
+   box(body,ink,s*.7,1.195,1.14,.076,.356,.143,.024);
+   box(body,cream,s*.964,1.344,1.189,.08,.24,.45,.03)
+  }}
   box(body,ink,s*.467,.691,1.212,.299,.148,.097,.047);
-  box(body,0xff3447,s*.467,.691,1.252,.252,.092,.052,.026,-1);
+  box(body,style?.[8]?lampColour:0xff3447,s*.467,.691,1.252,.252,.092,.052,.026,-1);
   box(body,0xffaba2,s*.467,.705,1.283,.197,.024,.01);
  }
+ if(style?.[7]===1)box(body,red,0,1.355,1.195,1.963,.105,.365,.046).rotation.x=-.17;
+ if(style?.[7]!==2){
  box(body,red,0,1.061,1.101,1.731,.135,.423,.065,.34).rotation.x=-.12;
  box(body,cream,0,1.063,1.101,.277,.14,.431,.053,.11).rotation.x=-.12;
+ }else box(body,cream,0,.837,1.115,1.319,.093,.33,.045);
  box(body,blue,0,.259,1.207,1.79,.193,.263,.09);
  box(body,ruby,0,.334,1.222,1.754,.11,.266,.053,.2);
  box(body,ruby,0,.597,1.177,.604,.491,.254,.118,.33);
- badge(body,0,.601,1.313,.211);
+ badge(body,0,.601,1.313,.211,1,style?.[11]);
  batch(body);batch(driver);
- let head=pilot(lean),wheelObj=steering(lean);
+ let avatar=style&&portrait(lean,style,light),head=avatar?.head||pilot(lean),wheelObj=steering(lean);
  return {root,head,lean,driver,wheelObj,parts,animate(dt,speed,steer,t,home,first){
   head.visible=driver.visible=!first;
   head.rotation.y=home?.39+.035*Math.sin(t*1.6):-steer*.24;
   head.rotation.z=home?-.063+.02*Math.sin(t*2):steer*.105;
   head.position.y=1.51+.009*Math.sin(t*(home?3:9));
+  avatar?.update(speed,steer,t,first);
   lean.rotation.z=steer*.043;
   wheelObj.rotation.z=-steer*.95;
   for(let w of parts){

@@ -2,15 +2,18 @@ import {fields,validCode,course} from './net.js';
 import {fresh} from './drive.js';
 import {wrap,length} from './track.js';
 import {GRID,LINE,LAPS,timeString} from './race.js';
-import {initials} from './records.js';
+import {courses,nick,trackId,paint} from './courses.js';
+import {driver,setName} from './season.js';
+import {difficulty} from './net.js';
+const eventTitle=g=>courses[trackId(g.track,g.night)].name+'  ·  '+difficulty[g.level]+'  ·  '+(g.count||3)+' lap'+(g.count===1?'':'s');
 const $=id=>document.getElementById(id);
 const local=['127.0.0.1','localhost'].includes(location.hostname);
 const enabled=local||location.origin==='https://timsayer.github.io';
-const resultText=game=>['Ned’s Car · '+course(game.night,game.level),...game.rows.map(({name,laps},i)=>{
- const total=laps.length===3?timeString(laps.reduce((a,b)=>a+b,0)):'DNF';
+const resultText=game=>['Ned’s Car · '+eventTitle(game),...game.rows.map(({name,laps},i)=>{
+ const total=laps.length===(game.count||3)?timeString(laps.reduce((a,b)=>a+b,0)):'DNF';
  return (i+1)+'. '+name+'  '+total+'  ('+laps.map(timeString).join(' / ')+')';
 })].join('\n');
-const service=local?'http://127.0.0.1:8877':'https://neds-car-racing.tim-sayer.workers.dev';
+export const service=local?'http://127.0.0.1:8877':'https://neds-car-racing.tim-sayer.workers.dev';
 const url=key=>location.origin+location.pathname+'#'+key;
 const show=(id,text)=>$(id).textContent=text;
 const notice=s=>show('networkStatus',s);
@@ -34,11 +37,11 @@ export function friends(api){
   notice('');
  }
  function open(){
-  panel('connect');
+  api.host();panel('connect');
   const {night,level}=api.settings();
-  show('socialTrack','2–4 drivers  /  3 laps');
-  show('trackInfo',course(night,level));$('lastRace').hidden=!read('result');
-  $('tag').value=initials(read('tag'));
+  show('socialTrack','2–8 drivers  /  All circuits open');
+  $('lastRace').hidden=!read('result');
+  $('tag').value=driver.name||nick(read('tag'));
   $('joinCode').value=code;
   busy(false);
  }
@@ -54,11 +57,11 @@ export function friends(api){
  }
  function roster(m){
   panel('lobby');room=m;me=m.me;
-  show('roomCode',code);show('socialTrack',course(m.night,m.level)+'  /  3 laps');
+  show('roomCode',code);show('socialTrack',eventTitle(m)+(m.boosts?'  ·  Boosts':'  ·  No boosts'));
   const seats=$('players');seats.replaceChildren();
   m.seats.forEach((p,i)=>{
    const el=document.createElement('span'),tag=document.createElement('b'),status=document.createElement('small');
-   tag.style.color=i===me?'#fff':'#'+GRID[i].paint.toString(16).padStart(6,'0');
+   tag.style.color=i===me?'#fff':'#'+(GRID[i]?.paint??paint[i]).toString(16).padStart(6,'0');
    tag.textContent=p.name+(i===me?' · You':'');
    status.textContent=!p.online?'Offline':i===m.host?'Host':p.ready?'Ready':'Waiting';
    el.append(tag,status);seats.append(el);
@@ -71,12 +74,12 @@ export function friends(api){
  function start(m){
   me=m.me;panel(null);document.body.classList.add('connected');
   if(run)return;
-  const field=m.names.map((tag,i)=>Object.assign(fresh(),{x:i%2?2.2:-2.2,dist:i<2?9:4,s:i<2?9:4,
-   slot:i,bot:i===me?null:{...GRID[i],name:tag,id:i}}));
+  const field=m.names.map((tag,i)=>Object.assign(fresh(),{x:i%2?2.2:-2.2,dist:9-5*(i>>1),s:9-5*(i>>1),design:m.designs?.[i],
+   slot:i,bot:i===me?null:{name:tag,id:i,paint:paint[m.designs?.[i]?.[2]??i]}}));
   const player=field.splice(me,1)[0];field.unshift(player);
-  api.select(m.night,m.level);
-  run={online:true,name:m.names[me],type:'race',night:m.night,level:m.level,field,elapsed:0,
-   place:me+1,laps:[],lineTime:0,lastSplit:0,finishLine:LINE+length*LAPS,waitingUntil:performance.now()+m.wait};
+  api.select(m.track,m.level,m.boosts);
+  run={online:true,count:m.count,track:m.track,name:m.names[me],type:'race',night:m.night,level:m.level,field,elapsed:0,
+   place:me+1,laps:[],lineTime:0,lastSplit:0,finishLine:LINE+length*m.count,waitingUntil:performance.now()+m.wait};
   api.start(run);
  }
  function got(m){
@@ -116,7 +119,7 @@ export function friends(api){
  }
  async function join(create){
   if(starting)return;
-  name=initials($('tag').value);
+  name=nick($('tag').value);setName(name);
   if(!name){notice('Choose a made-up racing tag.');$('tag').focus();return}
   code=create?'':$('joinCode').value.trim().toUpperCase();
   if(!create&&!validCode(code)){notice('Enter the six-character room code.');return}
@@ -156,22 +159,23 @@ export function friends(api){
   const mine=latest.cars[me];
   run.place=mine.pos;run.laps=mine.laps;run.lastSplit=mine.laps.reduce((s,x)=>s+x,0);
   run.elapsed=mine.finish??latest.time;run.done=mine.finish!=null;
-  if(mine.dnf&&!run.retired){run.retired=true;queueMicrotask(()=>{if(run?.retired)fail('Race over. You didn’t finish in time.')})}
+  if(mine.dnf&&!run.retired){run.retired=true;queueMicrotask(()=>{if(run?.retired)fail('You disconnected from this race.')})}
  }
  let lastSteer,lastGas,lastBrake;
- function step(dt,steer,gas,brake){
+ let lastReverse,lastAuto;
+ function step(dt,steer,gas,brake,reverse=false,auto=false){
   const now=performance.now(),value=Math.round(steer*1000)/1000;
   // Repeat held inputs well before the server's 850 ms timeout. A change
   // is sent at the next 50 ms opportunity, including the release of a pedal.
-  if(now-sent>=48&&(value!==lastSteer||gas!==lastGas||brake!==lastBrake||now-sent>=320)){
-   send({t:'input',steer:value,gas,brake});sent=now;
+  if(now-sent>=48&&(value!==lastSteer||gas!==lastGas||brake!==lastBrake||reverse!==lastReverse||auto!==lastAuto||now-sent>=320)){
+   send({t:'input',steer:value,gas,brake,reverse,auto});lastReverse=reverse;lastAuto=auto;sent=now;
    lastSteer=value;lastGas=gas;lastBrake=brake;
   }
   apply(dt);
   const e=events;events={};return e;
  }
  async function results(key){
-  panel('archive');show('socialTrack','Friends · 3 laps');$('archive').replaceChildren();notice('Loading results…');
+  panel('archive');show('socialTrack','Friends');$('archive').replaceChildren();notice('Loading results…');
   const id=session;
   try{
    let data;
@@ -180,18 +184,18 @@ export function friends(api){
    if(session!==id)return;
    if(!data?.ok)throw Error();
    const game=data.race;
-   show('socialTrack',course(game.night,game.level)+' · '+new Date(game.at).toLocaleDateString('en-GB'));
+   show('socialTrack',eventTitle(game)+' · '+new Date(game.at).toLocaleDateString('en-GB'));
    game.rows.forEach(({name,laps},i)=>{
     const line=document.createElement('div');line.className='scoreLine';
     const rank=document.createElement('b'),splits=document.createElement('small'),total=document.createElement('span');
     rank.textContent=(i+1)+'  '+name;splits.textContent=laps.map(timeString).join('  /  ');
-    total.textContent=laps.length===3?timeString(laps.reduce((a,b)=>a+b,0)):'DNF';
+    total.textContent=laps.length===(game.count||3)?timeString(laps.reduce((a,b)=>a+b,0)):'DNF';
     line.append(rank,splits,total);$('archive').append(line);
    });notice('Lap times and total race time');
   }catch{if(session===id)notice('Results unavailable. The link may have expired.')}
  }
  $('friends').hidden=!enabled;$('friends').onclick=open;
- $('tag').oninput=e=>e.target.value=initials(e.target.value);
+ $('tag').oninput=e=>e.target.value=nick(e.target.value);
  $('joinCode').oninput=e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
  $('hostRace').onclick=()=>join(true);$('joinRace').onclick=()=>join(false);
  $('lastRace').onclick=()=>results(read('result'));

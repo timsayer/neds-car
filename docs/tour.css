@@ -1,0 +1,152 @@
+:root{--tour:min(1vw,1.8vh);--mint:#68ffde}
+#home{background:linear-gradient(95deg,#001b4e8a,transparent 51%)}
+h1{width:calc(var(--tour)*42);top:29%}
+.launch{width:calc(var(--tour)*36);top:55%;gap:2vh}
+.launch #friends{position:static;transform:skewX(-7deg);background:linear-gradient(#fff18a,#ffda25 49%,#ffc913 50%,#ff9908);border:.09em solid #112047;border-radius:.43em;color:#112047;min-height:1.67em;width:100%;padding:.13em .14em .19em;box-shadow:inset 0 .09em #ffffb5,inset 0 -.09em #ff9300,0 .13em #101d43,0 .21em .19em #09132e73;gap:.29em;font-size:calc(var(--tour)*3.86)}
+.launch #friends svg{width:1em;height:1em;stroke-width:2.7}
+.launch .choices button{font-size:calc(var(--tour)*1.93);min-height:2.69em}
+#custom svg{transform:rotate(180deg)}
+#league,#pick{background:#061a40eb;border:2px solid #ffffffab;border-radius:5em;box-shadow:0 .18em .5em #0a123974}
+#league{padding:.53em 1.19em;gap:.47em;color:var(--mint);font-size:calc(var(--tour)*1.54)}
+#league svg{width:1.38em;height:1.38em}
+#pick{position:absolute;bottom:5.6%;left:72%;display:flex;transform:translateX(-50%);font-size:calc(var(--tour)*1.79);align-items:center;gap:.16em;white-space:nowrap}
+#pick button{background:transparent;font-size:2em;padding:.03em .48em .11em}
+#pick #mapName{display:grid;font-size:1em;gap:.15em;padding:.49em .66em;min-width:10em}
+#pick small{font-size:.62em;color:var(--mint);letter-spacing:.11em}
+:is(.editing #home) :is(.launch,h1,#pick){display:none}
+#pit{position:fixed;left:var(--left);width:min(46vw,88vh);top:50%;transform:translateY(-50%);max-height:94vh;overflow-y:auto;overscroll-behavior:contain;padding:.5em 0 1em;scrollbar-width:thin}
+#pit,#pit *,#ranking *{touch-action:pan-y}
+#pit>.paper{width:100%;padding:1em 1.15em;font-size:clamp(12px,min(1.69vw,3.18vh),22px);background:linear-gradient(155deg,#1c416f,#0b1b42 78%);border-color:#caebff}
+#pit header{padding-bottom:.57em}
+:is(#pit,#ranking) header .round{width:2.66em;height:2.66em;border-width:2px}
+.tabs,.rules,#storyPath{display:flex;align-items:center;justify-content:space-between;gap:.42em;margin-bottom:.78em}
+.tabs button,.rules button,#storyPath button,.chip,#roster button,#memberships button{border-radius:.67em;border:1px solid #c3e4ff42;background:#061836b5;padding:.32em .63em;min-height:2.68em;flex:1;white-space:nowrap;font-size:1em}
+:is(.tabs,.rules,#storyPath,#roster) [aria-pressed=true],.chip[aria-pressed=true]{background:var(--mint);color:#061632;border-color:#caffff}
+:is(#ranking,#workshop,#raceOptions) :is(select,input){font:inherit;color:white;background:#071331d1;padding:.53em .66em;min-width:0;width:100%;border-radius:.57em;border:1px solid #ffffff60;user-select:text;-webkit-user-select:text}
+#raceOptions select#circuit{font-size:1.15em;color:var(--accent)}
+#raceOptions .rules select,#ranking .rules select,#ranking #kind{width:auto}
+#raceOptions option{background:#081a36;color:white}
+#pit #drive{font-size:1.86em;margin:.51em auto;min-height:1.65em}
+#pit .choices button{font-size:1em}
+#pit .modes,#social .modes{font-size:.93em;box-shadow:none;border:1px solid #9ebdff73;padding:.19em}
+#raceOptions .modes button{flex:1;padding-inline:.38em}
+#pit p,#raceOptions p,#tables p,#clubForm p{font-size:.88em;line-height:1.4;color:#dceeff;margin:.56em 0 .77em;text-align:center}
+#raceOptions #hint{color:#fff}
+#storyPath button{display:grid;gap:.13em}
+#storyPath button:disabled{opacity:.4}
+.story #single>.choices,.story #lapChoice{display:none}
+.driverLabel{display:flex;align-items:center;gap:.7em;margin-bottom:.74em}
+#roster{display:grid;grid-template-columns:repeat(4,1fr);gap:.36em}
+#roster button{display:grid;gap:.14em;padding:.48em .1em}
+#roster small{font:600 max(10px,.8em) Arial;opacity:.84}
+#kit{display:grid;grid-template-columns:repeat(3,1fr);gap:.54em}
+#kit label{font-size:.87em;min-width:0;color:#d0e7ff}
+#kit label select{display:block;margin-top:.16em;font-size:1.07em;padding:.44em .17em}
+#workshop footer{margin-top:.83em}
+#garageMessage,#rankNotice{color:var(--mint);text-align:center;margin-top:.47em;font-size:.93em}
+#shop .chip,#shop input{margin:.5em 0;width:100%}
+#shop summary{cursor:pointer;color:#a7cfff}
+#ranking,#social,#finish,#scores{align-items:safe center}
+#ranking .paper{width:min(90vw,850px);font-size:clamp(12px,2.94vmin,20px)}
+#leaders,#rankRows,#splits,#archive{max-height:38vh;overflow-y:auto;scrollbar-width:thin}
+#leaders table{border-collapse:collapse;width:100%;text-align:right}
+#leaders :is(td,th){padding:.62em .37em;white-space:nowrap}
+#leaders td:nth-child(2){text-align:left}
+#leaders tr:nth-child(odd){background:#ffffff0c}
+#leaders tr:first-child{color:var(--accent);position:sticky;top:0;background:#10264f}
+#leaders .mine{color:var(--mint)}
+#leaders tr{font-size:.94em}
+#memberships>div{display:flex;align-items:center;justify-content:space-between;padding:.5em;background:#06153096;margin:.49em 0;border-radius:.62em}
+#memberships button{flex:0;font-size:.81em}
+#memberships b{color:var(--accent);user-select:text;-webkit-user-select:text}
+#clubForm .onlineCols{margin-top:.54em}
+#social .paper{width:min(95vw,46em);font-size:clamp(12px,2.8vh,20px)}
+#connect{grid-template-columns:1fr 12em;gap:.5em}
+#hostOptions #raceOptions{display:grid;grid-template-columns:1fr 1.22fr;gap:.48em;align-items:center}
+#hostOptions #hint,#hostOptions #description{margin:0;grid-column:1/-1}
+#hostOptions #description{display:none}
+#hostOptions .rules{grid-column:1/-1;margin:0;justify-content:center}
+#hostOptions .chip{max-width:12em}
+#trackInfo{border:none;min-height:auto;background:none}
+#players span{font-size:.99em}
+.onlineCols>div{padding:.62em}
+#connect .onlineCols>div{grid-template-rows:auto 1fr auto}
+#trackInfo{grid-row:1 / span 2}
+#connect input{padding:.29em}
+#hostRace{grid-row:3}
+#social .round{flex-shrink:0}
+#social .onlineCols:has(#players){grid-template-columns:1fr 1.4fr}
+#scoreTable.short .line{grid-template-columns:.37fr 1fr 1.3fr 1.3fr}
+#rear{position:fixed;top:max(var(--safe),env(safe-area-inset-top));left:50%;transform:translateX(-50%);pointer-events:auto;height:calc(.8 * var(--size));width:calc(1.65 * var(--size));border-radius:1em}
+#rear svg{height:86%}
+body[data-mode="1"] #gas{display:flex}
+body[data-mode="1"] #brake{right:calc(var(--right) + clamp(75px,20vmin,142px))}
+body:not([data-mode="2"]) #reverse{display:none}
+#reverse{right:calc(var(--right) + clamp(150px,40vmin,284px));background:#643ba1}
+#gaps span:nth-child(2),#crossings span:nth-child(2){text-overflow:ellipsis;overflow:hidden;white-space:nowrap;flex:1}
+#crossings{width:15em}
+#raceMap:has(#gaps>div:nth-child(5)){width:clamp(139px,35vh,255px);font-size:clamp(10px,2.4vh,17px)}
+#raceMap:has(#gaps>div:nth-child(5)) #mapView{height:22vh;object-fit:contain}
+#rankRows .line,#gaps>div{white-space:nowrap}
+#rankRows .racer{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.connected #driver{width:10em}
+@media(max-height:500px){
+ #pit>.paper{padding:.74em .97em}
+ #pit h2{font-size:1.86em}
+ #pit #roster button{padding:.34em .1em}
+ #social .paper{padding:.83em 1em}
+ #social .onlineCols>div{padding:.4em .69em}
+ #social #connect{gap:.34em}
+ #social h2{font-size:1.8em}
+ #networkStatus{margin-top:.29em}
+ #social .primary,#social .sub{min-height:2em}
+ #connect small{font-size:11px}
+ .connected .panel{padding:3vh 4vh}
+}
+@media(orientation:portrait){
+ :root{--tour:1.52vw}
+ h1{top:15%;left:50%;width:min(62vw,34vh)}
+ .launch{top:auto;bottom:4%;left:50%;width:min(78vw,44vh);gap:1.23vh}
+ .launch .choices button,#league{font-size:clamp(14px,2vh,22px)}
+ .launch #friends{font-size:min(8vw,4.5vh)}
+ #pick{left:50%;bottom:33%;font-size:min(4.2vw,2.32vh)}
+ #pit{width:94%;max-height:52vh;top:auto;bottom:1%;transform:none}
+ #pit>.paper{font-size:min(3.52vw,2.15vh)}
+ #social .paper{font-size:min(3.28vw,2.18vh)}
+ #hostOptions #raceOptions{display:flex;flex-direction:column;align-items:stretch}
+ #ranking .paper{width:100%;font-size:12px;padding:.74em}
+ #leaders *{touch-action:pan-x pan-y}
+ #leaders{overflow:auto}
+ #connect{grid-template-columns:1fr 9em}
+ #ranking .tabs button{padding:.1em .32em}
+ #connect small{font-size:11px}
+ #clubForm .onlineCols{grid-template-columns:1fr}
+}
+@media(max-height:490px) and (orientation:landscape){
+ #pit{max-height:99vh;padding:.33em 0 .56em}
+ #pit>.paper{padding:.6em .8em}
+ #pit .driverLabel,#pit .tabs{margin-bottom:.48em}
+ #pit #roster button{padding:.16em 0;min-height:2.18em;gap:.01em}
+ #pit #roster{gap:.27em}
+ #pit footer{margin-top:.52em}
+ #pit #kit{gap:.3em}
+ #pit #kit label select{padding:.34em .15em}
+}
+#pit #roster{grid-template-columns:repeat(5,minmax(0,1fr));gap:.31em}
+#pit #roster button{padding:.22em 0 .24em;display:flex;flex-direction:column;gap:.17em;font-size:.88em;overflow:hidden;min-height:2.4em}
+#pit #roster i{display:block;width:3.45em;aspect-ratio:1;border-radius:50%;background:url(drivers.webp) 0 0/500% 400%;border:1px solid #fffe}
+@media(max-height:530px) and (orientation:landscape){
+ #pit #roster{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #pit #roster button{flex-direction:row;justify-content:flex-start;gap:.46em;font-size:.8em;padding:.25em .24em}
+ #pit #roster i{width:2.58em;flex-shrink:0}
+ #pit #roster{gap:.22em}
+}
+@media(min-height:531px) and (orientation:landscape){
+ #pit #roster i{width:2.94em}
+ #pit #roster button{padding:.15em .1em}
+}
+#labels span{position:absolute;transform:translate(-50%,-100%);font-size:clamp(10px,1.9vmin,16px);padding:.22em .64em;border:1px solid #fff8;border-radius:.43em;white-space:nowrap;background:#061333d9;text-shadow:0 1px #000;pointer-events:none}
+#trackInfo{font-size:.94em;line-height:1.35;padding:.17em .41em}
+#clubIdentity input{width:13em!important}
+.story #pit #description{margin:.33em 0;font-size:.82em}
+.story #storyPath{margin-bottom:.34em}
