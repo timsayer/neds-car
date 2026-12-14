@@ -5,8 +5,11 @@ import {GRID,LINE,LAPS,timeString} from './race.js';
 import {initials} from './records.js';
 const $=id=>document.getElementById(id);
 const local=['127.0.0.1','localhost'].includes(location.hostname);
-// Turn this on only once the production room service has been verified.
-const enabled=local;
+const enabled=local||location.origin==='https://timsayer.github.io';
+const resultText=game=>['Ned’s Car · '+course(game.night,game.level),...game.rows.map(({name,laps},i)=>{
+ const total=laps.length===3?timeString(laps.reduce((a,b)=>a+b,0)):'DNF';
+ return (i+1)+'. '+name+'  '+total+'  ('+laps.map(timeString).join(' / ')+')';
+})].join('\n');
 const service=local?'http://127.0.0.1:8877':'https://neds-car-racing.tim-sayer.workers.dev';
 const url=key=>location.origin+location.pathname+'#'+key;
 const show=(id,text)=>$(id).textContent=text;
@@ -16,7 +19,7 @@ const save=(k,s,session=false)=>{try{(session?sessionStorage:localStorage).setIt
 const waitFor=ms=>AbortSignal.timeout(ms);
 const copy=async(link,button,label)=>{
  try{await navigator.clipboard.writeText(link);button.textContent='Copied!';setTimeout(()=>button.textContent=label,1700)}
- catch{window.prompt('Copy this link',link)}
+ catch{window.prompt('Copy to share',link)}
 };
 function clearHash(){history.replaceState(null,'',location.pathname+location.search)}
 export function friends(api){
@@ -78,7 +81,7 @@ export function friends(api){
  }
  function got(m){
   if(m.t==='seat'){
-   attempts=0;ticket=m.ticket;name=m.name;save(code,ticket,true);save('tag',name);
+   attempts=0;lastSteer=undefined;ticket=m.ticket;name=m.name;save(code,ticket,true);save('tag',name);
    history.replaceState(null,'','#race='+code);
    return;
   }
@@ -88,7 +91,9 @@ export function friends(api){
   latest=m;at=performance.now();Object.assign(events,m.events);
   if(m.t==='result'){
    run.final=m.game;run.key=m.key;
-   if(m.key)save('result',m.key);
+   // A player can still check and copy the last race if the optional archive is offline.
+   save('recent',JSON.stringify({...m.game,at:Date.now()}));
+   save('result',m.key||'local');
   }
   if(run.done){apply(1);api.update(run)}
  }
@@ -153,9 +158,15 @@ export function friends(api){
   run.elapsed=mine.finish??latest.time;run.done=mine.finish!=null;
   if(mine.dnf&&!run.retired){run.retired=true;queueMicrotask(()=>{if(run?.retired)fail('Race over. You didn’t finish in time.')})}
  }
+ let lastSteer,lastGas,lastBrake;
  function step(dt,steer,gas,brake){
-  const now=performance.now();
-  if(now-sent>=48){send({t:'input',steer:Math.round(steer*1000)/1000,gas,brake});sent=now}
+  const now=performance.now(),value=Math.round(steer*1000)/1000;
+  // Repeat held inputs well before the server's 850 ms timeout. A change
+  // is sent at the next 50 ms opportunity, including the release of a pedal.
+  if(now-sent>=48&&(value!==lastSteer||gas!==lastGas||brake!==lastBrake||now-sent>=320)){
+   send({t:'input',steer:value,gas,brake});sent=now;
+   lastSteer=value;lastGas=gas;lastBrake=brake;
+  }
   apply(dt);
   const e=events;events={};return e;
  }
@@ -163,9 +174,11 @@ export function friends(api){
   panel('archive');show('socialTrack','Friends · 3 laps');$('archive').replaceChildren();notice('Loading results…');
   const id=session;
   try{
-   const data=await post('scores',key);
+   let data;
+   if(key!=='local')try{data=await post('scores',key)}catch{}
+   if(!data?.ok&&key===read('result')&&read('recent'))data={ok:true,race:JSON.parse(read('recent'))};
    if(session!==id)return;
-   if(!data.ok)throw Error();
+   if(!data?.ok)throw Error();
    const game=data.race;
    show('socialTrack',course(game.night,game.level)+' · '+new Date(game.at).toLocaleDateString('en-GB'));
    game.rows.forEach(({name,laps},i)=>{
@@ -192,5 +205,5 @@ export function friends(api){
   if(/^result=[a-f0-9]{32}$/.test(match))results(match.slice(7));
  }
  return {invite,stop,open,step,apply,get rolling(){return !!latest},
-  share:r=>copy(url('result='+r.key),$('compare'),'Copy results')};
+  share:r=>copy(r.key?url('result='+r.key):resultText(r.final),$('compare'),'Copy results')};
 }

@@ -1,4 +1,4 @@
-import {friends} from './online.js';
+import {friends} from './online.js?v=5.1';
 import {darkWorld} from './night.js';
 import {reaperKart} from './monsters.js';
 import {weather} from './weather.js';
@@ -12,7 +12,7 @@ import {finishCamera,startFinish,showFinish} from './finish.js';
 import {circuitMap} from './map.js';
 import {board,fastest,record} from './records.js';
 import {garage} from './rivals.js';
-import {results} from './results.js';
+import {results} from './results.js?v=5.1';
 const $=id=>document.getElementById(id);
 const mobile=navigator.maxTouchPoints>0||matchMedia('(pointer: coarse)').matches;
 const available=mobile&&!!(window.DeviceMotionEvent||window.DeviceOrientationEvent);

@@ -58,8 +58,8 @@ export function results({getRun,config,retry,home,share}){
    rank<=5?'Saved in this browser · No. '+rank+' on the leaderboard':
    lapBest?'Fastest lap saved in this browser':'Outside the top five';
   if(run.online){
-   $('saved').textContent=!run.final?'Waiting for the other drivers…':run.key?'Race saved · Share results with your friends':run.key===null?'Race complete · Cloud results unavailable':'Saving your race…';
-   $('compare').disabled=!run.key;$('compare').textContent='Copy results';
+   $('saved').textContent=!run.final?'Waiting for the other drivers…':run.key?'Race saved · Share results with your friends':run.key===null?'Race complete · Copy the times to share':'Saving your race…';
+   $('compare').disabled=!run.final;$('compare').textContent='Copy results';
   }
   if(!grid){renderTable('rankRows',board(run),entry.id,true);return}
   const ranks=$('rankRows');ranks.replaceChildren();
