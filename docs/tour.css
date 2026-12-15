@@ -150,3 +150,10 @@ body:not([data-mode="2"]) #reverse{display:none}
 #clubIdentity input{width:13em!important}
 .story #pit #description{margin:.33em 0;font-size:.82em}
 .story #storyPath{margin-bottom:.34em}
+#terrain{position:absolute;left:var(--left);top:calc(max(var(--safe),env(safe-area-inset-top)) + clamp(87px,19vh,144px));width:clamp(134px,32vh,222px);border-radius:.74em;padding:.31em .68em .49em;background:linear-gradient(140deg,#0f2244ea,#08152bbb);border:1px solid #ffffff5c;font-size:clamp(10px,2.27vh,16px);box-shadow:0 .17em .39em #06153133}
+[data-event=practice] #terrain{top:calc(max(var(--safe),env(safe-area-inset-top)) + clamp(46px,8vh,96px))}
+#terrain div{display:flex;justify-content:space-between;align-items:center;gap:.42em}
+#sector{text-transform:uppercase;color:#99f9f4;letter-spacing:.04em}
+#reading{color:#ffe059;font-variant-numeric:tabular-nums;font-size:1.17em;white-space:nowrap}
+#profile{display:block;width:100%;height:auto}
+@media(max-height:310px){#terrain{top:91px;width:125px}#profile{display:none}}

@@ -114,7 +114,9 @@ export function paddock(scene){
     rear?gap<1&&gap>-100:gap<100&&gap>(cockpit?-1.72:high?-15:-5.1)&&
       (high||gap>=-1.93||Math.abs(car.x-viewer.x)>=1.89));
    if(!m.root.visible)return;
-   pose(m.root,frame(car.s),car.x,.013,car.yaw+(car.spin?TAU*car.spin/1.12:0),car.shock*.13*car.jolt);
+   const ground=frame(car.s);
+   pose(m.root,ground,car.x,.013,car.yaw+(car.spin?TAU*car.spin/1.12:0),car.shock*.13*car.jolt);
+   m.ride(car,ground);
    m.animate(dt,car.speed,clamp(car.yaw*1.7+bend(car.s)*5,-1,1),clock,false,false)
   })
  }

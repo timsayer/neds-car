@@ -1,5 +1,5 @@
 import {League,digest,internal,newCode as code,validKey} from './board.js';
-import {trackId,trimDesign,lapsAllowed,nick,points} from '../docs/courses.js';
+import {SUMMIT,isClassic,trackId,trimDesign,lapsAllowed,nick,points} from '../docs/courses.js';
 import {validCode} from '../docs/net.js';
 import {grid,neutral,simulate,order,frame} from './race.js';
 const endpoint='https://script.google.com/macros/s/AKfycbxzTkNxF-XN3BnWv8Fra2xjYwnKdA4Lu6Xjdmx2RYS86Ed-jfrzNuqaMyJIHYr_kIUU/exec';
@@ -29,7 +29,7 @@ async function scores(env,token,game){
 export default {
  async fetch(req,env){
   const url=new URL(req.url),origin=req.headers.get('Origin');
-  if(url.pathname==='/health')return Response.json({game:'Ned’s Car',version:3,seats:8,scores:!!env.MATCH_KEY});
+  if(url.pathname==='/health')return Response.json({game:'Ned’s Car',version:4,seats:8,scores:!!env.MATCH_KEY});
   if(!allowed(origin,url))return new Response('Origin unavailable',{status:403});
   const room=k=>env.ROOMS.get(env.ROOMS.idFromName(k));
   const json=x=>Response.json(x,{headers:{'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store','Vary':'Origin'}});
@@ -122,6 +122,7 @@ export class RaceRoom {
  join(ws,m){
   const deny=reason=>{close(ws,reason);return null};
   if(m.t!=='join'||!this.owner)return deny('Room expired');
+  if((this.players.length?this.track:trackId(m.track,m.night))===SUMMIT&&m.series!==4)return deny('Refresh to race Summit Rush');
   let p=this.players.find(a=>a.ticket===m.ticket);
   if(!p){
    if(this.race)return deny('The race has started');
@@ -212,7 +213,7 @@ export class RaceRoom {
   const id=await digest(token);
   const drivers=await Promise.all(keys.map(k=>k?digest(k):null));
   // The original Google archive understands classic three-lap grids only.
-  if(game.track>=5&&game.count===3&&game.rows.length<=4&&game.rows.every(r=>/^[A-Z0-9]{1,3}$/.test(r.name))){
+  if(isClassic(game.track)&&game.count===3&&game.rows.length<=4&&game.rows.every(r=>/^[A-Z0-9]{1,3}$/.test(r.name))){
    this.ctx.waitUntil(scores(this.env,token,game))
   }
   for(let i=0;i<4;i++){

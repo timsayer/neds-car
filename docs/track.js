@@ -1,18 +1,37 @@
-import {tours} from './courses.js';
+import {courses,SUMMIT} from './courses.js';
 import {T,V,group,quad,box,ball,mesh,rod,cyl,shade,batch,faces,PI,TAU,clamp} from './render.js';
 const day=new T.CatmullRomCurve3([[0,0],[0,-38],[19,-76],[57,-89],[96,-73],[135,-69],[173,-85],[210,-75],[228,-40],[215,0],[169,15],[137,51],[91,79],[42,81],[7,57],[0,29]].map(([x,z])=>V(x,0,z)),true);
 const dark=new T.CatmullRomCurve3([[0,0],[0,-52],[-26,-104],[10,-143],[57,-115],[77,-64],[113,-45],[153,-74],[158,-132],[203,-147],[246,-104],[226,-55],[191,-15],[207,33],[174,76],[122,58],[91,39],[60,52],[27,66],[3,50],[0,26]].map(([x,z])=>V(x,0,z)),true);
-const curves=tours.map(({path})=>new T.CatmullRomCurve3(path.map(([x,n,h=0])=>V(x,h,-n)),true)).concat(day,dark);
+const curves=courses.map(({path},id)=>path?new T.CatmullRomCurve3(path.map(([x,n,h=0])=>V(x,h,-n)),true):id===5?day:dark);
 export let length,current;
 export const wrap=s=>(s%length+length)%length;
 const count=2048,paths=new Map();
-let path,turns,banks;
+let path,turns,banks,slopes;
+// Distance along the central racing line, shared by both simulations.
+export let lip;
+export function altitude(s){const u=wrap(s)/length*count,i=Math.floor(u);return path[i%count].y*(1-u+i)+path[(i+1)%count].y*(u-i)}
+export function grade(s){return sample(s,slopes)}
+export function banking(s){return sample(s,banks)}
 export function chooseTrack(id){
  current=typeof id==='boolean'?(id?6:5):id;
  const curve=curves[current];curve.arcLengthDivisions=2000;length=curve.getLength();
  if(!paths.has(curve)){
   path=Array.from({length:count},(_,i)=>curve.getPointAt(i/count));
+  lip=Infinity;
+  if(current===SUMMIT){
+   // The scoop is part of the continuous road. Slow or reversing karts can
+   // drive the whole way down its far side, including with boosts disabled.
+   const launch=path.findIndex(p=>Math.abs(p.x-252)<1&&Math.abs(p.z+4)<.45);
+   if(launch<0)throw new Error('Ramp station missing');
+   lip=launch*length/count;
+   for(let i=-36;i<=36;i++){
+    const d=i*length/count;
+    const u=clamp(1-Math.abs(d)/15);
+    path[launch+i].y+=2.8*(d<=0?u*u:u*u*(3-2*u))
+   }
+  }
   const tangents=path.map((_,i)=>point(length*i/count+1).sub(point(length*i/count-1)).normalize());
+  slopes=tangents.map(p=>p.y);
   const step=Math.round(3*count/length);
   turns=tangents.map((_,i)=>{
    const a=tangents[(i+count-step)%count],b=tangents[(i+step)%count];
@@ -21,12 +40,17 @@ export function chooseTrack(id){
   banks=turns.map((_,i)=>{
    const d=Math.min(i,count-i)*length/count;
    const roll=(turns[i]+turns[(i+16)%count]+turns[(i+count-16)%count])/3;
-   return -clamp(roll*(tours[current]?.banks||0),-.245,.245)*clamp((d-32)/21)*(1-clamp((27-fordDistance(i/count*length))/12))
+   if(current===SUMMIT){
+    const bowl=path[i].z< -65&&path[i].x<145;
+    const maxAngle=bowl?.52:.32;
+    return -clamp(roll*(bowl?15.8:9),-maxAngle,maxAngle)*clamp((d-43)/24)
+   }
+   return -clamp(roll*(courses[current]?.banks||0),-.245,.245)*clamp((d-32)/21)*(1-clamp((27-fordDistance(i/count*length))/12))
   });
-  paths.set(curve,{path,turns,banks})
- }else ({path,turns,banks}=paths.get(curve));
+  paths.set(curve,{path,turns,banks,slopes,lip})
+ }else ({path,turns,banks,slopes,lip}=paths.get(curve));
 }
-export function fordDistance(s){return Math.abs(s-(tours[current]?.ford??-1)*length)}
+export function fordDistance(s){return Math.abs(s-(courses[current]?.ford??-1)*length)}
 export function depthAt(s,x){
  const wet=clamp((12-fordDistance(s))/4);
  return wet*(.56+(current===4?-x:x)*.056)
@@ -124,7 +148,7 @@ export function gantry(scene){
  for(let s=28;s<length;s+=10){
   let turn=bend(s);if(Math.abs(turn)<.016)continue;
   let sign=Math.sign(turn),q=along(scene,s,-sign*8.58);
-  q.rotation.y+=sign*.99;
+  q.rotateY(sign*.99);
   box(q,navy,0,1.42,0,2.82,1.34,.149,.052);
   for(let k of [-1,1]){
    box(q,navy,k*.94,.78,0,.1,1.54,.12);

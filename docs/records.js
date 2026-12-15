@@ -1,6 +1,7 @@
+import {tourIds} from './courses.js';
 // Keep the original three-lap classic keys for existing family records.
 const fallback=new Map();
-const keyFor=({type,night,level,track,count=3})=>'nedsCar.records.v1.'+[type,track<5?'tour'+track:night?'night':'day',level].join('.')+(count===3?'':'.'+count);
+const keyFor=({type,night,level,track,count=3})=>'nedsCar.records.v1.'+[type,tourIds.includes(track)?'tour'+track:night?'night':'day',level].join('.')+(count===3?'':'.'+count);
 function read(key){
  if(fallback.has(key))return fallback.get(key);
  try{return localStorage.getItem(key)}catch{return null}

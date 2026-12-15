@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="race.css">
 <link rel="stylesheet" href="finish.css">
 <link rel="stylesheet" href="online.css">
-<link rel="stylesheet" href="tour.css?v=6">
+<link rel="stylesheet" href="tour.css?v=7">
 </head>
 <body data-state="home" class="night" data-mode="0">
 <canvas id="sky" aria-hidden="true"></canvas>
@@ -111,6 +111,7 @@
 <div><svg><use href="#timerIcon"/></svg><span id="lapClock"></span></div>
 <small id="benchmark"></small>
 </div>
+<div id="terrain" hidden><canvas id="profile" width="362" height="70" aria-hidden="true"></canvas><div><span id="sector"></span><b id="reading"></b></div></div>
 <aside id="raceMap" hidden aria-label="Circuit and rival gaps">
 <canvas id="mapView" width="480" height="348" aria-label="You are the white arrow"></canvas>
 <div id="gaps"></div>
@@ -210,5 +211,5 @@
 </div></div>
 <div id="rotate"><svg><use href="#phoneIcon"/></svg>Turn your screen sideways</div>
 <div id="loading">Starting the engine…</div>
-<script type="module" src="grid.js?v=6"></script>
+<script type="module" src="grid.js?v=7"></script>
 </body></html>

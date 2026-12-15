@@ -11,8 +11,10 @@ async function test(){
    await p.goto(url);await p.locator('#loading').waitFor({state:'hidden'});return p;
   }
   const shot=async(p,label)=>{if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+label+'.png'})};
-  const a=await create(root,844,390);
+  const summit=!!process.env.SUMMIT;
+  const a=await create(root+(summit?'?track=summit':''),844,390);
   await shot(a,'home');await a.click('#friends');
+  if(summit)assert.equal(await a.inputValue('#circuit'),'7');
   await a.selectOption('#lapChoice','1');await a.fill('#tag','RED');await shot(a,'join');
   await a.click('#hostRace');await a.waitForSelector('#roomCode');const code=await a.textContent('#roomCode');
   assert.equal(code.length,6);
@@ -21,10 +23,10 @@ async function test(){
   await b.fill('#tag','JET');await b.click('#joinRace');await b.waitForSelector('#readyBtn');await b.click('#readyBtn');
   await a.waitForSelector('#readyBtn:enabled');await shot(a,'friends');
   await a.click('#readyBtn');
-  for(const p of [a,b]){await p.waitForSelector('[data-state="drive"] #hud');assert.equal(await p.locator('#gaps>div').count(),1);assert.equal(await p.locator('.night').count(),0)}
+  for(const p of [a,b]){await p.waitForSelector('[data-state="drive"] #hud');assert.equal(await p.locator('#gaps>div').count(),1);assert.equal(await p.locator('.night').count(),0);assert.equal(await p.locator('#terrain').isVisible(),summit)}
   await a.keyboard.down('ArrowRight');await b.keyboard.down('ArrowLeft');
   await a.waitForTimeout(750);await a.keyboard.up('ArrowRight');await b.keyboard.up('ArrowLeft');
-  await shot(a,'driving');await shot(b,'racing');console.log('Two mobile screens joined through a link, started Alpine Blue, and drove in the same race.');
+  await shot(a,'driving');await shot(b,'racing');console.log('Two mobile screens joined through a link and drove together on',summit?'Summit Rush':'Alpine Blue');
   if(process.env.LONG){
    for(const p of [a,b])await p.waitForSelector('[data-state="finish"] #finish',{timeout:300000});
    for(const p of [a,b]){assert.equal(await p.locator('#rankRows .line').count(),2);console.log(await p.textContent('#rankRows'));await shot(p,p===a?'finishA':'finishB')}

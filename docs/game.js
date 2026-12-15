@@ -1,6 +1,8 @@
 import {season,driver,reward} from './season.js';
 import {landscape} from './landscape.js';
-import {pose} from './track.js';
+import {pose,lip,wrap} from './track.js';
+import {SUMMIT,isClassic} from './courses.js';
+import {summitWorld,terrainDisplay} from './summit.js';
 import {friends} from './online.js';
 import {darkWorld} from './night.js';
 import {reaperKart} from './monsters.js';
@@ -36,8 +38,8 @@ let kart,mills=[],night=true,level=0,items,world,flash=0,storm=0,thunder=0,clock
 let track=-1,boosts=true,menu,view=0,lookBack=false,backOfKart=false,customKart;
 function remodel(){
  if(customKart)scene.remove(customKart.root);
- customKart=makeKart(scene,driver.design);customKart.root.visible=track<5;
- if(track<5)kart=customKart;
+ customKart=makeKart(scene,driver.design);customKart.root.visible=!isClassic(track);
+ if(!isClassic(track))kart=customKart;
  dirty=true
 }
 function setBoosts(on){
@@ -47,13 +49,13 @@ function setBoosts(on){
 }
 function selectTrack(id){
  if(track===id)return;
- track=id;night=id===6;chooseTrack(id);
+ track=id;night=id===6;chooseTrack(id);profile.setup(id);
  if(world)scene.remove(world.root);
  const root=group(scene);
- const detail=night?darkWorld(root):id===5?{mills:buildTrack(root)}:landscape(root,id);
+ const detail=night?darkWorld(root):id===5?{mills:buildTrack(root)}:id===SUMMIT?summitWorld(root):landscape(root,id);
  world={root,...detail,pads:group(root)};
- if(!customKart)remodel();customKart.root.visible=id<5;
- kart=id<5?customKart:night?reaperKart(root):makeKart(root);
+ if(!customKart)remodel();customKart.root.visible=!isClassic(id);
+ kart=!isClassic(id)?customKart:night?reaperKart(root):makeKart(root);
  setBoosts(boosts);mills=world.mills||[];
  reset();dirty=true;
  document.body.classList.toggle('night',night)
@@ -71,14 +73,23 @@ document.querySelectorAll('[data-level]').forEach(el=>el.onclick=()=>mode(+el.da
 let state='home',q=fresh(),last=performance.now(),nowTime=0,dirty=true,startTime=0,ready=false,pausedPortrait=false,noticeTimeout,actual=0;
 const keys=new Set(),touch=new Map();
 let run=null,eventType='race',drawRivals,previousBest,shownPlace,count=0;
-const mini=circuitMap(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const profile=terrainDisplay(),mini=circuitMap(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const screens=results({getRun:()=>run,config:()=>({type:eventType,night,level,track,count:run?.count||menu.count}),
  retry:()=>{if(run?.online){goHome();net.open()}else{initAudio();begin()}},home:goHome,share:r=>net.share(r)});
 const net=friends({
  host:()=>menu.host(),
- settings:()=>({night,track,level,count:menu.count,boosts,secret:driver.secret,design:driver.design}),
+ settings:()=>({series:4,night,track,level,count:menu.count,boosts,secret:driver.secret,design:driver.design}),
  prepare:async()=>{initAudio();if(useTilt)useTilt=await tilt.start()},
- select:(id,n,power)=>{selectTrack(id);if(power!==boosts)setBoosts(power);mode(n)},
+ preload:id=>selectTrack(id),
+ select:(id,n,power)=>{
+  selectTrack(id);
+  if(power!==boosts){
+   setBoosts(power);
+   $('padsToggle').setAttribute('aria-pressed',power);
+   $('padsToggle').textContent=power?'Boosts on':'Boosts off'
+  }
+  mode(n)
+ },
  exit:goHome,note:tell,
  update:r=>{if(state==='finish')screens.refresh(r)},
  start:r=>{
@@ -113,6 +124,7 @@ function labels(){
  const forward=camera.getWorldDirection(V());
  run.field.slice(1).forEach((car,i)=>{
   const el=layer.children[i],world=frame(car.s).at(car.x,car.design?.[0]===2?3.45:2.99);
+  world.y+=car.air;
   const d=world.clone().sub(camera.position).dot(forward);
   el.hidden=car.dnf||d<3.1||d>51;
   if(el.hidden)return;
@@ -130,6 +142,7 @@ function render(dt){
  pose(kart.root,f,q.x,.012,q.yaw-spin);
  const wobble=!reduce.matches&&q.shock>0?q.jolt*(q.shock/.35)*Math.sin(q.shock*23):0;
  kart.root.rotateZ(wobble*.078);
+ kart.ride?.(q,f);
  const turn=clamp(q.steer+(level===2?0:4.6*bend(q.s)*Math.min(1,q.speed/10)),-1,1);
  kart.animate(dt,q.speed,turn,nowTime,home,cockpit);
  if(ceremony){
@@ -144,7 +157,7 @@ function render(dt){
  let offset=0,vertical=0;
  if(home){
   camera.fov=32;
-  const tall=track<5&&[2,6].includes(driver.design[0]);
+  const tall=!isClassic(track)&&[2,6].includes(driver.design[0]);
   const d=(portrait()?9.1:Math.max(6.78,11.6/a))*(night?1.086:tall?1.124:1);
   if(portrait())camera.fov=2*Math.atan(6.75*Math.tan(Math.PI*32/360)/(7.63*a))*180/Math.PI;
   camera.position.set((backOfKart?.53:-.601)*d,(night?1.19:1.08)+d*(night?.043:.071),(backOfKart?.848:-.799)*d);
@@ -172,6 +185,54 @@ function render(dt){
   camera.position.addScaledVector(back.right,clamp(lateral,-6.95,6.95)-lateral);
   camera.position.y=Math.max(camera.position.y,back.pos.y+2.54);
   camera.lookAt(f.at(q.x,.91).addScaledVector(dir,2.75));camera.rotateZ(.22*f.bank);
+ }
+ if(track===SUMMIT&&!home&&!ceremony){
+  // Retain a world horizon through the hairpins. Look beyond the crest
+  // instead of swinging the camera with the brief pitch of the launch lip.
+  const jumpZone=Math.abs(q.s-lip)<36||q.air>0;
+  const u=clamp((q.s-lip+29)/13)*clamp((lip+36-q.s)/15);
+  const land=reduce.matches?0:q.landing/.48*Math.sin(q.landing*25);
+  if(lookBack){
+   camera.position.y+=q.air;camera.lookAt(frame(q.s-15).at(q.x*.68,.82))
+  }else if(view===2){
+   // Duck smoothly under suspension portals and the finish gantry.
+   const under=(s,w)=>{const t=clamp((w-Math.min(wrap(q.s-s),wrap(s-q.s)))/(w-4));return t*t*(3-2*t)};
+   const portal=Math.max(under(588,28),under(682,28),under(859,28),under(931,28));
+   const height=13.2-5.25*portal-9.6*under(24,38);
+   // Keep the high view over the tarmac even at full steering lock.
+   camera.position.copy(frame(q.s-10).at(q.x*.49));
+   camera.position.y+=height+q.air*.85;
+   camera.lookAt(frame(q.s+6).at(q.x*.72,.03+q.air*.6))
+  }else if(cockpit){
+   camera.position.y+=q.air+land*.09;
+   if(u>0||q.air){
+    const dir=V(0,-.237+f.dir.y*(1-u)-u*.08-clamp(q.air/3)*.14,-1).applyAxisAngle(V(0,1,0),f.yaw-q.yaw*.83);
+    camera.lookAt(camera.position.clone().add(dir))
+   }
+  }else{
+   const back=frame(q.s-7.36),base=f.at(q.x,0);
+   camera.fov=55+Math.max(0,q.speed-16)*.34+clamp(q.air/4)*6;
+   const dist=jumpZone?7.36+1.64*clamp(q.air/3):7.36;
+   const from=dist===7.36?back:frame(q.s-dist);
+   const eye=from.at(q.x*.93,0);
+   camera.position.copy(eye);
+   camera.position.y+=3.86+q.air*.84+land*.135;
+   const ahead=frame(q.s+8),far=frame(q.s+21);
+   let focus=ahead.at(q.x*.92,.47).lerp(far.at(q.x*.74,.36),.155);
+   const pitch=clamp((far.pos.y-f.pos.y)/21,-.42,.42);
+   focus.y=base.y+.13+(focus.y-base.y)*.63+pitch*.73+q.air*.32;
+   if(jumpZone){
+    camera.position.y=Math.max(camera.position.y,base.y+3.76+q.air*.78);
+    focus.y=focus.y*(1-u)+(base.y-.2+q.air*.16)*u;
+   }
+   // Constrain screen space around the kart at rapid changes in slope.
+   const rootAngle=Math.atan2(base.y+q.air+1-camera.position.y,dist);
+   const d=Math.hypot(focus.x-camera.position.x,focus.z-camera.position.z);
+   const ideal=Math.atan2(focus.y-camera.position.y,d);
+   focus.y=camera.position.y+d*Math.tan(clamp(ideal,rootAngle+.08,rootAngle+.31));
+   camera.lookAt(focus);camera.rotateZ(f.bank*(reduce.matches?.1:.23))
+  }
+  profile.update(q,f)
  }
  if(wobble)camera.rotateZ(-wobble*.036);
  if(cockpit&&q.spin)camera.rotateZ(Math.sin(spin)*.16);
@@ -391,7 +452,7 @@ function tick(time){
    const next=q.lap===run.count?'Final lap!':'Lap '+q.lap;
    tell(eventType==='practice'?'Lap '+q.lap:next+'  ·  Last '+timeString(run.laps.at(-1)),1850);
   }
-  if(effect){
+  if(effect&&effect!=='touchdown'){
    fx(effect==='boost'?'boost':'skid',0,.68,effect==='gravel'?.49:.93);
    tell({boost:'BOOST!',gravel:'Gravel',oil:'Oil slick',splash:'Water crossing'}[effect],850);
   }

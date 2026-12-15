@@ -70,7 +70,8 @@ export function renderer(canvas,forceSoftware=false){
  [[40,91,167],[216,141,117],[255,210,150],[255,232,174]],
  [[4,116,199],[30,211,254],[180,249,251],[210,250,255]],
  [[86,64,160],[217,138,201],[255,204,193],[254,231,189]],
- [[19,32,95],[40,111,177],[141,224,243],[214,248,255]]
+ [[19,32,95],[40,111,177],[141,224,243],[214,248,255]],
+ null,null,[[29,98,171],[80,170,219],[255,202,153],[230,165,146]]
  ];
  let sky=[[0,153,245],[66,199,255],[180,239,255],[242,250,228]];
  let gpu,ctx,pixels,depth,img,W,H;
@@ -89,13 +90,19 @@ export function renderer(canvas,forceSoftware=false){
   uniform vec4 night;
   uniform vec4 beam;
   uniform vec3 hazeColour;
+  uniform float mountain;
+  uniform mat4 skyRays;
   out vec3 wp;
   out float road;
   out vec4 col;
   void main(){
     wp=vec3(0.);road=0.;
     if(surface.x < -1.5){
-      gl_Position=vec4(xyz.xy,0.99999,1.0);col=vec4(paint/255.,1.);return;
+      gl_Position=vec4(xyz.xy,0.99999,1.0);col=vec4(paint/255.,1.);
+      if(mountain>.5){
+       wp=(skyRays*vec4(xyz.xy,1.,1.)).xyz;road=-1.;
+      }
+      return;
     }
     vec3 p=(model*vec4(xyz,1.)).xyz;
     gl_Position=viewProj*vec4(p,1.);
@@ -123,6 +130,7 @@ export function renderer(canvas,forceSoftware=false){
     }
     float fog=clamp((depth-20.)/210.,0.,1.);
     fog*=1.28-.38*fog;
+    if(mountain>.5)fog=min(.92,1.-exp(-max(0.,depth-24.)*.0045));
     if(night.x>.5){
       wp=p;
       if(spec< -1.15)road=1.;
@@ -177,6 +185,17 @@ export function renderer(canvas,forceSoftware=false){
         c+=light*vec3(.24,.17,.075)*max(0.,1.-wp.y/3.);
       }
     }
+    else if(road<-.5){
+      vec3 dir=normalize(wp);
+      vec3 blue=mix(vec3(.30,.68,.90),vec3(.075,.285,.62),smoothstep(.15,.78,dir.y));
+      vec3 peach=vec3(1.,.814,.652);
+      float d=distance(dir,normalize(vec3(-.23,.26,-1.)));
+      c=mix(peach,blue,smoothstep(-.033,.37,dir.y));
+      float w=texture(grit,dir.xz/(.055+max(dir.y,.001))*.078+time*.0006).g;
+      c=mix(c,vec3(1.,.956,.897),smoothstep(.545,.84,w)*smoothstep(.026,.28,dir.y)*.54);
+      c+=vec3(.44,.25,.11)*exp(-5.7*d);
+      c=mix(c,vec3(1.,.995,.86),1.-smoothstep(.060,.063,d));
+    }
     else if(road>.5){
       float distanceFade=1.-smoothstep(13.,105.,length(wp-eye));
       vec2 uv=wp.xz;
@@ -230,6 +249,7 @@ export function renderer(canvas,forceSoftware=false){
   }
   skyData.v=new Float32Array(skyData.v);
   let skyVAO=upload(skyData),lastSky;
+  const mountainU=loc("mountain"),rayU=loc("skyRays");
   const hazeU=loc('hazeColour'),timeU=loc('time');
   gpu=(world,eye)=>{
    if(lastSky!==sky){
@@ -237,6 +257,8 @@ export function renderer(canvas,forceSoftware=false){
     for(let i=0;i<8;i++)skyData.v.set(sky[i>>1],11*i+6);
     skyVAO=upload(skyData);gl.uniform3f(hazeU,...sky[2]);
    }
+   gl.uniform1f(mountainU,mountain?1:0);
+   if(mountain)gl.uniformMatrix4fv(rayU,false,rays.elements);
    gl.uniform1f(timeU,clock);
    gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
    gl.uniformMatrix4fv(vp,false,cam.elements);gl.uniform3f(pos,eye.x,eye.y,eye.z);
@@ -270,12 +292,15 @@ export function renderer(canvas,forceSoftware=false){
   sphere.copy(obj.data.sphere).applyMatrix4(obj.matrixWorld);
   return frustum.intersectsSphere(sphere)&&(!obj.range||sphere.center.distanceToSquared(eye)<obj.range*obj.range);
  }
- let clock=0,night=false,flash=0,beam=[0,0,0,-1];
+ const rays=new T.Matrix4();
+ let mountain=false,clock=0,night=false,flash=0,beam=[0,0,0,-1];
  function draw(scene,camera,options={}){
   clock=options.time||0;sky=skies[options.track]||skies[0];
   night=!!options.night;flash=options.flash||0;beam=options.beam||beam;
   scene.updateMatrixWorld();camera.updateMatrixWorld();
   cam.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(cam);
+  mountain=options.track===7;
+  if(mountain&&gpu)rays.copy(camera.matrixWorld).setPosition(0,0,0).multiply(camera.projectionMatrixInverse);
   if(gpu)return gpu(scene,camera.position);
   let nv=0,ni=0,ns=0;
   // The sky is drawn at the far plane, aligned with the horizon.
@@ -331,6 +356,7 @@ export function renderer(canvas,forceSoftware=false){
      b+=(128-48*fall-b)*mist+flash*157*(.34+mist);
     }
     let fog=night?0:clamp((d-20)/210);fog*=1.28-.38*fog;
+    if(mountain)fog=Math.min(.92,1-Math.exp(-Math.max(0,d-24)*.0045));
     out[k+3]=clamp(r+(sky[2][0]-r)*fog,0,255);out[k+4]=clamp(g+(sky[2][1]-g)*fog,0,255);out[k+5]=clamp(b+(sky[2][2]-b)*fog,0,255);
     out[k+6]=v[i+10];
    }

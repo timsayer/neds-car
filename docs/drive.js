@@ -1,16 +1,36 @@
 import {monsterStrike} from './haunts.js';
-import {bend,length,wrap,along,depthAt,fordDistance} from './track.js';
+import {SUMMIT} from './courses.js';
+import {bend,length,wrap,along,depthAt,fordDistance,current,lip,altitude,grade,banking} from './track.js';
 import {clamp,PI,TAU,group,box,ball,ring,quad,batch} from './render.js';
 export function fresh(){
- return {s:0,x:0,side:0,speed:0,steer:0,yaw:0,bounce:0,lap:1,dist:0,spin:0,slide:0,boost:0,oil:0,grit:0,throttle:0,hit:0,drag:0,jolt:0,shock:0,spinLock:0,used:new Set()};
+ return {air:0,vy:0,landing:0,s:0,x:0,side:0,speed:0,steer:0,yaw:0,bounce:0,lap:1,dist:0,spin:0,slide:0,boost:0,oil:0,grit:0,throttle:0,hit:0,drag:0,jolt:0,shock:0,spinLock:0,used:new Set()};
 }
 export function pads(scene,boosts=true){
  const list=[];
+ if(current===SUMMIT&&boosts){
+  // The wide pad works on every racing line, including autopilot.
+  const s=lip-21;
+  list.push({type:'boost',x:0,s,span:7.2,launchPad:true});
+  if(scene){
+   const p=along(scene,s,0,.07);
+   box(p,0x0b3350,0,0,0,13.52,.065,5.3,0,-1);
+   for(let i=-2;i<=2;i++)for(let k of [-1,1]){
+    box(p,0x0af4fe,i*2.68+k*1.28,.06,0,.064,.04,5.23,0,-1);
+    for(let z of [-1.73,-.15,1.43])box(p,z<0?0x66ffff:0xf0ffff,i*2.68+k*.55,.081,z,1.41,.02,.42,0,-1).rotation.y=-k*.62
+   }
+   batch(p).range=190
+  }
+ }
  let index=0;
  for(let s=57;s<length-34;s+=58){
   let type=['boost','gravel','boost','oil','boost','oil','boost','gravel'][index%8],
    x=[0,-2.9,2.3,2.7,0,-2.4,-2.28,2.42][index%8];
   index++;
+  if(current===SUMMIT){
+   if(s>lip-116&&s<lip+132)continue;
+   // Leave a clean line through the two bowls and over the crest.
+   if(Math.abs(banking(s))>.28||s>470&&s<559)continue
+  }
   if((!boosts&&type==='boost')||fordDistance(s)<16)continue;
   list.push({type,x,s});
   if(!scene)continue;
@@ -43,7 +63,10 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
  const before=q.lap,pro=mode===2,easy=mode===0;
  for(let t=dt;t>0;t-=1/90){
   const h=Math.min(t,1/90),curve=bend(q.s),turn=bend(q.s+6),ahead=bend(q.s+17);
-  for(let k of ['boost','grit','oil','spin','bounce','hit','spinLock','shock','drag'])q[k]=Math.max(0,q[k]-h);
+  const summit=current===SUMMIT,airborne=q.air>0;
+  const slope=summit?grade(q.s):0,bank=summit?banking(q.s):0;
+  const support=Math.max(0,-Math.sign(curve)*Math.sin(bank));
+  for(let k of ['landing','boost' ,'grit','oil','spin','bounce','hit','spinLock','shock','drag'])q[k]=Math.max(0,q[k]-h);
   const cap=[17.6,23,31][mode]+(night?5.5:0);
   let target=q.bot?q.bot.targetSpeed:cap-Math.min(easy?8:4,Math.max(Math.abs(ahead),Math.abs(turn))*165);
   if(q.boost>0)target=(q.bot?q.bot.targetSpeed:cap)+9;
@@ -55,23 +78,36 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
   const backing=reverse&&pro&&!q.bot;
   const pedal=brake&&!easy&&!q.bot;
   q.throttle=pedal||q.spin?0:!easy&&!gas&&!q.boost&&!q.bot?0:1;
-  if(backing){
+  if(airborne){
+   // No tyre forces or brake/boost impulses until the road catches the kart.
+   q.throttle=0;q.speed*=Math.exp(-.014*h)
+  }else if(backing){
    q.boost=q.spin=q.bounce=0;q.speed=Math.max(-6,q.speed-18*h);
    q.yaw*=Math.exp(-3*h);
   }else if(q.speed<0)q.speed=Math.min(0,q.speed+14*h);
   else if(q.spin)q.speed=Math.max(1,q.speed-h*14);
   else if(pedal)q.speed=Math.max(0,q.speed-17*h);
   else if(!easy&&!q.throttle)q.speed=Math.max(0,q.speed-(1.8+.13*q.speed)*h);
-  else q.speed+=clamp(((pro&&!q.bot&&!q.boost&&!q.grit&&!q.drag?cap:target)-q.speed)*1.42,-15,q.boost?21:q.bot?q.bot.accel:pro?9:7.5)*h;
+  else{
+   // Tall gearing costs speed on a climb. Gravity also acts while coasting.
+   const cruise=(pro&&!q.bot&&!q.boost&&!q.grit&&!q.drag?cap:target)-slope*(pro?11:8);
+   q.speed+=clamp((cruise-q.speed)*1.42,-15,q.boost?21:q.bot?q.bot.accel:pro?9:7.5)*h
+  }
+  if(!airborne&&summit&&!pedal&&!backing&&!q.spin&&q.speed>=0)
+   q.speed=Math.max(0,q.speed-9.81*slope*h);
   if(water)q.speed*=Math.exp(-1.23*water*h);
   q.steer+=(input-q.steer)*(1-Math.exp(-(q.oil?3.6:10)*h));
   let edge=clamp((Math.abs(q.x)-4.33)/2.5);
   let push=(easy?7.45:9.16)*q.steer-(easy?1.06:.52)*q.x-(easy?65:104)*turn;
   push-=Math.sign(q.x)*edge*(easy?1.5:1);
   let friction=q.oil?.23:q.grit?.61:1;
-  let demand=q.speed*q.speed*(Math.abs(curve)*.64+Math.abs(q.steer)*.021);
+  // Banking supplies some cornering force and makes the inside line useful.
+  push+=Math.sign(curve)*support*2.4;
+  let demand=q.speed*q.speed*(Math.abs(curve)*.64+Math.abs(q.steer)*.021)-9.81*support;
   q.slide=clamp((demand/friction-13)/13);
-  if(q.bot){
+  if(airborne){
+   q.slide=0;q.side*=Math.exp(-.96*h);q.yaw*=Math.exp(-1.1*h)
+  }else if(q.bot){
    const requested=clamp((q.bot.lane-q.x)*1.92,-5.25,5.25);
    if(!q.bounce)q.side+=(requested-q.side)*(1-Math.exp(-5.2*friction*h));
    q.yaw+=(Math.atan2(q.side,Math.max(6,q.speed))-q.yaw)*(1-Math.exp(-6*h));
@@ -79,7 +115,7 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
    // Integrate yaw relative to the current road tangent. Tyre grip limits the
    // lateral acceleration, so braking before a bend leaves room to steer.
    let steering=q.steer*(.066/(1+q.speed*.023));
-   let grip=17*friction/Math.max(1,q.speed*q.speed);
+   let grip=(17*friction+9.81*support)/Math.max(1,q.speed*q.speed);
    let yawRate=(clamp(steering,-grip,grip)-curve/(1-curve*q.x))*q.speed;
    if(!q.spin&&!q.bounce)q.yaw=clamp(q.yaw+(yawRate-.57*q.yaw)*h,-.96,.96);
    if(!q.spinLock&&!q.spin&&q.slide>.88&&q.speed>16&&(Math.abs(q.steer)>.51||Math.abs(q.yaw)>.44||q.oil)){
@@ -95,16 +131,37 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
   const limit=limitAt(q.s,night);
   if(Math.abs(q.x)>limit){
    q.x=Math.sign(q.x)*(limit-.01);q.side=-Math.sign(q.x)*4.65;q.bounce=.36;
-   q.speed*=easy?.82:pro?.45:.64;hit=true;
+   if(!airborne)q.speed*=easy?.82:pro?.45:.64;hit=true;
    if(!easy){q.hit=.33;q.boost=0;q.yaw=-Math.sign(q.x)*.18}
-   if(pro&&!q.bot&&!backing&&q.steer*Math.sign(q.x)>.35){
+   if(!airborne&&pro&&!q.bot&&!backing&&q.steer*Math.sign(q.x)>.35){
     q.speed=q.side=q.bounce=0;q.yaw=0;q.x=Math.sign(q.x)*limit;
    }
   }
+  const oldS=q.s;
   const ds=h*q.speed*Math.cos(q.yaw)/clamp(1-curve*q.x,.76,1.24);
   q.dist+=ds;q.s=wrap(q.s+ds);q.lap=1+Math.max(0,Math.floor((q.dist-14)/length));
-  if(!backing)for(let item of items){
-   if(Math.abs(q.s-item.s)>2.24||Math.abs(q.x-item.x)>2.04)continue;
+  if(summit){
+   const takeoff=oldS<lip&&q.s>=lip&&ds>0&&q.speed>7&&!q.spin;
+   if(takeoff){
+    q.vy=Math.min(10.7,q.speed*.317+.46);
+    q.airY=altitude(lip);q.boost=0;
+    q.side*=.48;q.yaw*=.68
+   }
+   if(airborne||takeoff){
+    const flight=takeoff?h*(q.s-lip)/ds:h;
+    q.airY+=q.vy*flight-6.75*flight*flight;
+    q.vy-=13.5*flight;
+    q.air=Math.max(takeoff?.001:0,q.airY-altitude(q.s));
+    if(!q.air){
+     const kick=Math.abs(q.x)>2?-Math.sign(q.x):Math.sign(q.steer||1);
+     q.landing=.48;q.vy=0;q.side=kick*1.53;q.yaw=kick*.071;
+     q.bounce=.11;q.speed*=.963;
+     effect='touchdown'
+    }
+   }
+  }
+  if(!backing&&!q.air)for(let item of items){
+   if(Math.abs(q.s-item.s)>2.24||Math.abs(q.x-item.x)>(item.span??2.04))continue;
    if(q.used.has(item))continue;
    q.used.add(item);effect=item.type;
    if(effect==='boost'){q.boost=2.16;q.grit=q.oil=q.drag=0}

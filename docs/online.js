@@ -2,7 +2,7 @@ import {fields,validCode,course} from './net.js';
 import {fresh} from './drive.js';
 import {wrap,length} from './track.js';
 import {GRID,LINE,LAPS,timeString} from './race.js';
-import {courses,nick,trackId,paint} from './courses.js';
+import {courses,nick,trackId,paint,SUMMIT} from './courses.js';
 import {driver,setName} from './season.js';
 import {difficulty} from './net.js';
 const eventTitle=g=>courses[trackId(g.track,g.night)].name+'  ·  '+difficulty[g.level]+'  ·  '+(g.count||3)+' lap'+(g.count===1?'':'s');
@@ -57,6 +57,8 @@ export function friends(api){
  }
  function roster(m){
   panel('lobby');room=m;me=m.me;
+  // Build the mountain before the guest taps Ready on a slower device.
+  if(m.track===SUMMIT)api.preload(m.track);
   show('roomCode',code);show('socialTrack',eventTitle(m)+(m.boosts?'  ·  Boosts':'  ·  No boosts'));
   const seats=$('players');seats.replaceChildren();
   m.seats.forEach((p,i)=>{
@@ -144,14 +146,15 @@ export function friends(api){
   const k=1-Math.exp(-Math.max(0,dt)*32);
   for(const q of run.field){
    const snap=latest.cars[q.slot],v=snap.v;
-   const oldX=q.x,oldS=q.s,oldYaw=q.yaw;
-   fields.forEach((key,i)=>q[key]=v[i]);
+   const oldX=q.x,oldS=q.s,oldYaw=q.yaw,oldAir=q.air;
+   fields.forEach((key,i)=>q[key]=v[i]??0);
    q.finish=snap.finish;q.roll=snap.roll;q.dnf=snap.dnf;
    // Only visual interpolation lives here. Times, positions and collisions
    // always use the server snapshot, even when the connection stalls.
    if(!snap.dnf&&!snap.finish){
     const gap=wrap(q.s+q.speed*age-oldS+length/2)-length/2;
     if(Math.abs(gap)<5&&k<1){
+     if(q.air>0&&oldAir>0)q.air=Math.max(0,oldAir+(q.air+q.vy*age-oldAir)*k);
      q.s=wrap(oldS+gap*k);q.x=oldX+(q.x+q.side*age-oldX)*k;q.yaw=oldYaw+(q.yaw-oldYaw)*k
     }
    }

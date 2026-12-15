@@ -1,4 +1,4 @@
-import {courses,tours,nick,features,trimDesign} from './courses.js';
+import {courses,tours,SUMMIT,menuIds,tourIds,isClassic,nick,features,trimDesign} from './courses.js';
 import {timeString} from './race.js';
 import {service} from './online.js';
 const $=id=>document.getElementById(id);
@@ -30,7 +30,7 @@ export function season(api){
   api.choose(i);
   $('circuit').value=i;
   $('trackInfo').textContent=courses[i].feature;
-  $('mapName').replaceChildren(make('small',i<5?'CIRCUIT  0'+(i+1)+'  /  05':'CLASSIC'),make('span',courses[i].name));
+  $('mapName').replaceChildren(make('small',!isClassic(i)?'CIRCUIT  0'+(tourIds.indexOf(i)+1)+'  /  0'+tourIds.length:'CLASSIC'),make('span',courses[i].name));
   $('description').textContent=page==='story'?legends[i]+'  Finish ★   Top 3 ★★   Win ★★★':courses[i].feature;
   for(const [j,el] of Array.from($('storyPath').children).entries())el.setAttribute('aria-pressed',j===i)
  }
@@ -44,10 +44,11 @@ export function season(api){
   if(social)$('hostOptions').append($('raceOptions'));
   $('circuit').replaceChildren();
   const results=stars(),current=api.track();
-  courses.forEach((c,i)=>{
-   if(!social&&(classic!==(i>=5)))return;
+  (story?[...tours.keys()]:menuIds).forEach(i=>{
+   const c=courses[i];
+   if(!social&&(classic!==isClassic(i)))return;
    const locked=story&&i>0&&!results[i-1];
-   option($('circuit'),(i<5?'0'+(i+1)+'   ':'Classic • ')+c.name+(locked?'   • Locked':''),i);
+   option($('circuit'),(!isClassic(i)?'0'+(tourIds.indexOf(i)+1)+'   ':'Classic • ')+c.name+(locked?'   • Locked':''),i);
    $('circuit').lastChild.disabled=locked;
    if(story){
     const btn=make('button',locked?'–':String(i+1));
@@ -62,7 +63,7 @@ export function season(api){
   api.mode()
  }
  $('circuit').onchange=e=>choose(+e.target.value);
- for(const [id,delta] of [['prev',-1],['next',1]])$(id).onclick=()=>choose((api.track()+delta+7)%7);
+ for(const [id,delta] of [['prev',-1],['next',1]])$(id).onclick=()=>choose(menuIds[(menuIds.indexOf(api.track())+delta+menuIds.length)%menuIds.length]);
  $('padsToggle').onclick=e=>{
   const on=e.target.getAttribute('aria-pressed')!=='true';
   e.target.setAttribute('aria-pressed',on);e.target.textContent=on?'Boosts on':'Boosts off';api.boosts(on)
@@ -81,10 +82,10 @@ export function season(api){
   $('single').hidden=garage;$('workshop').hidden=!garage;
   $('pitTitle').textContent=garage?'GARAGE':'SOLO';
   if(garage){
-   if(api.track()>=5)choose(0);
+   if(isClassic(api.track()))choose(0);
    $('pilotName').value=driver.name;selectTab('heads');
    $('garageMessage').textContent='';$('restoreKey').value='';
-  }else fill(api.track()>=5?'original':'free')
+  }else fill(isClassic(api.track())?'original':'free')
  }
  $('custom').onclick=()=>open(true);$('solo').onclick=$('mapName').onclick=()=>open(false);
  for(const id of ['free','story','original'])$(id).onclick=()=>fill(id);
@@ -190,6 +191,6 @@ export function season(api){
  $('earlier').onclick=()=>{offset=Math.max(0,offset-25);scoreboard()};
  $('later').onclick=()=>{offset+=25;scoreboard()};
  for(const action of ['make','join'])$(action+'Club').onclick=()=>scoreboard({action:action==='make'?'create':'join',kind:$('kind').value,title:$('clubTitle').value,code:$('clubCode').value.trim()});
- choose(0);pitch();
+ choose(new URLSearchParams(location.search).get('track')==='summit'?SUMMIT:0);pitch();
  return {close,sync:()=>choose(api.track()),host:()=>{close();fill('friends')},get story(){return page==='story'},get count(){return +$('lapChoice').value}}
 }

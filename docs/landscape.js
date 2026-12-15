@@ -62,7 +62,7 @@ function cliff(g,id,h,w,r){
   steps.splice(0,steps.length,...row)
  }
 }
-function chalet(g,id){
+export function chalet(g,id){
  const shrine=id===3;
  for(let j=0;j<(shrine?4:1);j++){
   const s=1-j*.137,p=group(g,0,j*3.91,0);p.scale.set(s,1,s);

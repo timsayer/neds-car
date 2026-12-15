@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import {SUMMIT,menuIds,tourIds,tours,courses} from '../docs/courses.js';
+import {length,chooseTrack,lip,frame,altitude,grade,banking} from '../docs/track.js';
+import {fresh,pads,advance} from '../docs/drive.js';
+import {startRun,stepRun,stepFinish,contact} from '../docs/race.js';
+import {grid,simulate,frame as snapshot,neutral} from '../multiplayer/race.js';
+import {fields} from '../docs/net.js';
+
+assert.deepEqual(menuIds,[0,1,2,3,4,SUMMIT,5,6]);
+assert.equal(tours.length,5);
+assert.equal(courses[tourIds.at(-1)].name,'Summit Rush');
+chooseTrack(SUMMIT);
+const ramp=lip;
+const stations=Array.from({length:Math.ceil(length)},(_,i)=>i);
+assert(Math.max(...stations.map(altitude))>93);
+assert(Math.min(...stations.map(altitude))<-17);
+assert(Math.min(...stations.map(banking))<-.46&&Math.max(...stations.map(banking))>.5);
+assert(Math.min(...stations.map(grade))<-.34&&Math.max(...stations.map(grade))>.34);
+for(const s of stations){
+ const f=frame(s);
+ assert(Math.abs(f.right.dot(f.dir))<1e-5);
+ assert(Math.abs(f.at(5).distanceTo(f.at(-5))-10)<1e-6);
+ assert(Math.abs(f.pos.y-altitude(s))<1e-5)
+}
+assert(frame(length).pos.equals(frame(0).pos));
+assert.equal(pads(null,true).filter(p=>p.launchPad).length,1);
+assert(pads(null,false).every(p=>p.type!=='boost'));
+const step=1/120;
+function lap(boost,level=0){
+ const q=fresh(),items=pads(null,boost);
+ let climb,descent,landings=0,range=0,peak=0;
+ for(let t=0;q.lap===1&&t<150;t+=step){
+  const wasFlying=q.air>0;
+  const e=advance(q,0,step,level,false,true,false,items);
+  if(q.s>=125)climb??=q.speed;
+  if(q.s>=650)descent??=q.speed;
+  if(q.air)peak=Math.max(q.air,peak);
+  if(wasFlying&&!q.air){
+   assert.equal(e.effect,'touchdown');
+   assert(q.landing>0&&Math.abs(q.side)>0&&Math.abs(q.side)<2);
+   assert(!q.spin&&!q.vy);
+   landings++;range=q.s-lip
+  }
+ }
+ assert.equal(q.lap,2);assert.equal(landings,1);assert.equal(q.landing,0);
+ assert(range>8&&range<86);
+ console.log({boost,level,climb,descent,range,peak});
+ return {climb,descent,range,peak}
+}
+const slow=lap(false),fast=lap(true);
+assert(fast.descent>fast.climb+7&&fast.peak>4&&fast.range>slow.range+8);
+for(const level of [1,2])lap(true,level);
+// Coasting and braking at low speed must never launch a car into the air.
+const crawl=Object.assign(fresh(),{s:lip-.05,dist:lip-.05,speed:4});
+advance(crawl,0,.2,2);
+assert(crawl.s>lip&&!crawl.air);
+const parked=fresh();
+assert.equal(contact({...parked,air:3},parked,false),false);
+for(const id of [0,5,6]){
+ chooseTrack(id);assert.equal(lip,Infinity);
+ assert(!pads(null,true).some(p=>p.launchPad))
+}
+chooseTrack(SUMMIT);assert.equal(lip,ramp);
+const race=startRun(fresh(),'race',0,false,pads(null),0,1);
+const flew=new Set();
+while(!race.done&&race.elapsed<150){
+ stepRun(race,.1,0,false,false);
+ for(const q of race.field)if(q.air>0)flew.add(q)
+}
+stepFinish(race,50);
+assert.equal(flew.size,5);assert(race.field.every(q=>q.finish>0));
+const inputs=Array.from({length:8},(_,i)=>({...neutral(),auto:i===7}));
+const room=grid(inputs.map((_,i)=>'K'+i),false,0,SUMMIT,3,true);
+const other=grid(['A','B'],false,0,0,1,true);
+const jumps=inputs.map(()=>0),inAir=inputs.map(()=>false);
+for(let i=1;i<=1800;i++){
+ simulate(other,i/4,inputs);
+ simulate(room,i/4,inputs);
+ snapshot(room).forEach(({v},j)=>{
+  assert(v.every(Number.isFinite));
+  const high=v[fields.indexOf('air')]>0;
+  if(high&&!inAir[j])jumps[j]++;
+  inAir[j]=high
+ })
+}
+assert.deepEqual(jumps,inputs.map(()=>3));
+for(const q of room.field){
+ assert(q.finish&&q.roll.stopped);
+ assert.equal(q.laps.length,3);
+ assert.equal(q.laps.reduce((a,b)=>a+b),Math.round(q.finish*1000))
+}
+console.log('Summit Rush passed for solo, AI and eight online seats across three laps');

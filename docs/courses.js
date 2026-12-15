@@ -12,7 +12,18 @@ export const tours=[
  path:[[0,0],[0,48],[-29,93,8],[-11,147,16],[52,165,26],[113,125,34],[165,155,39],[226,134,35],[224,78,28],[171,41,23],[193,-10,16],[153,-49,10],[120,-13,7],[92,37,3],[53,18],[65,-37],[36,-77],[-1,-55],[0,-25]]}
 ];
 export const classics=[{name:'Sunny',feature:'Meadows and windmills'},{name:'Halloween',feature:'Storms, monsters and graveyards'}];
-export const courses=tours.concat(classics);
+// Preserve saved race and course IDs, including Sunny (5) and Halloween (6).
+export const SUMMIT=7;
+export const summit={name:'Summit Rush',feature:'Twin banked hairpins • 94 m summit • boost jump',banks:12.5,
+ path:[[0,0],[0,42],[0,68,4],[0,113,23],[4,146,36],[18,169,44],[39,176,48],[60,169,51],[74,151,54],[78,122,59],
+ [78,99,63],[86,79,65],[108,70,67],[130,79,69],[139,100,72],[140,140,81],[152,171,89],[179,187,94],
+ [211,183,91],[239,156,83],[251,121,69],[252,82,52],[252,59,44],[252,34,41],[252,4,41],
+ [252,-37,40],[252,-78,37],[251,-109,30],[241,-135,22],[215,-153,13],[177,-154,6],[146,-139,0],
+ [113,-112,-6],[82,-120,-12],[52,-144,-17],[19,-149,-18],[-11,-136,-15],[-21,-110,-9],[-11,-84,-3],[0,-56,0],[0,-28]]};
+export const courses=tours.concat(classics,summit);
+export const tourIds=[...tours.keys(),SUMMIT];
+export const menuIds=[...tourIds,5,6];
+export const isClassic=id=>id===5||id===6;
 export const trackId=(track,night)=>Number.isInteger(track)&&courses[track]?track:night?6:5;
 export const lapsAllowed=[1,3,5,10];
 export const points=[12,9,7,5,4,3,2,1];

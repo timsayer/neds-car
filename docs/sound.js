@@ -63,9 +63,9 @@ export function sound(){
    pitch=.71+.023*c.speed+Math.max(-.15,Math.min(.15,Math.sign(dz)*(v-c.speed)*.012));
   }
   set('rival',.33*(1-near/19)**1.45,pitch,pan);
-  set('air',Math.min(.68,v*.018),.67+v*.021,-q.steer*.27);
+  set('air',q.air?.91:Math.min(.68,v*.018),.67+v*.021,-q.steer*.27);
   set('storm',night?.39:0,.82);
-  set('skid',q.spin>0?.44:q.oil>0?.24:q.slide>.5?.16:0,.8+Math.min(.5,v/80),q.steer*.5);
+  set('skid',q.air?0:q.landing?q.landing*.91:q.spin>0?.44:q.oil>0?.24:q.slide>.5?.16:0,.8+Math.min(.5,v/80),q.steer*.5);
  }
  preload();
  return {init,update,fx,mute(value){on=!value;if(ctx)master.gain.setTargetAtTime(on?.86:0,ctx.currentTime,.03)}};

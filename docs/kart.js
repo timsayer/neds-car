@@ -123,9 +123,9 @@ export function makeKart(scene,design,light=false){
  const cream=style?[0xfff6da,0x151730,0x00ffff,0xffed14,0xff4064][style[3]]:0xfff6da;
  const sea=style?[0x0b4585,0xe13031,0x0eb993,0xfb5a9f,0x7e3ac9][style[9]]:0x00b8bf;
  const lampColour=style?[0xfffee0,0x7aecff,0xff7bb5][style[8]]:0xfffee0;
- const root=group(scene),lean=group(root),body=group(lean),driver=group(lean),parts=[];
- shade(body,0,.029,.015,1.4,1.81,.61,.62);
- shade(body,-.19,.028,.14,1.46,1.84,.32,.79);
+ const root=group(scene),chassis=group(root),shadow=group(root),lean=group(chassis),body=group(lean),driver=group(lean),parts=[];
+ shade(shadow,0,.029,.015,1.4,1.81,.61,.62);
+ shade(shadow,-.19,.028,.14,1.46,1.84,.32,.79);
  box(body,ink,0,.248,0,1.32,.2,2.48,.097);
  box(body,red,0,.42,0,1.27,.368,2.51,.176,.32);
  box(body,ruby,0,.512,.365,1.41,.34,1.39,.145,.22);
@@ -146,10 +146,10 @@ export function makeKart(scene,design,light=false){
  for(let i=-3;i<=3;i++)box(body,0x424865,i*.106,.307,-1.609,.034,.116,.016,.008).rotation.z=-.29;
  for(let s of both){
   for(let front of [true,false]){
-   let wh=wheel(root,s,front,style,light);parts.push(wh);
+   let wh=wheel(chassis,s,front,style,light);parts.push(wh);
    let {x,z}=wh.pivot.position;
    rod(body,steel,[0,.336,z],[x,.336,z],.069);
-   shade(body,x,.032,z,.37,.48,.74,.39);
+   shade(shadow,x,.032,z,.37,.48,.74,.39);
   }
   let side=group(body,.747*s,.425,-.015);
   box(side,ink,0,-.155,0,.484,.164,.949,.081);
@@ -203,7 +203,19 @@ export function makeKart(scene,design,light=false){
  badge(body,0,.601,1.313,.211,1,style?.[11]);
  batch(body);batch(driver);
  let avatar=style&&portrait(lean,style,light),head=avatar?.head||pilot(lean),wheelObj=steering(lean);
- return {root,head,lean,driver,wheelObj,parts,animate(dt,speed,steer,t,home,first){
+ batch(shadow);
+ const up=V(0,1,0),inv=new T.Quaternion();
+ return {root,head,lean,driver,wheelObj,parts,
+ ride(q,f){
+  const compression=Math.sin(q.landing*PI/.48)*q.landing/.48;
+  // The contact patch follows the road. The suspended chassis moves in
+  // world vertical, so it stays above its shadow even on the back of the ramp.
+  chassis.position.copy(up).applyQuaternion(inv.copy(root.quaternion).invert()).multiplyScalar(q.air);
+  chassis.rotation.x=q.air?Math.atan2(q.vy,Math.max(7,q.speed))*.82-f.pitch:-compression*.062;
+  chassis.rotation.z=q.air?q.steer*.045:compression*.034;
+  chassis.scale.y=1-.056*compression;
+  shadow.scale.set(1+q.air*.042,1,1+q.air*.042)
+ },animate(dt,speed,steer,t,home,first){
   head.visible=driver.visible=!first;
   head.rotation.y=home?.39+.035*Math.sin(t*1.6):-steer*.24;
   head.rotation.z=home?-.063+.02*Math.sin(t*2):steer*.105;

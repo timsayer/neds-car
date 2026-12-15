@@ -3,7 +3,7 @@ import {board,record,rename,initials,fastest} from './records.js';
 
 const $=id=>document.getElementById(id);
 const difficulty=['Beginner','Intermediate','Advanced'];
-import {courses,trackId} from './courses.js';
+import {courses,trackId,tourIds} from './courses.js';
 const course=run=>courses[trackId(run.track,run.night)].name;
 const word=type=>type==='race'?'Race':'Time Trial';
 function node(tag,text,cls=''){
@@ -36,7 +36,7 @@ export function results({getRun,config,retry,home,share}){
   $("filterCount").value=count||3;
   focus=document.activeElement;
   $('filterType').value=type==='trial'?'trial':'race';
-  $('filterTrack').value=track<5?String(track):night?'night':'day';$('filterLevel').value=level;
+  $('filterTrack').value=tourIds.includes(track)?String(track):night?'night':'day';$('filterLevel').value=level;
   $('scores').hidden=false;
   document.body.classList.add('showBoard');$('finish').inert=true;$('home').inert=true;document.querySelector('nav').inert=true;
   fillScores();$('closeScores').focus({preventScroll:true});
@@ -122,7 +122,7 @@ export function results({getRun,config,retry,home,share}){
  $('trophy').onclick=$('compare').onclick=showScores;
  $('closeScores').onclick=hideScores;
  $('scores').onclick=e=>{if(e.target===$('scores'))hideScores()};
- courses.slice(0,5).forEach((c,i)=>$('filterTrack').add(new Option(c.name,i)));
+ tourIds.forEach(i=>$('filterTrack').add(new Option(courses[i].name,i)));
  for(const id of ['filterCount','filterType','filterTrack','filterLevel'])$(id).onchange=fillScores;
  $('again').onclick=()=>{$('finish').hidden=true;retry()};
  $('mainMenu').onclick=()=>{$('finish').hidden=true;home()};

@@ -50,6 +50,7 @@ function plan(run,q){
  for(let item of items){
   let d=wrap(item.s-q.s);
   if(d>25||q.used.has(item))continue;
+  if(item.launchPad)continue;
   if(item.type==='boost'){
    if((id+Math.round(item.s/58)+q.lap)%4!==0)lane=item.x+(id%2?.69:-.69);
   }else if(Math.abs(lane-item.x)<2.19)lane=item.x-Math.sign(item.x)*2.82;
@@ -82,6 +83,7 @@ function plan(run,q){
 // A closing bumper transfers forward speed. Side contact transmits the
 // sideways motion of the attacker. Resolve resting overlap without repeated kicks.
 export function contact(a,b,night,cool=false){
+ if(Math.abs(a.air-b.air)>1.64)return false;
  const dz=gap(a.s,b.s),dx=b.x-a.x;
  const overlap=2.12-Math.abs(dx),depth=2.98-Math.abs(dz);
  if(depth<=0||overlap<=0)return false;

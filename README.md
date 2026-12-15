@@ -22,7 +22,13 @@ Beginner provides automatic acceleration and lane assistance. Intermediate uses 
 
 On a keyboard use the arrows or WASD, X for reverse, C for chase, cockpit or overhead view and hold R to look back. P pauses solo play. The mirror button works while held.
 
-Solo offers computer races, time trials and endless practice. Story awards one star for finishing, two for a podium and three for a win. A finish opens the next chapter. All five circuits are open immediately for quick races and friends. Classics keeps Sunny and Halloween with their original karts. [Sound credits and licences](docs/credits.html).
+Solo offers computer races, time trials and endless practice. Story awards one star for finishing, two for a podium and three for a win. A finish opens the next chapter. All six circuits are open immediately for quick races and friends. Story keeps the original five chapters. Classics keeps Sunny and Halloween with their original karts. [Sound credits and licences](docs/credits.html).
+
+## Summit Rush
+
+[Select Summit Rush](https://timsayer.github.io/neds-car/?track=summit) and choose Solo → Practice for unlimited laps, or choose Race Friends to host a race. Watch the yellow dot on the elevation profile. The route climbs 94 metres past the cable cars, winds around two banked hairpins and drops down a suspension bridge. Gravity changes your speed, and banking helps you hold the bends.
+
+Keep the kart straight through the blue gates. The wide boost pad gives every lane a run at the ramp. With boosts off you can still jump at speed, and a slower kart can simply drive over the lip. The display shows clearance while airborne. The tyres slide briefly as they hit the road again.
 
 ## Hosting and development
 
@@ -38,6 +44,7 @@ node tests/finish.test.mjs
 node tests/network.mjs
 node tests/scores.mjs
 node tests/tour.mjs
+node tests/summit.mjs
 ```
 
 Run `npx wrangler@4 dev --local --port 8877` and `python3 -m http.server 8080 --directory docs` in separate terminals. With ws and Playwright available, point CHROME at Chromium and run the following locally. The portraits script regenerates the garage thumbnails from the actual character meshes.
@@ -45,6 +52,7 @@ Run `npx wrangler@4 dev --local --port 8877` and `python3 -m http.server 8080 --
 ```sh
 node tests/league.cjs
 LONG=1 node tests/friends.cjs
+SUMMIT=1 LONG=1 node tests/friends.cjs
 node tests/pages.cjs
 node tests/portraits.cjs
 ```
