@@ -152,8 +152,21 @@ body:not([data-mode="2"]) #reverse{display:none}
 .story #storyPath{margin-bottom:.34em}
 #terrain{position:absolute;left:var(--left);top:calc(max(var(--safe),env(safe-area-inset-top)) + clamp(87px,19vh,144px));width:clamp(134px,32vh,222px);border-radius:.74em;padding:.31em .68em .49em;background:linear-gradient(140deg,#0f2244ea,#08152bbb);border:1px solid #ffffff5c;font-size:clamp(10px,2.27vh,16px);box-shadow:0 .17em .39em #06153133}
 [data-event=practice] #terrain{top:calc(max(var(--safe),env(safe-area-inset-top)) + clamp(46px,8vh,96px))}
+#terrain.long{width:clamp(175px,45vh,285px)}
+#terrain.long #sector{font-size:.94em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#terrain.long #reading{white-space:nowrap}
+#terrain.long #profile{height:clamp(19px,6vh,38px)}
 #terrain div{display:flex;justify-content:space-between;align-items:center;gap:.42em}
 #sector{text-transform:uppercase;color:#99f9f4;letter-spacing:.04em}
 #reading{color:#ffe059;font-variant-numeric:tabular-nums;font-size:1.17em;white-space:nowrap}
 #profile{display:block;width:100%;height:auto}
 @media(max-height:310px){#terrain{top:91px;width:125px}#profile{display:none}}
+
+#trackInfo a,#description a{color:#a8f3ff;font:.92em system-ui;text-decoration:underline}
+
+@media(max-height:420px) and (orientation:landscape){
+ #pit #single #drive{margin:.29em auto}
+ #pit #raceOptions p{margin:.3em 0 .42em}
+ #pit #raceOptions .rules{margin-bottom:.4em}
+ #pit #raceOptions select#circuit{padding-block:.38em}
+}

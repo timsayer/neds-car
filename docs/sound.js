@@ -1,4 +1,5 @@
-import {wrap,length} from './track.js';
+import {RING} from './courses.js';
+import {wrap,length,current} from './track.js';
 const clips=['motor','start','thunder','groan','howl','air','boost','cave','skid','snarl'];
 export function sound(){
  let ctx,bus,master,on=true,loops={},loading,alive=false;
@@ -42,7 +43,8 @@ export function sound(){
   const t=ctx.currentTime;
   bus.gain.setTargetAtTime(running?volume:0,t,.046);
   if(!running)return;
-  let v=Math.abs(q.speed),gear=Math.min(4,Math.floor(v/10)),rpm=(v-gear*6.5)/15;
+  const gearing=current===RING?2.5:1;
+  let v=Math.abs(q.speed)/gearing,gear=Math.min(4,Math.floor(v/10)),rpm=(v-gear*6.5)/15;
   function set(id,value,rate,pan){
    const l=loops[id];if(!l)return;
    l.mix.gain.setTargetAtTime(value,t,.09);l.src.playbackRate.setTargetAtTime(rate,t,.092);
@@ -60,7 +62,7 @@ export function sound(){
    const distance=Math.hypot(dx,dz);
    if(distance>=near)continue;
    near=distance;pan=dx/(distance+.5);
-   pitch=.71+.023*c.speed+Math.max(-.15,Math.min(.15,Math.sign(dz)*(v-c.speed)*.012));
+   pitch=.71+.023*c.speed/gearing+Math.max(-.15,Math.min(.15,Math.sign(dz)*(v-c.speed/gearing)*.012));
   }
   set('rival',.33*(1-near/19)**1.45,pitch,pan);
   set('air',q.air?.91:Math.min(.68,v*.018),.67+v*.021,-q.steer*.27);

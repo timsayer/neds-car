@@ -1,3 +1,4 @@
+import {nordPath} from './nordschleife.js';
 // Coordinates are [east, north, altitude]. A flat start leads into each climb.
 export const tours=[
  {name:'Alpine Blue',feature:'Marina • ridge climb • banked descent',accent:0x08cfc3,banks:4.6,
@@ -20,8 +21,16 @@ export const summit={name:'Summit Rush',feature:'Twin banked hairpins • 94 m s
  [211,183,91],[239,156,83],[251,121,69],[252,82,52],[252,59,44],[252,34,41],[252,4,41],
  [252,-37,40],[252,-78,37],[251,-109,30],[241,-135,22],[215,-153,13],[177,-154,6],[146,-139,0],
  [113,-112,-6],[82,-120,-12],[52,-144,-17],[19,-149,-18],[-11,-136,-15],[-21,-110,-9],[-11,-84,-3],[0,-56,0],[0,-28]]};
-export const courses=tours.concat(classics,summit);
-export const tourIds=[...tours.keys(),SUMMIT];
+export const MOON=8,RING=9;
+const lunar={name:'Lunar Leap',feature:'Low gravity • Left ×1 / Centre ×2 / Right ×3 • Green goo',banks:9,
+ path:[[0,0],[0,64],[0,136],[0,202],[0,278,-3],[0,370,-6],[0,449,-6],
+ [8,504,-2],[44,540,4],[102,544,8],[152,505,12],[194,477,13],[240,487,10],[279,531,7],
+ [334,556,4],[384,534,2],[404,487,0],[404,429,0],[404,339,0],[404,277,0],
+ [404,171,-4],[404,93,-7],[404,24,-7],[382,-33,-4],[331,-66,1],[285,-71,3],
+ [247,-56,5],[201,-46,4],[145,-55,2],[98,-98,0],[53,-107,0],[13,-82,0],[0,-43,0]]};
+const ring={name:'Nürburgring',feature:'Nordschleife • 20.832 km • Extreme banking • High speed',path:nordPath};
+export const courses=tours.concat(classics,summit,lunar,ring);
+export const tourIds=[...tours.keys(),SUMMIT,MOON,RING];
 export const menuIds=[...tourIds,5,6];
 export const isClassic=id=>id===5||id===6;
 export const trackId=(track,night)=>Number.isInteger(track)&&courses[track]?track:night?6:5;

@@ -1,5 +1,6 @@
-import {fresh,advance,limitAt,turnLoss} from './drive.js';
-import {length,wrap,bend} from './track.js';
+import {fresh,advance,limitAt,turnLoss,topSpeed,ringPace} from './drive.js';
+import {RING,MOON} from './courses.js';
+import {length,wrap,bend,current,pools,nearestRamp} from './track.js';
 import {threat} from './haunts.js';
 import {clamp} from './render.js';
 
@@ -34,8 +35,8 @@ function plan(run,q){
  const {night,level,field,items,elapsed}=run,b=q.bot;
  const {id,phase}=b;
  let corner=bend(q.s+10),turn=Math.max(Math.abs(corner),Math.abs(bend(q.s+21)));
- const cap=[17.6,23,31][level]+(night?5.5:0);
- const curveSpeed=level===2?Math.min(cap,Math.sqrt(14/Math.max(.001,turn))):
+ const cap=topSpeed(level,night);
+ const curveSpeed=current===RING?ringPace(q.s,cap):level===2?Math.min(cap,Math.sqrt(14/Math.max(.001,turn))):
    cap-turnLoss(Math.min(level===0?8:5,turn*164));
  let pace=b.pace+[-.069,-.081,-.18][level]+Math.sin(elapsed*.52+id*2.2+phase)*.059;
  // Mild catch-up on assisted difficulties. Never change positions or teleport.
@@ -61,6 +62,11 @@ function plan(run,q){
   const danger=threat(q.s,15+level*3+id*1.9);
   if(danger&&(danger.gate+id+q.lap)%4!==0&&Math.abs(lane-danger.x)<danger.radius+.4)
    lane=danger.x-danger.side*(danger.radius+1.47);
+ }
+ if(current===MOON){
+  const dist=nearestRamp(q.s)-q.s;
+  if(dist>0&&dist<143)lane=4.24*(((id+q.lap)%3)-1);
+  if(pools.some(s=>q.s>=s-18&&q.s<=s+32))lane*=.31
  }
  let closest=12,leader;
  for(let other of field){

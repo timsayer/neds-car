@@ -1,4 +1,4 @@
-import {courses,tours,SUMMIT,menuIds,tourIds,isClassic,nick,features,trimDesign} from './courses.js';
+import {courses,tours,SUMMIT,MOON,RING,menuIds,tourIds,isClassic,nick,features,trimDesign} from './courses.js';
 import {timeString} from './race.js';
 import {service} from './online.js';
 const $=id=>document.getElementById(id);
@@ -32,6 +32,12 @@ export function season(api){
   $('trackInfo').textContent=courses[i].feature;
   $('mapName').replaceChildren(make('small',!isClassic(i)?'CIRCUIT  0'+(tourIds.indexOf(i)+1)+'  /  0'+tourIds.length:'CLASSIC'),make('span',courses[i].name));
   $('description').textContent=page==='story'?legends[i]+'  Finish ★   Top 3 ★★   Win ★★★':courses[i].feature;
+  if(i===RING)$('description').textContent='Nordschleife • 20.832 km • 82° banking';
+  if(i===RING)for(const id of ['trackInfo','description']){
+   const link=make('a','© OpenStreetMap contributors');
+   link.href='credits.html#track';link.target='_blank';link.rel='noopener';
+   $(id).append(document.createElement('br'),link)
+  }
   for(const [j,el] of Array.from($('storyPath').children).entries())el.setAttribute('aria-pressed',j===i)
  }
  function fill(which){
@@ -191,6 +197,7 @@ export function season(api){
  $('earlier').onclick=()=>{offset=Math.max(0,offset-25);scoreboard()};
  $('later').onclick=()=>{offset+=25;scoreboard()};
  for(const action of ['make','join'])$(action+'Club').onclick=()=>scoreboard({action:action==='make'?'create':'join',kind:$('kind').value,title:$('clubTitle').value,code:$('clubCode').value.trim()});
- choose(new URLSearchParams(location.search).get('track')==='summit'?SUMMIT:0);pitch();
+ const link=new URLSearchParams(location.search).get('track');
+ choose(link==='summit'?SUMMIT:link==='moon'?MOON:link==='ring'?RING:0);pitch();
  return {close,sync:()=>choose(api.track()),host:()=>{close();fill('friends')},get story(){return page==='story'},get count(){return +$('lapChoice').value}}
 }

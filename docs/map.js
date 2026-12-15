@@ -1,14 +1,18 @@
-import {length,frame} from './track.js';
+import {RING} from './courses.js';
+import {northOffset} from './nordschleife.js';
+import {length,frame,current} from './track.js';
 import {LINE,placeNo} from './race.js';
 import {clamp,TAU} from './render.js';
 
 const W=240,H=174;
 const colour=b=>'#'+b.paint.toString(16).padStart(6,'0');
 function path(s){
- const f=frame(s);return {x:f.pos.x,y:f.pos.z,angle:Math.atan2(f.dir.x,-f.dir.z)}
+ const f=frame(s),a=current===RING?northOffset:0;
+ return {x:f.pos.x*Math.cos(a)-f.pos.z*Math.sin(a),y:f.pos.x*Math.sin(a)+f.pos.z*Math.cos(a),angle:Math.atan2(f.dir.x,-f.dir.z)+a}
 }
 function geometry(){
- const points=Array.from({length:360},(_,i)=>path(i*length/360));
+ const count=current===RING?1500:360;
+ const points=Array.from({length:count},(_,i)=>path(i*length/count));
  const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
  const left=Math.min(...xs),top=Math.min(...ys);
  const w=Math.max(...xs)-left,h=Math.max(...ys)-top;
@@ -19,7 +23,7 @@ function geometry(){
  c.beginPath();c.lineJoin='round';
  for(let p of points){const {x,y}=project(p);c.lineTo(x,y)}
  c.closePath();
- for(let [width,col] of [[16,'#050921'],[12,'#dce6ff'],[7,'#545680']]){
+ for(let [width,col] of current===RING?[[6,'#050921'],[4,'#dce6ff'],[1.8,'#545680']]:[[16,'#050921'],[12,'#dce6ff'],[7,'#545680']]){
   c.lineWidth=width;c.strokeStyle=col;c.stroke()
  }
  const flag=project(path(LINE));

@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
-import {SUMMIT,menuIds,tourIds,tours,courses} from '../docs/courses.js';
+import {SUMMIT,MOON,RING,menuIds,tourIds,tours,courses} from '../docs/courses.js';
 import {length,chooseTrack,lip,frame,altitude,grade,banking} from '../docs/track.js';
 import {fresh,pads,advance} from '../docs/drive.js';
 import {startRun,stepRun,stepFinish,contact} from '../docs/race.js';
 import {grid,simulate,frame as snapshot,neutral} from '../multiplayer/race.js';
 import {fields} from '../docs/net.js';
 
-assert.deepEqual(menuIds,[0,1,2,3,4,SUMMIT,5,6]);
+assert.deepEqual(menuIds,[0,1,2,3,4,SUMMIT,MOON,RING,5,6]);
 assert.equal(tours.length,5);
-assert.equal(courses[tourIds.at(-1)].name,'Summit Rush');
+assert.equal(courses[tourIds[5]].name,'Summit Rush');
 chooseTrack(SUMMIT);
 const ramp=lip;
 const stations=Array.from({length:Math.ceil(length)},(_,i)=>i);

@@ -2,7 +2,7 @@ import {fields,validCode,course} from './net.js';
 import {fresh} from './drive.js';
 import {wrap,length} from './track.js';
 import {GRID,LINE,LAPS,timeString} from './race.js';
-import {courses,nick,trackId,paint,SUMMIT} from './courses.js';
+import {courses,nick,trackId,paint,SUMMIT,MOON,RING} from './courses.js';
 import {driver,setName} from './season.js';
 import {difficulty} from './net.js';
 const eventTitle=g=>courses[trackId(g.track,g.night)].name+'  ·  '+difficulty[g.level]+'  ·  '+(g.count||3)+' lap'+(g.count===1?'':'s');
@@ -57,8 +57,8 @@ export function friends(api){
  }
  function roster(m){
   panel('lobby');room=m;me=m.me;
-  // Build the mountain before the guest taps Ready on a slower device.
-  if(m.track===SUMMIT)api.preload(m.track);
+  // Build the larger circuits before the guest taps Ready on a slower device.
+  if([SUMMIT,MOON,RING].includes(m.track))api.preload(m.track);
   show('roomCode',code);show('socialTrack',eventTitle(m)+(m.boosts?'  ·  Boosts':'  ·  No boosts'));
   const seats=$('players');seats.replaceChildren();
   m.seats.forEach((p,i)=>{
@@ -103,10 +103,11 @@ export function friends(api){
   if(run.done){apply(1);api.update(run)}
  }
  function connect(){
+  let opened=false;
   const ws=socket=new WebSocket(service.replace(/^http/,'ws')+'/'+code);
   clearTimeout(timer);
-  timer=setTimeout(()=>{if(socket===ws&&!attempts&&starting)ws.close()},10000);
-  ws.onopen=()=>{if(socket===ws)send({t:'join',name,ticket,...api.settings()})};
+  timer=setTimeout(()=>{if(socket===ws&&starting)ws.close()},10000);
+  ws.onopen=()=>{opened=true;if(socket===ws)send({t:'join',name,ticket,...api.settings()})};
   ws.onmessage=e=>{
    if(socket!==ws)return;
    clearTimeout(timer);busy(false);got(JSON.parse(e.data));
@@ -114,7 +115,10 @@ export function friends(api){
   ws.onclose=e=>{
    if(socket!==ws||run?.final)return;
    if(e.code===4000)return fail(e.reason||'Room closed');
-   if(!ticket||attempts++>=5)return fail('Room unavailable. Check the code and try again.');
+   // A new guest has no ticket until the first handshake completes.
+   // Retry a dropped connection only if no join could have been sent.
+   const retries=ticket?5:!opened&&e.code===1006?2:0;
+   if(attempts++>=retries)return fail('Room unavailable. Check the code and try again.');
    if(run)api.note('Reconnecting…',1800);else notice('Reconnecting…');
    timer=setTimeout(connect,900+attempts*230)
   };

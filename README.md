@@ -22,7 +22,17 @@ Beginner provides automatic acceleration and lane assistance. Intermediate uses 
 
 On a keyboard use the arrows or WASD, X for reverse, C for chase, cockpit or overhead view and hold R to look back. P pauses solo play. The mirror button works while held.
 
-Solo offers computer races, time trials and endless practice. Story awards one star for finishing, two for a podium and three for a win. A finish opens the next chapter. All six circuits are open immediately for quick races and friends. Story keeps the original five chapters. Classics keeps Sunny and Halloween with their original karts. [Sound credits and licences](docs/credits.html).
+Solo offers computer races, time trials and endless practice. Story awards one star for finishing, two for a podium and three for a win. A finish opens the next chapter. All eight circuits are open immediately for quick races and friends. Story keeps the original five chapters. Classics keeps Sunny and Halloween with their original karts. [Track and sound credits](docs/credits.html).
+
+## Lunar Leap
+
+[Race on the Moon](https://timsayer.github.io/neds-car/?track=moon). On both run-ups steer left for one pad, keep straight for two or hold right through all three pink pads. Each pickup adds speed before take-off. Watch the distance counter as you fly over the crater. Without boosts the ramps still work. The green pools are only eight metres long down the centre and 35 metres long at the sides. Look out for the aliens, crystal tunnel and station hangar.
+
+## Nürburgring
+
+[Race the Nordschleife](https://timsayer.github.io/neds-car/?track=ring). Start with one lap. Even at the higher kart speeds, the 20.832 km lap takes roughly five minutes in Beginner with boosts. There are 95 boost pads, a live section readout and two wall rides. The Karussell banks to 82° and the Mini-Karussell to 77° in this game.
+
+The route uses [OpenStreetMap](https://www.openstreetmap.org/relation/38566) and Rhineland-Palatinate terrain data. See the [source notes, attribution and licences](docs/credits.html#track) and [adapted circuit data](docs/nordschleife.js). Road width, scenery and banking are stylised for the game.
 
 ## Summit Rush
 
@@ -47,6 +57,7 @@ node tests/network.mjs
 node tests/scores.mjs
 node tests/tour.mjs
 node tests/summit.mjs
+node tests/expansion.mjs
 ```
 
 Run `npx wrangler@4 dev --local --port 8877` and `python3 -m http.server 8080 --directory docs` in separate terminals. With ws and Playwright available, point CHROME at Chromium and run the following locally. The portraits script regenerates the garage thumbnails from the actual character meshes.
@@ -55,6 +66,8 @@ Run `npx wrangler@4 dev --local --port 8877` and `python3 -m http.server 8080 --
 node tests/league.cjs
 LONG=1 node tests/friends.cjs
 SUMMIT=1 LONG=1 node tests/friends.cjs
+CIRCUIT=moon LONG=1 node tests/friends.cjs
+CIRCUIT=ring node tests/friends.cjs
 node tests/pages.cjs
 node tests/portraits.cjs
 ```

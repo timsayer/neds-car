@@ -3,7 +3,9 @@
 import {V,group,quad,box,ball,cyl,rod,faces,batch,PI,TAU} from './render.js';
 import {length,lip,frame,bend,altitude,d2,along,gantry} from './track.js';
 import {chalet} from './landscape.js';
-import {SUMMIT} from './courses.js';
+import {sections} from './nordschleife.js';
+import {wrap,ramps,nearestRamp,slime} from './track.js';
+import {SUMMIT,MOON,RING} from './courses.js';
 const {cos,sin,abs}=Math,sides=[-1,1];
 const ink=0x152239,blue=0x244566,ivory=0xfff1d5,steel=0x8098ad,red=0xf14325,gold=0xffc02c,cyan=0x56fff1;
 const water=-29;
@@ -299,7 +301,7 @@ function energy(root,r){
  }
  return t=>blades.forEach((v,i)=>v.rotation.z=t*.615+i*1.4)
 }
-function landingDust(root,r){
+export function landingDust(root,r){
  const puffs=sides.map(k=>{
   const g=group(root);
   for(let i=0;i<11;i++)ball(g,i%3?0xe7dacf:0xfff1c2,k*(.84+r()*.25),.12+r()*.17,.66+r()*.87,.065+r()*.109,.095,.19,-1,6);
@@ -324,23 +326,39 @@ export function terrainDisplay(){
  const hud=document.getElementById('terrain'),canvas=document.getElementById('profile'),ctx=canvas.getContext('2d');
  const text=document.getElementById('sector'),value=document.getElementById('reading');
  const chart=document.createElement('canvas');chart.width=canvas.width;chart.height=canvas.height;
- const x=s=>9+344*s/length,y=h=>53-h*.44;
+ let course;
+ const x=s=>9+344*s/length,y=h=>course===RING?10-h*.175:course===MOON?45-h*1.63:53-h*.44;
  function setup(id){
-  hud.hidden=id!==SUMMIT;
+  course=id;hud.hidden=![SUMMIT,MOON,RING].includes(id);
+  hud.classList.toggle('long',id===RING);
   if(hud.hidden)return;
   const c=chart.getContext('2d');c.clearRect(0,0,362,70);
   const fill=c.createLinearGradient(0,9,0,62);fill.addColorStop(0,'#36fcdaac');fill.addColorStop(1,'#45a8ff22');
   c.beginPath();for(let j=0;j<=344;j++){const s=length*j/344;c.lineTo(x(s),y(altitude(s)))}
   c.strokeStyle='#86edff';c.lineWidth=3;c.stroke();
   c.lineTo(353,68);c.lineTo(9,68);c.closePath();c.fillStyle=fill;c.fill();
-  const a=x(lip),b=y(altitude(lip));
+  for(const ramp of ramps){
+  const a=x(ramp),b=y(altitude(ramp));
   c.fillStyle='#ffc736';c.beginPath();c.moveTo(a-7,b-6);c.lineTo(a,b-17);c.lineTo(a+7,b-6);c.fill()
+  }
  }
  function update(q,f){
   ctx.clearRect(0,0,362,70);ctx.drawImage(chart,0,0);
   ctx.beginPath();ctx.arc(x(q.s),y(f.pos.y+q.air),7.5,0,TAU);ctx.lineWidth=3;ctx.strokeStyle='#151431';ctx.stroke();ctx.fillStyle='#ffe947';ctx.fill();
   const bank=Math.round(abs(f.bank)*180/PI),s=q.s;
-  const height=Math.round(f.pos.y);
+  const height=Math.round(f.pos.y),lip=nearestRamp(s);
+  if(course===RING){
+   const name=sections.findLast(([start])=>wrap(s)>=start)[1];
+   text.textContent=name;
+   value.textContent=bank>=24?bank+'°':(s/1000).toFixed(1)+' km';
+   return
+  }
+  if(course===MOON){
+   const d=lip-s;
+   text.textContent=q.air?'Flight':d>=0&&d<155?'Boost ×'+q.charge:slime(s,q.x)?'Goo':s>676&&s<824?'Lava tube':s>1680&&s<1845?'Station':'Lunar';
+   value.textContent=q.air?Math.round(s-lip)+' m':d>=0&&d<155?Math.ceil(d)+' m':(s/1000).toFixed(2)+' km';
+   return
+  }
   const label=q.air?'Airborne':s>lip-62&&s<=lip?'Take-off':bank>17?'Bank':s>484&&s<538?'Summit':f.pitch>.06?'Climb':f.pitch<-.06?'Descent':'Elevation';
   const number=q.air?q.air.toFixed(1)+' m':label==='Take-off'?Math.ceil(lip-s)+' m':label==='Bank'?bank+'°':(height>0?'+':'')+height+' m';
   if(text.textContent!==label)text.textContent=label;

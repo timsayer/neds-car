@@ -1,5 +1,5 @@
 import {League,digest,internal,newCode as code,validKey} from './board.js';
-import {SUMMIT,isClassic,trackId,trimDesign,lapsAllowed,nick,points} from '../docs/courses.js';
+import {SUMMIT,MOON,RING,isClassic,trackId,trimDesign,lapsAllowed,nick,points} from '../docs/courses.js';
 import {validCode} from '../docs/net.js';
 import {grid,neutral,simulate,order,frame} from './race.js';
 const endpoint='https://script.google.com/macros/s/AKfycbxzTkNxF-XN3BnWv8Fra2xjYwnKdA4Lu6Xjdmx2RYS86Ed-jfrzNuqaMyJIHYr_kIUU/exec';
@@ -29,7 +29,7 @@ async function scores(env,token,game){
 export default {
  async fetch(req,env){
   const url=new URL(req.url),origin=req.headers.get('Origin');
-  if(url.pathname==='/health')return Response.json({game:'Ned’s Car',version:5,seats:8,scores:!!env.MATCH_KEY});
+  if(url.pathname==='/health')return Response.json({game:'Ned’s Car',version:6,seats:8,scores:!!env.MATCH_KEY});
   if(!allowed(origin,url))return new Response('Origin unavailable',{status:403});
   const room=k=>env.ROOMS.get(env.ROOMS.idFromName(k));
   const json=x=>Response.json(x,{headers:{'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store','Vary':'Origin'}});
@@ -122,7 +122,9 @@ export class RaceRoom {
  join(ws,m){
   const deny=reason=>{close(ws,reason);return null};
   if(m.t!=='join'||!this.owner)return deny('Room expired');
-  if((this.players.length?this.track:trackId(m.track,m.night))===SUMMIT&&m.series!==4)return deny('Refresh to race Summit Rush');
+  const circuit=this.players.length?this.track:trackId(m.track,m.night);
+  if((circuit===MOON||circuit===RING)&&m.series!==5)return deny('Refresh the game to load this circuit');
+  if(circuit===SUMMIT&&![4,5].includes(m.series))return deny('Refresh to race Summit Rush');
   let p=this.players.find(a=>a.ticket===m.ticket);
   if(!p){
    if(this.race)return deny('The race has started');

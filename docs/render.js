@@ -1,4 +1,5 @@
 // Shared 3D geometry for the WebGL and software paths.
+import {SUMMIT,MOON,RING} from './courses.js';
 import * as T from './three.js';
 import {RoundedBoxGeometry} from './round.js';
 export {T};
@@ -71,7 +72,9 @@ export function renderer(canvas,forceSoftware=false){
  [[4,116,199],[30,211,254],[180,249,251],[210,250,255]],
  [[86,64,160],[217,138,201],[255,204,193],[254,231,189]],
  [[19,32,95],[40,111,177],[141,224,243],[214,248,255]],
- null,null,[[29,98,171],[80,170,219],[255,202,153],[230,165,146]]
+ null,null,[[29,98,171],[80,170,219],[255,202,153],[230,165,146]],
+ [[3,3,22],[9,11,46],[45,40,88],[31,28,59]],
+ [[22,77,167],[80,166,235],[180,219,237],[255,231,165]]
  ];
  let sky=[[0,153,245],[66,199,255],[180,239,255],[242,250,228]];
  let gpu,ctx,pixels,depth,img,W,H;
@@ -131,6 +134,16 @@ export function renderer(canvas,forceSoftware=false){
     float fog=clamp((depth-20.)/210.,0.,1.);
     fog*=1.28-.38*fog;
     if(mountain>.5)fog=min(.92,1.-exp(-max(0.,depth-24.)*.0045));
+    if(mountain>1.5&&mountain<2.5){
+      fog=1.-exp(-max(0.,depth-30.)*.0031);
+      if(spec>=0.)rgb=rgb*vec3(.92,.97,1.1)+vec3(2.,3.,6.);
+      if(spec>-.97&&spec<-.92)road=3.;
+      if(spec>-.92&&spec<-.86)road=4.;
+    }
+    if(mountain>2.5){
+      fog=min(1.,pow(max(0.,depth-36.)/425.,1.45));
+      if(spec>-.97&&spec<-.92)road=5.;
+    }
     if(night.x>.5){
       wp=p;
       if(spec< -1.15)road=1.;
@@ -158,6 +171,58 @@ export function renderer(canvas,forceSoftware=false){
   uniform vec4 night;
   uniform vec4 beam;
   uniform sampler2D grit;
+  uniform float mountain;
+  float cells(vec3 p){
+    p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);
+  }
+  vec3 starscape(vec3 ray,float t){
+    vec2 uv=ray.xy*.32+ray.z*vec2(.27,.49);
+    vec3 space=vec3(.009,.013,.066)+vec3(.125,.078,.24)*exp(-abs(ray.y)*7.);
+    float dust=texture(grit,uv).g*.67+texture(grit,uv*3.4).g*.33;
+    space+=vec3(.28,.06,.48)*smoothstep(.2,.8,dust)*exp(-abs(ray.y+ray.x*.46-.25)*4.6);
+    for(int k=0;k<2;k++){
+     vec3 grid=ray*(k==0?111.:248.);
+     float n=cells(floor(grid));
+     float core=length(fract(grid)-.5);
+     float star=smoothstep(.925,1.,n)*(1.-smoothstep(.018,.28,core));
+     space+=vec3(.79+.25*n,.89,1.)*star*(1.25+.3*sin(t*2.+n*408.));
+    }
+    // A blue world, cloud swirls and a backlit atmosphere on the first straight.
+    vec3 centre=normalize(vec3(-.53,.32,-1.));
+    vec3 u=normalize(cross(centre,vec3(0.,1.,0.))),v=cross(u,centre);
+    vec2 disc=vec2(dot(ray,u),dot(ray,v))/.199;
+    float r=length(disc);
+    if(dot(ray,centre)>0.){
+     space+=vec3(.035,.32,.73)*exp(-abs(r-1.)*17.);
+     if(r<1.){
+      float z=sqrt(1.-r*r);
+      vec3 norm=vec3(disc,z);
+      vec2 tex=vec2(atan(disc.x,z),asin(disc.y))*.27+.26;
+      float terrain=texture(grit,tex).g*.65+texture(grit,tex*3.).g*.25+texture(grit,tex*9.).g*.1;
+      vec3 ocean=mix(vec3(.015,.14,.55),vec3(.05,.67,.96),smoothstep(.4,.56,terrain));
+      vec3 surface=mix(ocean,vec3(.21,.57,.34),smoothstep(.526,.54,terrain));
+      float clouds=texture(grit,tex*1.24+vec2(.2+t*.001,.15*sin(tex.x*13.))).g*.58+texture(grit,tex*2.3).b*.42;
+      surface=mix(surface,vec3(.98,1.,1.),smoothstep(.45,.69,clouds));
+      float sun=smoothstep(-.16,.65,dot(norm,normalize(vec3(.78,.54,.45))));
+      space=surface*(.12+.94*sun)+vec3(.23,.63,1.)*pow(1.-z,2.)*(.56+sun);
+     }
+    }
+    // On the return run a ringed planet marks the direction of travel.
+    centre=normalize(vec3(-.5,.31,1.));u=normalize(cross(centre,vec3(0.,1.,0.)));v=cross(u,centre);
+    disc=vec2(dot(ray,u),dot(ray,v))/.14;
+    disc=mat2(.93,-.367,.367,.93)*disc;
+    r=length(disc);float ring=length(disc*vec2(1.,4.2));
+    if(dot(ray,centre)>0.){
+     if(r<1.){
+      float z=sqrt(1.-r*r),a=disc.y+.074*z;
+      float bands=.48+.24*sin(a*29.)+.13*sin(a*61.)+.15*cos(a*18.);
+      space=mix(vec3(.88,.22,.23),vec3(1.,.81,.54),bands)*(.27+.82*max(0.,z*.72-disc.x*.66));
+     }
+     if((r>1.||disc.y<0.)&&ring>1.27&&ring<2.4&&abs(ring-1.95)>.045)
+      space=mix(space,vec3(1.,.78,.54),.58+.2*cos(26.*ring)+.16*sin(68.*ring));
+    }
+    return space;
+  }
   uniform float time;
   void main(){
     vec3 c=col.rgb;
@@ -187,19 +252,34 @@ export function renderer(canvas,forceSoftware=false){
     }
     else if(road<-.5){
       vec3 dir=normalize(wp);
+      if(mountain>1.5&&mountain<2.5){outColor=vec4(starscape(dir,time),1.);return;}
       vec3 blue=mix(vec3(.30,.68,.90),vec3(.075,.285,.62),smoothstep(.15,.78,dir.y));
       vec3 peach=vec3(1.,.814,.652);
       float d=distance(dir,normalize(vec3(-.23,.26,-1.)));
       c=mix(peach,blue,smoothstep(-.033,.37,dir.y));
       float w=texture(grit,dir.xz/(.055+max(dir.y,.001))*.078+time*.0006).g;
       c=mix(c,vec3(1.,.956,.897),smoothstep(.545,.84,w)*smoothstep(.026,.28,dir.y)*.54);
+      if(mountain>2.5){
+       float clouds=texture(grit,dir.xz/(.14+max(dir.y,0.))*.12).g;
+       c=mix(vec3(.75,.86,.92),blue,smoothstep(-.01,.27,dir.y));
+       c=mix(c,vec3(1.,.978,.95),smoothstep(.39,.67,clouds)*smoothstep(.02,.26,dir.y));
+      }
       c+=vec3(.44,.25,.11)*exp(-5.7*d);
       c=mix(c,vec3(1.,.995,.86),1.-smoothstep(.060,.063,d));
     }
     else if(road>.5){
       float distanceFade=1.-smoothstep(13.,105.,length(wp-eye));
       vec2 uv=wp.xz;
-      if(road>1.5){
+      if(road>4.5){
+        float dapples=texture(grit,uv*.006).g;
+        c*=1.+(dapples-.46)*.42*distanceFade;
+      }else if(road>3.5){
+        float goo=texture(grit,uv*.13+time*.012).g;
+        c=mix(c,vec3(.79,1.,.29),smoothstep(.42,.68,goo)*distanceFade);
+      }else if(road>2.5){
+        float cracks=texture(grit,uv*.014).g;
+        c+=(cracks-.5)*vec3(.36,.35,.47)+distanceFade*(texture(grit,uv*.095).r-.5)*.09;
+      }else if(road>1.5){
         float wave=texture(grit,uv*vec2(.026,.115)+vec2(.016,.011)*time).g;
         float crest=texture(grit,uv*vec2(.019,.047)-.013*time).b;
         float glint=pow(smoothstep(.49,.85,wave*crest+.19),2.);
@@ -257,7 +337,7 @@ export function renderer(canvas,forceSoftware=false){
     for(let i=0;i<8;i++)skyData.v.set(sky[i>>1],11*i+6);
     skyVAO=upload(skyData);gl.uniform3f(hazeU,...sky[2]);
    }
-   gl.uniform1f(mountainU,mountain?1:0);
+   gl.uniform1f(mountainU,mountain);
    if(mountain)gl.uniformMatrix4fv(rayU,false,rays.elements);
    gl.uniform1f(timeU,clock);
    gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
@@ -299,7 +379,7 @@ export function renderer(canvas,forceSoftware=false){
   night=!!options.night;flash=options.flash||0;beam=options.beam||beam;
   scene.updateMatrixWorld();camera.updateMatrixWorld();
   cam.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(cam);
-  mountain=options.track===7;
+  mountain=options.track===SUMMIT?1:options.track===MOON?2:options.track===RING?3:0;
   if(mountain&&gpu)rays.copy(camera.matrixWorld).setPosition(0,0,0).multiply(camera.projectionMatrixInverse);
   if(gpu)return gpu(scene,camera.position);
   let nv=0,ni=0,ns=0;
