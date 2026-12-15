@@ -1170,32 +1170,79 @@ function buildTrack(scene2) {
 function fresh() {
   return { air: 0, vy: 0, landing: 0, s: 0, x: 0, side: 0, speed: 0, steer: 0, yaw: 0, bounce: 0, lap: 1, dist: 0, spin: 0, slide: 0, boost: 0, oil: 0, grit: 0, throttle: 0, hit: 0, drag: 0, jolt: 0, shock: 0, spinLock: 0, used: /* @__PURE__ */ new Set() };
 }
-function pads(scene2, boosts2 = true) {
-  const list = [];
-  if (current === SUMMIT && boosts2) {
-    const s = lip - 21;
-    list.push({ type: "boost", x: 0, s, span: 7.2, launchPad: true });
-    if (scene2) {
-      const p = along(scene2, s, 0, 0.07);
-      box(p, 734032, 0, 0, 0, 13.52, 0.065, 5.3, 0, -1);
-      for (let i = -2; i <= 2; i++) for (let k of [-1, 1]) {
-        box(p, 718078, i * 2.68 + k * 1.28, 0.06, 0, 0.064, 0.04, 5.23, 0, -1);
-        for (let z of [-1.73, -0.15, 1.43]) box(p, z < 0 ? 6750207 : 15794175, i * 2.68 + k * 0.55, 0.081, z, 1.41, 0.02, 0.42, 0, -1).rotation.y = -k * 0.62;
-      }
-      batch(p).range = 190;
+function boostStrip(scene2, { s, x, lanes }) {
+  const p = group(scene2), width = lanes * 1.35;
+  const at = (u, v, h) => frame(s + v).at(x + u, h).toArray();
+  function band(c, l, r2, a, b, h) {
+    quad(p, c, at(l, a, h), at(r2, a, h), at(r2, b, h), at(l, b, h)).gloss = -1;
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = (i - 4) * 0.65, b = a + 0.65;
+    band(734032, -width, width, a, b, 0.062);
+    for (let j = 0; j <= lanes; j++) {
+      const edge = j * 2.7 - width;
+      band(718078, edge - 0.055, edge + 0.055, a, b, 0.09);
     }
   }
+  for (let j = 0; j < lanes; j++) {
+    const u = j * 2.7 - width + 1.35;
+    for (let v of [-1.66, -0.05, 1.56]) for (let k of [-1, 1]) {
+      const edge = u + k * 1.13;
+      quad(
+        p,
+        v > 1 ? 15728639 : 6750207,
+        at(edge, v - 0.59, 0.11),
+        at(u, v + 0.17, 0.11),
+        at(u, v + 0.69, 0.11),
+        at(edge, v - 0.07, 0.11)
+      ).gloss = -1;
+    }
+  }
+  batch(p).range = 190;
+}
+function summitPads() {
+  const strip = (s, x, lanes) => ({ type: "boost", s, x, lanes, span: 1.35 * lanes + 0.45 });
+  return [
+    { type: "boost", s: 57, x: 0 },
+    { type: "gravel", s: 115, x: -2.9 },
+    strip(148, 0, 3),
+    strip(208, 0.75, 2),
+    strip(289, 0, 3),
+    strip(349, -0.75, 2),
+    { type: "boost", s: 405, x: -2.28 },
+    strip(444, -1.3, 2),
+    { type: "gravel", s: 463, x: 2.42 },
+    { type: "gravel", s: 579, x: -2.9 },
+    { ...strip(lip - 21, 0, 5), launchPad: true },
+    { type: "gravel", s: 927, x: 2.42 },
+    { type: "boost", s: 985, x: 0 },
+    { type: "boost", s: 1101, x: 2.3 },
+    { type: "oil", s: 1159, x: 2.7 },
+    strip(1174, -1.2, 2),
+    { type: "boost", s: 1217, x: 0 },
+    { type: "oil", s: 1275, x: -2.4 }
+  ];
+}
+function regularPads() {
+  const list = [];
   let index = 0;
   for (let s = 57; s < length - 34; s += 58) {
     let type = ["boost", "gravel", "boost", "oil", "boost", "oil", "boost", "gravel"][index % 8], x = [0, -2.9, 2.3, 2.7, 0, -2.4, -2.28, 2.42][index % 8];
     index++;
-    if (current === SUMMIT) {
-      if (s > lip - 116 && s < lip + 132) continue;
-      if (Math.abs(banking(s)) > 0.28 || s > 470 && s < 559) continue;
+    if (fordDistance(s) >= 16) list.push({ type, x, s });
+  }
+  return list;
+}
+function pads(scene2, boosts2 = true) {
+  const layout = current === SUMMIT ? summitPads() : regularPads();
+  const list = boosts2 ? layout : layout.filter((p) => p.type !== "boost");
+  if (!scene2) return list;
+  for (const item of list) {
+    if (item.lanes) {
+      boostStrip(scene2, item);
+      continue;
     }
-    if (!boosts2 && type === "boost" || fordDistance(s) < 16) continue;
-    list.push({ type, x, s });
-    if (!scene2) continue;
+    const { s, x, type } = item;
     let p = along(scene2, s, x, 0.058);
     if (type === "boost") {
       box(p, 676733, 0, 0, 0, 3.34, 0.042, 4.5, 0, -1);
@@ -1223,17 +1270,21 @@ var limitedBend = (s, night2) => night2 ? 6.38 : 6.92 - 1.35 * clamp(1 - Math.ma
 function limitAt(s, night2) {
   return limitedBend(s, night2);
 }
+function turnLoss(loss) {
+  return current === SUMMIT ? loss * 0.75 : loss;
+}
 function advance(q2, input, dt, mode2 = 0, night2 = false, gas = false, brake = false, items2 = [], reverse = false) {
   let hit = false, effect = "", crash = false, scare;
   const before = q2.lap, pro = mode2 === 2, easy = mode2 === 0;
   for (let t = dt; t > 0; t -= 1 / 90) {
     const h = Math.min(t, 1 / 90), curve = bend(q2.s), turn = bend(q2.s + 6), ahead = bend(q2.s + 17);
     const summit2 = current === SUMMIT, airborne = q2.air > 0;
-    const slope = summit2 ? grade(q2.s) : 0, bank = summit2 ? banking(q2.s) : 0;
+    const incline = summit2 ? grade(q2.s) : 0, bank = summit2 ? banking(q2.s) : 0;
+    const slope = incline > 0 && Math.abs(q2.s - lip) > 20 ? incline * 0.78 : incline;
     const support = Math.max(0, -Math.sign(curve) * Math.sin(bank));
     for (let k of ["landing", "boost", "grit", "oil", "spin", "bounce", "hit", "spinLock", "shock", "drag"]) q2[k] = Math.max(0, q2[k] - h);
     const cap = [17.6, 23, 31][mode2] + (night2 ? 5.5 : 0);
-    let target = q2.bot ? q2.bot.targetSpeed : cap - Math.min(easy ? 8 : 4, Math.max(Math.abs(ahead), Math.abs(turn)) * 165);
+    let target = q2.bot ? q2.bot.targetSpeed : cap - turnLoss(Math.min(easy ? 8 : 4, Math.max(Math.abs(ahead), Math.abs(turn)) * 165));
     if (q2.boost > 0) target = (q2.bot ? q2.bot.targetSpeed : cap) + 9;
     if (q2.grit) target *= 0.58;
     if (q2.drag) target = Math.min(target, q2.speed + 1);
@@ -1256,7 +1307,8 @@ function advance(q2, input, dt, mode2 = 0, night2 = false, gas = false, brake = 
     else if (!easy && !q2.throttle) q2.speed = Math.max(0, q2.speed - (1.8 + 0.13 * q2.speed) * h);
     else {
       const cruise = (pro && !q2.bot && !q2.boost && !q2.grit && !q2.drag ? cap : target) - slope * (pro ? 11 : 8);
-      q2.speed += clamp((cruise - q2.speed) * 1.42, -15, q2.boost ? 21 : q2.bot ? q2.bot.accel : pro ? 9 : 7.5) * h;
+      const decel = summit2 && !q2.grit && !q2.drag ? 9 : 15;
+      q2.speed += clamp((cruise - q2.speed) * 1.42, -decel, q2.boost ? 21 : q2.bot ? q2.bot.accel : pro ? 9 : 7.5) * h;
     }
     if (!airborne && summit2 && !pedal && !backing && !q2.spin && q2.speed >= 0)
       q2.speed = Math.max(0, q2.speed - 9.81 * slope * h);
@@ -1500,7 +1552,7 @@ function plan(run2, q2) {
   const { id, phase } = b;
   let corner = bend(q2.s + 10), turn = Math.max(Math.abs(corner), Math.abs(bend(q2.s + 21)));
   const cap = [17.6, 23, 31][level2] + (night2 ? 5.5 : 0);
-  const curveSpeed = level2 === 2 ? Math.min(cap, Math.sqrt(14 / Math.max(1e-3, turn))) : cap - Math.min(level2 === 0 ? 8 : 5, turn * 164);
+  const curveSpeed = level2 === 2 ? Math.min(cap, Math.sqrt(14 / Math.max(1e-3, turn))) : cap - turnLoss(Math.min(level2 === 0 ? 8 : 5, turn * 164));
   let pace = b.pace + [-0.069, -0.081, -0.18][level2] + Math.sin(elapsed * 0.52 + id * 2.2 + phase) * 0.059;
   const lead = q2.dist - field[0].dist;
   if (level2 < 2) pace -= clamp((lead - 4) * 4e-3, -0.074, 0.078);
@@ -1512,7 +1564,7 @@ function plan(run2, q2) {
   for (let item of items2) {
     let d = wrap(item.s - q2.s);
     if (d > 25 || q2.used.has(item)) continue;
-    if (item.launchPad) continue;
+    if (item.launchPad || item.lanes && Math.abs(q2.x - item.x) < item.span - 0.5) continue;
     if (item.type === "boost") {
       if ((id + Math.round(item.s / 58) + q2.lap) % 4 !== 0) lane = item.x + (id % 2 ? 0.69 : -0.69);
     } else if (Math.abs(lane - item.x) < 2.19) lane = item.x - Math.sign(item.x) * 2.82;

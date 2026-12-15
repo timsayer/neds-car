@@ -1,39 +1,70 @@
 import {monsterStrike} from './haunts.js';
 import {SUMMIT} from './courses.js';
-import {bend,length,wrap,along,depthAt,fordDistance,current,lip,altitude,grade,banking} from './track.js';
+import {bend,length,wrap,frame,along,depthAt,fordDistance,current,lip,altitude,grade,banking} from './track.js';
 import {clamp,PI,TAU,group,box,ball,ring,quad,batch} from './render.js';
 export function fresh(){
  return {air:0,vy:0,landing:0,s:0,x:0,side:0,speed:0,steer:0,yaw:0,bounce:0,lap:1,dist:0,spin:0,slide:0,boost:0,oil:0,grit:0,throttle:0,hit:0,drag:0,jolt:0,shock:0,spinLock:0,used:new Set()};
 }
-export function pads(scene,boosts=true){
- const list=[];
- if(current===SUMMIT&&boosts){
-  // The wide pad works on every racing line, including autopilot.
-  const s=lip-21;
-  list.push({type:'boost',x:0,s,span:7.2,launchPad:true});
-  if(scene){
-   const p=along(scene,s,0,.07);
-   box(p,0x0b3350,0,0,0,13.52,.065,5.3,0,-1);
-   for(let i=-2;i<=2;i++)for(let k of [-1,1]){
-    box(p,0x0af4fe,i*2.68+k*1.28,.06,0,.064,.04,5.23,0,-1);
-    for(let z of [-1.73,-.15,1.43])box(p,z<0?0x66ffff:0xf0ffff,i*2.68+k*.55,.081,z,1.41,.02,.42,0,-1).rotation.y=-k*.62
-   }
-   batch(p).range=190
+// Follow the actual pitch and bank across each strip. A single flat box can
+// disappear into the high side of a hairpin or float over the inside kerb.
+function boostStrip(scene,{s,x,lanes}){
+ const p=group(scene),width=lanes*1.35;
+ const at=(u,v,h)=>frame(s+v).at(x+u,h).toArray();
+ function band(c,l,r,a,b,h){
+  quad(p,c,at(l,a,h),at(r,a,h),at(r,b,h),at(l,b,h)).gloss=-1
+ }
+ for(let i=0;i<8;i++){
+  const a=(i-4)*.65,b=a+.65;
+  band(0x0b3350,-width,width,a,b,.062);
+  for(let j=0;j<=lanes;j++){
+   const edge=j*2.7-width;
+   band(0x0af4fe,edge-.055,edge+.055,a,b,.09)
   }
  }
+ for(let j=0;j<lanes;j++){
+  const u=j*2.7-width+1.35;
+  for(let v of [-1.66,-.05,1.56])for(let k of [-1,1]){
+   const edge=u+k*1.13;
+   quad(p,v>1?0xefffff:0x66ffff,at(edge,v-.59,.11),at(u,v+.17,.11),
+    at(u,v+.69,.11),at(edge,v-.07,.11)).gloss=-1
+  }
+ }
+ batch(p).range=190
+}
+function summitPads(){
+ // Wide entries are easy to hit. A narrower pad on the inside line
+ // refreshes the boost into the second half of each banked bend.
+ const strip=(s,x,lanes)=>({type:'boost',s,x,lanes,span:1.35*lanes+.45});
+ return [
+  {type:'boost',s:57,x:0},{type:'gravel',s:115,x:-2.9},
+  strip(148,0,3),strip(208,.75,2),
+  strip(289,0,3),strip(349,-.75,2),
+  {type:'boost',s:405,x:-2.28},strip(444,-1.3,2),
+  {type:'gravel',s:463,x:2.42},{type:'gravel',s:579,x:-2.9},
+  {...strip(lip-21,0,5),launchPad:true},
+  {type:'gravel',s:927,x:2.42},{type:'boost',s:985,x:0},
+  {type:'boost',s:1101,x:2.3},{type:'oil',s:1159,x:2.7},
+  strip(1174,-1.2,2),{type:'boost',s:1217,x:0},{type:'oil',s:1275,x:-2.4}
+ ]
+}
+function regularPads(){
+ const list=[];
  let index=0;
  for(let s=57;s<length-34;s+=58){
   let type=['boost','gravel','boost','oil','boost','oil','boost','gravel'][index%8],
    x=[0,-2.9,2.3,2.7,0,-2.4,-2.28,2.42][index%8];
   index++;
-  if(current===SUMMIT){
-   if(s>lip-116&&s<lip+132)continue;
-   // Leave a clean line through the two bowls and over the crest.
-   if(Math.abs(banking(s))>.28||s>470&&s<559)continue
-  }
-  if((!boosts&&type==='boost')||fordDistance(s)<16)continue;
-  list.push({type,x,s});
-  if(!scene)continue;
+  if(fordDistance(s)>=16)list.push({type,x,s})
+ }
+ return list
+}
+export function pads(scene,boosts=true){
+ const layout=current===SUMMIT?summitPads():regularPads();
+ const list=boosts?layout:layout.filter(p=>p.type!=='boost');
+ if(!scene)return list;
+ for(const item of list){
+  if(item.lanes){boostStrip(scene,item);continue}
+  const {s,x,type}=item;
   let p=along(scene,s,x,.058);
   if(type==='boost'){
    box(p,0x0a537d,0,0,0,3.34,.042,4.5,0,-1);
@@ -58,17 +89,22 @@ export function pads(scene,boosts=true){
 }
 const limitedBend=(s,night)=>night?6.38:6.92-1.35*clamp(1-Math.max(0,Math.abs(s-14)-3)/10);
 export function limitAt(s,night){return limitedBend(s,night)}
+// Banking carries part of the turn. Ease the automatic corner slowdown for
+// assisted karts and their rivals without changing the driver's brakes.
+export function turnLoss(loss){return current===SUMMIT?loss*.75:loss}
 export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,items=[],reverse=false){
  let hit=false,effect='',crash=false,scare;
  const before=q.lap,pro=mode===2,easy=mode===0;
  for(let t=dt;t>0;t-=1/90){
   const h=Math.min(t,1/90),curve=bend(q.s),turn=bend(q.s+6),ahead=bend(q.s+17);
   const summit=current===SUMMIT,airborne=q.air>0;
-  const slope=summit?grade(q.s):0,bank=summit?banking(q.s):0;
+  const incline=summit?grade(q.s):0,bank=summit?banking(q.s):0;
+  // Keep the downhill rush and the launch ramp's take-off speed.
+  const slope=incline>0&&Math.abs(q.s-lip)>20?incline*.78:incline;
   const support=Math.max(0,-Math.sign(curve)*Math.sin(bank));
   for(let k of ['landing','boost' ,'grit','oil','spin','bounce','hit','spinLock','shock','drag'])q[k]=Math.max(0,q[k]-h);
   const cap=[17.6,23,31][mode]+(night?5.5:0);
-  let target=q.bot?q.bot.targetSpeed:cap-Math.min(easy?8:4,Math.max(Math.abs(ahead),Math.abs(turn))*165);
+  let target=q.bot?q.bot.targetSpeed:cap-turnLoss(Math.min(easy?8:4,Math.max(Math.abs(ahead),Math.abs(turn))*165));
   if(q.boost>0)target=(q.bot?q.bot.targetSpeed:cap)+9;
   if(q.grit)target*=.58;
   if(q.drag)target=Math.min(target,q.speed+1);
@@ -91,7 +127,9 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
   else{
    // Tall gearing costs speed on a climb. Gravity also acts while coasting.
    const cruise=(pro&&!q.bot&&!q.boost&&!q.grit&&!q.drag?cap:target)-slope*(pro?11:8);
-   q.speed+=clamp((cruise-q.speed)*1.42,-15,q.boost?21:q.bot?q.bot.accel:pro?9:7.5)*h
+   // Let the kart carry speed through the turn as a pad wears off.
+   const decel=summit&&!q.grit&&!q.drag?9:15;
+   q.speed+=clamp((cruise-q.speed)*1.42,-decel,q.boost?21:q.bot?q.bot.accel:pro?9:7.5)*h
   }
   if(!airborne&&summit&&!pedal&&!backing&&!q.spin&&q.speed>=0)
    q.speed=Math.max(0,q.speed-9.81*slope*h);

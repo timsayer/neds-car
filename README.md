@@ -28,6 +28,8 @@ Solo offers computer races, time trials and endless practice. Story awards one s
 
 [Select Summit Rush](https://timsayer.github.io/neds-car/?track=summit) and choose Solo → Practice for unlimited laps, or choose Race Friends to host a race. Watch the yellow dot on the elevation profile. The route climbs 94 metres past the cable cars, winds around two banked hairpins and drops down a suspension bridge. Gravity changes your speed, and banking helps you hold the bends.
 
+Aim at the wide blue arrows on the way into each hairpin. Stay towards the inside for another boost partway round. Two more strips help on the climb to the summit and the last uphill bend.
+
 Keep the kart straight through the blue gates. The wide boost pad gives every lane a run at the ramp. With boosts off you can still jump at speed, and a slower kart can simply drive over the lip. The display shows clearance while airborne. The tyres slide briefly as they hit the road again.
 
 ## Hosting and development

@@ -1,4 +1,4 @@
-import {fresh,advance,limitAt} from './drive.js';
+import {fresh,advance,limitAt,turnLoss} from './drive.js';
 import {length,wrap,bend} from './track.js';
 import {threat} from './haunts.js';
 import {clamp} from './render.js';
@@ -36,7 +36,7 @@ function plan(run,q){
  let corner=bend(q.s+10),turn=Math.max(Math.abs(corner),Math.abs(bend(q.s+21)));
  const cap=[17.6,23,31][level]+(night?5.5:0);
  const curveSpeed=level===2?Math.min(cap,Math.sqrt(14/Math.max(.001,turn))):
-   cap-Math.min(level===0?8:5,turn*164);
+   cap-turnLoss(Math.min(level===0?8:5,turn*164));
  let pace=b.pace+[-.069,-.081,-.18][level]+Math.sin(elapsed*.52+id*2.2+phase)*.059;
  // Mild catch-up on assisted difficulties. Never change positions or teleport.
  const lead=q.dist-field[0].dist;
@@ -50,7 +50,7 @@ function plan(run,q){
  for(let item of items){
   let d=wrap(item.s-q.s);
   if(d>25||q.used.has(item))continue;
-  if(item.launchPad)continue;
+  if(item.launchPad||item.lanes&&Math.abs(q.x-item.x)<item.span-.5)continue;
   if(item.type==='boost'){
    if((id+Math.round(item.s/58)+q.lap)%4!==0)lane=item.x+(id%2?.69:-.69);
   }else if(Math.abs(lane-item.x)<2.19)lane=item.x-Math.sign(item.x)*2.82;

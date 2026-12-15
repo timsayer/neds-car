@@ -24,8 +24,35 @@ for(const s of stations){
 }
 assert(frame(length).pos.equals(frame(0).pos));
 assert.equal(pads(null,true).filter(p=>p.launchPad).length,1);
-assert(pads(null,false).every(p=>p.type!=='boost'));
+const layout=pads(null);
+assert.equal(layout.filter(p=>p.type==='boost').length,12);
+assert.deepEqual(pads(null,false),layout.filter(p=>p.type!=='boost'));
 const step=1/120;
+// Run two consecutive laps on the assisted line. Both sets of strips
+// should fire once per lap, and the kart should carry speed through each bend.
+function hairpins(boost){
+ const q=fresh(),items=pads(null,boost);
+ const splits=[[Infinity,Infinity],[Infinity,Infinity]],pickups=[[],[]];
+ for(let i=0;q.lap<=2&&i<240/step;i++){
+  const lap=q.lap-1;
+  const e=advance(q,0,step,0,false,false,false,items);
+  assert(!e.hit&&!q.spin);
+  if(e.effect==='boost'&&q.s>130&&q.s<400)pickups[lap].push(Math.round(q.s));
+  const bend=q.s>=160&&q.s<263?0:q.s>=300&&q.s<400?1:-1;
+  if(bend!==-1)splits[lap][bend]=Math.min(splits[lap][bend],q.speed)
+ }
+ assert.equal(q.lap,3);
+ for(const pickupsThisLap of pickups){
+  assert.equal(pickupsThisLap.length,boost?4:0);
+  if(boost)assert(pickupsThisLap.every((s,i)=>Math.abs(s-[148,208,289,349][i])<3))
+ }
+ return splits.flat()
+}
+const assisted=hairpins(false),boosted=hairpins(true);
+for(let i=0;i<4;i++){
+ assert(assisted[i]>9&&assisted[i]<17.6);
+ assert(boosted[i]>assisted[i]+3&&boosted[i]<27)
+}
 function lap(boost,level=0){
  const q=fresh(),items=pads(null,boost);
  let climb,descent,landings=0,range=0,peak=0;
