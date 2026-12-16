@@ -6,6 +6,8 @@ import {ringWorld} from './eifel.js';
 import {ukWorld} from './ukworld.js';
 import {SUMMIT,MOON,RING,isClassic} from './courses.js';
 import {SILVERSTONE,GOODWOOD} from './uktracks.js';
+import {GREAT_OCEAN} from './australia.js';
+import {greatOceanWorld} from './ausworld.js';
 import {summitWorld,terrainDisplay} from './summit.js';
 import {friends} from './online.js';
 import {darkWorld} from './night.js';
@@ -56,7 +58,7 @@ function selectTrack(id){
  track=id;night=id===6;chooseTrack(id);profile.setup(id);
  if(world)scene.remove(world.root);
  const root=group(scene);
- const detail=night?darkWorld(root):id===5?{mills:buildTrack(root)}:id===SUMMIT?summitWorld(root):id===MOON?moonWorld(root):id===RING?ringWorld(root):(id===SILVERSTONE||id===GOODWOOD?ukWorld(root):landscape(root,id));
+ const detail=night?darkWorld(root):id===5?{mills:buildTrack(root)}:id===SUMMIT?summitWorld(root):id===MOON?moonWorld(root):id===RING?ringWorld(root):(id===SILVERSTONE||id===GOODWOOD?ukWorld(root):id===GREAT_OCEAN?greatOceanWorld(root):landscape(root,id));
  world={root,...detail,pads:group(root)};
  if(!customKart)remodel();customKart.root.visible=!isClassic(id);
  kart=!isClassic(id)?customKart:night?reaperKart(root):makeKart(root);

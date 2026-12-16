@@ -198,6 +198,6 @@ export function season(api){
  $('later').onclick=()=>{offset+=25;scoreboard()};
  for(const action of ['make','join'])$(action+'Club').onclick=()=>scoreboard({action:action==='make'?'create':'join',kind:$('kind').value,title:$('clubTitle').value,code:$('clubCode').value.trim()});
  const link=new URLSearchParams(location.search).get('track');
- choose(link==='summit'?SUMMIT:link==='moon'?MOON:link==='ring'?RING:link==='silverstone'?10:link==='goodwood'?11:0);pitch();
+ choose(link==='summit'?SUMMIT:link==='moon'?MOON:link==='ring'?RING:link==='silverstone'?10:link==='goodwood'?11:link==='great-ocean-road'?12:0);pitch();
  return {close,sync:()=>choose(api.track()),host:()=>{close();fill('friends')},get story(){return page==='story'},get count(){return +$('lapChoice').value}}
 }

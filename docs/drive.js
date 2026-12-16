@@ -1,10 +1,10 @@
 import {monsterStrike} from './haunts.js';
-import {SUMMIT,MOON,RING} from './courses.js';
+import {SUMMIT,MOON,RING,GREAT_OCEAN} from './courses.js';
 import {SILVERSTONE,GOODWOOD} from './uktracks.js';
 import {bend,length,wrap,frame,along,depthAt,fordDistance,current,lip,altitude,grade,banking,ramps,nearestRamp,slime} from './track.js';
 import {clamp,PI,TAU,group,box,ball,ring,quad,batch} from './render.js';
 export function fresh(){
- return {charge:0,air:0,vy:0,landing:0,s:0,x:0,side:0,speed:0,steer:0,yaw:0,bounce:0,lap:1,dist:0,spin:0,slide:0,boost:0,oil:0,grit:0,throttle:0,hit:0,drag:0,jolt:0,shock:0,spinLock:0,used:new Set()};
+ return {charge:0,air:0,vy:0,landing:0,s:0,x:0,side:0,speed:0,steer:0,yaw:0,bounce:0,lap:1,dist:0,spin:0,slide:0,boost:0,oil:0,grit:0,throttle:0,hit:0,drag:0,jolt:0,shock:0,spinLock:0,fall:0,used:new Set()};
 }
 // Follow the actual pitch and bank across each strip. A single flat box can
 // disappear into the high side of a hairpin or float over the inside kerb.
@@ -126,6 +126,7 @@ export function topSpeed(mode,night){
  if(current===RING)return [62,73,85][mode];
  if(current===SILVERSTONE)return [58,70,82][mode];
  if(current===GOODWOOD)return [51,62,72][mode];
+ if(current===GREAT_OCEAN)return [48,58,68][mode];
  if(current===MOON)return [20,24,29][mode];
  return [17.6,23,31][mode]+(night?5.5:0)
 }
@@ -138,20 +139,20 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
  const before=q.lap,pro=mode===2,easy=mode===0;
  for(let t=dt;t>0;t-=1/90){
   const h=Math.min(t,1/90),curve=bend(q.s),turn=bend(q.s+6),ahead=bend(q.s+17);
-  const summit=current===SUMMIT,moon=current===MOON,ring=current===RING,uk=current===SILVERSTONE||current===GOODWOOD,airborne=q.air>0;
+  const summit=current===SUMMIT,moon=current===MOON,ring=current===RING,uk=current===SILVERSTONE||current===GOODWOOD,aus=current===GREAT_OCEAN,airborne=q.air>0;
   const ramp=moon?nearestRamp(q.s):lip;
   const laneAssist=moon&&(ramp===lip||q.s>ramp-153)&&q.s<=ramp;
-  const scale=ring?2.85:(uk?2.35:1);
-  const incline=summit||ring||uk?grade(q.s):0,bank=summit||ring||uk||moon?banking(q.s):0;
+  const scale=ring?2.85:((uk||aus)?2.35:1);
+  const incline=summit||ring||uk||aus?grade(q.s):0,bank=summit||ring||uk||aus||moon?banking(q.s):0;
   // Keep the downhill rush and the launch ramp's take-off speed.
   const slope=incline>0&&Math.abs(q.s-lip)>20?incline*.78:incline;
   const support=Math.max(0,-Math.sign(curve)*Math.sin(bank));
-  for(let k of ['landing','boost' ,'grit','oil','spin','bounce','hit','spinLock','shock','drag'])q[k]=Math.max(0,q[k]-h);
+  for(let k of ['landing','boost' ,'grit','oil','spin','bounce','hit','spinLock','shock','drag','fall'])q[k]=Math.max(0,q[k]-h);
   const cap=topSpeed(mode,night);
-  let target=q.bot?q.bot.targetSpeed:(ring||uk)?ringPace(q.s,cap):cap-turnLoss(Math.min(easy?8:4,Math.max(Math.abs(ahead),Math.abs(turn))*165));
+  let target=q.bot?q.bot.targetSpeed:(ring||uk||aus)?ringPace(q.s,cap):cap-turnLoss(Math.min(easy?8:4,Math.max(Math.abs(ahead),Math.abs(turn))*165));
   if(!q.boost&&!airborne)q.charge=0;
   if(q.boost>0){
-   if(ring||uk)target=(pro&&!q.bot?cap:target)+19;
+   if(ring||uk||aus)target=(pro&&!q.bot?cap:target)+19;
    else if(moon&&q.charge)target=Math.min(43,cap+q.charge*5.6);
    else target=(q.bot?q.bot.targetSpeed:cap)+9
   }
@@ -224,6 +225,10 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
    q.yaw+=(Math.atan2(q.side,Math.max(q.speed,6))-q.yaw)*(1-Math.exp(-6*h));
   }
   q.x+=q.side*h;
+  if(aus&&q.s>=3900&&q.s<3970&&Math.abs(q.x)>6.25&&!q.bot){
+   q.x=0;q.side=0;q.speed=0;q.fall=1.8;q.hit=.5;effect='splash';
+  }
+  if(q.fall){q.speed=0;q.side=0}
   const limit=limitAt(q.s,night);
   if(Math.abs(q.x)>limit){
    q.x=Math.sign(q.x)*(limit-.01);q.side=-Math.sign(q.x)*4.65;q.bounce=.36;

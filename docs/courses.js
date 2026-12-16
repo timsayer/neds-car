@@ -1,6 +1,8 @@
 import {nordPath} from './nordschleife.js';
 import {SILVERSTONE,GOODWOOD,ukCourses} from './uktracks.js';
 export {SILVERSTONE,GOODWOOD};
+import {GREAT_OCEAN,greatOcean} from './australia.js';
+export {GREAT_OCEAN};
 // Coordinates are [east, north, altitude]. A flat start leads into each climb.
 export const tours=[
  {name:'Alpine Blue',feature:'Marina • ridge climb • banked descent',accent:0x08cfc3,banks:4.6,
@@ -31,8 +33,8 @@ const lunar={name:'Lunar Leap',feature:'Low gravity • Left ×1 / Centre ×2 / 
  [404,171,-4],[404,93,-7],[404,24,-7],[382,-33,-4],[331,-66,1],[285,-71,3],
  [247,-56,5],[201,-46,4],[145,-55,2],[98,-98,0],[53,-107,0],[13,-82,0],[0,-43,0]]};
 const ring={name:'Nürburgring',feature:'Nordschleife • 20.832 km • Extreme banking • High speed',path:nordPath};
-export const courses=tours.concat(classics,summit,lunar,ring,ukCourses[SILVERSTONE],ukCourses[GOODWOOD]);
-export const tourIds=[...tours.keys(),SUMMIT,MOON,RING,SILVERSTONE,GOODWOOD];
+export const courses=tours.concat(classics,summit,lunar,ring,ukCourses[SILVERSTONE],ukCourses[GOODWOOD],greatOcean);
+export const tourIds=[...tours.keys(),SUMMIT,MOON,RING,SILVERSTONE,GOODWOOD,GREAT_OCEAN];
 export const menuIds=[...tourIds,5,6];
 export const isClassic=id=>id===5||id===6;
 export const trackId=(track,night)=>Number.isInteger(track)&&courses[track]?track:night?6:5;
