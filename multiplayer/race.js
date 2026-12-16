@@ -1,4 +1,4 @@
-import {RING} from '../docs/courses.js';
+import {RING,NED} from '../docs/courses.js';
 import {chooseTrack,length,wrap} from '../docs/track.js';
 import {fresh,advance,pads} from '../docs/drive.js';
 import {contact,park,rollOut,LINE,LAPS} from '../docs/race.js';
@@ -30,7 +30,7 @@ export function simulate(r,target,inputs){
    // A disconnected kart cannot coast over the line or hit another player.
    if(c.offline){q.speed=0;continue}
    // Temporary hands-free driving keeps the race moving, at a modest pace.
-   q.bot=c.auto?{lane:i%2?2.65:-2.65,targetSpeed:r.track===RING?44+level*4:12+level*1.5,accel:5}:null;
+   q.bot=c.auto?{lane:r.track===NED?0:i%2?2.65:-2.65,targetSpeed:r.track===RING?44+level*4:r.track===NED?32:12+level*1.5,accel:5}:null;
    const e=advance(q,c.input,h,level,night,c.gas,c.brake,items,c.reverse);
    for(const key of ['hit','crash','scare','effect'])if(e[key])q.events[key]=e[key];
    const gate=LINE+(q.laps.length+1)*length;

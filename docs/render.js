@@ -1,5 +1,5 @@
 // Shared 3D geometry for the WebGL and software paths.
-import {SUMMIT,MOON,RING} from './courses.js';
+import {SUMMIT,MOON,RING,NED,POLLY,JESSE} from './courses.js';
 import * as T from './three.js';
 import {RoundedBoxGeometry} from './round.js';
 export {T};
@@ -224,6 +224,7 @@ export function renderer(canvas,forceSoftware=false){
     return space;
   }
   uniform float time;
+  uniform vec2 realm;
   void main(){
     vec3 c=col.rgb;
     if(night.x>.5){
@@ -250,7 +251,7 @@ export function renderer(canvas,forceSoftware=false){
         c+=light*vec3(.24,.17,.075)*max(0.,1.-wp.y/3.);
       }
     }
-    else if(road<-.5){
+    else if(road<-.5&&mountain<3.5){
       vec3 dir=normalize(wp);
       if(mountain>1.5&&mountain<2.5){outColor=vec4(starscape(dir,time),1.);return;}
       vec3 blue=mix(vec3(.30,.68,.90),vec3(.075,.285,.62),smoothstep(.15,.78,dir.y));
@@ -290,6 +291,20 @@ export function renderer(canvas,forceSoftware=false){
         c+=distanceFade*flecks;
       }
     }
+    if(mountain>3.5){
+      if(road<-.5){
+        vec3 dir=normalize(wp);
+        vec3 grid=dir*94.;
+        float seed=cells(floor(grid));
+        float star=smoothstep(.90,.99,seed)*(1.-smoothstep(.02,.29,length(fract(grid)-.5)));
+        c+=vec3(.95,.84,1.)*star*realm.y*(1.25+.25*sin(time*2.8+seed*120.));
+        float shafts=texture(grit,dir.xz*.28+time*.007).b;
+        c+=vec3(.14,.5,.47)*realm.x*smoothstep(.15,.84,dir.y)*shafts;
+      }else if(realm.x>.0){
+        float sun=texture(grit,wp.xz*.035+time*.017).g;
+        c=mix(c,c*vec3(.81,.99,1.06)+vec3(.05,.2,.22)*smoothstep(.55,.82,sun),realm.x);
+      }
+    }
     outColor=vec4(c,col.a);
   }`);
   gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));
@@ -313,9 +328,12 @@ export function renderer(canvas,forceSoftware=false){
   gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,grain);gl.generateMipmap(gl.TEXTURE_2D);
   const loc=s=>gl.getUniformLocation(pr,s),nightU=loc('night'),beamU=loc('beam'),model=loc('model'),vp=loc('viewProj'),pos=loc('eye');
   const cache=new WeakMap(),shaded=[];
+  let skyBuffer;
   function upload(data){
    const vao=gl.createVertexArray();gl.bindVertexArray(vao);
-   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,data.v,gl.STATIC_DRAW);
+   const buffer=gl.createBuffer();
+   if(data===skyData)skyBuffer=buffer;
+   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data.v,gl.STATIC_DRAW);
    const combined=new Uint32Array(data.idx.length+data.sh.length);
    combined.set(data.idx);combined.set(data.sh,data.idx.length);
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,combined,gl.STATIC_DRAW);
@@ -329,14 +347,16 @@ export function renderer(canvas,forceSoftware=false){
   }
   skyData.v=new Float32Array(skyData.v);
   let skyVAO=upload(skyData),lastSky;
-  const mountainU=loc("mountain"),rayU=loc("skyRays");
+  const mountainU=loc("mountain"),rayU=loc("skyRays"),realmU=loc('realm');
   const hazeU=loc('hazeColour'),timeU=loc('time');
   gpu=(world,eye)=>{
    if(lastSky!==sky){
     lastSky=sky;
     for(let i=0;i<8;i++)skyData.v.set(sky[i>>1],11*i+6);
-    skyVAO=upload(skyData);gl.uniform3f(hazeU,...sky[2]);
+    gl.bindBuffer(gl.ARRAY_BUFFER,skyBuffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,skyData.v);
+    gl.uniform3f(hazeU,...sky[2]);
    }
+   gl.uniform2f(realmU,backdrop?.wet||0,backdrop?.night||0);
    gl.uniform1f(mountainU,mountain);
    if(mountain)gl.uniformMatrix4fv(rayU,false,rays.elements);
    gl.uniform1f(timeU,clock);
@@ -373,13 +393,14 @@ export function renderer(canvas,forceSoftware=false){
   return frustum.intersectsSphere(sphere)&&(!obj.range||sphere.center.distanceToSquared(eye)<obj.range*obj.range);
  }
  const rays=new T.Matrix4();
- let mountain=false,clock=0,night=false,flash=0,beam=[0,0,0,-1];
+ let mountain=false,clock=0,night=false,flash=0,beam=[0,0,0,-1],backdrop;
  function draw(scene,camera,options={}){
-  clock=options.time||0;sky=skies[options.track]||skies[0];
+  backdrop=options.backdrop;
+  clock=options.time||0;sky=backdrop?.sky||skies[options.track]||skies[0];
   night=!!options.night;flash=options.flash||0;beam=options.beam||beam;
   scene.updateMatrixWorld();camera.updateMatrixWorld();
   cam.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(cam);
-  mountain=options.track===SUMMIT?1:options.track===MOON?2:options.track===RING?3:0;
+  mountain=options.track===SUMMIT?1:options.track===MOON?2:options.track===RING||options.track===NED?3:options.track===POLLY||options.track===JESSE?4:0;
   if(mountain&&gpu)rays.copy(camera.matrixWorld).setPosition(0,0,0).multiply(camera.projectionMatrixInverse);
   if(gpu)return gpu(scene,camera.position);
   let nv=0,ni=0,ns=0;

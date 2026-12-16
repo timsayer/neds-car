@@ -4,8 +4,8 @@ import {V,group,quad,box,ball,cyl,rod,faces,batch,PI,TAU} from './render.js';
 import {length,lip,frame,bend,altitude,d2,along,gantry} from './track.js';
 import {chalet} from './landscape.js';
 import {sections} from './nordschleife.js';
-import {wrap,ramps,nearestRamp,slime} from './track.js';
-import {SUMMIT,MOON,RING} from './courses.js';
+import {wrap,ramps,nearestRamp,slime,peak,onLoop} from './track.js';
+import {SUMMIT,MOON,RING,NED} from './courses.js';
 const {cos,sin,abs}=Math,sides=[-1,1];
 const ink=0x152239,blue=0x244566,ivory=0xfff1d5,steel=0x8098ad,red=0xf14325,gold=0xffc02c,cyan=0x56fff1;
 const water=-29;
@@ -327,9 +327,9 @@ export function terrainDisplay(){
  const text=document.getElementById('sector'),value=document.getElementById('reading');
  const chart=document.createElement('canvas');chart.width=canvas.width;chart.height=canvas.height;
  let course;
- const x=s=>9+344*s/length,y=h=>course===RING?10-h*.175:course===MOON?45-h*1.63:53-h*.44;
+ const x=s=>9+344*s/length,y=h=>course===NED?59-h*.33:course===RING?10-h*.175:course===MOON?45-h*1.63:53-h*.44;
  function setup(id){
-  course=id;hud.hidden=![SUMMIT,MOON,RING].includes(id);
+  course=id;hud.hidden=![SUMMIT,MOON,RING,NED].includes(id);
   hud.classList.toggle('long',id===RING);
   if(hud.hidden)return;
   const c=chart.getContext('2d');c.clearRect(0,0,362,70);
@@ -347,6 +347,15 @@ export function terrainDisplay(){
   ctx.beginPath();ctx.arc(x(q.s),y(f.pos.y+q.air),7.5,0,TAU);ctx.lineWidth=3;ctx.strokeStyle='#151431';ctx.stroke();ctx.fillStyle='#ffe947';ctx.fill();
   const bank=Math.round(abs(f.bank)*180/PI),s=q.s;
   const height=Math.round(f.pos.y),lip=nearestRamp(s);
+  if(course===NED){
+   const hand=peak.hands.find(h=>h.s>s&&h.s-s<78);
+   const jump=lip>s&&lip-s<120;
+   const xRoad=peak.cross.find(x=>x>s&&x-s<90);
+   const loop=onLoop(s);
+   text.textContent=hand?'Yeti!':xRoad?'Crossing':loop?'Loop':q.air>0?'Flying':jump?'Jump':f.pitch>.1?'Climb':f.pitch<-.1?'Drop':'Height';
+   value.textContent=hand?(hand.side>0?'Go left':'Go right'):xRoad?Math.ceil(xRoad-s)+' m':loop?Math.round((s-peak.loopIn)*360/(peak.loopOut-peak.loopIn))+'°':Math.round(jump?lip-s:q.air>0?s-lip:height)+' m';
+   return
+  }
   if(course===RING){
    const name=sections.findLast(([start])=>wrap(s)>=start)[1];
    text.textContent=name;

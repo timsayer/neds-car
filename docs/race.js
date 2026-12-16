@@ -1,6 +1,6 @@
 import {fresh,advance,limitAt,turnLoss,topSpeed,ringPace} from './drive.js';
-import {RING,MOON} from './courses.js';
-import {length,wrap,bend,current,pools,nearestRamp} from './track.js';
+import {RING,MOON,NED} from './courses.js';
+import {length,wrap,bend,current,pools,nearestRamp,peak,frame} from './track.js';
 import {threat} from './haunts.js';
 import {clamp} from './render.js';
 
@@ -83,12 +83,30 @@ function plan(run,q){
   if(closest<4.8&&q.speed>leader.speed)pace*=.91;
  }
  if(elapsed<b.until)lane=b.line;
+ if(current===NED)for(const hand of peak.hands){
+  if(hand.s-q.s<52&&hand.s-q.s>0)lane=-hand.side*2.5
+ }
  b.lane=clamp(lane,-5.26,5.26);
  b.targetSpeed=curveSpeed*pace;
 }
 // A closing bumper transfers forward speed. Side contact transmits the
 // sideways motion of the attacker. Resolve resting overlap without repeated kicks.
 export function contact(a,b,night,cool=false){
+ if(current===NED){
+  if(a.fall||b.fall||a.shield||b.shield)return false;
+  // The two legs cross at grade. Arc distance alone misses side impacts at the X.
+  if(Math.abs(a.s-b.s)>100){
+   if(cool||!peak.cross.some((x,i)=>Math.abs(a.s-x)<10&&Math.abs(b.s-peak.cross[1-i])<10))return false;
+   const fa=frame(a.s),fb=frame(b.s);
+   if(fa.at(a.x).distanceToSquared(fb.at(b.x))>6.25)return false;
+   for(const [q,own,other] of [[a,fa,fb],[b,fb,fa]]){
+    const side=Math.sign(other.dir.dot(own.right));
+    q.speed*=.6;q.boost=0;q.side=side*6;q.yaw=side*.23;
+    q.jolt=side;q.shock=.33;q.hit=.32;q.bounce=.29
+   }
+   return true
+  }
+ }
  if(Math.abs(a.air-b.air)>1.64)return false;
  const dz=gap(a.s,b.s),dx=b.x-a.x;
  const overlap=2.12-Math.abs(dx),depth=2.98-Math.abs(dz);

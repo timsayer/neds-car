@@ -99,7 +99,7 @@ function build(scene,g,id){
  };
 }
 import {makeKart} from './kart.js';
-import {pose} from './track.js';
+import {pose,peak} from './track.js';
 export function paddock(scene){
  const fleet=group(scene);
  let models=[],game;
@@ -110,9 +110,10 @@ export function paddock(scene){
   }
   models.forEach((m,i)=>{
    const car=run.field[i+1],gap=wrap(car.s-viewer.s+length/2)-length/2;
-   m.root.visible=!car.dnf&&(viewer.finish!=null?Math.abs(gap)<105:
+   const across=peak?.cross.some((x,k)=>Math.abs(viewer.s-x)<115&&Math.abs(car.s-peak.cross[1-k])<115);
+   m.root.visible=!car.dnf&&(across||viewer.finish!=null&&Math.abs(gap)<105||viewer.finish==null&&(
     rear?gap<1&&gap>-100:gap<100&&gap>(cockpit?-1.72:high?-15:-5.1)&&
-      (high||gap>=-1.93||Math.abs(car.x-viewer.x)>=1.89));
+      (high||gap>=-1.93||Math.abs(car.x-viewer.x)>=1.89)));
    if(!m.root.visible)return;
    const ground=frame(car.s);
    pose(m.root,ground,car.x,.013,car.yaw+(car.spin?TAU*car.spin/1.12:0),car.shock*.13*car.jolt);

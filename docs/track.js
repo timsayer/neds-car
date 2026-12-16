@@ -1,4 +1,5 @@
-import {courses,SUMMIT,MOON,RING} from './courses.js';
+import {courses,SUMMIT,MOON,RING,NED} from './courses.js';
+import {nedMarkers} from './nedpath.js';
 import {SILVERSTONE,GOODWOOD,ukCourses} from './uktracks.js';
 import {GREAT_OCEAN,greatOcean} from './australia.js';
 import {journeys} from './journeys.js';
@@ -12,7 +13,10 @@ const paths=new Map();
 let count;
 let path,turns,banks,slopes;
 // Distance along the central racing line, shared by both simulations.
-export let lip,ramps;
+export let lip,ramps,peak;
+export function onLoop(s,margin=0){
+ return current===NED&&s>=peak.loopIn-margin&&s<=peak.loopOut+margin
+}
 export function nearestRamp(s){
  return ramps.length===2&&Math.abs(s-ramps[1])<Math.abs(s-lip)?ramps[1]:lip
 }
@@ -32,11 +36,19 @@ export function banking(s){return sample(s,banks)}
 export function chooseTrack(id){
  current=typeof id==='boolean'?(id?6:5):id;
  count=current===RING?8192:(current===MOON?3072:((current===SILVERSTONE||current===GOODWOOD||current===GREAT_OCEAN||journeys[current])?3072:2048));
- const curve=curves[current];curve.arcLengthDivisions=current===RING?8192:2000;
+ if(current===NED)count=8192;
+ const curve=curves[current];curve.arcLengthDivisions=current===RING||current===NED?8192:2000;
  length=current===RING?20832:(ukCourses[current]?.length||(current===GREAT_OCEAN?greatOcean.length:(journeys[current]?.length||curve.getLength())));
  if(!paths.has(curve)){
   path=Array.from({length:count},(_,i)=>curve.getPointAt(i/count));
-  ramps=[];lip=Infinity;
+  ramps=[];lip=Infinity;peak=null;
+  if(current===NED){
+   peak=nedMarkers(path,length);ramps=peak.jumps;lip=ramps[0];
+   for(let i=0;i<count;i++){
+    const d=i*length/count-ramps[1];
+    if(Math.abs(d)<18)path[i].y+=3.9*(1-Math.abs(d)/18)**2
+   }
+  }
   if(current===MOON){
    for(const [x,n] of [[0,202],[404,277]]){
     const top=path.findIndex(p=>Math.abs(p.x-x)<1&&Math.abs(p.z+n)<.5);
@@ -73,10 +85,12 @@ export function chooseTrack(id){
   slopes=tangents.map(p=>p.y);
   const step=Math.round(3*count/length);
   turns=tangents.map((_,i)=>{
+   if(onLoop(i*length/count,5))return 0;
    const a=tangents[(i+count-step)%count],b=tangents[(i+step)%count];
    return (a.x*b.z-a.z*b.x)*count/(2*step*length)
   });
   banks=turns.map((_,i)=>{
+   if(onLoop(i*length/count,18))return 0;
    const d=Math.min(i,count-i)*length/count;
    const roll=(turns[i]+turns[(i+16)%count]+turns[(i+count-16)%count])/3;
    if(current===RING){
@@ -96,8 +110,8 @@ export function chooseTrack(id){
     return -clamp(roll*greatOcean.banks,-.22,.22)*clamp((d-30)/24);
    return -clamp(roll*(courses[current]?.banks||0),-.245,.245)*clamp((d-32)/21)*(1-clamp((27-fordDistance(i/count*length))/12))
   });
-  paths.set(curve,{path,turns,banks,slopes,lip,ramps})
- }else ({path,turns,banks,slopes,lip,ramps}=paths.get(curve));
+  paths.set(curve,{path,turns,banks,slopes,lip,ramps,peak})
+ }else ({path,turns,banks,slopes,lip,ramps,peak}=paths.get(curve));
 }
 export function fordDistance(s){return Math.abs(s-(courses[current]?.ford??-1)*length)}
 export function depthAt(s,x){
@@ -112,11 +126,20 @@ function sample(s,a){let u=wrap(s)/length*count,i=Math.floor(u);return a[i%count
 export function bend(s){return sample(s,turns)}
 export function frame(s){
  const pos=point(s),dir=point(s+1).sub(point(s-1)).normalize(),bank=sample(s,banks);
+ if(onLoop(s,4)){
+  // Maintain a continuous road normal through vertical and inverted sections.
+  const up=V(1,0,0).cross(dir).normalize(),right=dir.clone().cross(up);
+  return {pos,dir,right,up,bank,loop:true,pitch:Math.atan2(dir.y,-dir.z),yaw:0,
+   at:(x,h=0)=>pos.clone().addScaledVector(right,x).addScaledVector(up,h)}
+ }
  const right=V(-dir.z,0,dir.x).normalize().applyAxisAngle(dir,-bank),up=right.clone().cross(dir);
  return {pos,dir,right,up,bank,pitch:Math.asin(dir.y),yaw:Math.atan2(-dir.x,-dir.z),at:(x,h=0)=>pos.clone().addScaledVector(right,x).addScaledVector(up,h)};
 }
 export function pose(obj,f,x,height,yaw=0,roll=0){
- obj.position.copy(f.at(x,height));obj.rotation.set(f.pitch,f.yaw,f.bank,'YXZ');obj.rotateY(-yaw);obj.rotateZ(roll)
+ obj.position.copy(f.at(x,height));
+ if(f.loop)obj.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(f.right,f.up,f.dir.clone().negate()));
+ else obj.rotation.set(f.pitch,f.yaw,f.bank,'YXZ');
+ obj.rotateY(-yaw);obj.rotateZ(roll)
 }
 const scarlet=0xf7313c,white=0xfff9e9,navy=0x16274f,gold=0xffbd18,teal=0x08bcb8;
 let seed=43242;

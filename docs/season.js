@@ -30,7 +30,7 @@ export function season(api){
   api.choose(i);
   $('circuit').value=i;
   $('trackInfo').textContent=courses[i].feature;
-  $('mapName').replaceChildren(make('small',!isClassic(i)?'CIRCUIT  0'+(tourIds.indexOf(i)+1)+'  /  0'+tourIds.length:'CLASSIC'),make('span',courses[i].name));
+  $('mapName').replaceChildren(make('small',!isClassic(i)?'CIRCUIT  '+String(tourIds.indexOf(i)+1).padStart(2,'0')+'  /  '+tourIds.length:'CLASSIC'),make('span',courses[i].name));
   $('description').textContent=page==='story'?legends[i]+'  Finish ★   Top 3 ★★   Win ★★★':courses[i].feature;
   if(i===RING)$('description').textContent='Nordschleife • 20.832 km • 82° banking';
   if(i===RING)for(const id of ['trackInfo','description']){
@@ -54,7 +54,7 @@ export function season(api){
    const c=courses[i];
    if(!social&&(classic!==isClassic(i)))return;
    const locked=story&&i>0&&!results[i-1];
-   option($('circuit'),(!isClassic(i)?'0'+(tourIds.indexOf(i)+1)+'   ':'Classic • ')+c.name+(locked?'   • Locked':''),i);
+   option($('circuit'),(!isClassic(i)?String(tourIds.indexOf(i)+1).padStart(2,'0')+'   ':'Classic • ')+c.name+(locked?'   • Locked':''),i);
    $('circuit').lastChild.disabled=locked;
    if(story){
     const btn=make('button',locked?'–':String(i+1));
@@ -198,6 +198,7 @@ export function season(api){
  $('later').onclick=()=>{offset+=25;scoreboard()};
  for(const action of ['make','join'])$(action+'Club').onclick=()=>scoreboard({action:action==='make'?'create':'join',kind:$('kind').value,title:$('clubTitle').value,code:$('clubCode').value.trim()});
  const link=new URLSearchParams(location.search).get('track');
- choose(link==='summit'?SUMMIT:link==='moon'?MOON:link==='ring'?RING:link==='silverstone'?10:link==='goodwood'?11:link==='great-ocean-road'?12:0);pitch();
+ const routes=new Map([['summit',SUMMIT],['moon',MOON],['ring',RING],['silverstone',10],['goodwood',11],['great-ocean-road',12],['ned',19],['polly',20],['jesse',21],['jessie',21]]);
+ choose(routes.get(link)??0);pitch();
  return {close,sync:()=>choose(api.track()),host:()=>{close();fill('friends')},get story(){return page==='story'},get count(){return +$('lapChoice').value}}
 }

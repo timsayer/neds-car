@@ -1,6 +1,8 @@
 import {T,V,PI,TAU,group,box,ball,cyl,ring,rod,mesh,shade,batch,faces} from './render.js';
 import {portrait} from './drivers.js';
 import {paint,trimDesign} from './courses.js';
+import {peak} from './track.js';
+import {lakeGap} from './nedpath.js';
 const ruby=0xef1931,red=0xff3026,amber=0xffb213,cream=0xfff6da,snow=0xffffff,ink=0x10162b,tyre=0x20243a,rim=0xc8dced,steel=0x566481,sea=0x00b8bf,teal=0x00778e,blue=0x172e58,orange=0xff8016;
 const both=[-1,1];
 function badge(p,x,y,z,r,side=1,num=8){
@@ -214,6 +216,7 @@ export function makeKart(scene,design,light=false){
   chassis.rotation.x=q.air?Math.atan2(q.vy,Math.max(7,q.speed))*.82-f.pitch:-compression*.062;
   chassis.rotation.z=q.air?q.steer*.045:compression*.034;
   chassis.scale.y=1-.056*compression;
+  shadow.visible=!peak||q.s<peak.jumps[0]||q.s>=peak.jumps[0]+lakeGap;
   shadow.scale.set(1+q.air*.042,1,1+q.air*.042)
  },animate(dt,speed,steer,t,home,first){
   head.visible=driver.visible=!first;

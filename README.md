@@ -22,7 +22,15 @@ Beginner provides automatic acceleration and lane assistance. Intermediate uses 
 
 On a keyboard use the arrows or WASD, X for reverse, C for chase, cockpit or overhead view and hold R to look back. P pauses solo play. The mirror button works while held.
 
-Solo offers computer races, time trials and endless practice. Story awards one star for finishing, two for a podium and three for a win. A finish opens the next chapter. All eight circuits are open immediately for quick races and friends. Story keeps the original five chapters. Classics keeps Sunny and Halloween with their original karts. [Track and sound credits](docs/credits.html).
+Solo offers computer races, time trials and endless practice. Story awards one star for finishing, two for a podium and three for a win. A finish opens the next chapter. All 20 courses are open immediately for quick races and friends. Story keeps the original five chapters. Classics keeps Sunny and Halloween with their original karts. [Track and sound credits](docs/credits.html).
+
+## Family circuits
+
+Open a link, then choose Solo → Practice for a test drive or Race Friends to set up a room.
+
+* [Ned’s Yeti Peak](https://timsayer.github.io/neds-car/?track=ned) climbs 150 metres before the lake jump. Keep your speed up to clear the 86-metre gap. Follow the left and right warnings to dodge the three Yetis. Falling in or getting squashed puts you back on the approach. Look both ways at the figure eight and try the cockpit camera in the full loop.
+* [Polly’s Rainbow Realm](https://timsayer.github.io/neds-car/?track=polly) starts among the horses, dives into a mermaid lagoon, then takes off with winged unicorns. The bubble helmet and rainbow jets switch on automatically. Try the chase camera to see them.
+* [Jesse’s Web City](https://timsayer.github.io/neds-car/?track=jesse) takes you across rooftops and harbour bridges with three original web-swinging heroes. Look for the warning signs and steer around the five rogue robots to keep your speed.
 
 ## Lunar Leap
 
@@ -58,6 +66,7 @@ node tests/scores.mjs
 node tests/tour.mjs
 node tests/summit.mjs
 node tests/expansion.mjs
+node tests/family.mjs
 ```
 
 Run `npx wrangler@4 dev --local --port 8877` and `python3 -m http.server 8080 --directory docs` in separate terminals. With ws and Playwright available, point CHROME at Chromium and run the following locally. The portraits script regenerates the garage thumbnails from the actual character meshes.
@@ -68,6 +77,9 @@ LONG=1 node tests/friends.cjs
 SUMMIT=1 LONG=1 node tests/friends.cjs
 CIRCUIT=moon LONG=1 node tests/friends.cjs
 CIRCUIT=ring node tests/friends.cjs
+CIRCUIT=ned node tests/friends.cjs
+CIRCUIT=polly node tests/friends.cjs
+CIRCUIT=jesse node tests/friends.cjs
 node tests/pages.cjs
 node tests/portraits.cjs
 ```

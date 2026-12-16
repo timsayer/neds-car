@@ -12,7 +12,7 @@ async function test(){
   }
   const shot=async(p,label)=>{if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+label+'.png'})};
   const name=process.env.CIRCUIT||(process.env.SUMMIT?'summit':'');
-  const id={summit:7,moon:8,ring:9}[name]||0;
+  const id={summit:7,moon:8,ring:9,ned:19,polly:20,jesse:21}[name]||0;
   const a=await create(root+(name?'?track='+name:''),844,390);
   await shot(a,'home');await a.click('#friends');
   assert.equal(await a.inputValue('#circuit'),String(id));
@@ -39,7 +39,7 @@ async function test(){
   if(process.env.DROP_FIRST)assert(await b.evaluate(()=>window.dropped));
   await a.waitForSelector('#readyBtn:enabled');await shot(a,'friends');
   await a.click('#readyBtn');
-  for(const p of [a,b]){await p.waitForSelector('[data-state="drive"] #hud');assert.equal(await p.locator('#gaps>div').count(),1);assert.equal(await p.locator('.night').count(),0);assert.equal(await p.locator('#terrain').isVisible(),id>=7)}
+  for(const p of [a,b]){await p.waitForSelector('[data-state="drive"] #hud');assert.equal(await p.locator('#gaps>div').count(),1);assert.equal(await p.locator('.night').count(),0);assert.equal(await p.locator('#terrain').isVisible(),[7,8,9,19].includes(id))}
   await a.keyboard.down('ArrowRight');await b.keyboard.down('ArrowLeft');
   await a.waitForTimeout(750);await a.keyboard.up('ArrowRight');await b.keyboard.up('ArrowLeft');
   await shot(a,'driving');await shot(b,'racing');console.log('Two mobile screens joined through a link and drove together on',name||'Alpine Blue');

@@ -58,7 +58,7 @@ export function friends(api){
  function roster(m){
   panel('lobby');room=m;me=m.me;
   // Build the larger circuits before the guest taps Ready on a slower device.
-  if([SUMMIT,MOON,RING].includes(m.track))api.preload(m.track);
+  if([SUMMIT,MOON,RING].includes(m.track)||m.track>=19)api.preload(m.track);
   show('roomCode',code);show('socialTrack',eventTitle(m)+(m.boosts?'  ·  Boosts':'  ·  No boosts'));
   const seats=$('players');seats.replaceChildren();
   m.seats.forEach((p,i)=>{

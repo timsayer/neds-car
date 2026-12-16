@@ -1,0 +1,61 @@
+import {NED,POLLY,JESSE} from './courses.js';
+import {V,clamp} from './render.js';
+import {length,frame,wrap,onLoop} from './track.js';
+import {realm} from './pollypath.js';
+
+const day=[[38,111,231],[79,188,255],[198,240,251],[247,234,255]];
+const sea=[[43,221,248],[15,162,213],[15,86,145],[21,35,91]];
+const sunset=[[47,39,133],[166,76,183],[255,159,125],[255,225,155]];
+const stars=[[11,10,52],[30,19,90],[85,43,141],[224,116,180]];
+const snow=[[16,75,153],[58,148,226],[189,225,252],[236,245,253]];
+const mix=(a,b,t)=>a.map((row,i)=>row.map((v,j)=>v+(b[i][j]-v)*t));
+const transition=(u,start,end,width)=>clamp(.5+(u-start)/width)*clamp(.5+(end-u)/width);
+// Precompute twilight and underwater colour transitions, including the fog.
+const skies=Array.from({length:1024},(_,i)=>{
+ const u=i/1024,wet=transition(u,realm.dive,realm.surface,.026),night=transition(u,realm.land,realm.dawn,.045);
+ const dusk=transition(u,realm.land-.041,realm.dawn+.025,.05);
+ return {sky:wet?mix(day,sea,wet):night||dusk?mix(mix(day,sunset,dusk),stars,night):day,wet,night}
+});
+export function backdrop(track,s){
+ if(track===POLLY)return skies[Math.floor(wrap(s)/length*1024)%1024];
+ if(track===JESSE)return {sky:sunset};
+ if(track===NED)return {sky:snow}
+}
+export function familyCamera(camera,q,f,track,cockpit,rear,high){
+ const full=onLoop(q.s,12),air=q.air,forward=f.dir,up=f.up;
+ const lift=V(0,air,0);
+ const speed=clamp(q.speed/56),fly=clamp(Math.abs(air)/8);
+ const eye=f.at(q.x,0).add(lift);
+ camera.up.set(0,1,0);
+ if(full)camera.up.copy(up);
+ if(cockpit||rear){
+  const dir=forward.clone();
+  if(air){
+   dir.y=0;dir.normalize();dir.y=clamp(q.vy/Math.max(8,q.speed),-.45,.36)
+  }
+  camera.position.copy(eye).addScaledVector(up,rear?2.2:1.55).addScaledVector(forward,rear?-1.25:-.06);
+  camera.fov=rear?76:78+8*speed;
+  camera.lookAt(camera.position.clone().addScaledVector(dir,rear?-9:9)
+   .addScaledVector(up,rear?-1.3:-1.77).addScaledVector(f.right,rear?0:q.yaw*4));
+  if(!full)camera.rotateZ(f.bank*.65)
+ }else{
+  const distance=(high?10.5:6.75)+speed*.7+fly*2.25;
+  const from=frame(q.s-distance);
+  const arch=clamp((43-Math.min(wrap(q.s-20),wrap(20-q.s)))/22);
+  const boom=high?10.5-arch*6:3.55+speed*.54+fly*1.12;
+  camera.position.copy(from.at(q.x*(high?.56:.91),boom)).add(lift);
+  camera.fov=(high?62:53)+speed*9+fly*5;
+  const aim=eye.clone().addScaledVector(up,high?.17:.92).addScaledVector(forward,high?4.4:2.82);
+  if(!full){
+   // The camera is kept above crests, with a wider view of the landing zone.
+   const ahead=frame(q.s+10).at(q.x*.8);
+   aim.x+=(ahead.x-eye.x-forward.x*10)*.22;aim.z+=(ahead.z-eye.z-forward.z*10)*.22;
+   if(air)aim.y=eye.y+.9+clamp(q.vy/Math.max(10,q.speed),-.45,.3)*2.65;
+   camera.position.y=Math.max(camera.position.y,eye.y+1.6);
+   if(air<0)camera.position.y=Math.max(camera.position.y,0);
+   camera.up.lerp(up,.28).normalize()
+  }
+  camera.lookAt(aim)
+ }
+ camera.up.set(0,1,0)
+}
