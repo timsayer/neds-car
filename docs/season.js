@@ -28,6 +28,12 @@ export function season(api){
  };
  const update=()=>{save('look.'+driver.secret,driver.design);api.remodel()};
  let savedLaps='3';
+ const opponents=$('opponents');
+ for(let n=1;n<=9;n++)option(opponents,n+(n===1?' opponent':' opponents'),n);
+ const query=new URLSearchParams(location.search);
+ const saved=local('opponents',Number(query.get('opponents'))||4);
+ opponents.value=Number.isInteger(saved)&&saved>=1&&saved<=9?saved:4;
+ opponents.onchange=()=>save('opponents',+opponents.value);
  function choose(i){
   const laps=$('lapChoice'),journey=journeys[i];
   if(!laps.disabled)savedLaps=laps.value;
@@ -54,7 +60,7 @@ export function season(api){
   tabs(['free','story','original'],which);
   document.body.classList.toggle('story',story);
   $('storyPath').hidden=!story;$('storyPath').replaceChildren();
-  $('single').insertBefore($('raceOptions'),$('drive'));
+  $('single').insertBefore($('raceOptions'),$('raceGrid'));
   if(social)$('hostOptions').append($('raceOptions'));
   $('circuit').replaceChildren();
   const results=stars(),current=api.track();
@@ -205,10 +211,10 @@ export function season(api){
  $('earlier').onclick=()=>{offset=Math.max(0,offset-25);scoreboard()};
  $('later').onclick=()=>{offset+=25;scoreboard()};
  for(const action of ['make','join'])$(action+'Club').onclick=()=>scoreboard({action:action==='make'?'create':'join',kind:$('kind').value,title:$('clubTitle').value,code:$('clubCode').value.trim()});
- const link=new URLSearchParams(location.search).get('track');
+ const link=query.get('track');
  const routes=new Map([['summit',SUMMIT],['moon',MOON],['ring',RING],['silverstone',10],['goodwood',11],['great-ocean-road',12],['ned',19],['polly',20],['jesse',21],['jessie',21]]);
  for(const stage of journeyList)routes.set(stage.slug,stage.id);
  routes.set('route66',13);routes.set('cape',22);routes.set('arctic-ice-road',14);
  choose(routes.get(link)??0);pitch();
- return {close,sync:()=>choose(api.track()),host:()=>{close();fill('friends')},get story(){return page==='story'},get count(){return +$('lapChoice').value}}
+ return {close,sync:()=>choose(api.track()),host:()=>{close();fill('friends')},get rivals(){return +opponents.value},get story(){return page==='story'},get count(){return +$('lapChoice').value}}
 }

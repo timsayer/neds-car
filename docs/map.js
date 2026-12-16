@@ -1,16 +1,22 @@
 import {RING} from './courses.js';
+import {GREAT_OCEAN,opposite,greatOcean} from './australia.js';
 import {northOffset} from './nordschleife.js';
 import {length,frame,current,openRoad} from './track.js';
 import {LINE,placeNo} from './race.js';
 import {clamp,TAU} from './render.js';
 
-const W=240,H=174;
+const W=240;
 const colour=b=>'#'+b.paint.toString(16).padStart(6,'0');
+function ink({paint}){
+ const r=paint>>16,g=paint>>8&255,b=paint&255;
+ return .213*r*r+.715*g*g+.072*b*b<14000?'white':'#08102c'
+}
 function path(s){
- const f=frame(s),a=current===RING?northOffset:0;
+ const f=frame(s),a=current===RING?northOffset:current===GREAT_OCEAN?Math.PI/2:0;
  return {x:f.pos.x*Math.cos(a)-f.pos.z*Math.sin(a),y:f.pos.x*Math.sin(a)+f.pos.z*Math.cos(a),angle:Math.atan2(f.dir.x,-f.dir.z)+a}
 }
 function geometry(){
+ const coast=current===GREAT_OCEAN,H=coast?128:174;
  const count=current===RING?1500:360;
  const points=Array.from({length:count},(_,i)=>path(i*length/count));
  const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
@@ -32,7 +38,7 @@ function geometry(){
   c.fillStyle=(i+j)%2?'white':'#050921';c.fillRect(i*3,j*4,3.2,4.1)
  }
  c.restore();
- return {canvas,project};
+ return {canvas,project,coast,H};
 }
 export function relativeGap(car,player){
  if(car.finish!=null)return 'Finished';
@@ -45,10 +51,30 @@ function circle(c,x,y,r,fill,stroke){
 }
 // Draw exact anchors first. When karts are nose to tail, fan out just their
 // numbered badges and connect them to the true positions on the racing line.
+// Each leg of Great Ocean Road occupies the same physical road. Use the
+// space above it for drivers heading out and below for drivers coming back.
+function coastalBadges(dots,field,H){
+ const out=[],back=[];
+ for(let i=1;i<dots.length;i++){
+  const car=field[i];
+  (car.finish!=null||car.s<greatOcean.checkpoint?out:back).push(dots[i])
+ }
+ for(const leg of [out,back]){
+  leg.sort((a,b)=>a.x-b.x);
+  let left=13;
+  leg.forEach((dot,i)=>{
+   dot.y=leg===out?21:H-21;
+   dot.x=clamp(dot.x,left,W-13-25*(leg.length-1-i));
+   left=dot.x+25
+  })
+ }
+}
 function drawCars(c,track,field){
+ const {H,coast}=track;
  const positions=field.map(car=>track.project(path(car.finish!=null?LINE+(openRoad?length:0):car.s)));
  const dots=positions.map(({x,y})=>({x,y}));
- for(let n=0;n<8;n++)for(let i=0;i<dots.length;i++)for(let j=i+1;j<dots.length;j++){
+ if(coast)coastalBadges(dots,field,H);
+ else for(let n=0;n<12;n++)for(let i=0;i<dots.length;i++)for(let j=i+1;j<dots.length;j++){
   const a=dots[i],b=dots[j];
   const vx=b.x-a.x,vy=b.y-a.y,d=Math.hypot(vx,vy),space=i?22:25;
   if(d>=space)continue;
@@ -63,11 +89,12 @@ function drawCars(c,track,field){
   c.strokeStyle=col;c.lineWidth=2.4;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();
   circle(c,a.x,a.y,3.6,col)
  }
- c.font='bold 15px Arial';c.textAlign='center';c.textBaseline='middle';
+ c.font=coast?'bold 17px Arial':'bold 15px Arial';c.textAlign='center';c.textBaseline='middle';
  for(let i=1;i<dots.length;i++){
   const {x,y}=dots[i];
-  circle(c,x,y,10,colour(field[i].bot),'#080c27');
-  const id=field[i].bot.id;c.fillStyle=id===1||id===2?'white':'#08102c';c.fillText(id+1,x,y+.7);
+  const bot=field[i].bot;
+  circle(c,x,y,coast?11.5:10,colour(bot),'#080c27');
+  c.fillStyle=ink(bot);c.fillText(bot.id+1,x,y+.7);
  }
  const me=positions[0];c.save();c.translate(me.x,me.y);c.rotate(me.angle);
  circle(c,0,0,14,'#091534','#ffe04d');
@@ -82,11 +109,13 @@ export function circuitMap(){
   box.hidden=run?.type!=='race';
   if(box.hidden)return;
   track=geometry();last=-1;gaps.replaceChildren();
+  canvas.height=track.H*2;
+  box.classList.toggle('coastal',track.coast);
   rows=run.field.slice(1).map(({bot})=>{
    const el=document.createElement('div'),badge=document.createElement('b');
    const name=document.createElement('span'),gap=document.createElement('span');
    badge.style.backgroundColor=colour(bot);badge.textContent=bot.id+1;
-   if(bot.id===1||bot.id===2)badge.style.color='white';
+   badge.style.color=ink(bot);
    name.textContent=bot.name;el.append(badge,name,gap);gaps.append(el);
    return {el,gap,id:bot.id}
   });
@@ -95,16 +124,20 @@ export function circuitMap(){
  function update(run){
   if(box.hidden||run.elapsed-last<.05)return;
   last=run.elapsed;
-  ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,W,H);
-  ctx.drawImage(track.canvas,0,0,W,H);drawCars(ctx,track,run.field.filter(q=>!q.dnf));
+  ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,W,track.H);
+  ctx.drawImage(track.canvas,0,0,W,track.H);drawCars(ctx,track,run.field.filter(q=>!q.dnf));
   const me=run.field[0];
-  const order=run.field.slice(1).sort((a,b)=>(a.finish??Infinity)-(b.finish??Infinity)||b.dist-a.dist);
+  const mirror=track.coast?opposite(me.s):null;
+  const order=run.field.slice(1).sort((a,b)=>Number(!!a.dnf)-Number(!!b.dnf)||(a.finish??Infinity)-(b.finish??Infinity)||b.dist-a.dist);
   order.forEach((car,rank)=>{
    const {gap,el}=rows.find(x=>x.id===car.bot.id);
-   const text=car.dnf?'DNF':car.finish!=null?placeNo(rank+1)+' · Done':relativeGap(car,me);
+   // The race gap follows the route, even when two karts are side by side
+   // on opposite legs. Flag the short approach until they pass each other.
+   const traffic=mirror!=null&&mirror>=car.s&&mirror-car.s<165&&opposite(car.s)!=null;
+   const text=car.dnf?'DNF':car.finish!=null?placeNo(rank+1)+' · Done':traffic?'Oncoming':relativeGap(car,me);
    if(gap.textContent!==text)gap.textContent=text;
    if(+el.style.order!==rank)el.style.order=rank;
-   const status=car.finish!=null?'done':car.dist<me.dist?'behind':'ahead';
+   const status=car.dnf||car.finish!=null?'done':traffic?'traffic':car.dist<me.dist?'behind':'ahead';
    if(el.className!==status)el.className=status
   })
  }

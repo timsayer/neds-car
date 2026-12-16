@@ -125,9 +125,23 @@ function tell(message,ms=1400){
  if(ms)noticeTimeout=setTimeout(()=>{$('notice').hidden=true},ms);
 }
 function portrait(){return innerWidth<=innerHeight}
+// Lower supersampling in small steps if a busy scene consistently misses
+// its frame budget. Keep the controls and timing display at full resolution.
+let quality=0,frames=0,windowTime=0;
+function adjustResolution(dt){
+ if(!mobile||!r.hardware||!dt||dt>.24||document.hidden||
+    (track!==GREAT_OCEAN&&run.field.length<=5))return;
+ windowTime+=dt;frames++;
+ if(windowTime<1.8)return;
+ const fps=frames/windowTime;
+ const next=clamp(quality+(fps<29?1:fps>51?-1:0),0,3);
+ frames=windowTime=0;
+ if(next!==quality){quality=next;size()}
+}
 function size(){
  const budget=r.hardware?(night?1660000:2350000):state==='home'?2650000:650000;
- const pixel=Math.min(r.hardware?Math.max(1,devicePixelRatio):state==='home'?2:1.15,Math.sqrt(budget/innerWidth/innerHeight));
+ const full=Math.min(r.hardware?Math.max(1,devicePixelRatio):state==='home'?2:1.15,Math.sqrt(budget/innerWidth/innerHeight));
+ const pixel=Math.min(full,Math.max(1,full*.866**quality));
  r.resize(Math.round(innerWidth*pixel),Math.round(innerHeight*pixel));dirty=true;
 }
 function labels(){
@@ -315,6 +329,7 @@ function change(next){
  $('centre').hidden=!useTilt;
 }
 function reset(){
+ quality=frames=windowTime=0;
  flash=storm=thunder=clock=0;document.body.classList.remove('boost');pausedPortrait=false;
  mini.setup(null);$('victory').hidden=true;
  q=fresh();run=null;$('lap').textContent='1';$('mph').textContent='0';actual=shownPlace=0;
@@ -338,7 +353,7 @@ function updateLap(){
 }
 function begin(){
  const story=run?.story||menu.story;
- reset();q.level=level;run=startRun(q,eventType,level,night,items,Math.random()*Math.PI*2,menu.count);
+ reset();q.level=level;run=startRun(q,eventType,level,night,items,Math.random()*Math.PI*2,menu.count,story?4:menu.rivals);
  run.track=track;run.story=story;menu.close();
  if(eventType==='race')drawRivals??=paddock(scene);
  mini.setup(run);
@@ -483,6 +498,7 @@ function tick(time){
   }
  }
  if(state==='drive'&&!portrait()){
+  adjustResolution(dt);
   if(ready!==tilt.ready){ready=tilt.ready;tell(ready?'Tilt steering on':'Use the steering buttons')}
   const held=[...touch.values()],l=held.includes('left')||keys.has('a')||keys.has('arrowleft'),rt=held.includes('right')||keys.has('d')||keys.has('arrowright');
   const input=l||rt?Number(rt)-Number(l):useTilt?tilt.value:0;

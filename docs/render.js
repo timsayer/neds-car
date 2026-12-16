@@ -1,5 +1,5 @@
 // Shared 3D geometry for the WebGL and software paths.
-import {SUMMIT,MOON,RING,NED,POLLY,JESSE} from './courses.js';
+import {SUMMIT,MOON,RING,NED,POLLY,JESSE,GREAT_OCEAN} from './courses.js';
 import * as T from './three.js';
 import {RoundedBoxGeometry} from './round.js';
 export {T};
@@ -97,9 +97,10 @@ export function renderer(canvas,forceSoftware=false){
   uniform mat4 skyRays;
   out vec3 wp;
   out float road;
+  out float lane;
   out vec4 col;
   void main(){
-    wp=vec3(0.);road=0.;
+    wp=vec3(0.);road=0.;lane=0.;
     if(surface.x < -1.5 && surface.x > -2.25){
       gl_Position=vec4(xyz.xy,0.99999,1.0);col=vec4(paint/255.,1.);
       if(mountain>.5){
@@ -108,6 +109,13 @@ export function renderer(canvas,forceSoftware=false){
       return;
     }
     vec3 p=(model*vec4(xyz,1.)).xyz;
+    if(mountain<-.5){
+      // Orthographic projection along the rays from the ocean. The sun
+      // is at (-1,1,-.44), so p.xz + p.y * (1,.44) is invariant.
+      gl_Position=vec4(((p.xz+p.y*vec2(1.,.44))-vec2(16.,-1152.))/vec2(208.,1408.),(64.-p.y)/112.,1.);
+      col=vec4(1.);
+      return;
+    }
     gl_Position=viewProj*vec4(p-eye,1.);
     float depth=gl_Position.w;
     vec3 rgb=paint;
@@ -116,6 +124,27 @@ export function renderer(canvas,forceSoftware=false){
     if(spec< -2.25)road=6.;
     else if(spec< -1.37)road=2.;
     else if(spec< -1.12)road=1.;
+    if(mountain>5.5){
+      if(spec>=0.){
+        vec3 n=normalize(mat3(model)*norm);
+        vec3 light=normalize(vec3(-1.,1.,-.44));
+        float direct=max(0.,dot(n,light));
+        float ambient=.714+.16*n.y;
+        vec3 e=normalize(eye-p);
+        float rim=1.-abs(clamp(dot(e,n),-1.,1.));
+        float glint=spec*pow(max(0.,dot(reflect(-light,n),e)),24.);
+        rgb=paint*(ambient*vec3(.92,1.,1.1)+direct*vec3(.51,.44,.31))+
+            vec3(201.,228.,255.)*(glint+rim*rim*(.069+spec*.48));
+        if(spec<.001&&paint.g>paint.b&&paint.g>paint.r*1.06)road=7.;
+      }else if(spec< -2.25)road=6.;
+      else if(spec< -1.44)road=3.;
+      else if(spec< -1.37)road=2.;
+      else if(spec< -1.28)road=4.;
+      else if(spec< -1.12){road=1.;lane=norm.x;}
+      else if(spec>-.97&&spec<-.92)road=5.;
+      col=vec4(rgb/255.,surface.y);
+      return;
+    }
     if(spec>=0.){
       vec3 n=mat3(model)*norm;
       vec3 sunDir=vec3(.46,.81,-.36);
@@ -169,6 +198,7 @@ export function renderer(canvas,forceSoftware=false){
   out vec4 outColor;
   in vec3 wp;
   in float road;
+  in float lane;
   uniform vec3 eye;
   uniform vec4 night;
   uniform vec4 beam;
@@ -227,8 +257,114 @@ export function renderer(canvas,forceSoftware=false){
   }
   uniform float time;
   uniform vec2 realm;
+  uniform highp sampler2DShadow coastDepth;
+  uniform bool hasCoastDepth;
+  const vec3 horizon=vec3(.784,.878,.94);
+  const vec3 sunlight=vec3(1.,.88,.65);
+  vec3 coastSky(vec3 dir){
+    // Project a broken layer of low cumulus onto the sky, with softly lit
+    // tops, cool bases and a cirrus layer travelling at a different speed.
+    float h=max(0.,dir.y);
+    vec2 uv=dir.xz/(h+.082);
+    vec2 wind=vec2(.00081,-.00038)*time;
+    vec3 n=texture(grit,uv*.049+wind).rgb;
+    vec3 w=texture(grit,uv*.186+wind*1.7).rgb;
+    float density=n.g+.43*(w.g-.5)+.067*(w.r-.5);
+    float coverage=smoothstep(.512,.658,density)*smoothstep(.016,.13,h);
+    vec3 sky=mix(horizon,vec3(.025,.352,.712),1.-exp(-h*5.1));
+    sky+=.04*(w.b-.45)*min(1.,h*5.);
+    vec3 clouds=mix(vec3(.636,.745,.844),vec3(1.,.987,.956),
+                    smoothstep(.47,.81,density+.19*h+.21*(n.b-.5)));
+    float axial=max(0.,dot(dir,normalize(vec3(-1.,1.,-.44))));
+    float sun=1.-axial;
+    return mix(sky,clouds,coverage)+sunlight*(.186*exp(-4.7*sun)+.6*exp(-140.*sun)+1.-smoothstep(.00009,.00016,sun));
+  }
+  vec3 coastColour(vec3 c){
+    vec3 ray=wp-eye;
+    float dist=length(ray);
+    float detail=1.-smoothstep(23.,156.,dist);
+    vec3 dir=ray/max(.001,dist);
+    if(road<-.5)return coastSky(normalize(wp));
+    float forest=smoothstep(1405.,1500.,-wp.z)*(1.-smoothstep(1790.,1852.,-wp.z));
+    vec2 xz=wp.xz;
+    float gleam=max(0.,dot(dir,normalize(vec3(-1.,.07,-.44))));
+    vec3 n=normalize(cross(dFdx(wp),dFdy(wp)));
+    vec2 wall=vec2(abs(n.x)>.735?wp.z:wp.x,wp.y);
+    if(road>.5&&road<1.5){
+      // Tarmac aggregate, subtle rubber left by traffic and the grazing
+      // reflection of the sky. The wear follows the bends in road space.
+      vec3 gritA=texture(grit,xz*.214).rgb;
+      vec3 grain=texture(grit,xz*.037).rgb;
+      float wheel=abs(abs(abs(lane)-3.56)-.81+.25*(grain.g-.5));
+      float groove=1.-smoothstep(.064,.46,wheel);
+      float shoulder=smoothstep(6.,8.,abs(lane));
+      float sheen=pow(1.-abs(dir.y),5.);
+      c=c*vec3(1.,.979,.946)+vec3(.13,.19,.22)*sheen;
+      c+=detail*((gritA.r-.5)*.13+(gritA.g-.5)*.089+(grain.g-.5)*.041-.034*groove-.054*shoulder);
+    }else if(road>1.5&&road<3.5){
+      // Interfering swells, surf foam and a glint path across Bass Strait.
+      vec3 wave=texture(grit,xz*vec2(.062,.018)+vec2(-.011,.003)*time).rgb;
+      vec3 ripples=texture(grit,xz.yx*vec2(.059,.084)+vec2(.004,-.019)*time).rgb;
+      float choppy=wave.g+.45*(ripples.g-.5)+.21*(ripples.b-.5);
+      float foam=smoothstep(.725,.832,choppy);
+      float sunpath=pow(gleam,14.)*smoothstep(.58,.78,ripples.b+.6*(wave.g-.5));
+      if(road>2.5){
+        c=mix(vec3(.12,.667,.683),vec3(.98,1.,1.),smoothstep(.23,.588,choppy+.11*ripples.r));
+      }else{
+        float shallows=smoothstep(.52,.87,c.g);
+        c=mix(vec3(.012,.286,.511),vec3(.056,.765,.728),shallows);
+        c+=vec3(.08,.27,.31)*(choppy-.47);
+        c=mix(c,vec3(.65,.864,.93),foam*.92);
+        c+=vec3(.2,.33,.37)*pow(1.-abs(dir.y),5.)*.35+sunlight*sunpath;
+      }
+    }else if(road>3.5&&road<4.5){
+      // Limestone bedding planes continue across triangle boundaries.
+      // The long waves fold the seams, the finer grain breaks their edges.
+      vec3 stone=texture(grit,wall*vec2(.03,.049)).rgb;
+      vec3 chips=texture(grit,wall*.146).rgb;
+      float strata=wp.y+.67*stone.g+.11*chips.g+.05*wp.x+.42*sin((wp.z+.48*wp.x)*.176)+.31*sin(.84*wp.y);
+      float layers=fract(strata*.62);
+      float seam=1.-smoothstep(.012,.106,abs(layers-.23));
+      float light=clamp(dot(n,normalize(vec3(-1.,1.,-.44))),0.,1.);
+      float base=(c.r+.75*c.g)*.5;
+      c=mix(c,vec3(.893,.675,.458),.55)*(.85+.32*base);
+      c*=.712+.447*light;
+      c+=vec3(.83,.83,.77)*((stone.g-.5)*.31+(stone.b-.5)*.16+
+        detail*((chips.g-.5)*.245+(chips.r-.5)*.117-.107*seam+.046*layers));
+      c*=.64+.36*smoothstep(-12.,-7.6,wp.y);
+    }else if(road>5.5&&road<6.5){
+      // Reflect clouds in the glass while retaining the view through it.
+      vec3 reflected=coastSky(vec3(dir.x,abs(dir.y),dir.z));
+      c=mix(vec3(.35,.83,.9),reflected,1.-abs(dir.y))+.26*pow(gleam,8.);
+    }else if(road>4.5){
+      vec2 leaves=abs(n.y)>.6?xz:wall;
+      vec3 scrub=texture(grit,leaves*.142).rgb;
+      float flecks=.65*scrub.g+.19*scrub.r+.16*scrub.b;
+      if(road<5.5)c=mix(c,vec3(.23,.394,.244),.64*forest);
+      c*=.797+.288*smoothstep(.28,.66,flecks);
+      c+=vec3(.202,.24,.12)*(flecks-.43);
+    }
+    if(hasCoastDepth){
+      vec2 uv=(xz+wp.y*vec2(1.,.44)-vec2(16.,-1152.))/vec2(416.,2816.)+.5;
+      if(uv.x>.001&&uv.x<.999&&uv.y>.001&&uv.y<.999){
+        // Avoid sampling the same steep cliff face as its own occluder.
+        float facing=abs(dot(n,vec3(-1.,1.,-.44)));
+        float bias=.27+(1.-abs(n.y))*.91/max(.2,facing);
+        bias*=4096./float(textureSize(coastDepth,0).y);
+        float dark=1.-texture(coastDepth,vec3(uv,(64.-wp.y-bias)/224.+.5));
+        dark*=mix(.33,1.,smoothstep(.18,.76,facing));
+        c*=mix(vec3(1.),vec3(.632,.716,.825),dark);
+      }
+    }
+    float fog=1.-exp(-max(0.,dist-11.)*(.00241+.00198*forest));
+    float haze=smoothstep(275.,517.,dist);
+    vec3 air=mix(horizon,vec3(.646,.812,.818),forest*(1.-haze))+sunlight*gleam*gleam*.046;
+    return mix(c,air,mix(fog,1.,haze));
+  }
   void main(){
     vec3 c=col.rgb;
+    if(mountain<-.5){outColor=vec4(1.);return;}
+    if(mountain>5.5){outColor=vec4(coastColour(c),col.a);return;}
     if(night.x>.5){
       vec2 delta=wp.xz-beam.xy;
       float ahead=dot(delta,beam.zw);
@@ -366,7 +502,64 @@ export function renderer(canvas,forceSoftware=false){
   let skyVAO=upload(skyData),lastSky;
   const mountainU=loc("mountain"),rayU=loc("skyRays"),realmU=loc('realm');
   const hazeU=loc('hazeColour'),timeU=loc('time');
+  // Bake the coast once on entry. Player karts, moving rivals and their
+  // contact shadows remain dynamic. One hardware-filtered depth lookup
+  // replaces a second geometry pass every frame, even in the rear view.
+  const coastDepthU=loc('hasCoastDepth');
+  gl.uniform1i(loc('coastDepth'),1);
+  function depthTexture(width,height){
+    const texture=gl.createTexture(),t=gl.TEXTURE_2D;
+    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(t,texture);
+    gl.texImage2D(t,0,gl.DEPTH_COMPONENT16,width,height,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_SHORT,null);
+    gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(t,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(t,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
+    gl.texParameteri(t,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(t,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.activeTexture(gl.TEXTURE0);
+    return texture
+  }
+  const blank=depthTexture(1,1);
+  let coastSource,depthMap;
+  function bindDepth(texture){
+    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texture);gl.activeTexture(gl.TEXTURE0)
+  }
+  function bake(source){
+    if(coastSource===source)return;
+    coastSource=source;
+    bindDepth(blank);
+    if(depthMap){gl.deleteTexture(depthMap);depthMap=null}
+    gl.uniform1i(coastDepthU,0);
+    if(!source)return;
+    // Keep the map to 2 MiB on small devices, 8 MiB at full detail.
+    const device=globalThis.navigator;
+    const compact=device?.deviceMemory<=4||device?.hardwareConcurrency<=4||W*H<240000;
+    const height=Math.min(compact?2048:4096,gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_VIEWPORT_DIMS)[1]);
+    const width=height>>2;
+    const fbo=gl.createFramebuffer();
+    const texture=depthTexture(width,height);
+    bindDepth(blank);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,texture,0);
+    gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
+    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE){
+      gl.viewport(0,0,width,height);gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.18,1);
+      gl.uniform1f(mountainU,-1);
+      source.traverseVisible(obj=>{
+        const data=obj.data;if(!data||!data.idx.length)return;
+        gl.bindVertexArray(cache.get(data)||upload(data));
+        gl.uniformMatrix4fv(model,false,obj.matrixWorld.elements);
+        gl.drawElements(gl.TRIANGLES,data.idx.length,gl.UNSIGNED_INT,0)
+      });
+      gl.disable(gl.POLYGON_OFFSET_FILL);depthMap=texture;
+    }else gl.deleteTexture(texture);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fbo);
+    gl.viewport(0,0,W,H);
+    if(depthMap){bindDepth(depthMap);gl.uniform1i(coastDepthU,1)}
+  }
   gpu=(world,eye)=>{
+   bake(mountain===6?(world.coastalTerrain?world:world.children.find(o=>o.coastalTerrain)):undefined);
    if(lastSky!==sky){
     lastSky=sky;
     for(let i=0;i<8;i++)skyData.v.set(sky[i>>1],11*i+6);
@@ -417,7 +610,7 @@ export function renderer(canvas,forceSoftware=false){
   night=!!options.night;flash=options.flash||0;beam=options.beam||beam;
   scene.updateMatrixWorld();camera.updateMatrixWorld();
   cam.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(cam);
-  mountain=backdrop?.tour?5:options.track===SUMMIT?1:options.track===MOON?2:options.track===RING||options.track===NED?3:options.track===POLLY||options.track===JESSE?4:0;
+  mountain=options.track===GREAT_OCEAN?6:backdrop?.tour?5:options.track===SUMMIT?1:options.track===MOON?2:options.track===RING||options.track===NED?3:options.track===POLLY||options.track===JESSE?4:0;
   if(mountain&&gpu)rays.copy(camera.matrixWorld).setPosition(0,0,0).multiply(camera.projectionMatrixInverse);
   if(gpu){
    // Subtract eye before projection. At the end of a 23 km road, applying a

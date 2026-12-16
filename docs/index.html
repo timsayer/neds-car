@@ -7,10 +7,10 @@
 <title>Ned’s Car</title>
 <link rel="preload" as="font" href="lilita-one.woff2" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="race.css">
-<link rel="stylesheet" href="finish.css">
+<link rel="stylesheet" href="race.css?v=13">
+<link rel="stylesheet" href="finish.css?v=13">
 <link rel="stylesheet" href="online.css">
-<link rel="stylesheet" href="tour.css?v=10">
+<link rel="stylesheet" href="tour.css?v=13">
 <link rel="stylesheet" href="roadbook.css?v=12">
 </head>
 <body data-state="home" class="night" data-mode="0">
@@ -84,7 +84,7 @@
 <div class="rules"><select id="lapChoice" aria-label="Laps"><option value="1">1 lap</option><option value="3" selected>3 laps</option><option value="5">5 laps</option><option value="10">10 laps</option></select>
 <button class="chip" id="padsToggle" aria-pressed="true">Boosts on</button><button id="pitch" class="chip">Tilt pedals</button></div>
 </div>
-<button class="primary" id="drive" disabled>Race computer</button>
+<div id="raceGrid"><select id="opponents" aria-label="Computer opponents"></select><button class="primary" id="drive" disabled>Race computer</button></div>
 <div class="choices"><button id="trial">Time trial</button><button id="practice">Practice ∞</button></div>
 </div>
 <div id="workshop">
@@ -212,5 +212,5 @@
 </div></div>
 <div id="rotate"><svg><use href="#phoneIcon"/></svg>Turn your screen sideways</div>
 <div id="loading">Starting the engine…</div>
-<script type="module" src="grid.js?v=12"></script>
+<script type="module" src="grid.js?v=13"></script>
 </body></html>

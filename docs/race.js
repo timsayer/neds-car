@@ -1,16 +1,28 @@
 import {fresh,advance,limitAt,turnLoss,topSpeed,ringPace} from './drive.js';
 import {robotLane,headOn} from './roadplay.js';
 import {openRoad,separation} from './track.js';
-import {RING,MOON,NED,GREAT_OCEAN} from './courses.js';
+import {RING,MOON,NED,GREAT_OCEAN,paint} from './courses.js';
 import {length,wrap,bend,current,pools,nearestRamp,peak,frame} from './track.js';
 import {threat} from './haunts.js';
 import {clamp} from './render.js';
 
+import {seeded} from './ribbons.js';
+
+// The same driver always brings the same kart and driving habits. Grid order
+// and form are drawn once, so the simulation stays independent of frame rate.
+function rival(name,design,skill,daring,launch,trim,fur){
+ return {name,design,skill,daring,launch,paint:paint[design[2]],trim,fur}
+}
 export const GRID=[
- {name:'Pip',paint:0x00cfaa,trim:0xfaff66,fur:0xe99442,offset:11.1,lane:-2.23,pace:.962},
- {name:'Bolt',paint:0xff3847,trim:0xffe583,fur:0x869bbc,offset:9.6,lane:2.28,pace:1.007},
- {name:'Dash',paint:0x2288ff,trim:0xa9ffef,fur:0xffbe9e,offset:5.9,lane:-2.58,pace:.993},
- {name:'Mochi',paint:0xffad12,trim:0xf4447f,fur:0xfff0cd,offset:4.36,lane:2.43,pace:.937}
+ rival('Pip',   [1,0,2,0,0,0,0,0,0,0,0,1],.76,.54,7.6,0xfaff66,0xe99442),
+ rival('Bolt',  [2,1,5,1,1,1,1,1,1,1,1,2],.85,.65,7.1,0xffe583,0x869bbc),
+ rival('Dash',  [6,2,1,2,2,2,2,2,2,2,2,3],.80,.94,8.1,0xa9ffef,0xffbe9e),
+ rival('Mochi', [3,0,3,3,0,3,0,0,0,3,3,4],.68,.22,6.8,0xf4447f,0xfff0cd),
+ rival('Koa',   [4,1,4,0,1,0,2,2,2,4,2,5],.91,.29,7.0,0xffcf42,0xa7aab1),
+ rival('Blaze', [5,2,0,3,2,1,0,1,0,1,2,6],.78,.99,8.4,0xfff58b,0xea8139),
+ rival('Nova', [17,0,6,4,1,2,1,2,1,3,0,7],.89,.70,7.4,0xdc477f,0x865e50),
+ rival('Otto',  [9,1,7,2,0,3,2,1,2,2,1,8],.70,.38,7.3,0x65edea,0xae7752),
+ rival('Sky',   [7,2,9,1,2,0,0,0,1,0,2,9],.83,.81,7.9,0xecae5a,0x258ec3)
 ];
 export const LINE=14;
 export const LAPS=3;
@@ -22,41 +34,63 @@ export function timeString(ms){
  let t=Math.max(0,Math.round(ms)),m=Math.floor(t/60000);
  return m+':'+String(Math.floor(t/1000)%60).padStart(2,'0')+'.'+String(t%1000).padStart(3,'0')
 }
-export function startRun(player,type,level,night,items,phase=0,count=LAPS){
+export function startRun(player,type,level,night,items,phase=0,count=LAPS,opponents=4){
  if(openRoad)count=1;
  const field=[player];
- if(type==='race')GRID.forEach((g,id)=>{
-  let q=fresh();
-  q.bot={...g,id,phase:phase*(id%2?1:-1),targetSpeed:0,accel:6.6+.31*id+(level===2?1.18:0),move:0};
-  q.dist=q.s=g.offset;q.x=g.lane;
-  field.push(q)
- });
+ if(type==='race'){
+  const n=Number.isInteger(opponents)?clamp(opponents,1,GRID.length):4;
+  const random=seeded(Math.floor(phase*1e8)^0x611d3491),grid=GRID.slice();
+  for(let i=grid.length-1;i>0;i--){
+   const j=Math.floor(random()*(i+1));
+   [grid[i],grid[j]]=[grid[j],grid[i]]
+  }
+  const cols=n>6?3:2,rows=Math.ceil(n/cols);
+  for(let id=0;id<n;id++){
+   const q=fresh(),g=grid[id],row=Math.floor(id/cols);
+   const lane=(id%cols-(cols-1)/2)*(cols===3?3.94:4.8);
+   q.s=q.dist=4.12+4.36*(rows-row-1)-.34*(id%cols);q.x=lane;
+   q.design=g.design.slice();
+   q.design[11]=id+1; // The dashboard badge matches this kart's race number.
+   const form=(random()-.5)*.074;
+   q.bot={...g,id,phase:random()*Math.PI*2,start:lane,lane,move:0,targetSpeed:0,
+    pace:.969+(g.skill-.78)*.19+form,accel:g.launch+form*11+(level===2?1.18:0)};
+   field.push(q)
+  }
+  // Each pack has some drivers who brake early on the cliff leg and then
+  // attack on the way home. Choose by temperament, not by starting position.
+  if(current===GREAT_OCEAN){
+   const ranked=field.slice(1).map(q=>[q.bot,q.bot.daring+random()*.55]).sort((a,b)=>a[1]-b[1]);
+   ranked.slice(0,Math.round(n*.44)).forEach(([b],i)=>{b.caution=.31-.032*i+random()*.024})
+  }
+ }
  return {type,count,field,level,night,items,elapsed:0,carry:0,laps:[],lineTime:type==='trial'?null:0,
   lastSplit:0,parked:[0,0],done:false,contacts:[],finishLine:LINE+count*length,place:field.length,planIn:0}
 }
 function plan(run,q){
  const {night,level,field,items,elapsed}=run,b=q.bot;
- const {id,phase}=b;
+ const {id,phase,skill,daring}=b;
  let corner=bend(q.s+10),turn=Math.max(Math.abs(corner),Math.abs(bend(q.s+21)));
  const cap=topSpeed(level,night);
- const curveSpeed=current===RING?ringPace(q.s,cap):level===2?Math.min(cap,Math.sqrt(14/Math.max(.001,turn))):
+ const preview=current===RING||current===GREAT_OCEAN&&level===2;
+ const curveSpeed=preview?ringPace(q.s,cap):level===2?Math.min(cap,Math.sqrt(14/Math.max(.001,turn))):
    cap-turnLoss(Math.min(level===0?8:5,turn*164));
- let pace=b.pace+[-.069,-.081,-.18][level]+Math.sin(elapsed*.52+id*2.2+phase)*.059;
+ let pace=b.pace+[-.069,-.081,-.18][level]+Math.sin(elapsed*.52+id*2.2+phase)*.048;
+ pace+=(daring-.57)*clamp(turn*65)*.095;
  // Mild catch-up on assisted difficulties. Never change positions or teleport.
  const lead=q.dist-field[0].dist;
  if(level<2)pace-=clamp((lead-4)*.004,-.074,.078);
- if(level===2)pace-=(id-.8)*.024;
+ if(level===2)pace-=(1-skill)*.08;
  if(!night&&level===2)pace-=.012;
  // Drivers vary their lines and look ahead for a clear lane and useful pads.
  let lane=(id%2?1:-1)*(1.55+.69*Math.cos(elapsed*.87+id+phase))+1.43*Math.sin(elapsed*.36+id*3+phase);
  lane+=clamp(corner*38,-1.44,1.44);
- if(q.dist<25)lane=GRID[id].lane;
+ if(q.dist<25)lane=b.start;
  for(let item of items){
   let d=wrap(item.s-q.s);
-  if(d>25||q.used.has(item))continue;
+  if(d>17+15*skill+7*daring||q.used.has(item))continue;
   if(item.launchPad||item.lanes&&Math.abs(q.x-item.x)<item.span-.5)continue;
   if(item.type==='boost'){
-   if((id+Math.round(item.s/58)+q.lap)%4!==0)lane=item.x+(id%2?.69:-.69);
+   if((id+Math.round(item.s/58)+q.lap)%10<5+3*skill+2*daring)lane=item.x+(id%2?.69:-.69);
   }else if(Math.abs(lane-item.x)<2.19)lane=item.x-Math.sign(item.x)*2.82;
  }
  // Rivals see the same warnings. Their reaction times vary, and a kart
@@ -71,7 +105,7 @@ function plan(run,q){
   if(dist>0&&dist<143)lane=4.24*(((id+q.lap)%3)-1);
   if(pools.some(s=>q.s>=s-18&&q.s<=s+32))lane*=.31
  }
- let closest=12,leader;
+ let closest=9+7*skill,leader;
  for(let other of field){
   if(other===q||other.finish!=null)continue;
   const d=gap(q.s,other.s);
@@ -80,17 +114,28 @@ function plan(run,q){
  if(leader){
   if(!b.move||elapsed>b.until){
    b.move=leader.x>1?-1:leader.x< -1?1:q.x>leader.x?1:-1;
-   b.until=elapsed+1.19;
+   b.until=elapsed+.76+daring*.81;
   }
   b.line=clamp(leader.x+b.move*2.93,-4.93,4.93);
-  if(closest<4.8&&q.speed>leader.speed)pace*=.91;
+  if(closest<7-3.8*daring&&q.speed>leader.speed)pace*=.79+.15*daring;
  }
  if(elapsed<b.until)lane=b.line;
  if(current===NED)for(const hand of peak.hands){
   if(hand.s-q.s<52&&hand.s-q.s>0)lane=-hand.side*2.5
  }
- b.lane=robotLane(q,clamp(lane,-5.26,5.26),id);
- if(current===GREAT_OCEAN&&id===3&&q.s<2912)pace*=.74;
+ if(current===GREAT_OCEAN){
+  const passing=elapsed<b.until&&daring>.42;
+  const cutAcross=daring>.76&&Math.sin(elapsed*.62+phase)>.06;
+  // A bold pass may use the other lane. Cautious racers hold the left
+  // except when catching a slower rival on the return.
+  const slot=passing||cutAcross?1:0;
+  b.lane=robotLane(q,clamp(lane,-5.26,5.26),slot);
+  if(b.caution){
+   const margin=b.caution*(level===2?.72:1);
+   pace*=q.s<2912?1-margin:1+margin*(level===2?.82:.46)
+  }
+ }else b.lane=robotLane(q,clamp(lane,-5.26,5.26),id);
+ if(q.dist<25)b.lane=b.start;
  b.targetSpeed=curveSpeed*pace;
 }
 // A closing bumper transfers forward speed. Side contact transmits the

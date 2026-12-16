@@ -1,8 +1,11 @@
-import {V,group,box,ball,cyl,rod,quad,batch,PI,TAU,clamp} from './render.js';
+import {V,group,box,ball,cyl,rod,quad,faces,batch,PI,TAU,clamp} from './render.js';
 import {frame,along} from './track.js';
 import {greatOcean} from './australia.js';
 import {ribbonBatch,stamp,seeded} from './ribbons.js';
-import {sign} from './roadsigns.js';
+import {sign} from './coastsign.js';
+import {coastFauna} from './coastfauna.js';
+import {ausScenery} from './ausscenery.js';
+import {oceanLife} from './oceanlife.js';
 
 const {sin,cos,abs,max}=Math;
 const chalk=0xfbf6e3,gold=0xffbf21,red=0xe14733,navy=0x152e3d,steel=0x728a91;
@@ -10,6 +13,7 @@ const wood=0x64402b,blue=0x00608e,green=0x086057,sea=-12,both=[-1,1];
 const [inlet,beyond]=greatOcean.glass;
 const between=(s,l,r,fade=32)=>clamp((s-l)/fade)*clamp((r-s)/fade);
 const outcrop=s=>max(between(s,110,255),between(s,360,560),between(s,680,1170),between(s,1320,1540),between(s,2220,2800,78));
+const clearing=s=>abs(s-459)<49||abs(s-1472)<30||abs(s-2013)<54;
 const woods=s=>between(s,1760,2360,80);
 const pick=(r,colours)=>colours[Math.floor(r()*colours.length)];
 const waypoints=[
@@ -88,23 +92,45 @@ function deck(root){
 }
 const grass=[0x63874e,0x84a955,0x769846,0x96ad5d],stone=[0x815339,0xa6694a,0xb07852,0xc99566,0xdba26c,0xe7b975];
 const canopy=[0x1c534c,0x286655,0x477e55,0x589663];
+// Each gum shares a single baked mesh. Ragged clusters with trailing leaves
+// leave patches of sky between the forks, breaking up the roadside silhouette.
+function tuft(g,r,x,y,z,w,h,c){
+ const verts=[[x,y+h,z],[x,y-.72*h,z]],indices=[];
+ const n=11;
+ for(let i=0;i<n;i++){
+  const a=i*TAU/n,d=w*(.67+r()*.52),l=cos(a),m=sin(a);
+  const f=2+i*2,q=2+(i+1)%n*2;
+  verts.push([x+d*l*.8,y+h*(.37+.45*r()),z+.61*d*m],[x+d*l,y-h*(.04+r()*.46),z+.83*d*m]);
+  indices.push(0,q,f,f,q,q+1,q+1,f+1,f,1,f+1,q+1)
+ }
+ faces(g,c,verts,indices,0);
+ // Hanging sprays of leaves at the windward edge.
+ for(let i=0;i<15;i++){
+  const a=i*2.4,d=w*(.58+r()*.37),u=x+cos(a)*d,v=z+sin(a)*d*.82;
+  const b=y+h*(.06+.45*r()),k=w*(.18+.14*r());
+  quad(g,i%3?c:0x709350,[u-k*sin(a),b,v+k*cos(a)],[u+.18,b+.26*h,v-.24],
+   [u+k*sin(a),b,v-k*cos(a)],[u+.3*cos(a),b-h*(.61+.62*r()),v+.26*sin(a)]).gloss=0
+ }
+}
 function bush(r,tall){
  const g=group(null);
  if(tall){
-  // Pale, leaning eucalyptus trunks with high spreading crowns.
-  const bark=pick(r,[0xaa9571,0x9f8f71,0x786954]);
-  rod(g,bark,[0,-2,0],[.27,5,0],.4,0,6);
-  for(let j=0;j<5;j++){
-   const a=j*2.4,x=cos(a)*(1+j*.47),y=11-j*.86,z=sin(a)*(1+j*.45);
-   rod(g,bark,[.27,4.6,0],[x,y,z],.19,0,5);
-   ball(g,canopy[(j+2)%4],x,y,z,2.88,1.85,2.33,0,7);
-   ball(g,canopy[j%4],x+.22,y-.93,z,2.48,1.31,2.3,0,6)
+  const bark=pick(r,[0xb7a682,0xc2bb9e,0x938875]);
+  const fork=[.54-r(),3.7+r()*1.25,.42-r()*.9];
+  rod(g,0x716350,[0,-2,0],[.18,1.55,.23],.39,0,7);
+  rod(g,bark,[.18,1.21,.23],fork,.335,0,7);
+  for(let j=0;j<6;j++){
+   const a=j*2.4,l=cos(a),m=sin(a);
+   const x=l*(1+j*.61),y=11-j*.78+r()*1.6,z=m*(1+j*.6);
+   const branch=[x*.76+.6*m,fork[1]+(y-fork[1])*.4,z*.53];
+   rod(g,bark,fork,branch,.172,0,5);
+   rod(g,bark,branch,[x,y,z],.12,0,5);
+   tuft(g,r,x,y,z,2.06+r(),1.45+r()*.54,canopy[(j+2)%4]);
+   tuft(g,r,x-m*1.2,y-.78,z+l*1.2,1.52+r(),1.05,canopy[j%4])
   }
- }else{
-  for(let i=0;i<4;i++){
-   const a=i*2.21;
-   ball(g,pick(r,grass),cos(a),.37+i*.15,sin(a),1.42,1.1,1.63,0,6)
-  }
+ }else for(let i=0;i<3;i++){
+  const a=i*2.21;
+  tuft(g,r,cos(a),.42+i*.13,sin(a),1.45,1.17,pick(r,grass))
  }
  return batch(g)
 }
@@ -119,7 +145,7 @@ function coast(root,r){
   const turf=max(head,otway),blend=between(s,0,2752,80);
   const height=(15+head*19+otway*45+sin(s*.04)*6+r()*9)*blend;
   // Clear sightlines through cuttings and the two town high streets.
-  const cut=roadside(s);
+  const cut=max(roadside(s),between(s,1884,1977,18));
   const hamlet=between(s,511,714,21)||between(s,1557,1735,21);
   const face=11-turf*5+r()*2+cut*16+hamlet*24,shore=12+28*(1-head)+sin(s*.073)*2;
   const level=a.y-.24,drop=level-sea;
@@ -140,7 +166,7 @@ function coast(root,r){
   right.push(point(b,face+24,b.y+height),point(b,face+76,b.y+height*.7),point(b,face+145,b.y+height*1.8+18*r()*blend),point(b,face+315,b.y+height*.9));
   if(s<inlet||s>beyond){
    if(s%12===0)stamp(root,pick(r,gums),right[11],r()*TAU,1+r()*1.4,355);
-   if(s%8===0&&s>27&&s<2720&&cut<.35&&abs(s-454)>15&&abs(s-2016)>17){
+   if(s%8===0&&s>27&&s<2720&&cut<.35&&!clearing(s)){
     const tall=otway||s<156||s>340&&s<480||s>1040&&s<1540;
     if(s<490||s>695&&s<1540||s>1780){
      const at=right[1].clone().lerp(right[2],.42);
@@ -153,7 +179,12 @@ function coast(root,r){
   return {s,left,right,head,otway}
  }
  function join(mesh,a,b,palette){
-  for(let i=1;i<a.length;i++)mesh.face(a[i-1],a[i],b[i],b[i-1],palette[i-1],i===1?-.95:-1)
+  for(let i=1;i<a.length;i++){
+   const c=palette[i-1];
+   const coat=(c===0xb5ffff||c===0xaff8ee)?-1.46:(c===0x48dccd||c===0x19adb3)?-1.42:
+    (c===0xeec584||c===0xffe8bb)?-1:(c>>16)>(c>>8&255)?-1.32:-.95;
+   mesh.face(a[i-1],a[i],b[i],b[i-1],c,coat)
+  }
  }
  const start=profile(0);
  let prev=start,tile;
@@ -172,7 +203,7 @@ function coast(root,r){
     const a=wall[i-1],b=wall[i];
     for(let j=0;j<6;j++){
      const edge=(p,n)=>p.clone().setY(sea+(p.y-sea)*n/6);
-     tile.face(edge(a,j),edge(b,j),edge(b,j+1),edge(a,j+1),stone[(j+(i%2))%6])
+     tile.face(edge(a,j),edge(b,j),edge(b,j+1),edge(a,j+1),stone[(j+(i%2))%6],-1.32)
     }
    }
   }
@@ -183,10 +214,15 @@ function coast(root,r){
  for(const [s,k] of [[0,1],[2752,-1]]){
   const p=frame(s).pos;
   const row=(d,x,h)=>V(p.x+x,h,p.z+k*d);
-  for(let i=0;i<180;i+=6){
-   const side=d=>-68-8*sin(d*.045);
-   const slice=d=>[row(d,360,p.y-1.72),row(d,side(d),p.y-1.48),row(d,side(d)-6,sea+.3),row(d,side(d)-11,sea+.18)];
-   join(terrain,slice(i),slice(i+6),[0x86a955,pick(r,stone),0xaff8ee])
+  const side=d=>-68-8*sin(d*.045)+1.3*sin(.38*d)+2.13*sin(.22*d);
+  function ledge(d){
+   const x=side(d),y=p.y-1.48;
+   return [row(d,360,y-.24),row(d,x+6,y),row(d,x,y+.34*sin(.24*d)),
+    row(d,x-.7,y-1.14),row(d,x+.1,y-1.9),row(d,x-2.6,sea+3+.4*sin(d*.4)),
+    row(d,x-2,sea+.84),row(d,x-4,sea+.34),row(d,x-9,sea+.12),row(d,x-20,sea+.08)]
+  }
+  for(let i=0;i<180;i+=3){
+   join(terrain,ledge(i),ledge(i+3),[0x86a955,0x7c9847,0xc89a5d,0x8b583c,0xcd945d,0x956b50,0x745443,0xaff8ee,0x48dccd])
   }
   for(let j=0;j<21;j++){
    const p1=row(22+r()*146,59+r()*76,p.y-1.6);
@@ -194,14 +230,19 @@ function coast(root,r){
   }
   stamp(root,gums[0],row(74,0,p.y-1.6),0,1.55,300);
   for(let i=0;i<14;i++)stamp(root,pick(r,shrubs),row(80+17*cos(i*.45),19*sin(i*.45),p.y-1.6),i,1.7,185);
+  // Weathered seaward lip, avoiding a straight cut at the edge of the reserve.
   for(const d of [0,180]){
-   const rim=(x,h)=>row(d,x,h);
-   terrain.face(rim(-74,p.y-1.55),rim(360,p.y-1.55),rim(360,sea),rim(-74,sea),0xaf7551)
+   const end=x=>{
+    const t=(d?1:-1)*clamp((-x-22)/28),wave=3*sin(x*.27)+.91*sin(x*.86);
+    return [row(d,x,p.y-1.48),row(d+t*(4+wave),x,p.y-2),row(d+t*(6+wave),x,sea+4),
+     row(d+t*(5+wave),x,sea+.35),row(d+t*(9+wave),x,sea+.2)]
+   };
+   for(let i=-68;i<360;i+=4)join(terrain,end(i),end(i+4),[0x849e51,0xcd955c,0x92613f,0xaff8ee])
   }
   for(const shoulder of [(s?prev:start).right,(s?prev:start).left]){
    for(let j=1;j<shoulder.length;j++){
     const a=shoulder[j-1],b=shoulder[j];
-    terrain.face(a,b,b.clone().setY(sea),a.clone().setY(sea),0x856246)
+    terrain.face(a,b,b.clone().setY(sea),a.clone().setY(sea),0x856246,-1.32)
    }
   }
  }
@@ -231,13 +272,13 @@ function apostle(root,r,x,z,w,h){
   for(let j=0;j<strata.length-1;j++){
    const a=rows[j],b=rows[j+1],c=shades[j];
    const col=(Math.floor((c>>16)*light)<<16)|(Math.floor((c>>8&255)*light)<<8)|Math.floor((c&255)*light);
-   tile.face(a[i],a[nx],b[nx],b[i],col)
+   tile.face(a[i],a[nx],b[nx],b[i],col,-1.32)
   }
   const p=V(x,sea+h,z),cap=rows.at(-1);
-  tile.face(cap[i],cap[nx],p,p,0x998f42);
+  tile.face(cap[i],cap[nx],p,p,0x998f42,-.95);
   const rim=k=>rows[0][k].clone().setY(sea+.26);
   const foam=(k,r)=>rim(k).sub(V(x,0,z)).multiplyScalar(r).add(V(x,0,z)).setY(sea+.26);
-  tile.face(rim(i),rim(nx),foam(nx,1.25),foam(i,1.25),0xe3fff2);
+  tile.face(rim(i),rim(nx),foam(nx,1.25),foam(i,1.25),0xe3fff2,-1.46);
   tile.face(foam(i,1.25),foam(nx,1.25),foam(nx,1.73),foam(i,1.73),0x3ee1cc,-1.42)
  }
  tile.finish()
@@ -289,24 +330,7 @@ function water(root,r,animate){
   const b=stamp(root,pick(r,sail),V(x,sea,frame(s).pos.z),r()*PI,1.1+r()*.6,400);
   animate.push(t=>{b.rotation.z=.067*sin(2.4*t+s);b.position.y=sea+.27*cos(2.4*t+s)})
  }
- // Wind over the bridge opening and flocks above both piers.
- const gull=group(null);
- for(const k of both){
-  quad(gull,chalk,[0,0,-.26],[k*.74,.34,-.11],[k*1.69,.09,.35],[k*.65,.23,.31]);
-  quad(gull,navy,[k*.95,.28,.01],[k*1.91,.02,.5],[k*1.69,.09,.35],[k*1.69,.09,.35])
- }
- batch(gull);
- for(const at of [94,576,1230,1640,2355,2842]){
-  const p=frame(at).pos;
-  const flock=group(root,p.x,p.y+11,p.z);
-  for(let i=-3;i<=3;i++)stamp(flock,gull,V(4*i,sin(i),3*abs(i)),-1.3,1.35,180);
-  animate.push(t=>{
-   flock.position.x=p.x-19+40*sin(t*.53+at);
-   flock.position.y=p.y+8+2.4*sin(t*.91+at);
-   flock.position.z=p.z-30*cos(t*.53+at);
-   flock.rotation.y=-(t*.53+at)-PI/2
-  })
- }
+
 }
 function lighthouse(root){
  const f=frame(202),p=f.at(-24);p.y=f.pos.y;
@@ -355,6 +379,28 @@ function township(root,r){
     }
    }
    for(let k=-7;k<7;k++)box(g,k%2?paint:chalk,-6,3.75,k*.87+.43,3,.17,.85).rotation.z=.31;
+   // Weatherboards, folded awning hems, iron balconies and board racks.
+   for(let k=-7;k<7;k++)box(g,k%2?paint:chalk,-7.4,3.19,k*.87+.43,.13,.32,.84);
+   for(let k of both){
+    box(g,chalk,-7.34,1.56,k*5.84,.14,3.29,.14);
+    box(g,paint,-7.34,.38,k*5.84,.22,.84,.22);
+    for(let n=1;n<=floors;n++){
+     box(g,paint,.18,4.42*n-2.1,k*6.19,3.76,2.36,.17);
+     box(g,navy,.18,4.42*n-2.1,k*6.28,3.39,2.1,.05);
+     for(const x of [-.65,.86])box(g,chalk,x,4.42*n-2.1,k*6.33,.1,2.17,.09);
+     box(g,chalk,.18,4.42*n-3.21,k*6.33,3.93,.14,.35)
+    }
+   }
+   if(floors===2){
+    box(g,chalk,-5.67,4.58,0,1.57,.21,12.48);
+    box(g,paint,-6.38,5.69,0,.13,.14,12.25);
+    for(let i=-12;i<=12;i++)box(g,chalk,-6.38,5.09,i*.5,.071,1.13,.067)
+   }
+   if(j===1)for(let i=0;i<4;i++){
+    const board=ball(g,[0x40beda,0xe24432,0xf2be3c,0x30b896][i],-6.04,1.42,2.9+.75*i,.14,1.53,.36,.16,8);
+    board.rotation.z=-.19;
+    box(g,chalk,-6.04,1.37,2.9+.75*i,.32,.16,.71)
+   }
    box(g,0xbca999,-5.9,-.39,0,4,.66,13);
    batch(g).range=235;
    const t=sign(g,[name,'SURF SHOP','CAFE','BAKERY','FISH AND CHIPS','ICE CREAM'][j],8.82,1.53,paint,chalk);
@@ -392,52 +438,18 @@ function arch(root,s,heading,back,place,c){
  }
  batch(g).range=340;
  for(const k of both){
+  if(s===28){
+   const header=sign(g,k>0?'WELCOME TO':'WELCOME BACK',11.6,1.85,green,chalk);
+   header.position.set(0,10.43,k*1.11);header.rotation.y=k>0?0:PI
+  }
   const board=sign(g,k>0?heading:back,16.5,2.54,c,chalk);
   board.position.set(0,8.28,k*1.11);board.rotation.y=k>0?0:PI;
   const bottom=sign(g,place,8.68,1.68,wood,gold);
   bottom.position.set(0,6.35,k*1.13);bottom.rotation.y=board.rotation.y
  }
 }
-function wildlife(root,at,roo,animate){
- const f=frame(at),p=f.at(10.06),g=group(root,...p.toArray());
- g.rotation.y=f.yaw-.65;
- const fur=roo?0xb9612a:0x8496a5,pale=roo?0xffdb8c:chalk;
- const part=(c,x,y,z,w,h,d,angle=0)=>{const m=ball(g,c,x,y,z,w,h,d,.025,9);m.rotation.z=angle};
- if(roo){
-  part(fur,.08,1.11,0,.58,1.14,.5,-.41);
-  part(pale,.36,1.29,.2,.32,.76,.32,-.36);
-  part(fur,.66,2.04,0,.41,.78,.37,-.37);
-  part(fur,1.04,2.69,0,.58,.42,.42);
-  part(navy,1.57,2.62,0,.15,.13,.18);
-  rod(g,fur,[-.21,.96,0],[-1.25,.52,0],.24);
-  cyl(g,fur,-1.95,.33,0,.058,1.69,.25,8).rotation.z=-1.25;
-  for(const k of both){
-   part(fur,.69,3.14,k*.19,.175,.52,.12,.42);
-   part(fur,-.09,.79,k*.38,.34,.69,.3,-.48);
-   part(fur,.03,.25,k*.4,.23,.46,.17,.63);
-   part(fur,.48,.079,k*.4,.68,.15,.2);
-   part(fur,1,1.56,k*.35,.18,.59,.16,.59);
-   part(navy,1.23,2.79,k*.39,.089,.107,.09)
-  }
-  batch(g).range=165;g.rotation.y+=PI;g.scale.setScalar(1.46);
-  animate.push(t=>{g.position.y=p.y+1.05*max(0,sin(t*5))})
- }else{
-  cyl(g,0x8f714f,-.7,2.74,0,.37,7.5,.31,8);
-  part(fur,.14,2.16,0,.87,1.07,.67);
-  part(pale,.18,2.16,.22,.69,.99,.54);
-  part(fur,.26,3.62,0,1.17,.99,.94);
-  for(const k of both){
-   part(fur,.26+k*.98,4.06,0,.59,.58,.39);
-   part(pale,.26+k,4.08,.16,.48,.43,.33);
-   part(navy,.26+k*.56,3.67,.82,.087,.11,.11);
-   part(fur,.13+k*.72,2.18,.4,.41,.34,.52)
-  }
-  part(navy,.26,3.47,.91,.27,.4,.17);
-  batch(g).range=165;g.scale.setScalar(1.38)
- }
-}
-function signs(root,animate){
- arch(root,28,'GREAT OCEAN ROAD','WELCOME BACK','AUSTRALIA',green);
+function signs(root){
+ arch(root,28,'GREAT OCEAN ROAD','GREAT OCEAN ROAD','AUSTRALIA',green);
  arch(root,2912,'CHECKPOINT','12 APOSTLES','TURN BACK',blue);
  for(const k of [14,2912])for(let x=-8;x<8;x++){
   const g=along(root,k,x+.5,.046);
@@ -447,7 +459,7 @@ function signs(root,animate){
  function roadSign(s,label,c,side=1){
   const warn=c===gold,w=Math.min(11,2+Math.max(...label.split('\n').map(x=>x.length))*.79);
   const h=label.includes('\n')?3.74:2.43;
-  const f=frame(s),p=f.at(side*(8.92+w*.48));
+  const f=frame(s),p=f.at(side*((s===1940?8.31:8.92)+w*.48));
   if(side>0&&s<2752)p.y=f.at(8).y;
   const g=group(root,...p.toArray());g.rotation.y=f.yaw;
   for(let k of both)box(g,steel,k*w*.35,1,0,.14,6.8,.14);
@@ -455,7 +467,7 @@ function signs(root,animate){
   if(warn)box(g,gold,0,6.66,0,2.05,2.05,.18,0,-1).rotation.z=PI/4;
   batch(g).range=260;
   for(let k of both){
-   const caption=s===2662&&k<0?'RETURN\nKEEP LEFT':
+   const caption=s===5766&&k<0?'SURF COAST\nVICTORIA':s===2662&&k<0?'RETURN\nKEEP LEFT':
     (s===1406&&k>0||s===1159&&k<0)?'TWO WAY\nKEEP LEFT':label;
    const t=sign(g,caption,w,h,c,warn?navy:chalk);
    t.position.set(0,3.98,k*.11);t.rotation.y=k>0?0:PI;
@@ -468,7 +480,7 @@ function signs(root,animate){
  for(const [s,t,c] of waypoints)roadSign(s,t,c);
  roadSign(1406,'GLASS BRIDGE\nNO RAILS',gold,-1);
  roadSign(5824+75,'FINISH\nKEEP LEFT',green,-1);
- wildlife(root,454,true,animate);wildlife(root,2016,false,animate);
+ roadSign(5766,'GREAT OCEAN ROAD\nAUSTRALIA',green,1);
  for(const s of [2752,5824]){
   for(let d=59;d<288;d+=32){
    const p=along(root,s+d,-9.25,1.48);
@@ -511,7 +523,7 @@ function scrub(root,r){
  }
  batch(fern);
  for(let s=7;s<2750;s+=5.6+r()*5){
-  if(s>inlet-9&&s<beyond+8)continue;
+  if(clearing(s)||s>inlet-9&&s<beyond+8)continue;
   const f=frame(s),forest=woods(s)>.5,k=r()<.55?-1:1;
   const a=f.at(k*(forest?11.84:9.59));
   a.x+=k*(.31+.41*r());a.y-=.25;
@@ -522,11 +534,11 @@ function scrub(root,r){
  const crown=group(null);
  for(let i=0;i<12;i++){
   const x=(i%3-1)*2.9,z=Math.floor(i/3)*3-4;
-  ball(crown,pick(r,canopy),x,r()*1.6,z,4.5,2.2,3.72,0,7)
+  tuft(crown,r,x,r()*1.6,z,4.15,2.1,pick(r,canopy))
  }
  batch(crown);
  for(let s=1810;s<2300;s+=10+r()*7){
-  if(r()<.13||roadside(s)>.34||abs(s-2016)<13)continue;
+  if(r()<.13||roadside(s)>.34||clearing(s))continue;
   for(const k of both){
    const f=frame(s),p=f.at(k*11,0),height=13.5+r()*4;
    const tree=group(root,...p.toArray());
@@ -569,14 +581,16 @@ function rockpool(root,r){
  }
 }
 export function greatOceanWorld(root){
+ root.coastalTerrain=true;
  const r=seeded(912),animate=[];
  water(root,r,animate);
  coast(root,r);
  deck(root);
  lighthouse(root);
  township(root,r);
- signs(root,animate);
+ signs(root);
  scrub(root,r);
+ animate.push(coastFauna(root),oceanLife(root),ausScenery(root));
  const spray=rockpool(root,r);
- return {glass:greatOcean.glass,update(t,q){for(const tick of animate)tick(t);spray(q)}}
+ return {glass:greatOcean.glass,update(t,q){for(const tick of animate)tick(t,q);spray(q)}}
 }

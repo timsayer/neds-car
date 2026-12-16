@@ -1,4 +1,5 @@
 import {RING} from './courses.js';
+import {GREAT_OCEAN,opposite} from './australia.js';
 import {wrap,length,current} from './track.js';
 const clips=['motor','start','thunder','groan','howl','air','boost','cave','skid','snarl'];
 export function sound(){
@@ -56,13 +57,18 @@ export function sound(){
   // Bring a passing engine into the stereo field, including alongside or
   // just behind the player, where the chase camera cannot see it.
   let near=19,pan=0,pitch=1;
+  const mirror=current===GREAT_OCEAN?opposite(q.s):null;
   if(field)for(let c of field){
    if(c===q||c.dnf||c.roll?.stopped)continue;
-   const dz=wrap(c.s-q.s+length/2)-length/2,dx=c.x-q.x;
-   const distance=Math.hypot(dx,dz);
+   // For a car coming the other way, both its lane and its velocity
+   // have the opposite sign. Let the engine drop in pitch as it passes.
+   const meeting=mirror!=null&&opposite(c.s)!=null&&Math.abs(mirror-c.s)<38;
+   const dz=meeting?mirror-c.s:wrap(c.s-q.s+length/2)-length/2,dx=(meeting?-c.x:c.x)-q.x;
+   const distance=Math.hypot(dx,dz)*(meeting?.54:1);
    if(distance>=near)continue;
-   near=distance;pan=dx/(distance+.5);
-   pitch=.71+.023*c.speed/gearing+Math.max(-.15,Math.min(.15,Math.sign(dz)*(v-c.speed/gearing)*.012));
+   near=distance;pan=dx/(Math.hypot(dx,dz*(meeting?.24:1))+.5);
+   pitch=meeting?1.43+.006*c.speed+.31*Math.tanh(dz*.36):
+    .71+.023*c.speed/gearing+Math.max(-.15,Math.min(.15,Math.sign(dz)*(v-c.speed/gearing)*.012));
   }
   set('rival',.33*(1-near/19)**1.45,pitch,pan);
   set('air',q.air?.91:Math.min(.68,v*.018),.67+v*.021,-q.steer*.27);

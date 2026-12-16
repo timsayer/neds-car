@@ -22,7 +22,9 @@ Beginner provides automatic acceleration and lane assistance. Intermediate uses 
 
 On a keyboard use the arrows or WASD, X for reverse, C for chase, cockpit or overhead view and hold R to look back. P pauses solo play. The mirror button works while held.
 
-Solo offers computer races, time trials and practice. Practice is endless on circuits and ends at the destination on one-way routes. Story awards one star for finishing, two for a podium and three for a win. A finish opens the next chapter. All 21 courses are open immediately for quick races and friends. Story keeps the original five chapters. Classics keeps Sunny and Halloween with their original karts. [Track and sound credits](docs/credits.html).
+In **Solo → Quick race** or **Classics**, select 1–9 computer opponents next to **Race computer**. The game remembers your selection on this device. Drivers have their own pace, braking, acceleration and overtaking preferences. The starting order and form change between races. Story keeps four rivals. Only races with friends count towards the online rankings.
+
+Solo also offers time trials and practice. Practice is endless on circuits and ends at the destination on one-way routes. Story awards one star for finishing, two for a podium and three for a win. A finish opens the next chapter. All 21 courses are open immediately for quick races and friends. Story keeps the original five chapters. Classics keeps Sunny and Halloween with their original karts. [Track and sound credits](docs/credits.html).
 
 ## Road trips
 
@@ -41,6 +43,8 @@ These are compressed, hand-built scenic drives. The game uses invented road alig
 The Nullarbor has 11 drive-through roadhouses. A full tank covers about 30% of the trip. An empty tank limits speed to half until the next fill. With boosts enabled a fuel stop also gives a short burst of speed.
 
 [Great Ocean Road](https://timsayer.github.io/neds-car/?track=great-ocean-road) remains a lap race. Keep left on the shared road out to the Twelve Apostles, pass the roundabout checkpoint and return on the same stretch. Opposing drivers can collide. The imaginary glass span has open sides. Going over the edge costs three seconds before the kart returns to the road. A round trip takes about two minutes on Beginner.
+
+[Try the ten-kart grid](https://timsayer.github.io/neds-car/?track=great-ocean-road&opponents=9) or set the opponent selector to nine if you have a saved preference. The map puts outbound badges above the route and returning drivers below. Amber highlights show who is approaching from the opposite direction. Look for kangaroos near Eastern View, koalas at Kennett River and in the Otways, dolphins, humpbacks and low-flying gulls. Wildlife is decorative.
 
 ## Family circuits
 
@@ -86,6 +90,7 @@ node tests/summit.mjs
 node tests/expansion.mjs
 node tests/family.mjs
 node tests/roadtrip.mjs
+node tests/solo-grid.mjs
 ```
 
 Run `npx wrangler@4 dev --local --port 8877` and `python3 -m http.server 8080 --directory docs` in separate terminals. With ws and Playwright available, point CHROME at Chromium and run the following locally. The portraits script regenerates the garage thumbnails from the actual character meshes.

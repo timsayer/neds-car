@@ -28,6 +28,11 @@ h1{width:calc(var(--tour)*42);top:29%}
 #raceOptions option{background:#081a36;color:white}
 #pit #drive{font-size:1.86em;margin:.51em auto;min-height:1.65em}
 #pit .choices button{font-size:1em}
+#raceGrid{display:flex;gap:.64em;align-items:center}
+#raceGrid #opponents{min-width:0;max-width:42%;border:1px solid #84bed9;border-radius:.66em;background:#081936;color:#fff;font:inherit;padding:.47em .34em;min-height:3em;touch-action:manipulation}
+#pit #raceGrid #drive{flex:1;min-width:0;width:auto;padding-inline:.2em;font-size:1.5em;min-height:2em}
+.story #opponents{display:none}
+@media(max-width:620px){#pit #raceGrid #drive{font-size:1.25em}#raceGrid{gap:.35em}#raceGrid #opponents{font-size:.9em}}
 #pit .modes,#social .modes{font-size:.93em;box-shadow:none;border:1px solid #9ebdff73;padding:.19em}
 #raceOptions .modes button{flex:1;padding-inline:.38em}
 #pit p,#raceOptions p,#tables p,#clubForm p{font-size:.88em;line-height:1.4;color:#dceeff;margin:.56em 0 .77em;text-align:center}

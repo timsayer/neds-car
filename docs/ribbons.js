@@ -3,10 +3,12 @@
 import {T,group} from './render.js';
 export function ribbonBatch(root,range){
  const g=group(root),verts=[],indices=[],bounds=new T.Box3();
- function pair(a,b,col,spec){
+ // Unlit coastal asphalt uses the normal's spare x component for
+ // signed distance from the centreline, even through banked turns.
+ function pair(a,b,col,spec,x1=0,x2=0){
   const base=verts.length/11,r=col>>16,green=col>>8&255,blue=col&255;
   bounds.expandByPoint(a);bounds.expandByPoint(b);
-  verts.push(a.x,a.y,a.z,0,1,0,r,green,blue,spec,1,b.x,b.y,b.z,0,1,0,r,green,blue,spec,1);
+  verts.push(a.x,a.y,a.z,spec===-1.23?x1:0,1,0,r,green,blue,spec,1,b.x,b.y,b.z,spec===-1.23?x2:0,1,0,r,green,blue,spec,1);
   return base
  }
  function connect(i,j){indices.push(i,i+1,j+1,i,j+1,j)}
@@ -19,8 +21,8 @@ export function ribbonBatch(root,range){
   return (x1,x2,h1,h2,col,spec=-1)=>{
    const p=prev[row.length];
    const i=p&&p.x1===x1&&p.x2===x2&&p.h1===h1&&p.h2===h2&&p.col===col&&p.spec===spec?
-    p.j:pair(a.at(x1,h1),a.at(x2,h2),col,spec);
-   const j=pair(b.at(x1,h1),b.at(x2,h2),col,spec);
+    p.j:pair(a.at(x1,h1),a.at(x2,h2),col,spec,x1,x2);
+   const j=pair(b.at(x1,h1),b.at(x2,h2),col,spec,x1,x2);
    row.push({x1,x2,h1,h2,col,spec,j});connect(i,j)
   }
  }

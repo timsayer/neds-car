@@ -17,7 +17,7 @@ export const driverName=()=>initials(read(driverKey))||'NED';
 function isEntry(e){
  return !!e&&e.name&&initials(e.name)===e.name&&Array.isArray(e.laps)&&[1,3,5,10].includes(e.laps.length)&&
  e.laps.every(v=>Number.isSafeInteger(v)&&v>0)&&e.laps.reduce((a,b)=>a+b,0)===e.total&&
- Number.isSafeInteger(e.date)&&Number.isInteger(e.place)&&e.place>=1&&e.place<=5
+ Number.isSafeInteger(e.date)&&Number.isInteger(e.place)&&e.place>=1&&e.place<=10
 }
 const empty=()=>({top:[],quick:null});
 export function board(filter){

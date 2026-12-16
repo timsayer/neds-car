@@ -124,8 +124,9 @@ export function paddock(scene){
  }
 }
 export function garage(scene){
- const models=GRID.map((g,id)=>build(scene,g,id));
+ const models=GRID.slice(0,4).map((g,id)=>build(scene,g,id));
  return function update(run,viewer,dt,clock,first){
+  while(models.length<(run?.field.length||0)-1)models.push(build(scene,GRID[models.length],models.length));
   models.forEach((pose,i)=>{const car=run?.field.find(q=>q.bot?.id===i);pose(car?.dnf?null:car,viewer,dt,clock,first)});
  };
 }

@@ -2,10 +2,12 @@ import {fields,validCode,course} from './net.js';
 import {fresh} from './drive.js';
 import {journeys} from './journeys.js';
 import {station,separation,length} from './track.js';
-import {GRID,LINE,LAPS,timeString} from './race.js';
+import {LINE,LAPS,timeString} from './race.js';
 import {courses,nick,trackId,paint,SUMMIT,MOON,RING} from './courses.js';
 import {driver,setName} from './season.js';
 import {difficulty} from './net.js';
+// Preserve lobby colours independently of the changing solo grid.
+const seatsPalette=[0x00cfaa,0xff3847,0x2288ff,0xffad12,...paint.slice(4,8)];
 const eventTitle=g=>courses[trackId(g.track,g.night)].name+'  ·  '+difficulty[g.level]+'  ·  '+(journeys[g.track]?'One way':(g.count||3)+' lap'+(g.count===1?'':'s'));
 const $=id=>document.getElementById(id);
 const local=['127.0.0.1','localhost'].includes(location.hostname);
@@ -64,7 +66,7 @@ export function friends(api){
   const seats=$('players');seats.replaceChildren();
   m.seats.forEach((p,i)=>{
    const el=document.createElement('span'),tag=document.createElement('b'),status=document.createElement('small');
-   tag.style.color=i===me?'#fff':'#'+(GRID[i]?.paint??paint[i]).toString(16).padStart(6,'0');
+   tag.style.color=i===me?'#fff':'#'+seatsPalette[i].toString(16).padStart(6,'0');
    tag.textContent=p.name+(i===me?' · You':'');
    status.textContent=!p.online?'Offline':i===m.host?'Host':p.ready?'Ready':'Waiting';
    el.append(tag,status);seats.append(el);
