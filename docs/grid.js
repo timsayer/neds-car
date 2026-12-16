@@ -7818,6 +7818,93 @@ var samples = [
 var nordPath = [];
 for (let i = 0; i < samples.length; i += 3) nordPath.push([samples[i] / 100, samples[i + 1] / 100, samples[i + 2] / 100]);
 
+// docs/uktracks.js
+var silverstonePath = [
+  [0, 0, 0],
+  [75, 20, 0],
+  [160, 72, 1],
+  [235, 145, 2],
+  [260, 225, 2],
+  [220, 285, 2],
+  [125, 315, 1],
+  [30, 300, 1],
+  [-30, 250, 1],
+  [-40, 175, 1],
+  [-5, 110, 0],
+  [80, 78, 0],
+  [190, 92, 1],
+  [305, 150, 2],
+  [410, 205, 3],
+  [520, 212, 4],
+  [620, 180, 4],
+  [695, 115, 3],
+  [720, 25, 2],
+  [690, -55, 1],
+  [630, -120, 0],
+  [548, -150, 0],
+  [465, -128, 0],
+  [410, -70, 0],
+  [385, 10, 0],
+  [415, 92, 1],
+  [500, 145, 2],
+  [600, 154, 3],
+  [700, 115, 3],
+  [770, 45, 2],
+  [805, -45, 1],
+  [790, -140, 0],
+  [740, -215, -1],
+  [660, -260, -1],
+  [570, -260, -1],
+  [485, -225, 0],
+  [430, -165, 0],
+  [400, -90, 0],
+  [370, -18, 0],
+  [305, 18, 0],
+  [225, 3, 0],
+  [150, -35, 0],
+  [75, -28, 0]
+];
+var goodwoodPath = [
+  [0, 0, 0],
+  [85, 5, 0],
+  [165, 42, 1],
+  [235, 105, 2],
+  [260, 180, 3],
+  [230, 245, 3],
+  [160, 285, 2],
+  [75, 278, 1],
+  [8, 235, 1],
+  [-28, 170, 0],
+  [-12, 105, 0],
+  [45, 65, 0],
+  [120, 70, 1],
+  [184, 115, 2],
+  [210, 180, 2],
+  [188, 245, 2],
+  [130, 285, 2],
+  [58, 300, 1],
+  [-20, 275, 0],
+  [-88, 230, 0],
+  [-128, 170, 0],
+  [-120, 102, 0],
+  [-70, 55, 0],
+  [-8, 38, 0],
+  [55, 52, 0],
+  [105, 28, 0],
+  [122, -32, 0],
+  [105, -94, -1],
+  [48, -130, -1],
+  [-20, -116, 0],
+  [-55, -70, 0],
+  [-45, -12, 0]
+];
+var SILVERSTONE = 10;
+var GOODWOOD = 11;
+var ukCourses = {
+  [SILVERSTONE]: { name: "Silverstone", feature: "British Grand Prix \u2022 Maggotts and Becketts \u2022 Hangar Straight", path: silverstonePath, banks: 4.2, length: 5891, theme: "silverstone" },
+  [GOODWOOD]: { name: "Goodwood", feature: "Goodwood House \u2022 Lavant \u2022 fast historic airfield circuit", path: goodwoodPath, banks: 3.2, length: 3800, theme: "goodwood" }
+};
+
 // docs/courses.js
 var tours = [
   {
@@ -7951,8 +8038,8 @@ var lunar = {
   ]
 };
 var ring = { name: "N\xFCrburgring", feature: "Nordschleife \u2022 20.832 km \u2022 Extreme banking \u2022 High speed", path: nordPath };
-var courses = tours.concat(classics, summit, lunar, ring);
-var tourIds = [...tours.keys(), SUMMIT, MOON, RING];
+var courses = tours.concat(classics, summit, lunar, ring, ukCourses[SILVERSTONE], ukCourses[GOODWOOD]);
+var tourIds = [...tours.keys(), SUMMIT, MOON, RING, SILVERSTONE, GOODWOOD];
 var menuIds = [...tourIds, 5, 6];
 var isClassic = (id) => id === 5 || id === 6;
 var trackId = (track2, night2) => Number.isInteger(track2) && courses[track2] ? track2 : night2 ? 6 : 5;
@@ -8809,10 +8896,10 @@ function banking(s) {
 }
 function chooseTrack(id) {
   current = typeof id === "boolean" ? id ? 6 : 5 : id;
-  count = current === RING ? 8192 : current === MOON ? 3072 : 2048;
+  count = current === RING ? 8192 : current === MOON ? 3072 : current === SILVERSTONE || current === GOODWOOD ? 3072 : 2048;
   const curve = curves[current];
   curve.arcLengthDivisions = current === RING ? 8192 : 2e3;
-  length = current === RING ? 20832 : curve.getLength();
+  length = current === RING ? 20832 : ukCourses[current]?.length || curve.getLength();
   if (!paths.has(curve)) {
     path = Array.from({ length: count }, (_, i) => curve.getPointAt(i / count));
     ramps = [];
@@ -8840,6 +8927,14 @@ function chooseTrack(id) {
         path[launch2 + i].y += 2.8 * (d <= 0 ? u * u : u * u * (3 - 2 * u));
       }
     }
+    if (current === SILVERSTONE || current === GOODWOOD) {
+      const scale = ukCourses[current].length / curve.getLength();
+      path.forEach((p) => {
+        p.x *= scale;
+        p.z *= scale;
+        p.y *= scale * 0.18;
+      });
+    }
     const tangents = path.map((_, i) => point(length * i / count + 1).sub(point(length * i / count - 1)).normalize());
     slopes = tangents.map((p) => p.y);
     const step = Math.round(3 * count / length);
@@ -8861,6 +8956,8 @@ function chooseTrack(id) {
         const maxAngle = bowl2 ? 0.52 : 0.32;
         return -clamp(roll * (bowl2 ? 15.8 : 9), -maxAngle, maxAngle) * clamp((d - 43) / 24);
       }
+      if (current === SILVERSTONE || current === GOODWOOD)
+        return -clamp(roll * (ukCourses[current].banks || 3), -0.2, 0.2) * clamp((d - 30) / 24);
       return -clamp(roll * (courses[current]?.banks || 0), -0.245, 0.245) * clamp((d - 32) / 21) * (1 - clamp((27 - fordDistance(i / count * length)) / 12));
     });
     paths.set(curve, { path, turns, banks, slopes, lip, ramps });
@@ -9373,6 +9470,8 @@ function turnLoss(loss) {
 }
 function topSpeed(mode2, night2) {
   if (current === RING) return [62, 73, 85][mode2];
+  if (current === SILVERSTONE) return [58, 70, 82][mode2];
+  if (current === GOODWOOD) return [51, 62, 72][mode2];
   if (current === MOON) return [20, 24, 29][mode2];
   return [17.6, 23, 31][mode2] + (night2 ? 5.5 : 0);
 }
@@ -9385,19 +9484,19 @@ function advance(q2, input, dt, mode2 = 0, night2 = false, gas = false, brake = 
   const before = q2.lap, pro = mode2 === 2, easy = mode2 === 0;
   for (let t = dt; t > 0; t -= 1 / 90) {
     const h = Math.min(t, 1 / 90), curve = bend(q2.s), turn = bend(q2.s + 6), ahead = bend(q2.s + 17);
-    const summit2 = current === SUMMIT, moon = current === MOON, ring3 = current === RING, airborne = q2.air > 0;
+    const summit2 = current === SUMMIT, moon = current === MOON, ring3 = current === RING, uk = current === SILVERSTONE || current === GOODWOOD, airborne = q2.air > 0;
     const ramp = moon ? nearestRamp(q2.s) : lip;
     const laneAssist = moon && (ramp === lip || q2.s > ramp - 153) && q2.s <= ramp;
-    const scale = ring3 ? 2.85 : 1;
-    const incline = summit2 || ring3 ? grade(q2.s) : 0, bank = summit2 || ring3 || moon ? banking(q2.s) : 0;
+    const scale = ring3 ? 2.85 : uk ? 2.35 : 1;
+    const incline = summit2 || ring3 || uk ? grade(q2.s) : 0, bank = summit2 || ring3 || uk || moon ? banking(q2.s) : 0;
     const slope = incline > 0 && Math.abs(q2.s - lip) > 20 ? incline * 0.78 : incline;
     const support = Math.max(0, -Math.sign(curve) * Math.sin(bank));
     for (let k of ["landing", "boost", "grit", "oil", "spin", "bounce", "hit", "spinLock", "shock", "drag"]) q2[k] = Math.max(0, q2[k] - h);
     const cap = topSpeed(mode2, night2);
-    let target = q2.bot ? q2.bot.targetSpeed : ring3 ? ringPace(q2.s, cap) : cap - turnLoss(Math.min(easy ? 8 : 4, Math.max(Math.abs(ahead), Math.abs(turn)) * 165));
+    let target = q2.bot ? q2.bot.targetSpeed : ring3 || uk ? ringPace(q2.s, cap) : cap - turnLoss(Math.min(easy ? 8 : 4, Math.max(Math.abs(ahead), Math.abs(turn)) * 165));
     if (!q2.boost && !airborne) q2.charge = 0;
     if (q2.boost > 0) {
-      if (ring3) target = (pro && !q2.bot ? cap : target) + 19;
+      if (ring3 || uk) target = (pro && !q2.bot ? cap : target) + 19;
       else if (moon && q2.charge) target = Math.min(43, cap + q2.charge * 5.6);
       else target = (q2.bot ? q2.bot.targetSpeed : cap) + 9;
     }
@@ -9429,10 +9528,10 @@ function advance(q2, input, dt, mode2 = 0, night2 = false, gas = false, brake = 
     else if (!easy && !q2.throttle) q2.speed = Math.max(0, q2.speed - (scale * 1.8 + 0.13 * q2.speed) * h);
     else {
       const cruise = (pro && !q2.bot && !q2.boost && !q2.grit && !q2.drag && !goo2 ? cap : target) - slope * (pro ? 11 : 8);
-      const decel = ring3 ? 35 : goo2 ? 32 : summit2 && !q2.grit && !q2.drag ? 9 : 15;
+      const decel = ring3 || uk ? 35 : goo2 ? 32 : summit2 && !q2.grit && !q2.drag ? 9 : 15;
       q2.speed += clamp((cruise - q2.speed) * 1.42, -decel, scale * (q2.boost ? 21 : q2.bot ? q2.bot.accel : pro ? 9 : 7.5)) * h;
     }
-    if (!airborne && (summit2 || ring3) && !pedal && !backing && !q2.spin && q2.speed >= 0)
+    if (!airborne && (summit2 || ring3 || uk) && !pedal && !backing && !q2.spin && q2.speed >= 0)
       q2.speed = Math.max(0, q2.speed - 9.81 * slope * h);
     if (goo2) q2.speed *= Math.exp(-0.52 * goo2 * h);
     if (water2) q2.speed *= Math.exp(-1.23 * water2 * h);
@@ -9556,7 +9655,7 @@ function advance(q2, input, dt, mode2 = 0, night2 = false, gas = false, brake = 
 }
 function newMotion() {
   let pitch = 0;
-  let samples2 = 0, zero = null, current2 = null, last2 = 0, source = "", filtered = 0, active = false;
+  let samples2 = 0, zero = null, current2 = null, last2 = 0, source = "", filtered = 0, active = false, stable = 0;
   const delta = (x) => Math.atan2(Math.sin(x), Math.cos(x));
   function receive(x, y, kind, time, z = 0) {
     if (!active || !Number.isFinite(x + y) || Math.hypot(x, y) < 0.19) return;
@@ -9567,19 +9666,24 @@ function newMotion() {
       samples2 = 0;
       current2 = null;
       filtered = 0;
+      stable = 0;
     }
     pitch += (Math.atan2(Math.abs(z), Math.hypot(x, y)) * 180 / PI - pitch) * (samples2 ? 0.23 : 1);
     let a = Math.atan2(x, y);
     if (current2 === null) current2 = a;
-    current2 += delta(a - current2) * clamp((time - last2) / 85, 0.12, 1);
+    const elapsed = last2 ? Math.max(8, time - last2) : 0;
+    current2 += delta(a - current2) * clamp(elapsed / 50, 0.2, 1);
     last2 = time;
     if (zero === null) zero = current2;
-    if (samples2 < 8) {
+    if (samples2 < 18) {
       samples2++;
       zero += delta(current2 - zero) / samples2;
     }
     let deflection = -delta(current2 - zero) * 180 / PI;
-    filtered = Math.sign(deflection) * clamp((Math.abs(deflection) - 2.1) / 22);
+    const dead = Math.abs(deflection) < 3.5 ? 0 : deflection - Math.sign(deflection) * 3.5;
+    const target = Math.sign(dead) * clamp(Math.abs(dead) / 16);
+    filtered += (target - filtered) * (1 - Math.exp(-9 * elapsed / 1e3));
+    if (Math.abs(filtered) < 0.025) filtered = 0;
   }
   function listenMotion(e) {
     let g = e.accelerationIncludingGravity;
@@ -9597,6 +9701,7 @@ function newMotion() {
     current2 = null;
     source = "";
     last2 = 0;
+    stable = 0;
   }
   function stop() {
     active = false;
@@ -10593,7 +10698,7 @@ function season(api) {
   };
   for (const action of ["make", "join"]) $2(action + "Club").onclick = () => scoreboard({ action: action === "make" ? "create" : "join", kind: $2("kind").value, title: $2("clubTitle").value, code: $2("clubCode").value.trim() });
   const link = new URLSearchParams(location.search).get("track");
-  choose(link === "summit" ? SUMMIT : link === "moon" ? MOON : link === "ring" ? RING : 0);
+  choose(link === "summit" ? SUMMIT : link === "moon" ? MOON : link === "ring" ? RING : link === "silverstone" ? 10 : link === "goodwood" ? 11 : 0);
   pitch();
   return { close, sync: () => choose(api.track()), host: () => {
     close();
@@ -11923,9 +12028,9 @@ function ringWorld(root) {
   road(root);
   gantry(root);
   const rand3 = seeded(1984), groves = Array.from({ length: 10 }, (_, i) => trees(rand3, i < 5)), hill = hillside2(rand3);
-  const banner = group(null);
-  flag2(banner, 0, 0);
-  batch(banner);
+  const banner2 = group(null);
+  flag2(banner2, 0, 0);
+  batch(banner2);
   const seats = stand(rand3), houses = [0, 1, 2].map(chalet2), crowd = [0, 1, 2, 3].map(fans), wire = fence();
   const pick2 = (list) => list[Math.floor(rand3() * list.length)];
   const index = /* @__PURE__ */ new Map(), key2 = (p) => Math.floor(p.x / 32) * 1024 + Math.floor(p.z / 32);
@@ -11951,7 +12056,7 @@ function ringWorld(root) {
         }
       }
       if (k < 0 && (Math.abs(s - 12101) < 154 || Math.abs(s - 17012) < 154)) {
-        if (s % 32 === 0) stamp(root, banner, place(7), yaw, 1.12, 225);
+        if (s % 32 === 0) stamp(root, banner2, place(7), yaw, 1.12, 225);
         continue;
       }
       if (k < 0 && s > 18520 && s < 19065) continue;
@@ -11975,10 +12080,84 @@ function ringWorld(root) {
   return {};
 }
 
+// docs/ukworld.js
+var red4 = 14231349;
+var white4 = 16250089;
+var metal2 = 6320256;
+var navy3 = 1517382;
+function stand2(root, s, side, colour2 = red4) {
+  const f = frame(s), g = group(root, ...f.at(side * 18, -0.2).toArray());
+  g.rotation.set(f.pitch, f.yaw, f.bank, "YXZ");
+  box(g, metal2, 0, 2, 0, 28, 4, 7);
+  box(g, white4, 0, 4.2, 0, 29, 0.35, 7);
+  for (let i = 0; i < 8; i++) {
+    box(g, i % 2 ? colour2 : 2982069, -12 + i * 3.4, 2.7, 0, 2.7, 1.8, 6);
+    box(g, 16765066, -12 + i * 3.4, 4.8, 0, 0.4, 0.4, 0.4);
+  }
+  batch(g);
+}
+function tree2(root, s, side, i) {
+  const f = frame(s), g = group(root, ...f.at(side * (18 + i % 4 * 7), -0.2).toArray());
+  cyl(g, 7491641, 0, 2, 0, 0.35, 4, 0.28, 7, 0);
+  ball(g, i % 2 ? 4161090 : 6004037, 0, 5, 0, 2.5, 3, 2.5, 0, 8);
+  batch(g);
+}
+function house(root, s, side) {
+  const f = frame(s), g = group(root, ...f.at(side * 32, -0.2).toArray());
+  g.rotation.y = f.yaw;
+  box(g, 15916976, 0, 3, 0, 10, 6, 8);
+  box(g, 9715513, 0, 6.8, 0, 11, 1, 9);
+  batch(g);
+}
+function banner(root, s, textColour) {
+  const f = frame(s), g = group(root, ...f.at(0, 7).toArray());
+  g.rotation.y = f.yaw;
+  box(g, navy3, 0, 0, 0, 18, 0.7, 0.35);
+  box(g, textColour, 0, 0.05, 0, 12, 0.15, 0.38, -1);
+  batch(g);
+}
+function ukWorld(root) {
+  const isSilver = current === SILVERSTONE;
+  const road2 = group(root), N = Math.round(length / 3), step = length / N;
+  for (let i = 0; i < N; i++) {
+    const a = frame(i * step), q2 = group(road2);
+    const quad2 = (x1, x2, c) => {
+      const g = group(q2);
+      g.position.copy(a.at(x1, 0));
+      g.rotation.set(a.pitch, a.yaw, a.bank, "YXZ");
+      box(g, c, 0, 0, 0, Math.abs(x2 - x1), 0.05, step * 1.03, 0, -1);
+    };
+    quad2(-6.2, 6.2, 5067102);
+    quad2(-6.75, -6.2, white4);
+    quad2(6.2, 6.75, white4);
+    quad2(-8.1, -6.75, i % 2 ? red4 : white4);
+    quad2(6.75, 8.1, i % 2 ? red4 : white4);
+    if (i % 8 === 0) box(q2, metal2, -8.35, 1, 0, 0.12, 2, step * 1.02);
+    if (i % 8 === 0) box(q2, metal2, 8.35, 1, 0, 0.12, 2, step * 1.02);
+    if (i % 12 === 0) batch(q2);
+  }
+  gantry(root);
+  banner(root, isSilver ? 38 : 16765469);
+  const stands = isSilver ? [120, 410, 1820, 3200, 4700, 5400] : [760, 1790, 2700];
+  stands.forEach((s, i) => stand2(root, s, i % 2 ? 1 : -1, isSilver ? red4 : 8135716));
+  for (let s = 180; s < length; s += 95) {
+    tree2(root, s, s % 2 ? 1 : -1, s | 0);
+    if (s % 380 === 0) house(root, s, -1);
+  }
+  if (isSilver) {
+    banner(root, 970, red4);
+    banner(root, 3130, 16765469);
+  } else {
+    banner(root, 1450, 16765469);
+    banner(root, 2850, red4);
+  }
+  return {};
+}
+
 // docs/drivers.js
 var ink3 = 1381156;
 var milk = 16773076;
-var white4 = 16777215;
+var white5 = 16777215;
 var rose = 16748924;
 var brown = 7286297;
 var amber = 16757536;
@@ -12035,7 +12214,7 @@ function portrait(lean, style, light2) {
     for (let k of both2) {
       orb(band, 0.517 * k, 0.013, 0.036, 0.081, 0.207, 0.216, 0.2);
       orb(ink3, k * 0.572, 0.022, 0.051, 0.064, 0.145, 0.141, 0.2);
-      orb(white4, k * 0.613, 0.032, 0.044, 0.032, 0.082, 0.081, 0.11);
+      orb(white5, k * 0.613, 0.032, 0.044, 0.032, 0.082, 0.081, 0.11);
       if (id === 15 || id === 19) for (let j = 0; j < 4; j++) tuft(hair, k * (0.452 + 0.038 * j), 0.153 - 0.093 * j, 0.404 + 0.056 * j, 0.162 - j * 0.012, 0.168, 0.142, k * 0.4);
     }
     orb(fur2, 0, -0.083, -0.578, 0.072, 0.066, 0.064);
@@ -12090,7 +12269,7 @@ function portrait(lean, style, light2) {
         if (lion || fox || cat || tiger) for (let j = 0; j < 3; j++) orb(11102537, k * (0.16 + 0.037 * j), -0.196 + 0.019 * (j % 2), -0.653 + 0.011 * j, 0.011, 0.01, 8e-3, 0, 6);
       }
       orb(id === 4 ? ink3 : cat || rabbit ? rose : 3282727, 0, -0.108, -0.651, id === 4 ? 0.131 : 0.104, id === 4 ? 0.16 : 0.076, 0.076, 0.19);
-      orb(white4, -0.021, -0.079, -0.718, 0.024, 0.012, 7e-3, -1, 8);
+      orb(white5, -0.021, -0.079, -0.718, 0.024, 0.012, 7e-3, -1, 8);
     }
     if (!rabbit && !elephant) for (let j = -1; j <= 1; j++) tuft(lion ? 16746263 : giraffe ? brown : fur2, j * 0.109, 0.468, -0.232, 0.075, 0.131 - 0.019 * j * j, 0.1, -0.36 + j * 0.23);
   }
@@ -12099,8 +12278,8 @@ function portrait(lean, style, light2) {
     ball(eyes, ink3, x, y, z, 0.083, 0.116, 0.059, 0.09, n);
     ball(eyes, id === 7 ? 2252459 : 7552805, x, y - 0.019, z - 0.025, 0.066, 0.084, 0.052, 0.06, n);
     ball(eyes, ink3, x, y + 0.012, z - 0.052, 0.055, 0.077, 0.033, 0.07, n);
-    ball(eyes, white4, x - 0.021, y + 0.055, z - 0.079, 0.024, 0.029, 0.015, -1, 9);
-    ball(eyes, white4, x + 0.032, y - 0.022, z - 0.079, 0.012, 0.011, 7e-3, -1, 7);
+    ball(eyes, white5, x - 0.021, y + 0.055, z - 0.079, 0.024, 0.029, 0.015, -1, 9);
+    ball(eyes, white5, x + 0.032, y - 0.022, z - 0.079, 0.012, 0.011, 7e-3, -1, 7);
     tuft(human ? hair : lion ? brown : ink3, x, 0.22, -0.524, 0.083, 0.024, 0.024, k * 0.158);
     if (human || rabbit || cat) orb(15960441, k * 0.326, -0.103, -0.479, 0.073, 0.03, 0.016);
   }
@@ -12147,7 +12326,7 @@ function portrait(lean, style, light2) {
 }
 
 // docs/kart.js
-var red4 = 16724006;
+var red5 = 16724006;
 var amber2 = 16757267;
 var cream = 16774874;
 var snow3 = 16777215;
@@ -12195,7 +12374,7 @@ function wheel(p, s, front, style, light2) {
     a.rotation.y = i * TAU / count3;
     box(a, rim3, 0, wide * 0.502, radius * 0.31, 0.043, 0.029, radius * 0.43, 9e-3, 0.19).rotation.y = 0.23;
   }
-  cyl(q2, red4, 0, wide * 0.52, 0, 0.06, 0.04, 0.06, 12, 0.25);
+  cyl(q2, red5, 0, wide * 0.52, 0, 0.06, 0.04, 0.06, 12, 0.25);
   cyl(q2, cream, 0, wide * 0.59, 0, 0.026, 0.02, 0.026, 6);
   batch(spin);
   return { spin, pivot, radius, front };
@@ -12275,7 +12454,7 @@ function steering(p) {
   badge(wheel2, 0, 0, 0.05, 0.084);
   box(wheel2, amber2, 0, 0.324, 0, 0.055, 0.09, 0.091, 0.018);
   for (let s of both3) {
-    cyl(wheel2, s < 0 ? red4 : sea, s * 0.17, 0, 0.03, 0.032, 0.03, 0.032, 14, 0.28).rotation.x = PI / 2;
+    cyl(wheel2, s < 0 ? red5 : sea, s * 0.17, 0, 0.03, 0.032, 0.03, 0.032, 14, 0.28).rotation.x = PI / 2;
     const hand = group(wheel2, 0.32 * s, 0.014, 0);
     ball(hand, blue3, 0, 0, 0, 0.104, 0.12, 0.118, 0.08);
     ball(hand, cream, 0, 0.012, -0.031, 0.102, 0.116, 0.104);
@@ -12288,8 +12467,8 @@ function steering(p) {
 }
 function makeKart(scene2, design, light2 = false) {
   const style = design ? trimDesign(design) : null;
-  const red6 = style ? paint[style[2]] : 16724006;
-  const ruby = ((red6 & 16711422) >> 1) + ((red6 & 16579836) >> 2);
+  const red7 = style ? paint[style[2]] : 16724006;
+  const ruby = ((red7 & 16711422) >> 1) + ((red7 & 16579836) >> 2);
   const cream2 = style ? [16774874, 1382192, 65535, 16772372, 16728164][style[3]] : 16774874;
   const sea2 = style ? [738693, 14757937, 965011, 16472735, 8272585][style[9]] : 47295;
   const lampColour = style ? [16776928, 8056063, 16743349][style[8]] : 16776928;
@@ -12297,7 +12476,7 @@ function makeKart(scene2, design, light2 = false) {
   shade(shadow, 0, 0.029, 0.015, 1.4, 1.81, 0.61, 0.62);
   shade(shadow, -0.19, 0.028, 0.14, 1.46, 1.84, 0.32, 0.79);
   box(body, ink4, 0, 0.248, 0, 1.32, 0.2, 2.48, 0.097);
-  box(body, red6, 0, 0.42, 0, 1.27, 0.368, 2.51, 0.176, 0.32);
+  box(body, red7, 0, 0.42, 0, 1.27, 0.368, 2.51, 0.176, 0.32);
   box(body, ruby, 0, 0.512, 0.365, 1.41, 0.34, 1.39, 0.145, 0.22);
   box(body, ink4, 0, 0.635, 0.102, 1.12, 0.178, 1.31, 0.088);
   box(body, blue3, 0, 0.822, 0.567, 1.01, 0.686, 0.263, 0.127).rotation.x = 0.17;
@@ -12305,13 +12484,13 @@ function makeKart(scene2, design, light2 = false) {
   ball(driver2, ruby, 0, 1.01, 0.167, 0.441, 0.12, 0.403, 0.12);
   let bonnet = group(body, 0, 0.619, -0.935);
   bonnet.rotation.x = -0.245;
-  box(bonnet, red6, 0, 0, 0, 0.934, 0.411, 1.043, 0.184, 0.38);
+  box(bonnet, red7, 0, 0, 0, 0.934, 0.411, 1.043, 0.184, 0.38);
   box(bonnet, cream2, 0, 6e-3, -7e-3, 0.271, 0.424, 1.045, 0.124, 0.23);
   for (let s of both3) box(bonnet, amber2, s * 0.192, 0.205, -0.01, 0.035, 0.012, 0.75, 5e-3, 0.14);
   badge(bonnet, 0, 0.225, -0.115, 0.211, 1, style?.[11]).rotation.x = -PI / 2;
   box(body, ink4, 0, 0.196, -1.392, 1.954, 0.182, 0.362, 0.088, 0.08);
   box(body, ruby, 0, 0.309, -1.387, 1.937, 0.191, 0.362, 0.082, 0.34);
-  box(body, red6, 0, 0.386, -1.4, 1.877, 0.092, 0.306, 0.046, 0.41);
+  box(body, red7, 0, 0.386, -1.4, 1.877, 0.092, 0.306, 0.046, 0.41);
   box(body, ink4, 0, 0.31, -1.553, 0.925, 0.181, 0.104, 0.049);
   for (let i = -3; i <= 3; i++) box(body, 4343909, i * 0.106, 0.307, -1.609, 0.034, 0.116, 0.016, 8e-3).rotation.z = -0.29;
   for (let s of both3) {
@@ -12324,7 +12503,7 @@ function makeKart(scene2, design, light2 = false) {
     }
     let side = group(body, 0.747 * s, 0.425, -0.015);
     box(side, ink4, 0, -0.155, 0, 0.484, 0.164, 0.949, 0.081);
-    box(side, red6, 0, 0, 0, 0.474, 0.394, 0.942, 0.156, 0.28);
+    box(side, red7, 0, 0, 0, 0.474, 0.394, 0.942, 0.156, 0.28);
     box(side, amber2, 0, -0.105, 0, 0.488, 0.041, 0.878, 0.02, 0.16);
     for (let i = 0; i < 3; i++) box(side, blue3, s * 0.23, 0.037, 0.047 + i * 0.086, 0.024, 0.14, 0.041, 0.011).rotation.x = -0.33;
     let lamp = group(body, s * 0.697, 0.364, -1.535);
@@ -12336,14 +12515,14 @@ function makeKart(scene2, design, light2 = false) {
     rod(driver2, sea2, [s * 0.438, 0.769, -0.122], [s * 0.316, 0.921, -0.416], 0.09);
     if (style?.[1] === 1) {
       for (const z of [-0.87, 0.83]) {
-        box(body, red6, s * 0.828, 0.802, z, 0.516, 0.119, 0.9, 0.055, 0.31);
+        box(body, red7, s * 0.828, 0.802, z, 0.516, 0.119, 0.9, 0.055, 0.31);
         box(body, cream2, s * 0.985, 0.85, z, 0.063, 0.07, 0.83, 0.024);
       }
       cyl(body, ink4, s * 0.225, 0.666, -1.31, 0.134, 0.107, 0.134, 16).rotation.x = PI / 2;
       ball(body, lampColour, s * 0.225, 0.666, -1.377, 0.114, 0.114, 0.041, -1, 12);
     } else if (style?.[1] === 2) {
       bonnet.scale.x = 0.737;
-      box(body, red6, s * 0.808, 0.626, -0.099, 0.413, 0.17, 1.04, 0.078, 0.28).rotation.y = -s * 0.39;
+      box(body, red7, s * 0.808, 0.626, -0.099, 0.413, 0.17, 1.04, 0.078, 0.28).rotation.y = -s * 0.39;
       box(body, cream2, s * 0.907, 0.441, -1.357, 0.076, 0.26, 0.547, 0.026).rotation.x = 0.156;
       box(body, ink4, s * 0.685, 0.21, -1.49, 0.65, 0.07, 0.463, 0.025);
     }
@@ -12363,9 +12542,9 @@ function makeKart(scene2, design, light2 = false) {
     box(body, style?.[8] ? lampColour : 16725063, s * 0.467, 0.691, 1.252, 0.252, 0.092, 0.052, 0.026, -1);
     box(body, 16755618, s * 0.467, 0.705, 1.283, 0.197, 0.024, 0.01);
   }
-  if (style?.[7] === 1) box(body, red6, 0, 1.355, 1.195, 1.963, 0.105, 0.365, 0.046).rotation.x = -0.17;
+  if (style?.[7] === 1) box(body, red7, 0, 1.355, 1.195, 1.963, 0.105, 0.365, 0.046).rotation.x = -0.17;
   if (style?.[7] !== 2) {
-    box(body, red6, 0, 1.061, 1.101, 1.731, 0.135, 0.423, 0.065, 0.34).rotation.x = -0.12;
+    box(body, red7, 0, 1.061, 1.101, 1.731, 0.135, 0.423, 0.065, 0.34).rotation.x = -0.12;
     box(body, cream2, 0, 1.063, 1.101, 0.277, 0.14, 0.431, 0.053, 0.11).rotation.x = -0.12;
   } else box(body, cream2, 0, 0.837, 1.115, 1.319, 0.093, 0.33, 0.045);
   box(body, blue3, 0, 0.259, 1.207, 1.79, 0.193, 0.263, 0.09);
@@ -12412,7 +12591,7 @@ function makeKart(scene2, design, light2 = false) {
 var bone = 16773069;
 var pit = 722455;
 var flame = 16737299;
-var red5 = 16717109;
+var red6 = 16717109;
 var cloak = 2561860;
 var steel4 = 9412282;
 var iron = 3353168;
@@ -12437,12 +12616,12 @@ function skull(p, x, y, z, size2, eye = flame) {
   for (let i = -2; i <= 2; i++) box(q2, bone, i * 0.104, -0.353, 0.273, 0.087, 0.155 - Math.abs(i) * 0.015, 0.134, 0.019, 0.03);
   return q2;
 }
-function wing(g, s, span, metal2 = false) {
+function wing(g, s, span, metal3 = false) {
   let q2 = group(g);
   q2.scale.set(s * span, span, span);
   const v = [[0, 0, 0], [0.22, 0.51, 0.03], [0.54, 0.71, 0.06], [1, 0.78, 0.09], [0.81, 0.44, 0.064], [0.78, 0.07, 0.14], [0.63, 0.13, 0.09], [0.493, -0.15, 0.077], [0.31, 0.017, 0.049], [0.169, -0.238, 0.02], [0.45, 0.313, -0.081]];
-  faces(q2, metal2 ? 5583243 : 7670583, v, [0, 1, 10, 1, 2, 10, 2, 3, 10, 3, 4, 10, 4, 5, 10, 5, 6, 10, 6, 7, 10, 7, 8, 10, 8, 9, 10, 9, 0, 10], 0.205);
-  for (let [a, b] of [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [2, 5], [2, 7], [1, 9]]) rod(q2, metal2 && a < 3 ? flame : iron, v[a], v[b], 0.021, metal2 && a < 3 ? -1 : 0.12, 6);
+  faces(q2, metal3 ? 5583243 : 7670583, v, [0, 1, 10, 1, 2, 10, 2, 3, 10, 3, 4, 10, 4, 5, 10, 5, 6, 10, 6, 7, 10, 7, 8, 10, 8, 9, 10, 9, 0, 10], 0.205);
+  for (let [a, b] of [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [2, 5], [2, 7], [1, 9]]) rod(q2, metal3 && a < 3 ? flame : iron, v[a], v[b], 0.021, metal3 && a < 3 ? -1 : 0.12, 6);
   return q2;
 }
 function reaperKart(scene2) {
@@ -12497,7 +12676,7 @@ function reaperKart(scene2) {
       ring2(body, iron, x, 0.548, 1.48, 0.087, 0.017, 0.26, 18);
       ball(body, flame, x, 0.548, 1.487, 0.067, 0.067, 0.012, -1);
     }
-    box(body, red5, s * 0.475, 0.773, 1.239, 0.438, 0.087, 0.08, 0.04, -1).rotation.z = 0.25 * s;
+    box(body, red6, s * 0.475, 0.773, 1.239, 0.438, 0.087, 0.08, 0.04, -1).rotation.z = 0.25 * s;
     box(body, black2, s * 0.541, 0.891, 1.114, 0.094, 0.62, 0.128, 0.042).rotation.x = 0.23;
     let blade = wing(body, s, 1.06, true);
     blade.position.set(0, 1.04, 1.185);
@@ -12506,7 +12685,7 @@ function reaperKart(scene2) {
     cyl(driver2, flame, s * 0.35, 0.867, -0.314, 0.113, 0.045, 0.113, 12, -1).rotation.x = -1.06;
   }
   box(body, black2, 0, 0.531, 1.233, 0.793, 0.585, 0.253, 0.089, 0.28);
-  skull(body, 0, 0.578, 1.384, 0.526, red5);
+  skull(body, 0, 0.578, 1.384, 0.526, red6);
   let emblem = skull(bonnet, 0, 0.258, -0.048, 0.399);
   emblem.rotation.x = -1.571;
   emblem.rotation.z = PI;
@@ -12565,7 +12744,7 @@ function humanoid(kind) {
     for (let i = -2; i <= 2; i++) fang(h, i * 0.076, -0.153, 0.364, 0.041, Math.abs(i) === 2 ? 0.193 : 0.082);
     for (let s of both4) {
       ball(h, pit, 0.169 * s, 0.057, 0.296, 0.142, 0.109, 0.072).rotation.z = s * 0.23;
-      ball(h, vamp ? red5 : 13041448, 0.169 * s, 0.05, 0.369, 0.065, 0.045, 0.011, -1);
+      ball(h, vamp ? red6 : 13041448, 0.169 * s, 0.05, 0.369, 0.065, 0.045, 0.011, -1);
       ball(h, skin, 0.162 * s, 0.146, 0.343, 0.165, 0.048, 0.049).rotation.z = s * 0.42;
       ball(h, skin, 0.356 * s, -0.018, 0.019, 0.102, 0.144, 0.078).rotation.z = -s * 0.536;
       if (monster) cyl(h, bone, 0.324 * s, 0.377, 0, 0.154, 0.482, 0, 9).rotation.z = -s * 0.52;
@@ -12579,7 +12758,7 @@ function humanoid(kind) {
     }
     if (vamp) {
       faces(torso, bone, [[-0.244, 1.788, 0.243], [0.244, 1.788, 0.243], [0, 1.164, 0.261]], [0, 1, 2]);
-      ball(torso, red5, 0, 1.585, 0.274, 0.077, 0.116, 0.06, -1);
+      ball(torso, red6, 0, 1.585, 0.274, 0.077, 0.116, 0.06, -1);
     } else for (let i = 0; i < 4; i++) box(torso, 1840686, -0.18 + i * 0.12, 1.311, 0.239, 0.045, 0.386 - i * 0.041, 0.021).rotation.z = 0.42;
   }
   for (let s of both4) {
@@ -12626,7 +12805,7 @@ function wolf() {
   for (let s of both4) {
     cyl(g, fur, 0.321 * s, 2.011, 0.908, 0.213, 0.55, 9e-3, 7).rotation.z = -s * 0.31;
     ball(g, pit, s * 0.23, 1.686, 1.356, 0.17, 0.116, 0.095).rotation.z = s * 0.35;
-    ball(g, red5, s * 0.229, 1.684, 1.437, 0.119, 0.054, 0.03, -1).rotation.z = s * 0.35;
+    ball(g, red6, s * 0.229, 1.684, 1.437, 0.119, 0.054, 0.03, -1).rotation.z = s * 0.35;
     ball(g, 16767570, s * 0.229, 1.684, 1.464, 0.019, 0.047, 0.017, -1);
     for (let i = 0; i < 6; i++) fang(g, s * (0.395 + i * 0.025), 1.529 - i * 0.105, 0.936 - i * 0.094, 0.136, 0.459, fur).rotation.z = s * 0.69;
     for (let z of [-0.635, 0.579]) {
@@ -12654,7 +12833,7 @@ function encounters(scene2) {
     actor.base.visible = false;
   }
   const guardian = group(scene2), face = group(guardian), jaw = group(guardian, 0, -0.93, 0.38);
-  skull(face, 0, 0, 0, 2.49, red5);
+  skull(face, 0, 0, 0, 2.49, red6);
   for (let side of both4) {
     let hood = wing(face, side, 2.21);
     hood.position.set(0.91 * side, -0.1, -0.41);
@@ -12762,7 +12941,7 @@ var wood2 = 2627365;
 var light = 16753449;
 var ember = 16734241;
 var both5 = [-1, 1];
-function tree2(p, x, z, size2) {
+function tree3(p, x, z, size2) {
   let q2 = group(p, x, 0, z);
   q2.rotation.y = rand2() * TAU;
   q2.scale.setScalar(size2);
@@ -12962,7 +13141,7 @@ function darkWorld(scene2) {
     decor.range = 124;
     for (let z of both5) {
       let { x, z: zz } = frame(s).at(z * (13.5 + rand2() * 7));
-      if (d2(x, zz) > 144) tree2(decor, x, zz, 0.837 + rand2() * 0.69);
+      if (d2(x, zz) > 144) tree3(decor, x, zz, 0.837 + rand2() * 0.69);
       for (let i = 0; i < 9; i++) {
         const pos = frame(s + rand2() * 17).at(z * (10.43 + rand2() * 25));
         if (d2(pos.x, pos.z) > 94) grave(decor, pos.x, pos.z, 0.76 + rand2() * 0.984);
@@ -13887,7 +14066,7 @@ function selectTrack(id) {
   profile.setup(id);
   if (world) scene.remove(world.root);
   const root = group(scene);
-  const detail = night ? darkWorld(root) : id === 5 ? { mills: buildTrack(root) } : id === SUMMIT ? summitWorld(root) : id === MOON ? moonWorld(root) : id === RING ? ringWorld(root) : landscape(root, id);
+  const detail = night ? darkWorld(root) : id === 5 ? { mills: buildTrack(root) } : id === SUMMIT ? summitWorld(root) : id === MOON ? moonWorld(root) : id === RING ? ringWorld(root) : id === SILVERSTONE || id === GOODWOOD ? ukWorld(root) : landscape(root, id);
   world = { root, ...detail, pads: group(root) };
   if (!customKart) remodel();
   customKart.root.visible = !isClassic(id);

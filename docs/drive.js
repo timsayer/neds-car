@@ -1,5 +1,6 @@
 import {monsterStrike} from './haunts.js';
 import {SUMMIT,MOON,RING} from './courses.js';
+import {SILVERSTONE,GOODWOOD} from './uktracks.js';
 import {bend,length,wrap,frame,along,depthAt,fordDistance,current,lip,altitude,grade,banking,ramps,nearestRamp,slime} from './track.js';
 import {clamp,PI,TAU,group,box,ball,ring,quad,batch} from './render.js';
 export function fresh(){
@@ -123,6 +124,8 @@ export function limitAt(s,night){return limitedBend(s,night)}
 export function turnLoss(loss){return current===SUMMIT||current===MOON?loss*.75:loss}
 export function topSpeed(mode,night){
  if(current===RING)return [62,73,85][mode];
+ if(current===SILVERSTONE)return [58,70,82][mode];
+ if(current===GOODWOOD)return [51,62,72][mode];
  if(current===MOON)return [20,24,29][mode];
  return [17.6,23,31][mode]+(night?5.5:0)
 }
@@ -135,20 +138,20 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
  const before=q.lap,pro=mode===2,easy=mode===0;
  for(let t=dt;t>0;t-=1/90){
   const h=Math.min(t,1/90),curve=bend(q.s),turn=bend(q.s+6),ahead=bend(q.s+17);
-  const summit=current===SUMMIT,moon=current===MOON,ring=current===RING,airborne=q.air>0;
+  const summit=current===SUMMIT,moon=current===MOON,ring=current===RING,uk=current===SILVERSTONE||current===GOODWOOD,airborne=q.air>0;
   const ramp=moon?nearestRamp(q.s):lip;
   const laneAssist=moon&&(ramp===lip||q.s>ramp-153)&&q.s<=ramp;
-  const scale=ring?2.85:1;
-  const incline=summit||ring?grade(q.s):0,bank=summit||ring||moon?banking(q.s):0;
+  const scale=ring?2.85:(uk?2.35:1);
+  const incline=summit||ring||uk?grade(q.s):0,bank=summit||ring||uk||moon?banking(q.s):0;
   // Keep the downhill rush and the launch ramp's take-off speed.
   const slope=incline>0&&Math.abs(q.s-lip)>20?incline*.78:incline;
   const support=Math.max(0,-Math.sign(curve)*Math.sin(bank));
   for(let k of ['landing','boost' ,'grit','oil','spin','bounce','hit','spinLock','shock','drag'])q[k]=Math.max(0,q[k]-h);
   const cap=topSpeed(mode,night);
-  let target=q.bot?q.bot.targetSpeed:ring?ringPace(q.s,cap):cap-turnLoss(Math.min(easy?8:4,Math.max(Math.abs(ahead),Math.abs(turn))*165));
+  let target=q.bot?q.bot.targetSpeed:(ring||uk)?ringPace(q.s,cap):cap-turnLoss(Math.min(easy?8:4,Math.max(Math.abs(ahead),Math.abs(turn))*165));
   if(!q.boost&&!airborne)q.charge=0;
   if(q.boost>0){
-   if(ring)target=(pro&&!q.bot?cap:target)+19;
+   if(ring||uk)target=(pro&&!q.bot?cap:target)+19;
    else if(moon&&q.charge)target=Math.min(43,cap+q.charge*5.6);
    else target=(q.bot?q.bot.targetSpeed:cap)+9
   }
@@ -181,10 +184,10 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
    // Tall gearing costs speed on a climb. Gravity also acts while coasting.
    const cruise=(pro&&!q.bot&&!q.boost&&!q.grit&&!q.drag&&!goo?cap:target)-slope*(pro?11:8);
    // Let the kart carry speed through the turn as a pad wears off.
-   const decel=ring?35:goo?32:summit&&!q.grit&&!q.drag?9:15;
+   const decel=ring||uk?35:goo?32:summit&&!q.grit&&!q.drag?9:15;
    q.speed+=clamp((cruise-q.speed)*1.42,-decel,scale*(q.boost?21:q.bot?q.bot.accel:pro?9:7.5))*h
   }
-  if(!airborne&&(summit||ring)&&!pedal&&!backing&&!q.spin&&q.speed>=0)
+  if(!airborne&&(summit||ring||uk)&&!pedal&&!backing&&!q.spin&&q.speed>=0)
    q.speed=Math.max(0,q.speed-9.81*slope*h);
   if(goo)q.speed*=Math.exp(-.52*goo*h);
   if(water)q.speed*=Math.exp(-1.23*water*h);
@@ -277,24 +280,28 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
 }
 export function newMotion(){
  let pitch=0;
- let samples=0,zero=null,current=null,last=0,source='',filtered=0,active=false;
+ let samples=0,zero=null,current=null,last=0,source='',filtered=0,active=false,stable=0;
  const delta=x=>Math.atan2(Math.sin(x),Math.cos(x));
  function receive(x,y,kind,time,z=0){
   if(!active||!Number.isFinite(x+y)||Math.hypot(x,y)<.19)return;
   if(kind!==source){
    if(source&&time-last<700)return;
-   source=kind;zero=null;samples=0;current=null;filtered=0;
+   source=kind;zero=null;samples=0;current=null;filtered=0;stable=0;
   }
   // Tilt away from vertical is independent of rotation within the screen plane.
   pitch+=(Math.atan2(Math.abs(z),Math.hypot(x,y))*180/PI-pitch)*(samples?.23:1);
   let a=Math.atan2(x,y);
   if(current===null)current=a;
-  current+=delta(a-current)*clamp((time-last)/85,.12,1);
+  const elapsed=last?Math.max(8,time-last):0;
+  current+=delta(a-current)*clamp(elapsed/50,.2,1);
   last=time;
   if(zero===null)zero=current;
-  if(samples<8){samples++;zero+=delta(current-zero)/samples}
+  if(samples<18){samples++;zero+=delta(current-zero)/samples}
   let deflection=-delta(current-zero)*180/PI;
-  filtered=Math.sign(deflection)*clamp((Math.abs(deflection)-2.1)/22);
+  const dead=Math.abs(deflection)<3.5?0:deflection-Math.sign(deflection)*3.5;
+  const target=Math.sign(dead)*clamp(Math.abs(dead)/16);
+  filtered+=(target-filtered)*(1-Math.exp(-9*elapsed/1000));
+  if(Math.abs(filtered)<.025)filtered=0;
  }
  function listenMotion(e){
   let g=e.accelerationIncludingGravity;
@@ -305,7 +312,7 @@ export function newMotion(){
   const b=e.beta*PI/180,a=e.gamma*PI/180;
   receive(-Math.cos(b)*Math.sin(a),Math.sin(b),'orientation',performance.now(),Math.cos(b)*Math.cos(a));
  }
- function reset(){samples=0;zero=null;filtered=0;current=null;source='';last=0}
+ function reset(){samples=0;zero=null;filtered=0;current=null;source='';last=0;stable=0}
  function stop(){active=false;reset();window.removeEventListener('devicemotion',listenMotion);window.removeEventListener('deviceorientation',listenOrientation)}
  async function start(){
   stop();active=true;
