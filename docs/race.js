@@ -1,5 +1,7 @@
 import {fresh,advance,limitAt,turnLoss,topSpeed,ringPace} from './drive.js';
-import {RING,MOON,NED} from './courses.js';
+import {robotLane,headOn} from './roadplay.js';
+import {openRoad,separation} from './track.js';
+import {RING,MOON,NED,GREAT_OCEAN} from './courses.js';
 import {length,wrap,bend,current,pools,nearestRamp,peak,frame} from './track.js';
 import {threat} from './haunts.js';
 import {clamp} from './render.js';
@@ -12,7 +14,7 @@ export const GRID=[
 ];
 export const LINE=14;
 export const LAPS=3;
-const gap=(from,to)=>wrap(to-from+length/2)-length/2;
+const gap=separation;
 const aheadOf=(a,b)=>!!a.dnf!==!!b.dnf?!a.dnf:a.finish!=null?(b.finish==null||a.finish<b.finish):(b.finish==null&&a.dist>b.dist);
 export function placeNo(n){return n+(['','st','nd','rd'][n]||'th')}
 export function timeString(ms){
@@ -21,6 +23,7 @@ export function timeString(ms){
  return m+':'+String(Math.floor(t/1000)%60).padStart(2,'0')+'.'+String(t%1000).padStart(3,'0')
 }
 export function startRun(player,type,level,night,items,phase=0,count=LAPS){
+ if(openRoad)count=1;
  const field=[player];
  if(type==='race')GRID.forEach((g,id)=>{
   let q=fresh();
@@ -86,12 +89,17 @@ function plan(run,q){
  if(current===NED)for(const hand of peak.hands){
   if(hand.s-q.s<52&&hand.s-q.s>0)lane=-hand.side*2.5
  }
- b.lane=clamp(lane,-5.26,5.26);
+ b.lane=robotLane(q,clamp(lane,-5.26,5.26),id);
+ if(current===GREAT_OCEAN&&id===3&&q.s<2912)pace*=.74;
  b.targetSpeed=curveSpeed*pace;
 }
 // A closing bumper transfers forward speed. Side contact transmits the
 // sideways motion of the attacker. Resolve resting overlap without repeated kicks.
 export function contact(a,b,night,cool=false){
+ if(current===GREAT_OCEAN){
+  if(a.fall||b.fall||a.shield||b.shield)return false;
+  if(Math.abs(separation(a.s,b.s))>30)return headOn(a,b,cool)
+ }
  if(current===NED){
   if(a.fall||b.fall||a.shield||b.shield)return false;
   // The two legs cross at grade. Arc distance alone misses side impacts at the X.
@@ -119,7 +127,7 @@ export function contact(a,b,night,cool=false){
  const impact=rear?clamp(closing/10):clamp((lateral+closing*.21)/7);
  const left=sign>0?a:b,right=left===a?b:a;
  const roomLeft=Math.max(0,left.x+limitAt(left.s,night)-.01);
- const roomRight=Math.max(0,limitAt(right.s,night)-right.x-.01);
+ const roomRight=Math.max(0,limitAt(right.s,night,1)-right.x-.01);
  const spread=rear?Math.min(.022,overlap):overlap;
  // When one driver is boxed against the barrier, separate on the free side.
  const shiftL=Math.min(roomLeft,Math.max(spread*.5,spread-roomRight));
@@ -171,7 +179,7 @@ export function rollOut(car,time){
  const df=(1-u)*(tangent+(6-3*tangent)*u);
  const v=clamp(f*1.32),lane=v*v*(3-2*v);
  const dx=r.side*4.04-r.x;
- car.s=LINE+r.travel*f;car.x=r.x+dx*lane;
+ car.s=LINE+(openRoad?length:0)+r.travel*f;car.x=r.x+dx*lane;
  car.yaw=r.yaw*(1-lane)+Math.atan2(dx*6*v*(1-v)*1.32,r.travel)-r.side*.105*lane;
  car.steer=clamp(car.yaw*1.4,-1,1)*(1-u);
  car.speed=Math.max(0,df*r.travel/r.span);car.side=0;r.stopped=u>=1;
@@ -194,13 +202,13 @@ function raceStep(run,dt,controls,events){
    events.hit||=e.hit;events.crash||=e.crash;events.effect||=e.effect;events.scare||=e.scare;
    if(run.lineTime==null&&prev<LINE&&car.dist>=LINE)run.lineTime=crossing(LINE);
    const gate=LINE+(run.laps.length+1)*length;
-   if(prev<gate&&car.dist>=gate){
+   if(prev<gate&&car.dist>=gate&&(current!==GREAT_OCEAN||car.checkpoint>run.laps.length)){
     // Round cumulative crossings once so all displayed splits add up to the total.
     const ms=Math.round((crossing(gate)-run.lineTime)*1000);
     run.laps.push(ms-run.lastSplit);run.lastSplit=ms;events.lap=true;
    }
   }
-  if(car.dist>=run.finishLine){
+  if(prev<run.finishLine&&car.dist>=run.finishLine&&(current!==GREAT_OCEAN||car.checkpoint>=run.count)){
    car.finish=crossing(run.finishLine);
    if(car===player)run.done=true;
   }
@@ -222,7 +230,7 @@ function raceStep(run,dt,controls,events){
 export function stepRun(run,seconds,input,gas,brake,reverse){
  const events={};
  if(run.done)return events;
- if(run.type==='practice'){
+ if(run.type==='practice'&&!openRoad){
   run.elapsed+=seconds;
   return advance(run.field[0],input,seconds,run.level,run.night,gas,brake,run.items,reverse)
  }

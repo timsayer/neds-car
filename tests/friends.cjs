@@ -12,11 +12,14 @@ async function test(){
   }
   const shot=async(p,label)=>{if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+label+'.png'})};
   const name=process.env.CIRCUIT||(process.env.SUMMIT?'summit':'');
-  const id={summit:7,moon:8,ring:9,ned:19,polly:20,jesse:21}[name]||0;
+  const id={summit:7,moon:8,ring:9,'great-ocean-road':12,'route-66':13,arctic:14,venice:15,'lands-end':16,nullarbor:17,'silk-road':18,ned:19,polly:20,jesse:21,'cape-to-cairo':22}[name]||0;
   const a=await create(root+(name?'?track='+name:''),844,390);
   await shot(a,'home');await a.click('#friends');
   assert.equal(await a.inputValue('#circuit'),String(id));
-  await a.selectOption('#lapChoice','1');await a.fill('#tag','RED');await shot(a,'join');
+  if(id>=13&&id<=18||id===22){
+   assert(await a.isDisabled('#lapChoice'));assert.equal(await a.inputValue('#lapChoice'),'1')
+  }else await a.selectOption('#lapChoice','1');
+  await a.fill('#tag','RED');await shot(a,'join');
   await a.click('#hostRace');await a.waitForSelector('#roomCode');const code=await a.textContent('#roomCode');
   assert.equal(code.length,6);
   const b=await create(root+'#race='+code,720,360);await b.waitForSelector('#connect');
@@ -44,7 +47,7 @@ async function test(){
   await a.waitForTimeout(750);await a.keyboard.up('ArrowRight');await b.keyboard.up('ArrowLeft');
   await shot(a,'driving');await shot(b,'racing');console.log('Two mobile screens joined through a link and drove together on',name||'Alpine Blue');
   if(process.env.LONG){
-   for(const p of [a,b])await p.waitForSelector('[data-state="finish"] #finish',{timeout:id===9?650000:300000});
+   for(const p of [a,b])await p.waitForSelector('[data-state="finish"] #finish',{timeout:id===9||id>=12?1250000:300000});
    for(const p of [a,b]){assert.equal(await p.locator('#rankRows .line').count(),2);console.log(await p.textContent('#rankRows'));await shot(p,p===a?'finishA':'finishB')}
    assert.deepEqual(await a.locator('#rankRows .line b:last-child').allTextContents(),await b.locator('#rankRows .line b:last-child').allTextContents());
    await b.click('#mainMenu');await b.click('#solo');await b.click('#practice');await b.waitForSelector('[data-state="drive"] #hud');

@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="finish.css">
 <link rel="stylesheet" href="online.css">
 <link rel="stylesheet" href="tour.css?v=10">
+<link rel="stylesheet" href="roadbook.css?v=12">
 </head>
 <body data-state="home" class="night" data-mode="0">
 <canvas id="sky" aria-hidden="true"></canvas>
@@ -106,7 +107,7 @@
 </nav>
 <section id="hud"><div id="labels"></div>
 <button id="rear" class="round" title="Hold to look behind (R)" aria-label="Hold to look behind"><svg viewBox="0 0 32 32"><path d="M4 9h24l2 12H2ZM16 4v5M11 25l5-4 5 4"/></svg></button>
-<div class="metrics"><div class="lap"><svg><use href="#flagIcon"/></svg> LAP <span id="lap">1</span></div><div id="position" hidden></div><div class="mph"><b id="mph">0</b> MPH</div></div>
+<div class="metrics"><div class="lap"><svg><use href="#flagIcon"/></svg> <span id="lapUnit">LAP</span> <span id="lap">1</span></div><div id="position" hidden></div><div class="mph"><b id="mph">0</b> MPH</div></div>
 <div id="timing" hidden>
 <div><svg><use href="#timerIcon"/></svg><span id="lapClock"></span></div>
 <small id="benchmark"></small>
@@ -211,5 +212,5 @@
 </div></div>
 <div id="rotate"><svg><use href="#phoneIcon"/></svg>Turn your screen sideways</div>
 <div id="loading">Starting the engine…</div>
-<script type="module" src="grid.js?v=11"></script>
+<script type="module" src="grid.js?v=12"></script>
 </body></html>

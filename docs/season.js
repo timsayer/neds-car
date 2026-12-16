@@ -1,4 +1,5 @@
 import {courses,tours,SUMMIT,MOON,RING,menuIds,tourIds,isClassic,nick,features,trimDesign} from './courses.js';
+import {journeyList,journeys} from './journeys.js';
 import {timeString} from './race.js';
 import {service} from './online.js';
 const $=id=>document.getElementById(id);
@@ -26,11 +27,18 @@ export function season(api){
   return data
  };
  const update=()=>{save('look.'+driver.secret,driver.design);api.remodel()};
+ let savedLaps='3';
  function choose(i){
+  const laps=$('lapChoice'),journey=journeys[i];
+  if(!laps.disabled)savedLaps=laps.value;
+  laps.value=journey?'1':page==='story'?'3':savedLaps;
+  laps.disabled=!!journey||page==='story';
+  laps.options[0].textContent=journey?'One way':'1 lap';
+  $('practice').textContent=journey?'Practice':'Practice ∞';
   api.choose(i);
   $('circuit').value=i;
   $('trackInfo').textContent=courses[i].feature;
-  $('mapName').replaceChildren(make('small',!isClassic(i)?'CIRCUIT  '+String(tourIds.indexOf(i)+1).padStart(2,'0')+'  /  '+tourIds.length:'CLASSIC'),make('span',courses[i].name));
+  $('mapName').replaceChildren(make('small',journey?'ONE WAY   '+(journeyList.indexOf(journey)+1)+' / 7':!isClassic(i)?'CIRCUIT  '+String(tourIds.indexOf(i)+1).padStart(2,'0')+'  /  '+tourIds.length:'CLASSIC'),make('span',courses[i].name));
   $('description').textContent=page==='story'?legends[i]+'  Finish ★   Top 3 ★★   Win ★★★':courses[i].feature;
   if(i===RING)$('description').textContent='Nordschleife • 20.832 km • 82° banking';
   if(i===RING)for(const id of ['trackInfo','description']){
@@ -54,7 +62,7 @@ export function season(api){
    const c=courses[i];
    if(!social&&(classic!==isClassic(i)))return;
    const locked=story&&i>0&&!results[i-1];
-   option($('circuit'),(!isClassic(i)?String(tourIds.indexOf(i)+1).padStart(2,'0')+'   ':'Classic • ')+c.name+(locked?'   • Locked':''),i);
+   option($('circuit'),(journeys[i]?'One way · ':!isClassic(i)?String(tourIds.indexOf(i)+1).padStart(2,'0')+'   ':'Classic • ')+c.name+(locked?'   • Locked':''),i);
    $('circuit').lastChild.disabled=locked;
    if(story){
     const btn=make('button',locked?'–':String(i+1));
@@ -64,7 +72,7 @@ export function season(api){
   const valid=[...$('circuit').options].find(o=>+o.value===current&&!o.disabled);
   choose(valid?current:classic?5:story?Math.min(4,results.filter(Boolean).length):0);
   $('drive').textContent=story?'Race for stars':'Race computer';
-  $('lapChoice').disabled=story;
+  $('lapChoice').disabled=story||!!journeys[api.track()];
   if(story)$('lapChoice').value='3';
   api.mode()
  }
@@ -199,6 +207,8 @@ export function season(api){
  for(const action of ['make','join'])$(action+'Club').onclick=()=>scoreboard({action:action==='make'?'create':'join',kind:$('kind').value,title:$('clubTitle').value,code:$('clubCode').value.trim()});
  const link=new URLSearchParams(location.search).get('track');
  const routes=new Map([['summit',SUMMIT],['moon',MOON],['ring',RING],['silverstone',10],['goodwood',11],['great-ocean-road',12],['ned',19],['polly',20],['jesse',21],['jessie',21]]);
+ for(const stage of journeyList)routes.set(stage.slug,stage.id);
+ routes.set('route66',13);routes.set('cape',22);routes.set('arctic-ice-road',14);
  choose(routes.get(link)??0);pitch();
  return {close,sync:()=>choose(api.track()),host:()=>{close();fill('friends')},get story(){return page==='story'},get count(){return +$('lapChoice').value}}
 }

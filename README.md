@@ -22,7 +22,25 @@ Beginner provides automatic acceleration and lane assistance. Intermediate uses 
 
 On a keyboard use the arrows or WASD, X for reverse, C for chase, cockpit or overhead view and hold R to look back. P pauses solo play. The mirror button works while held.
 
-Solo offers computer races, time trials and endless practice. Story awards one star for finishing, two for a podium and three for a win. A finish opens the next chapter. All 20 courses are open immediately for quick races and friends. Story keeps the original five chapters. Classics keeps Sunny and Halloween with their original karts. [Track and sound credits](docs/credits.html).
+Solo offers computer races, time trials and practice. Practice is endless on circuits and ends at the destination on one-way routes. Story awards one star for finishing, two for a podium and three for a win. A finish opens the next chapter. All 21 courses are open immediately for quick races and friends. Story keeps the original five chapters. Classics keeps Sunny and Halloween with their original karts. [Track and sound credits](docs/credits.html).
+
+## Road trips
+
+These are compressed, hand-built scenic drives. The game uses invented road alignments and short distances between real places. Select **Solo** for a time trial, a practice drive or a race against the computer. Select **Race Friends** for two to eight players. The seven one-way routes always finish at the destination. Old personal times for the previous layouts are kept separately.
+
+| Route | What to look for | Typical Beginner time with boosts |
+| --- | --- | --- |
+| [Route 66](https://timsayer.github.io/neds-car/?track=route-66) | Follow the highway shields from Chicago through eight states to Santa Monica Pier. | 8 min |
+| [Arctic Ice Road](https://timsayer.github.io/neds-car/?track=arctic) | Drive from Whitehorse to Tuktoyaktuk. Use small steering inputs between the flags on the ice. | 7 min |
+| [Venice to the Dolomites](https://timsayer.github.io/neds-car/?track=venice) | Cross the lagoon and climb through Cortina to the snowy turns of Passo Giau. | 7 min |
+| [Land’s End to John o’ Groats](https://timsayer.github.io/neds-car/?track=lands-end) | Watch for the Bristol suspension bridge, the Lake District and the Forth Bridge. | 9 min |
+| [Nullarbor Run](https://timsayer.github.io/neds-car/?track=nullarbor) | Drive from Ceduna to Norseman. Enter the left lane beneath a fuel canopy for a full tank. | 6–7 min |
+| [Silk Road](https://timsayer.github.io/neds-car/?track=silk-road) | Chase the balloons out of Cappadocia and follow the caravan east to Xi’an. | 10 min |
+| [Cape Town to Cairo](https://timsayer.github.io/neds-car/?track=cape-to-cairo) | Cross nine countries, passing Victoria Falls, the Nile and the pyramids. | 10–11 min |
+
+The Nullarbor has 11 drive-through roadhouses. A full tank covers about 30% of the trip. An empty tank limits speed to half until the next fill. With boosts enabled a fuel stop also gives a short burst of speed.
+
+[Great Ocean Road](https://timsayer.github.io/neds-car/?track=great-ocean-road) remains a lap race. Keep left on the shared road out to the Twelve Apostles, pass the roundabout checkpoint and return on the same stretch. Opposing drivers can collide. The imaginary glass span has open sides. Going over the edge costs three seconds before the kart returns to the road. A round trip takes about two minutes on Beginner.
 
 ## Family circuits
 
@@ -67,6 +85,7 @@ node tests/tour.mjs
 node tests/summit.mjs
 node tests/expansion.mjs
 node tests/family.mjs
+node tests/roadtrip.mjs
 ```
 
 Run `npx wrangler@4 dev --local --port 8877` and `python3 -m http.server 8080 --directory docs` in separate terminals. With ws and Playwright available, point CHROME at Chromium and run the following locally. The portraits script regenerates the garage thumbnails from the actual character meshes.
@@ -77,6 +96,9 @@ LONG=1 node tests/friends.cjs
 SUMMIT=1 LONG=1 node tests/friends.cjs
 CIRCUIT=moon LONG=1 node tests/friends.cjs
 CIRCUIT=ring node tests/friends.cjs
+CIRCUIT=great-ocean-road node tests/friends.cjs
+CIRCUIT=nullarbor node tests/friends.cjs
+CIRCUIT=cape-to-cairo node tests/friends.cjs
 CIRCUIT=ned node tests/friends.cjs
 CIRCUIT=polly node tests/friends.cjs
 CIRCUIT=jesse node tests/friends.cjs

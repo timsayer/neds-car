@@ -1,6 +1,6 @@
 import {RING} from './courses.js';
 import {northOffset} from './nordschleife.js';
-import {length,frame,current} from './track.js';
+import {length,frame,current,openRoad} from './track.js';
 import {LINE,placeNo} from './race.js';
 import {clamp,TAU} from './render.js';
 
@@ -22,11 +22,11 @@ function geometry(){
  const c=canvas.getContext('2d');c.scale(2,2);
  c.beginPath();c.lineJoin='round';
  for(let p of points){const {x,y}=project(p);c.lineTo(x,y)}
- c.closePath();
+ if(!openRoad)c.closePath();
  for(let [width,col] of current===RING?[[6,'#050921'],[4,'#dce6ff'],[1.8,'#545680']]:[[16,'#050921'],[12,'#dce6ff'],[7,'#545680']]){
   c.lineWidth=width;c.strokeStyle=col;c.stroke()
  }
- const flag=project(path(LINE));
+ const flag=project(path((openRoad?length:0)+LINE));
  c.save();c.translate(flag.x,flag.y);c.rotate(flag.angle);
  for(let i=-3;i<3;i++)for(let j=-1;j<=0;j++){
   c.fillStyle=(i+j)%2?'white':'#050921';c.fillRect(i*3,j*4,3.2,4.1)
@@ -46,7 +46,7 @@ function circle(c,x,y,r,fill,stroke){
 // Draw exact anchors first. When karts are nose to tail, fan out just their
 // numbered badges and connect them to the true positions on the racing line.
 function drawCars(c,track,field){
- const positions=field.map(car=>track.project(path(car.finish!=null?LINE:car.s)));
+ const positions=field.map(car=>track.project(path(car.finish!=null?LINE+(openRoad?length:0):car.s)));
  const dots=positions.map(({x,y})=>({x,y}));
  for(let n=0;n<8;n++)for(let i=0;i<dots.length;i++)for(let j=i+1;j<dots.length;j++){
   const a=dots[i],b=dots[j];

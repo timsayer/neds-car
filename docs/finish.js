@@ -1,5 +1,6 @@
 import {clamp,PI} from './render.js';
-import {frame} from './track.js';
+import {GREAT_OCEAN} from './australia.js';
+import {frame,length,openRoad} from './track.js';
 import {stepFinish,finishOrder,timeString,placeNo,CELEBRATION} from './race.js';
 
 const $=id=>document.getElementById(id);
@@ -19,10 +20,10 @@ export function finishCamera(camera,q,time,cockpit){
  boom.addScaledVector(f.dir,-6.35*Math.cos(angle)*(1-inside)-.055*inside);
  const dolly=smooth((time-2)/5);
  const narrow=clamp((1.78-camera.aspect)/.53);
- const end=frame(40.6-dolly*1.03+narrow*1.22).at(.67*side,4.83-dolly*.69);
+ const end=frame((openRoad?length:0)+40.6-dolly*1.03+narrow*1.22).at(.67*side,4.83-dolly*.69);
  camera.position.copy(boom.lerp(end,settle));
  const target=f.at(q.x,.91+.33*inside).addScaledVector(f.dir,2.75*(1-crane)+inside);
- target.lerp(frame(25.7).at(0,.84),settle);
+ target.lerp(frame((openRoad?length:0)+25.7).at(0,.84),settle);
  camera.fov=53+23*inside+6*Math.sin(angle)-settle*(7.7+dolly*.87-5.7*narrow);
  camera.lookAt(target);
  return .089*settle;
@@ -70,7 +71,7 @@ export function startFinish(run){
  $('crossings').replaceChildren();$('crossings').hidden=run.type!=='race';
  $('victory').hidden=false;
  $('headline').textContent=run.type==='race'?(run.place===1?'YOU WIN!':placeNo(run.place).toUpperCase()+' PLACE'):
-  (run.record.lastBest&&run.record.entry.total<run.record.lastBest?'NEW BEST!':'FINISH!');
+  (run.record?.lastBest&&run.record.entry.total<run.record.lastBest?'NEW BEST!':'FINISH!');
  $('flagTime').textContent=timeString(run.lastSplit);
  run.bits=reduce()?[]:pieces();
  $('curtain').style.opacity=0;
@@ -84,7 +85,7 @@ export function showFinish(run,dt){
  const waiting=run.online?!run.final:run.field.some(c=>c.finish==null);
  if(waiting){$('flagTime').textContent='Finished  '+run.field.filter(c=>c.finish!=null||c.dnf).length+' / '+run.field.length;return false}
  run.fadeAt??=Math.max(CELEBRATION,run.sceneTime+2.2);
- $('flagTime').textContent=timeString(run.lastSplit);
+ $('flagTime').textContent=run.track===GREAT_OCEAN&&run.sceneTime>1.1&&run.sceneTime<4.5?'How did you didgeridoo?':timeString(run.lastSplit);
  const fade=smooth((run.sceneTime-run.fadeAt)/FADE);
  $('curtain').style.opacity=fade;
  if(fade<1)return false;

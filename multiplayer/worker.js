@@ -1,5 +1,6 @@
 import {League,digest,internal,newCode as code,validKey} from './board.js';
-import {SUMMIT,MOON,RING,isClassic,trackId,trimDesign,lapsAllowed,nick,points} from '../docs/courses.js';
+import {journeys} from '../docs/journeys.js';
+import {GREAT_OCEAN,SUMMIT,MOON,RING,isClassic,trackId,trimDesign,lapsAllowed,nick,points} from '../docs/courses.js';
 import {validCode} from '../docs/net.js';
 import {grid,neutral,simulate,order,frame} from './race.js';
 const endpoint='https://script.google.com/macros/s/AKfycbxzTkNxF-XN3BnWv8Fra2xjYwnKdA4Lu6Xjdmx2RYS86Ed-jfrzNuqaMyJIHYr_kIUU/exec';
@@ -29,7 +30,7 @@ async function scores(env,token,game){
 export default {
  async fetch(req,env){
   const url=new URL(req.url),origin=req.headers.get('Origin');
-  if(url.pathname==='/health')return Response.json({game:'Ned’s Car',version:7,seats:8,scores:!!env.MATCH_KEY});
+  if(url.pathname==='/health')return Response.json({game:'Ned’s Car',version:8,seats:8,scores:!!env.MATCH_KEY});
   if(!allowed(origin,url))return new Response('Origin unavailable',{status:403});
   const room=k=>env.ROOMS.get(env.ROOMS.idFromName(k));
   const json=x=>Response.json(x,{headers:{'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store','Vary':'Origin'}});
@@ -123,16 +124,17 @@ export class RaceRoom {
   const deny=reason=>{close(ws,reason);return null};
   if(m.t!=='join'||!this.owner)return deny('Room expired');
   const circuit=this.players.length?this.track:trackId(m.track,m.night);
-  if(circuit>=19&&m.series!==6)return deny('Refresh to load the family circuits');
-  if((circuit===MOON||circuit===RING)&&![5,6].includes(m.series))return deny('Refresh the game to load this circuit');
-  if(circuit===SUMMIT&&![4,5,6].includes(m.series))return deny('Refresh to race Summit Rush');
+  if((journeys[circuit]||circuit===GREAT_OCEAN)&&m.series!==7)return deny('Refresh to load the new road trips');
+  if(circuit>=19&&![6,7].includes(m.series))return deny('Refresh to load the family circuits');
+  if((circuit===MOON||circuit===RING)&&![5,6,7].includes(m.series))return deny('Refresh the game to load this circuit');
+  if(circuit===SUMMIT&&![4,5,6,7].includes(m.series))return deny('Refresh to race Summit Rush');
   let p=this.players.find(a=>a.ticket===m.ticket);
   if(!p){
    if(this.race)return deny('The race has started');
    if(!this.players.length){
     if(m.ticket!==this.owner||typeof m.night!=='boolean'||![0,1,2].includes(m.level))return deny('Create another room');
     this.level=m.level;this.track=trackId(m.track,m.night);this.night=this.track===6;
-    this.count=lapsAllowed.includes(m.count)?m.count:3;this.boosts=m.boosts!==false;
+    this.count=journeys[this.track]?1:lapsAllowed.includes(m.count)?m.count:3;this.boosts=m.boosts!==false;
     this.modern=validKey(m.secret);this.expires=Date.now()+900000;
     this.timer=setInterval(()=>this.clean(),2000);
    }

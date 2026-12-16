@@ -42,11 +42,13 @@ export function results({getRun,config,retry,home,share}){
   fillScores();$('closeScores').focus({preventScroll:true});
  }
  function fillScores(){
+  const stage=!!courses[+$('filterTrack').value]?.journey;
+  $('filterCount').disabled=stage;if(stage)$('filterCount').value='1';
   $('scoreTable').classList.toggle('short',$('filterCount').value!=='3');
   const data=board({track:+$('filterTrack').value,count:+$('filterCount').value,type:$('filterType').value,night:$('filterTrack').value==='night',level:+$('filterLevel').value});
   const lap=data.quick;
   $('recordLap').replaceChildren();
-  if(lap)$('recordLap').append(node('span','Fastest lap'),node('b',format(fastest(lap))),node('span',lap.name));
+  if(lap)$('recordLap').append(node('span',stage?'Fastest run':'Fastest lap'),node('b',format(fastest(lap))),node('span',lap.name));
   renderTable('scoreTable',data,getRun()?.record?.entry.id)
  }
  function hideScores(){
@@ -86,7 +88,8 @@ export function results({getRun,config,retry,home,share}){
   $('compare').disabled=false;$('compare').innerHTML=compareContent;
   $('driver').readOnly=!!run.online;
   document.querySelector('.nameField label').textContent=run.online?'Driver':'Initials';
-  document.querySelector('.total small').textContent=run.count+(run.count===1?' lap':' laps');
+  const oneWay=courses[run.track]?.journey;
+  document.querySelector('.total small').textContent=oneWay?'One way':run.count+(run.count===1?' lap':' laps');
   $('compare').onclick=run.online?()=>share(run):showScores;
   const {entry,lastBest,lapBest}=record(run);
   $('resultTrack').textContent=[course(run),word(run.type),difficulty[run.level]].join('   /   ');
@@ -98,7 +101,7 @@ export function results({getRun,config,retry,home,share}){
   $('splits').replaceChildren();
   entry.laps.forEach((ms,i)=>{
    const best=ms===fastest(entry);
-   const r=row($('splits'),node('span','Lap '+(i+1)),node('small',best?(lapBest?'LAP RECORD':'FASTEST'):''),node('b',format(ms)));
+   const r=row($('splits'),node('span',oneWay?'Finish':'Lap '+(i+1)),node('small',best?(lapBest?(oneWay?'RECORD':'LAP RECORD'):'FASTEST'):''),node('b',format(ms)));
    if(best)r.classList.add('quick')
   });
   if(run.online){

@@ -1,0 +1,71 @@
+#lapUnit{color:inherit;font-size:inherit}
+.on-tour[data-state=ready] #notice{top:37%}
+.on-tour[data-state=drive] #notice{top:84%;max-width:51vw;white-space:normal}
+.on-tour[data-state=drive]:not([data-mode="0"]) #notice{top:38%}
+@media(min-aspect-ratio:3/2){
+ .on-tour #rear{left:auto;right:calc(var(--right) + 3 * var(--size) + max(29px,4.2vmin));transform:none;width:calc(1.35 * var(--size))}
+}
+@media(max-aspect-ratio:3/2){
+ .on-tour #rear{left:65%;width:var(--size)}
+}
+#lapChoice:disabled{opacity:1}
+#lapChoice:disabled option{color:inherit}
+/* Place the roadbook in the left column, clear of the racing line. */
+body:not([data-state=drive]) #roadbook{display:none}
+#roadbook{
+ --signal:#63f8d8;
+ --offset:clamp(93px,17vmin,182px);
+ position:absolute;left:var(--left);top:calc(max(var(--safe),env(safe-area-inset-top)) + var(--offset));
+ font-size:clamp(11px,2.15vmin,17px);font-variant-numeric:tabular-nums;
+ width:min(17em,30vw);line-height:1.2;padding:.58em .77em .66em;
+ color:#fff;background:linear-gradient(125deg,#122d55f5,#07142de0 85%);
+ border:1px solid #cde8ff77;border-radius:.85em;box-shadow:0 .2em .4em #030d2347;
+ pointer-events:none
+}
+[data-event=practice] #roadbook{--offset:clamp(46px,8.6vmin,88px)}
+#roadbook :is(.rb-head,.rb-next,.rb-fuel){display:flex;align-items:center;gap:.36em}
+#roadbook svg{flex:none;width:1.2em;height:1.2em;stroke:currentColor;stroke-width:2.55;fill:none;stroke-linejoin:round;stroke-linecap:round}
+#roadbook b{font-weight:400;flex:none}
+#roadbook :is(.rb-head,.rb-next) span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rb-head{color:#ffdf65;font-size:.97em}
+.rb-head span{color:var(--signal);letter-spacing:.025em;text-transform:uppercase}
+.rb-place{font:400 1.5em/1.12 Lilita,Russo,sans-serif;margin-top:.08em}
+.rb-place.rb-long{font-size:1.28em}
+.rb-track{position:relative;margin:.65em .22em .72em;background:#6885a8;height:.34em;border-radius:1em}
+.rb-track i{position:absolute;top:50%;display:block;transform:translate(-50%,-50%);border-radius:50%}
+.rb-track div i{width:.32em;height:.32em;background:#b8d3f2}
+.rb-track div i.gate{background:#ffc542;width:.55em;height:.55em}
+.rb-track>i{height:100%;top:0;left:0;transform:none;background:var(--signal);border-radius:1em}
+.rb-track>i:after{content:"";position:absolute;right:0;top:50%;transform:translate(50%,-50%) rotate(45deg);
+ width:.56em;height:.56em;border:1px solid #fff;background:#ffcf36;border-radius:.13em;box-shadow:0 0 0 1px #122d55}
+.rb-next{color:#daebff}
+.rb-next svg,.rb-next b{color:var(--signal)}
+.rb-next span.rb-long{font-size:.89em}
+#roadbook.rb-welcome{--signal:#ffe261;border-color:var(--signal);background:linear-gradient(120deg,#116e60,#06453ff0)}
+.rb-petrol{--petrol:#77ffbc;border-top:1px solid #c2ddff55;margin-top:.6em;padding-top:.5em;color:var(--petrol)}
+#roadbook .rb-fuel svg{stroke-width:1.8}
+.rb-fuel div{flex:1;background:#8097b66b;border-radius:.14em;overflow:hidden}
+.rb-fuel i{display:block;height:.72em;background:var(--petrol);mask-image:repeating-linear-gradient(90deg,black 0 .66em,transparent .66em .8em)}
+.rb-pump{margin-top:.25em;color:white}
+.rb-petrol.rb-low{--petrol:#ffad77}
+.rb-empty .rb-fuel div,.rb-empty .rb-fuel b{display:none}
+.rb-urgent .rb-pump{color:#ffdf63}
+.rb-petrol.rb-filled{--petrol:#8affaa}
+.rb-filled .rb-pump{color:var(--petrol)}
+.rb-alert:empty{display:none}
+.rb-alert{margin:.55em -.42em -.33em;padding:.36em .18em;text-align:center;border-radius:.48em;color:#122146;background:#ffdf63}
+@media(prefers-reduced-motion:no-preference){
+ .rb-low .rb-fuel span,.rb-filled .rb-pump,.rb-urgent .rb-pump,.rb-welcome .rb-head span{animation:rb-pulse .68s ease-in-out infinite alternate}
+ @keyframes rb-pulse{from{color:white}to{text-shadow:0 0 .45em currentColor}}
+}
+@media(max-height:340px),(max-aspect-ratio:7/5){
+ #roadbook{font-size:clamp(10px,2.05vmin,16px);width:min(17em,32vw)}
+ .rb-next span.rb-long{font-size:.84em}
+}
+@media(max-height:335px){
+ #roadbook{--offset:88px;padding-block:.38em}
+ [data-event=practice] #roadbook{--offset:44px}
+ #roadbook .rb-place{font-size:1.23em}
+ #roadbook .rb-track{margin-block:.45em}
+ #roadbook .rb-petrol{margin-top:.32em;padding-top:.32em}
+}

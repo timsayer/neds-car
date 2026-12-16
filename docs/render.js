@@ -100,7 +100,7 @@ export function renderer(canvas,forceSoftware=false){
   out vec4 col;
   void main(){
     wp=vec3(0.);road=0.;
-    if(surface.x < -1.5){
+    if(surface.x < -1.5 && surface.x > -2.25){
       gl_Position=vec4(xyz.xy,0.99999,1.0);col=vec4(paint/255.,1.);
       if(mountain>.5){
        wp=(skyRays*vec4(xyz.xy,1.,1.)).xyz;road=-1.;
@@ -108,12 +108,13 @@ export function renderer(canvas,forceSoftware=false){
       return;
     }
     vec3 p=(model*vec4(xyz,1.)).xyz;
-    gl_Position=viewProj*vec4(p,1.);
+    gl_Position=viewProj*vec4(p-eye,1.);
     float depth=gl_Position.w;
     vec3 rgb=paint;
     float spec=surface.x;
     wp=p;
-    if(spec< -1.37)road=2.;
+    if(spec< -2.25)road=6.;
+    else if(spec< -1.37)road=2.;
     else if(spec< -1.12)road=1.;
     if(spec>=0.){
       vec3 n=mat3(model)*norm;
@@ -143,6 +144,7 @@ export function renderer(canvas,forceSoftware=false){
     if(mountain>2.5){
       fog=min(1.,pow(max(0.,depth-36.)/425.,1.45));
       if(spec>-.97&&spec<-.92)road=5.;
+      if(spec>-.86&&spec<-.82)road=7.;
     }
     if(night.x>.5){
       wp=p;
@@ -271,7 +273,14 @@ export function renderer(canvas,forceSoftware=false){
     else if(road>.5){
       float distanceFade=1.-smoothstep(13.,105.,length(wp-eye));
       vec2 uv=wp.xz;
-      if(road>4.5){
+      if(road>6.5){
+        float w=texture(grit,uv*.013+time*.0008).g;
+        float streak=texture(grit,uv*.12).r;
+        c+=vec3(.18,.18,.16)*(w+streak*.26-.45)*distanceFade;
+        c+=vec3(.32,.4,.44)*pow(1.-abs(normalize(wp-eye).y),5.)*distanceFade;
+      }else if(road>5.5){
+        c+=vec3(.3,.5,.62)*(.25+.55*pow(1.-abs(normalize(wp-eye).y),3.));
+      }else if(road>4.5){
         float dapples=texture(grit,uv*.006).g;
         c*=1.+(dapples-.46)*.42*distanceFade;
       }else if(road>3.5){
@@ -294,6 +303,14 @@ export function renderer(canvas,forceSoftware=false){
     if(mountain>3.5){
       if(road<-.5){
         vec3 dir=normalize(wp);
+        if(mountain>4.5){
+         float s=texture(grit,dir.xz/(.08+max(dir.y,0.))*.13+time*.00038).g;
+         float cell=texture(grit,dir.xz/(.06+max(dir.y,0.))*.32+time*.00048).g;
+         float d=distance(dir,normalize(vec3(.38,.27,-1.)));
+         c=mix(c,vec3(1.,.96,.89),smoothstep(.47,.75,.7*s+.3*cell)*smoothstep(.02,.24,dir.y)*(.82-realm.y*.8));
+         c+=vec3(.58,.32,.14)*exp(-5.7*d)*(1.-realm.y);
+         c=mix(c,mix(vec3(1.,.98,.82),vec3(.93,.97,1.),realm.y),1.-smoothstep(.057,.06,d));
+        }
         vec3 grid=dir*94.;
         float seed=cells(floor(grid));
         float star=smoothstep(.90,.99,seed)*(1.-smoothstep(.02,.29,length(fract(grid)-.5)));
@@ -400,9 +417,15 @@ export function renderer(canvas,forceSoftware=false){
   night=!!options.night;flash=options.flash||0;beam=options.beam||beam;
   scene.updateMatrixWorld();camera.updateMatrixWorld();
   cam.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(cam);
-  mountain=options.track===SUMMIT?1:options.track===MOON?2:options.track===RING||options.track===NED?3:options.track===POLLY||options.track===JESSE?4:0;
+  mountain=backdrop?.tour?5:options.track===SUMMIT?1:options.track===MOON?2:options.track===RING||options.track===NED?3:options.track===POLLY||options.track===JESSE?4:0;
   if(mountain&&gpu)rays.copy(camera.matrixWorld).setPosition(0,0,0).multiply(camera.projectionMatrixInverse);
-  if(gpu)return gpu(scene,camera.position);
+  if(gpu){
+   // Subtract eye before projection. At the end of a 23 km road, applying a
+   // single combined view-projection otherwise loses sign and kerb depth.
+   space.copy(camera.matrixWorldInverse).setPosition(0,0,0);
+   cam.multiplyMatrices(camera.projectionMatrix,space);
+   return gpu(scene,camera.position)
+  }
   let nv=0,ni=0,ns=0;
   // The sky is drawn at the far plane, aligned with the horizon.
   

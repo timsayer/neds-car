@@ -1,11 +1,12 @@
 import {fields,validCode,course} from './net.js';
 import {fresh} from './drive.js';
-import {wrap,length} from './track.js';
+import {journeys} from './journeys.js';
+import {station,separation,length} from './track.js';
 import {GRID,LINE,LAPS,timeString} from './race.js';
 import {courses,nick,trackId,paint,SUMMIT,MOON,RING} from './courses.js';
 import {driver,setName} from './season.js';
 import {difficulty} from './net.js';
-const eventTitle=g=>courses[trackId(g.track,g.night)].name+'  ·  '+difficulty[g.level]+'  ·  '+(g.count||3)+' lap'+(g.count===1?'':'s');
+const eventTitle=g=>courses[trackId(g.track,g.night)].name+'  ·  '+difficulty[g.level]+'  ·  '+(journeys[g.track]?'One way':(g.count||3)+' lap'+(g.count===1?'':'s'));
 const $=id=>document.getElementById(id);
 const local=['127.0.0.1','localhost'].includes(location.hostname);
 const enabled=local||location.origin==='https://timsayer.github.io';
@@ -58,7 +59,7 @@ export function friends(api){
  function roster(m){
   panel('lobby');room=m;me=m.me;
   // Build the larger circuits before the guest taps Ready on a slower device.
-  if([SUMMIT,MOON,RING].includes(m.track)||m.track>=19)api.preload(m.track);
+  if([SUMMIT,MOON,RING].includes(m.track)||m.track>=12)api.preload(m.track);
   show('roomCode',code);show('socialTrack',eventTitle(m)+(m.boosts?'  ·  Boosts':'  ·  No boosts'));
   const seats=$('players');seats.replaceChildren();
   m.seats.forEach((p,i)=>{
@@ -156,10 +157,10 @@ export function friends(api){
    // Only visual interpolation lives here. Times, positions and collisions
    // always use the server snapshot, even when the connection stalls.
    if(!snap.dnf&&!snap.finish){
-    const gap=wrap(q.s+q.speed*age-oldS+length/2)-length/2;
+    const gap=separation(oldS,q.s+q.speed*age);
     if(Math.abs(gap)<5&&k<1){
      if(q.air>0&&oldAir>0)q.air=Math.max(0,oldAir+(q.air+q.vy*age-oldAir)*k);
-     q.s=wrap(oldS+gap*k);q.x=oldX+(q.x+q.side*age-oldX)*k;q.yaw=oldYaw+(q.yaw-oldYaw)*k
+     q.s=station(oldS+gap*k);q.x=oldX+(q.x+q.side*age-oldX)*k;q.yaw=oldYaw+(q.yaw-oldYaw)*k
     }
    }
   }

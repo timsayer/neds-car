@@ -99,7 +99,8 @@ function build(scene,g,id){
  };
 }
 import {makeKart} from './kart.js';
-import {pose,peak} from './track.js';
+import {oncoming} from './roadplay.js';
+import {separation,pose,peak} from './track.js';
 export function paddock(scene){
  const fleet=group(scene);
  let models=[],game;
@@ -109,9 +110,9 @@ export function paddock(scene){
    models=run?run.field.slice(1).map((car,i)=>makeKart(fleet,car.design||[[1,2,6,3][i],i%3,[2,5,1,3][i],i,i%3,i,i%3,i%3,i%3,i,i,1+i],true)):[]
   }
   models.forEach((m,i)=>{
-   const car=run.field[i+1],gap=wrap(car.s-viewer.s+length/2)-length/2;
+   const car=run.field[i+1],gap=separation(viewer.s,car.s);
    const across=peak?.cross.some((x,k)=>Math.abs(viewer.s-x)<115&&Math.abs(car.s-peak.cross[1-k])<115);
-   m.root.visible=!car.dnf&&(across||viewer.finish!=null&&Math.abs(gap)<105||viewer.finish==null&&(
+   m.root.visible=!car.dnf&&(oncoming(viewer,car,185)||across||viewer.finish!=null&&Math.abs(gap)<105||viewer.finish==null&&(
     rear?gap<1&&gap>-100:gap<100&&gap>(cockpit?-1.72:high?-15:-5.1)&&
       (high||gap>=-1.93||Math.abs(car.x-viewer.x)>=1.89)));
    if(!m.root.visible)return;

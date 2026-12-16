@@ -5,7 +5,7 @@ import {fresh,pads,advance} from '../docs/drive.js';
 import {startRun,stepRun,stepFinish} from '../docs/race.js';
 import {grid,neutral,simulate,frame as snapshot} from '../multiplayer/race.js';
 import {fields} from '../docs/net.js';
-assert.deepEqual(tourIds,[0,1,2,3,4,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21]);
+assert.deepEqual(tourIds,[0,1,2,3,4,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22]);
 chooseTrack(MOON);
 assert.equal(ramps.length,2);
 for(const jump of ramps){
@@ -83,7 +83,7 @@ for(const [id,expected] of [[SILVERSTONE,5891],[GOODWOOD,3800]]){
  assert(Number.isFinite(altitude(length*.37)));
 }
 chooseTrack(GREAT_OCEAN);
-assert.equal(length,7800);
+assert.equal(length,6144);
 assert.deepEqual(frame(length).pos,frame(0).pos);
 for(const id of [MOON,RING]){
  chooseTrack(id);

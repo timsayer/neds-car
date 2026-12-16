@@ -1,15 +1,16 @@
-import {RING,NED} from '../docs/courses.js';
-import {chooseTrack,length,wrap} from '../docs/track.js';
+import {robotLane} from '../docs/roadplay.js';
+import {RING,NED,GREAT_OCEAN} from '../docs/courses.js';
+import {chooseTrack,length,station,openRoad} from '../docs/track.js';
 import {fresh,advance,pads} from '../docs/drive.js';
 import {contact,park,rollOut,LINE,LAPS} from '../docs/race.js';
 import {fields} from '../docs/net.js';
 const h=1/120;
 export const neutral=()=>({input:0,gas:false,brake:false});
 export function grid(names,night,level,track=night?6:5,count=LAPS,boosts=true){
- chooseTrack(track);
+ chooseTrack(track);if(openRoad)count=1;
  const field=names.map((name,i)=>{
   const dist=9-5*Math.floor(i/2);
-  return Object.assign(fresh(),{name,x:i%2?2.2:-2.2,s:wrap(dist),dist,laps:[],events:{},ms:0});
+  return Object.assign(fresh(),{name,x:i%2?2.2:-2.2,s:station(dist),dist,laps:[],events:{},ms:0});
  });
  return {track,count,night,level,field,items:pads(null,boosts),elapsed:0,ticks:0,contacts:[],parked:[0,0]};
 }
@@ -30,11 +31,11 @@ export function simulate(r,target,inputs){
    // A disconnected kart cannot coast over the line or hit another player.
    if(c.offline){q.speed=0;continue}
    // Temporary hands-free driving keeps the race moving, at a modest pace.
-   q.bot=c.auto?{lane:r.track===NED?0:i%2?2.65:-2.65,targetSpeed:r.track===RING?44+level*4:r.track===NED?32:12+level*1.5,accel:5}:null;
+   q.bot=c.auto?{lane:robotLane(q,r.track===NED?0:i%2?2.65:-2.65,i),targetSpeed:r.track===RING?44+level*4:r.track===NED||r.track===GREAT_OCEAN?32:openRoad?29+level*3:12+level*1.5,accel:5}:null;
    const e=advance(q,c.input,h,level,night,c.gas,c.brake,items,c.reverse);
    for(const key of ['hit','crash','scare','effect'])if(e[key])q.events[key]=e[key];
    const gate=LINE+(q.laps.length+1)*length;
-   if(q.dist>=gate){
+   if(prev<gate&&q.dist>=gate&&(r.track!==GREAT_OCEAN||q.checkpoint>q.laps.length)){
     const t=from+h*(gate-prev)/(q.dist-prev),ms=Math.round(t*1000);
     q.laps.push(ms-q.ms);q.ms=ms;q.events.lap=true;
     if(q.laps.length===r.count)q.finish=t;

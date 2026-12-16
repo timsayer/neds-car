@@ -1,6 +1,6 @@
-import {NED,POLLY,JESSE} from './courses.js';
+import {NED,POLLY,JESSE,GREAT_OCEAN} from './courses.js';
 import {V,clamp} from './render.js';
-import {length,frame,wrap,onLoop} from './track.js';
+import {length,frame,wrap,onLoop,openRoad} from './track.js';
 import {realm} from './pollypath.js';
 
 const day=[[38,111,231],[79,188,255],[198,240,251],[247,234,255]];
@@ -41,11 +41,12 @@ export function familyCamera(camera,q,f,track,cockpit,rear,high){
  }else{
   const distance=(high?10.5:6.75)+speed*.7+fly*2.25;
   const from=frame(q.s-distance);
-  const arch=clamp((43-Math.min(wrap(q.s-20),wrap(20-q.s)))/22);
-  const boom=high?10.5-arch*6:3.55+speed*.54+fly*1.12;
+  const arch=openRoad?1:clamp((43-Math.min(wrap(q.s-20),wrap(20-q.s)))/22);
+  const boom=high?(openRoad?6.12:10.5-arch*6):3.55+speed*.54+fly*1.12;
   camera.position.copy(from.at(q.x*(high?.56:.91),boom)).add(lift);
   camera.fov=(high?62:53)+speed*9+fly*5;
-  const aim=eye.clone().addScaledVector(up,high?.17:.92).addScaledVector(forward,high?4.4:2.82);
+  const clearSign=(openRoad||track===GREAT_OCEAN)&&q.s>=0?clamp((50-q.s)/43):0;
+  const aim=eye.clone().addScaledVector(up,(high?.17:.92)+clearSign*.82).addScaledVector(forward,high?4.4:2.82);
   if(!full){
    // The camera is kept above crests, with a wider view of the landing zone.
    const ahead=frame(q.s+10).at(q.x*.8);
