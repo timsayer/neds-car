@@ -7968,6 +7968,24 @@ var greatOceanPath = [
 ];
 var greatOcean = { name: "Great Ocean Road", feature: "Australia \u2022 Twelve Apostles coast \u2022 out-and-back checkpoint \u2022 glass-road crossing", path: greatOceanPath, length: 7800, banks: 4.8, theme: "greatOcean", glass: [3900, 3970] };
 
+// docs/journeys.js
+var ROUTE66 = 13;
+var ARCTIC = 14;
+var VENICE_DOLOMITES = 15;
+var LANDS_END = 16;
+var NULLARBOR = 17;
+var SILK_ROAD = 18;
+var route = (name, feature, length2, path3, stops) => ({ name, feature, length: length2, path: path3, journey: true, stops });
+var journeys = {
+  [ROUTE66]: route("Route 66", "Chicago \u2022 desert towns \u2022 neon motels \u2022 Santa Monica", 11200, [[0, 0], [180, -40], [350, -15], [520, -120], [700, -180], [880, -100], [1030, -240], [1170, -220], [1320, -330], [1470, -270], [1620, -390], [1770, -340]], ["Chicago", "St Louis", "Oklahoma", "Amarillo", "Santa Monica"]),
+  [ARCTIC]: route("Arctic Ice Road", "Frozen lakes \u2022 aurora \u2022 snowstorm \u2022 polar checkpoint", 9800, [[0, 0], [140, -80], [280, -160], [390, -310], [350, -480], [470, -630], [650, -700], [820, -820], [1010, -760], [1180, -900], [1360, -840]], ["Whitehorse", "Frozen Lake", "Polar Station"]),
+  [VENICE_DOLOMITES]: route("Venice to the Dolomites", "Venice \u2022 vineyards \u2022 mountain tunnels \u2022 Dolomite pass", 8600, [[0, 0], [160, -20], [300, -100], [390, -250], [520, -330], [680, -300], [790, -440], [760, -610], [900, -760], [1080, -820], [1230, -970], [1390, -1030]], ["Venezia", "Treviso", "Cortina", "Dolomites"]),
+  [LANDS_END]: route("Land's End to John o' Groats", "Atlantic coast \u2022 moors \u2022 lochs \u2022 Highland finish", 10500, [[0, 0], [130, -70], [240, -180], [210, -330], [350, -470], [510, -520], [640, -660], [800, -710], [930, -860], [1080, -900], [1210, -1050], [1380, -1110]], ["Land\u2019s End", "Bristol", "Liverpool", "Edinburgh", "John o\u2019 Groats"]),
+  [NULLARBOR]: route("Nullarbor Run", "Australia \u2022 roadhouses \u2022 long straights \u2022 fuel strategy", 12e3, [[0, 0], [220, -20], [460, -35], [700, -20], [940, -80], [1180, -55], [1420, -110], [1660, -90], [1900, -140], [2140, -120], [2380, -170]], ["Ceduna", "Nullarbor Roadhouse", "Madura", "Eucla", "Norseman"]),
+  [SILK_ROAD]: route("Silk Road", "Istanbul \u2022 Samarkand \u2022 desert passes \u2022 mountain frontier", 11800, [[0, 0], [150, -100], [290, -130], [410, -260], [560, -330], [690, -470], [850, -520], [1e3, -680], [1160, -730], [1320, -860], [1470, -930], [1600, -1080]], ["Istanbul", "Cappadocia", "Samarkand", "Pamir Gate"])
+};
+var journeyList = Object.values(journeys);
+
 // docs/courses.js
 var tours = [
   {
@@ -8101,8 +8119,8 @@ var lunar = {
   ]
 };
 var ring = { name: "N\xFCrburgring", feature: "Nordschleife \u2022 20.832 km \u2022 Extreme banking \u2022 High speed", path: nordPath };
-var courses = tours.concat(classics, summit, lunar, ring, ukCourses[SILVERSTONE], ukCourses[GOODWOOD], greatOcean);
-var tourIds = [...tours.keys(), SUMMIT, MOON, RING, SILVERSTONE, GOODWOOD, GREAT_OCEAN];
+var courses = tours.concat(classics, summit, lunar, ring, ukCourses[SILVERSTONE], ukCourses[GOODWOOD], greatOcean, ...Object.values(journeys));
+var tourIds = [...tours.keys(), SUMMIT, MOON, RING, SILVERSTONE, GOODWOOD, GREAT_OCEAN, ROUTE66, ARCTIC, VENICE_DOLOMITES, LANDS_END, NULLARBOR, SILK_ROAD];
 var menuIds = [...tourIds, 5, 6];
 var isClassic = (id) => id === 5 || id === 6;
 var trackId = (track2, night2) => Number.isInteger(track2) && courses[track2] ? track2 : night2 ? 6 : 5;
@@ -8959,10 +8977,10 @@ function banking(s) {
 }
 function chooseTrack(id) {
   current = typeof id === "boolean" ? id ? 6 : 5 : id;
-  count = current === RING ? 8192 : current === MOON ? 3072 : current === SILVERSTONE || current === GOODWOOD || current === GREAT_OCEAN ? 3072 : 2048;
+  count = current === RING ? 8192 : current === MOON ? 3072 : current === SILVERSTONE || current === GOODWOOD || current === GREAT_OCEAN || journeys[current] ? 3072 : 2048;
   const curve = curves[current];
   curve.arcLengthDivisions = current === RING ? 8192 : 2e3;
-  length = current === RING ? 20832 : ukCourses[current]?.length || (current === GREAT_OCEAN ? greatOcean.length : curve.getLength());
+  length = current === RING ? 20832 : ukCourses[current]?.length || (current === GREAT_OCEAN ? greatOcean.length : journeys[current]?.length || curve.getLength());
   if (!paths.has(curve)) {
     path = Array.from({ length: count }, (_, i) => curve.getPointAt(i / count));
     ramps = [];
@@ -9004,6 +9022,14 @@ function chooseTrack(id) {
         p.x *= scale;
         p.z *= scale;
         p.y *= scale * 0.18;
+      });
+    }
+    if (journeys[current]) {
+      const scale = journeys[current].length / curve.getLength();
+      path.forEach((p) => {
+        p.x *= scale;
+        p.z *= scale;
+        p.y *= scale * 0.12;
       });
     }
     const tangents = path.map((_, i) => point(length * i / count + 1).sub(point(length * i / count - 1)).normalize());
@@ -9153,12 +9179,12 @@ function gantry(scene2) {
   for (let s = 28; s < length; s += 10) {
     let turn = bend(s);
     if (Math.abs(turn) < 0.016) continue;
-    let sign2 = Math.sign(turn), q2 = along(scene2, s, -sign2 * 8.58);
-    q2.rotateY(sign2 * 0.99);
+    let sign3 = Math.sign(turn), q2 = along(scene2, s, -sign3 * 8.58);
+    q2.rotateY(sign3 * 0.99);
     box(q2, navy, 0, 1.42, 0, 2.82, 1.34, 0.149, 0.052);
     for (let k of [-1, 1]) {
       box(q2, navy, k * 0.94, 0.78, 0, 0.1, 1.54, 0.12);
-      for (let t of [-1, 1]) box(q2, gold, k * 0.64, t * 0.245 + 1.42, 0.09, 0.72, 0.241, 0.023, 0, -1).rotation.z = -t * sign2 * 0.742;
+      for (let t of [-1, 1]) box(q2, gold, k * 0.64, t * 0.245 + 1.42, 0.09, 0.72, 0.241, 0.023, 0, -1).rotation.z = -t * sign3 * 0.742;
     }
     batch(q2);
   }
@@ -9546,6 +9572,7 @@ function topSpeed(mode2, night2) {
   if (current === SILVERSTONE) return [58, 70, 82][mode2];
   if (current === GOODWOOD) return [51, 62, 72][mode2];
   if (current === GREAT_OCEAN) return [48, 58, 68][mode2];
+  if (journeys[current]) return [34, 39, 44][mode2];
   if (current === MOON) return [20, 24, 29][mode2];
   return [17.6, 23, 31][mode2] + (night2 ? 5.5 : 0);
 }
@@ -9928,13 +9955,13 @@ function contact(a, b, night2, cool = false) {
   const dz = gap(a.s, b.s), dx = b.x - a.x;
   const overlap = 2.12 - Math.abs(dx), depth = 2.98 - Math.abs(dz);
   if (depth <= 0 || overlap <= 0) return false;
-  const sign2 = Math.sign(dx) || Math.sign(a.side - b.side) || 1;
+  const sign3 = Math.sign(dx) || Math.sign(a.side - b.side) || 1;
   const lead = dz >= 0 ? b : a, trail = lead === b ? a : b;
   const closing = Math.max(0, trail.speed - lead.speed);
-  const lateral = Math.max(0, (a.side - b.side) * sign2);
+  const lateral = Math.max(0, (a.side - b.side) * sign3);
   const rear = depth < overlap * 1.1 && Math.abs(dx) < 1.64;
   const impact = rear ? clamp(closing / 10) : clamp((lateral + closing * 0.21) / 7);
-  const left = sign2 > 0 ? a : b, right = left === a ? b : a;
+  const left = sign3 > 0 ? a : b, right = left === a ? b : a;
   const roomLeft = Math.max(0, left.x + limitAt(left.s, night2) - 0.01);
   const roomRight = Math.max(0, limitAt(right.s, night2) - right.x - 0.01);
   const spread = rear ? Math.min(0.022, overlap) : overlap;
@@ -12300,6 +12327,25 @@ function greatOceanWorld(root) {
   return { glass: [3900, 3970] };
 }
 
+// docs/journeyworld.js
+function sign2(root, s, label, colour2) {
+  const f = frame(s), g = group(root, ...f.at(10, 2.1).toArray());
+  g.rotation.set(f.pitch, f.yaw, f.bank, "YXZ");
+  box(g, 6044709, 0, 1.1, 0, 0.12, 2.2, 0.12);
+  box(g, colour2, 0, 2.25, 0, 2.8, 1.25, 0.1);
+  batch(g);
+}
+function journeyWorld(root) {
+  const data = journeys[current];
+  for (let i = 0; i < Math.min(data.stops.length, 5); i++) sign2(root, (i + 1) * length / (data.stops.length + 1), data.stops[i], i === data.stops.length - 1 ? 16765469 : 15397087);
+  for (let s = 90; s < length; s += 130) {
+    const f = frame(s), g = group(root, ...f.at(-15, 0).toArray());
+    ball(g, current === 17 ? 13870699 : 5217104, 0, 3, 0, 3, 3, 3, 0, 8);
+    batch(g);
+  }
+  return { journey: data };
+}
+
 // docs/drivers.js
 var ink3 = 1381156;
 var milk = 16773076;
@@ -14212,7 +14258,7 @@ function selectTrack(id) {
   profile.setup(id);
   if (world) scene.remove(world.root);
   const root = group(scene);
-  const detail = night ? darkWorld(root) : id === 5 ? { mills: buildTrack(root) } : id === SUMMIT ? summitWorld(root) : id === MOON ? moonWorld(root) : id === RING ? ringWorld(root) : id === SILVERSTONE || id === GOODWOOD ? ukWorld(root) : id === GREAT_OCEAN ? greatOceanWorld(root) : landscape(root, id);
+  const detail = night ? darkWorld(root) : id === 5 ? { mills: buildTrack(root) } : id === SUMMIT ? summitWorld(root) : id === MOON ? moonWorld(root) : id === RING ? ringWorld(root) : id === SILVERSTONE || id === GOODWOOD ? ukWorld(root) : id === GREAT_OCEAN ? greatOceanWorld(root) : journeys[id] ? journeyWorld(root) : landscape(root, id);
   world = { root, ...detail, pads: group(root) };
   if (!customKart) remodel();
   customKart.root.visible = !isClassic(id);

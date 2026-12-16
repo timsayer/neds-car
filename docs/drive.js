@@ -1,6 +1,7 @@
 import {monsterStrike} from './haunts.js';
 import {SUMMIT,MOON,RING,GREAT_OCEAN} from './courses.js';
 import {SILVERSTONE,GOODWOOD} from './uktracks.js';
+import {journeys} from './journeys.js';
 import {bend,length,wrap,frame,along,depthAt,fordDistance,current,lip,altitude,grade,banking,ramps,nearestRamp,slime} from './track.js';
 import {clamp,PI,TAU,group,box,ball,ring,quad,batch} from './render.js';
 export function fresh(){
@@ -127,6 +128,7 @@ export function topSpeed(mode,night){
  if(current===SILVERSTONE)return [58,70,82][mode];
  if(current===GOODWOOD)return [51,62,72][mode];
  if(current===GREAT_OCEAN)return [48,58,68][mode];
+ if(journeys[current])return [34,39,44][mode];
  if(current===MOON)return [20,24,29][mode];
  return [17.6,23,31][mode]+(night?5.5:0)
 }
