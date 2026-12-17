@@ -896,7 +896,7 @@ export function renderer(canvas,forceSoftware=false){
     }
     let fog=night?0:clamp((d-20)/210);fog*=1.28-.38*fog;
     if(mountain)fog=Math.min(.92,1-Math.exp(-Math.max(0,d-24)*.0045));
-    if(backdrop?.city)fog=(spec>-.9&&spec<-.86||spec< -1.37&&spec> -1.5)?0:Math.min(.91,Math.max(0,d-43)*.0022);
+    if(backdrop?.city)fog=(spec>-.97&&spec<-.92||spec>-.9&&spec<-.86||spec< -1.37&&spec> -1.5)?0:Math.min(.91,Math.max(0,d-43)*.0022);
     out[k+3]=clamp(r+(mist[0]-r)*fog,0,255);out[k+4]=clamp(g+(mist[1]-g)*fog,0,255);out[k+5]=clamp(b+(mist[2]-b)*fog,0,255);
     let alpha=v[i+10];
     if(!night&&alpha===1){

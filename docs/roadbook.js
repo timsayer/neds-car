@@ -105,6 +105,7 @@ export function roadbook(){
   next.classList.toggle('rb-long',next.textContent.length>16);
   let warning=trip?tripAlert(trip,s,q,run):coast?coastAlert(s,q,run):id===ARCTIC&&icy(s)?'Ice • Steer gently':'';
   if(route?.city){
+   if(route.greeting&&s>=route.greetingS-125&&s<=route.greetingS+20)warning="← "+route.greeting;
    const obstacle=route.junctions.find(h=>h.s-s>0&&h.s-s<113);
    if(obstacle)warning=(obstacle.police?'Police':'Tourists')+(obstacle.side>0?' · Keep left':' · Keep right')
   }

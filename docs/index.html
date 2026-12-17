@@ -6,12 +6,13 @@
 <meta name="theme-color" content="#062457">
 <title>Ned’s Car</title>
 <link rel="preload" as="font" href="lilita-one.woff2" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="race.css?v=13">
-<link rel="stylesheet" href="finish.css?v=13">
-<link rel="stylesheet" href="online.css?v=16">
-<link rel="stylesheet" href="tour.css?v=16">
-<link rel="stylesheet" href="roadbook.css?v=12">
+<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="race.css?v=17">
+<link rel="stylesheet" href="finish.css?v=17">
+<link rel="stylesheet" href="online.css?v=17">
+<link rel="stylesheet" href="tour.css?v=17">
+<link rel="stylesheet" href="roadbook.css?v=17">
+<link rel="stylesheet" href="catalogue.css?v=17">
 </head>
 <body data-state="home" class="night" data-mode="0">
 <canvas id="sky" aria-hidden="true"></canvas>
@@ -19,6 +20,13 @@
 <canvas id="mist" aria-hidden="true"></canvas>
 <svg style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <defs>
+<symbol id="mapIcon" viewBox="0 0 32 32"><path d="m3 7 9-4 8 4 9-4v22l-9 4-8-4-9 4zM12 3v22m8-18v22"/></symbol>
+<symbol id="themeIcon" viewBox="0 0 32 32"><path d="m3 26 9-20 5 11 5-9 7 18zM8 15l4 2 3-2M19 14l3 2 3-2"/></symbol>
+<symbol id="classicIcon" viewBox="0 0 32 32"><path d="M4 16a12 12 0 1 1 3 8M4 7v9h8m4-7v8l6 3"/></symbol>
+<symbol id="circuitIcon" viewBox="0 0 32 32"><path d="M5 29 8 4h21l-2 16H6m7 0 2-16m5 16 2-16M7 12h21"/><path fill="currentColor" d="M8 4h7l-1 8H7zm13 0h7l-1 8h-7zm-7 8h7l-1 8h-7z" stroke="none"/></symbol>
+<symbol id="cityIcon" viewBox="0 0 32 32"><path d="M3 28h26M5 28V13h7V7h9v9h6v12M16 7V3M9 18v1m0 4v1m7-13v1m0 4v1m0 4v1m7-1v1"/></symbol>
+<symbol id="roadIcon" viewBox="0 0 32 32"><path d="m4 28 7-24m10 0 7 24M16 5v3m0 5v4m0 6v5"/></symbol>
+<symbol id="familyIcon" viewBox="0 0 32 32"><path d="M16 28C11 24 3 18 3 11a7 7 0 0 1 13-3 7 7 0 0 1 13 3c0 7-8 13-13 17Z"/></symbol>
 <symbol id="cupIcon" viewBox="0 0 32 32"><path d="M9 5H3q0 11 9 11m11-11h6q0 11-9 11M16 19v6m-6 3h12m-8-2h4"/><path fill="currentColor" d="M9 4h14q0 15-7 15T9 4Z"/></symbol>
 <symbol id="timerIcon" viewBox="0 0 32 32"><circle cx="16" cy="18" r="11"/><path d="M12 3h8m-4 1v3m9 2 2-2m-11 5v6l5 2"/></symbol>
 <symbol id="loopIcon" viewBox="0 0 32 32"><path d="M16 16C12 10 10 9 7 9a7 7 0 0 0 0 14q4 0 9-7c4-6 6-7 9-7a7 7 0 0 1 0 14q-4 0-9-7" transform="translate(2 0) scale(.875 1)"/></symbol>
@@ -67,12 +75,12 @@
 <div class="choices"><button id="solo"><svg><use href="#timerIcon"/></svg>Solo</button><button id="custom"><svg><use href="#steerIcon"/></svg>Garage</button></div>
 <button id="league"><svg><use href="#cupIcon"/></svg> Rankings &amp; teams</button>
 </div>
-<div id="pick"><button id="prev" aria-label="Previous circuit">‹</button><button id="mapName"></button><button id="next" aria-label="Next circuit">›</button></div>
+<div id="pick"><button id="prev" aria-label="Previous map">‹</button><button id="mapName" aria-haspopup="dialog" aria-controls="mapLibrary" title="Browse maps"><svg aria-hidden="true"><use href="#mapIcon"/></svg><small id="mapBadge"></small><span id="mapLabel"></span></button><button id="next" aria-label="Next map">›</button></div>
 <div id="pit" hidden>
 <div class="paper">
 <header><h2 id="pitTitle">SOLO</h2><button class="round" id="pitClose" aria-label="Return home"><svg><use href="#closeIcon"/></svg></button></header>
 <div id="single">
-<div class="tabs"><button id="free">Quick race</button><button id="story">Story</button><button id="original">Classics</button></div>
+<div class="tabs"><button id="free">Quick race</button><button id="story">Story</button><button id="mapsSolo" aria-haspopup="dialog" aria-controls="mapLibrary"><svg aria-hidden="true"><use href="#mapIcon"/></svg>Maps</button></div>
 <div id="storyPath"></div>
 <div id="raceOptions">
 <select id="circuit" aria-label="Choose circuit"></select>
@@ -196,6 +204,7 @@
 <div id="connect">
 <label for="tag">Nickname <small>Public in rankings • no real names</small></label>
 <input id="tag" placeholder="RACER" maxlength="12" spellcheck="false" autocapitalize="characters" autocomplete="off">
+<button id="mapsFriends" aria-haspopup="dialog" aria-controls="mapLibrary"><svg aria-hidden="true"><use href="#mapIcon"/></svg>Maps</button>
 <div id="hostOptions"></div><div class="onlineCols">
 <div><div id="trackInfo"></div><button id="hostRace" class="primary">Create room</button></div>
 <div><label for="joinCode">Have a code?</label><input id="joinCode" placeholder="6 digits" maxlength="8" spellcheck="false" autocapitalize="characters" autocomplete="off"><button id="joinRace" class="sub">Join race</button></div>
@@ -211,7 +220,12 @@
 <div id="archive" hidden></div>
 <div id="networkStatus" role="status"></div>
 </div></div>
+<dialog id="mapLibrary" aria-labelledby="mapsTitle">
+<header><svg aria-hidden="true"><use href="#mapIcon"/></svg><h2 id="mapsTitle">CHOOSE A MAP</h2><small id="mapTotal"></small><button class="round" id="mapsClose" aria-label="Close maps"><svg aria-hidden="true"><use href="#closeIcon"/></svg></button></header>
+<div id="mapGroups" role="group" aria-label="Map categories"></div>
+<div id="mapList" role="group"></div>
+</dialog>
 <div id="rotate"><svg><use href="#phoneIcon"/></svg>Turn your screen sideways</div>
 <div id="loading">Starting the engine…</div>
-<script type="module" src="grid.js?v=16"></script>
+<script type="module" src="grid.js?v=17"></script>
 </body></html>

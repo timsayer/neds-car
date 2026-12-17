@@ -31,13 +31,27 @@ async function test(){
   await p.waitForSelector('[data-state=finish] #finish');await p.waitForTimeout(1200);
   assert.equal(await p.locator('#splits .line').count(),10);
   await click('compare');await shot('tenlaps');await click('closeScores');await click('mainMenu');
-  await click('solo');await click('original');
+  await click('solo');await click('mapsSolo');await click('mapGroups button[data-group=classic]');
+  await click('mapList button[data-track="5"]');
+  assert.equal(await p.inputValue('#circuit'),'5');
   for(let i of [5,6]){
    await p.selectOption('#circuit',String(i));await click('practice');
    await p.waitForSelector('[data-state=drive] #hud');await shot('classic'+i);
    await click('pause');await click('homeButton');await click('solo')
   }
-  assert.deepEqual(errors,[]);console.log('Story unlocks, ten lap record, custom kart and both classic circuits passed');
+  await click('pitClose');await click('next');
+  assert((await p.innerText('#mapBadge')).includes('RACE CIRCUITS'));
+  await click('prev');assert.equal(await p.innerText('#mapLabel'),'Halloween');
+  await click('friends');await click('mapsFriends');
+  assert.equal(await p.locator('#mapGroups button').count(),6);
+  await click('mapGroups [data-group=city]');await click('mapList [data-track="31"]');
+  assert.equal(await p.inputValue('#circuit'),'31');
+  assert.equal(await p.locator('#circuit optgroup').count(),6);
+  await click('backOnline');assert.equal(await p.innerText('#mapLabel'),'Poznań');
+  await click('mapName');await p.keyboard.press('Escape');
+  await p.waitForSelector('#mapLibrary',{state:'hidden'});
+  assert.deepEqual(errors,[]);
+  console.log('Story unlocks, ten lap record, custom kart, classics and the map picker passed');
  }finally{await b.close()}
 }
 test().catch(e=>{console.error(e);process.exit(1)})

@@ -1,7 +1,8 @@
 // Closed demonstration circuits. Survey anchors in WGS84, then a uniform
 // local scale on each city. Curves cut the sharp corners of the closed streets.
 // The same projection positions the river, road and buildings on both clients.
-export const LONDON=29,PARIS=30;
+import {projectPoznan,poznanLine,poznanTraffic} from './poznanroute.js';
+export const LONDON=29,PARIS=30,POZNAN=31;
 const london=[
  [51.50815,-.07422,'Tower Bridge'],
  [51.50554,-.07540,'Tower Bridge',292],
@@ -59,7 +60,7 @@ const paris=[
 ];
 function build(id,name,slug,feature,line,scale){
  const [lat,lon]=line[0],kx=111320*Math.cos(lat*Math.PI/180)*scale,kn=111195*scale;
- const project=(a,b)=>[(b-lon)*kx,(a-lat)*kn];
+ const project=id===POZNAN?projectPoznan:(a,b)=>[(b-lon)*kx,(a-lat)*kn];
  const points=line.map(([a,b])=>project(a,b));
  const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
  const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
@@ -90,7 +91,8 @@ function build(id,name,slug,feature,line,scale){
 }
 export const capitals={
  29:build(LONDON,'London','london','Tower Bridge • St Paul’s • Four Thames crossings • 2¼ min',london,.468),
- 30:build(PARIS,'Paris','paris','Champs-Élysées • Le Louvre • Five bridges • 2½ min',paris,.386)
+ 30:build(PARIS,'Paris','paris','Champs-Élysées • Le Louvre • Five bridges • 2½ min',paris,.386),
+ 31:build(POZNAN,'Poznań','poznan','Stary Rynek • Malta • Stadium • Strzeszyn • 4½ min',poznanLine,.44)
 };
 
 // Pedestrian islands and marshalled lanes. The visitor stays behind the rope.
@@ -99,7 +101,7 @@ export function junctions(id){
  return capitals[id]?.junctions||[]
 }
 export function prepareJunctions(data){
- const itinerary=data.id===LONDON?[
+ const itinerary=data.id===POZNAN?poznanTraffic:data.id===LONDON?[
   ['Tooley Street',123,-1],['Borough Market',77,1],['Blackfriars',88,-1],
   ['London Eye',-39,1],['Whitehall',102,-1],['Strand',209,1],['St Paul’s Cathedral',135,-1],['Monument',-121,1]
  ]:[

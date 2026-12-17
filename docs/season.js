@@ -1,6 +1,7 @@
-import {courses,tours,SUMMIT,MOON,RING,menuIds,tourIds,isClassic,nick,features,trimDesign} from './courses.js';
+import {courses,tours,SUMMIT,MOON,RING,isClassic,nick,features,trimDesign} from './courses.js';
 import {expeditions} from './expeditions.js';
-import {journeyList,journeys} from './journeys.js';
+import {journeys} from './journeys.js';
+import {categories,listing,trackOrder,description,adjacentTrack,trackBrowser} from './catalogue.js';
 import {timeString} from './race.js';
 import {service} from './online.js';
 const $=id=>document.getElementById(id);
@@ -8,7 +9,7 @@ const local=(k,d)=>{try{return JSON.parse(localStorage.getItem('tour.'+k))??d}ca
 const save=(k,v)=>{try{localStorage.setItem('tour.'+k,JSON.stringify(v))}catch{}};
 const make=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
 const tabs=(list,active)=>list.forEach(x=>$(x).setAttribute('aria-pressed',x===active));
-const option=(select,text,value)=>select.add(new Option(text,value));
+const option=(select,text,value)=>select.append(new Option(text,value));
 const legends=['Beat the harbour crew to the mountain pass.','Chase the red convoy over the canyon.','Take the shallow line to the island ferry.','Catch the lantern parade before sunset.','Outrun the glacier patrol for the Polar Cup.'];
 const key=local('id',null)||crypto.randomUUID().replaceAll('-','');
 save('id',key);
@@ -51,10 +52,12 @@ export function season(api){
   laps.options[0].textContent=journey?'One way':'1 lap';
   $('practice').textContent=journey?'Practice':'Practice ∞';
   api.choose(i);
-  $('circuit').value=trip?.base??i;
-  $('trackInfo').textContent=courses[i].feature;
-  $('mapName').replaceChildren(make('small',trip?'AUSTRALIA   /   '+(trip.journey?'ONE WAY':'LOOP'):journey?'ONE WAY   '+(journeyList.indexOf(journey)+1)+' / 7':!isClassic(i)?'CIRCUIT  '+String(tourIds.filter(k=>!expeditions[k]?.journey).indexOf(trip?.base??i)+1).padStart(2,'0')+'  /  '+menuIds.filter(id=>!isClassic(id)).length:'CLASSIC'),make('span',courses[i].name));
-  $('description').textContent=page==='story'?legends[i]+'  Finish ★   Top 3 ★★   Win ★★★':courses[i].feature;
+  const map=listing(i);
+  $('circuit').value=map.id;
+  $('trackInfo').textContent=description(i);
+  $('mapBadge').textContent='MAPS · '+map.category.label.toUpperCase()+' · '+map.number+' / '+trackOrder.length;
+  $('mapLabel').textContent=courses[i].name;
+  $('description').textContent=page==='story'?legends[i]+'  Finish ★   Top 3 ★★   Win ★★★':description(i);
   if(i===RING)$('description').textContent='Nordschleife • 20.832 km • 82° banking';
   if(i===RING)for(const id of ['trackInfo','description']){
    const link=make('a','© OpenStreetMap contributors');
@@ -63,38 +66,49 @@ export function season(api){
   }
   for(const [j,el] of Array.from($('storyPath').children).entries())el.setAttribute('aria-pressed',j===i)
  }
- function fill(which){
+ function fill(which,current=api.track()){
   page=which;
-  const story=page==='story',classic=page==='original',social=page==='friends';
-  tabs(['free','story','original'],which);
+  const story=page==='story',social=page==='friends';
+  tabs(['free','story'],which);
   document.body.classList.toggle('story',story);
   $('storyPath').hidden=!story;$('storyPath').replaceChildren();
   $('single').insertBefore($('raceOptions'),$('raceGrid'));
   if(social)$('hostOptions').append($('raceOptions'));
-  $('circuit').replaceChildren();
-  const results=stars(),current=api.track();
-  (story?[...tours.keys()]:menuIds).forEach(i=>{
-   const c=courses[i];
-   if(!social&&(classic!==isClassic(i)))return;
-   const locked=story&&i>0&&!results[i-1];
-   option($('circuit'),expeditions[i]?'Australia · '+c.name.split(' •')[0]:(journeys[i]?'One way · ':!isClassic(i)?String(tourIds.filter(k=>!expeditions[k]?.journey).indexOf(i)+1).padStart(2,'0')+'   ':'Classic • ')+c.name+(locked?'   • Locked':''),i);
-   $('circuit').lastChild.disabled=locked;
-   if(story){
+  const picker=$('circuit');
+  picker.replaceChildren();
+  picker.setAttribute('aria-label',story?'Choose chapter':'Choose map');
+  if(story){
+   const results=stars();
+   tours.forEach((chapter,i)=>{
+    const locked=i>0&&!results[i-1];
+    option(picker,'Chapter '+(i+1)+' · '+chapter.name+(locked?' · Locked':''),i);
+    picker.lastChild.disabled=locked;
     const btn=make('button',locked?'–':String(i+1));
-    btn.disabled=locked;btn.append(make('small','★'.repeat(results[i])+'☆'.repeat(3-results[i])));btn.onclick=()=>choose(i);$('storyPath').append(btn)
+    btn.disabled=locked;btn.append(make('small','★'.repeat(results[i])+'☆'.repeat(3-results[i])));
+    btn.setAttribute('aria-label','Chapter '+(i+1)+' · '+chapter.name+' · '+results[i]+' stars');
+    btn.onclick=()=>choose(i);$('storyPath').append(btn)
+   });
+   if(!tours[current]||picker.options[current].disabled)current=Math.min(tours.length-1,results.filter(Boolean).length)
+  }else for(const category of categories){
+   const group=make('optgroup');group.label=category.label;
+   for(const id of category.ids){
+    const {name,number}=listing(id);
+    option(group,number+'  ·  '+name,id)
    }
-  });
-  const valid=[...$('circuit').options].find(o=>+o.value===(expeditions[current]?.base??current)&&!o.disabled);
-  choose(valid?current:classic?5:story?Math.min(4,results.filter(Boolean).length):0);
+   picker.append(group)
+  }
+  choose(current);
   $('drive').textContent=story?'Race for stars':'Race computer';
-  $('lapChoice').disabled=story||!!journeys[api.track()];
-  if(story)$('lapChoice').value='3';
   api.mode()
  }
+ const browse=trackBrowser(api.track,id=>{
+  if(page==='story')fill('free',id);else choose(id)
+ });
+ for(const id of ['mapName','mapsSolo','mapsFriends'])$(id).onclick=browse;
  $('format').onchange=e=>choose(+e.target.value);
  $('lapChoice').onchange=e=>{if(expeditions[api.track()])save('aussieLaps',e.target.value);else if(courses[api.track()]?.city)save('cityLaps',e.target.value)};
  $('circuit').onchange=e=>choose(+e.target.value);
- for(const [id,delta] of [['prev',-1],['next',1]])$(id).onclick=()=>choose(menuIds[(menuIds.indexOf(expeditions[api.track()]?.base??api.track())+delta+menuIds.length)%menuIds.length]);
+ for(const [id,delta] of [['prev',-1],['next',1]])$(id).onclick=()=>choose(adjacentTrack(api.track(),delta));
  $('padsToggle').onclick=e=>{
   const on=e.target.getAttribute('aria-pressed')!=='true';
   e.target.setAttribute('aria-pressed',on);e.target.textContent=on?'Boosts on':'Boosts off';api.boosts(on)
@@ -116,10 +130,10 @@ export function season(api){
    if(isClassic(api.track()))choose(0);
    $('pilotName').value=driver.name;selectTab('heads');
    $('garageMessage').textContent='';$('restoreKey').value='';
-  }else fill(isClassic(api.track())?'original':'free')
+  }else fill('free')
  }
- $('custom').onclick=()=>open(true);$('solo').onclick=$('mapName').onclick=()=>open(false);
- for(const id of ['free','story','original'])$(id).onclick=()=>fill(id);
+ $('custom').onclick=()=>open(true);$('solo').onclick=()=>open(false);
+ for(const id of ['free','story'])$(id).onclick=()=>fill(id);
  $('doneKart').onclick=$('pitClose').onclick=close;
  $('turnKart').onclick=()=>api.turn();
  $('pilotName').oninput=e=>{setName(e.target.value);e.target.value=driver.name};
@@ -223,9 +237,9 @@ export function season(api){
  $('later').onclick=()=>{offset+=25;scoreboard()};
  for(const action of ['make','join'])$(action+'Club').onclick=()=>scoreboard({action:action==='make'?'create':'join',kind:$('kind').value,title:$('clubTitle').value,code:$('clubCode').value.trim()});
  const link=query.get('track');
- const routes=new Map([['london',29],['paris',30],['summit',SUMMIT],['moon',MOON],['ring',RING],['silverstone',10],['goodwood',11],['great-ocean-road',12],['ned',19],['polly',20],['jesse',21],['jessie',21]]);
- for(const route of Object.values(expeditions))routes.set(route.slug,route.id);
- for(const stage of journeyList)routes.set(stage.slug,stage.id);
+ const routes=new Map([['sunny',5],['halloween',6],['summit',SUMMIT],['moon',MOON],['ring',RING],['silverstone',10],['goodwood',11],['great-ocean-road',12],['ned',19],['polly',20],['jesse',21],['jessie',21]]);
+ courses.forEach((course,id)=>{if(course.slug)routes.set(course.slug,id)});
+ routes.set('poznań',routes.get('poznan'));
  routes.set('route66',13);routes.set('cape',22);routes.set('arctic-ice-road',14);
  choose(routes.get(link)??0);pitch();
  return {close,sync:()=>choose(api.track()),host:()=>{close();fill('friends')},get rivals(){return +opponents.value},get story(){return page==='story'},get count(){return +$('lapChoice').value}}

@@ -1,0 +1,149 @@
+/* The native list remains an option for keyboard and screen reader users.
+   The joined map browser shows all groups without opening a second menu. */
+#mapsSolo,#mapsFriends{gap:.44em;background:#143d70;border:1px solid #6dd6ff;color:#fff}
+:is(#mapsSolo,#mapsFriends) svg{width:1.35em;height:1.35em;stroke-width:2.45;color:var(--mint)}
+#raceOptions optgroup{background:#071331;color:var(--mint);font-weight:400}
+#pick #mapName{column-gap:.63em;grid-template-columns:auto 1fr}
+#mapName small,#mapName span{grid-column:2}
+#pick #mapName svg{
+ grid-area:1/1/3/2;align-self:center;height:1.57em;width:1.57em;
+ color:var(--mint);stroke-width:2.4
+}
+#pick #mapName small{font-size:max(9px,.66em);color:var(--mint);letter-spacing:.06em}
+#social .paper:has(#connect:not([hidden])){max-width:min(43em,100vw - var(--left) - var(--right))}
+#social #connect{grid-template-columns:minmax(0,1fr) minmax(7em,12em) auto}
+#connect #mapsFriends{grid-column:auto;min-height:2.5em;padding:.18em .92em;border-radius:.56em}
+#hostOptions #raceOptions{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+#hostOptions #raceOptions .modes{grid-column:2;grid-row:1}
+#hostOptions #formatChoice{grid-column:1/-1;margin:0}
+#hostOptions #circuit{grid-column:1;grid-row:1}
+#mapLibrary{
+ --line:#c6e5ff42;--space:clamp(5px,1.55vh,14px);
+ width:min(94vw,174vh,1080px);max-width:calc(100vw - var(--left) - var(--right));
+ height:min(91vh,58vw,620px);max-height:94vh;
+ border:2px solid #bbdfff;border-radius:1.23em;overflow:hidden;
+ color:white;background:linear-gradient(140deg,#19457b,#0b2352 40%,#051531);
+ box-shadow:0 .24em #061536,0 .9em 3.6em #020e29a1;
+ font-size:clamp(11px,min(1.8vw,3.15vh),20px);
+ padding:var(--space);gap:var(--space);
+ grid-template-columns:minmax(0,25%) minmax(0,1fr);
+ grid-template-rows:auto minmax(0,1fr)
+}
+#mapLibrary[open]{display:grid}
+#mapLibrary::backdrop{background:#020b25bb}
+#mapLibrary header{grid-column:1/-1;display:flex;align-items:center;gap:.74em;padding:0 .4em 0 .53em}
+#mapLibrary header>svg{width:2.03em;height:2.03em;stroke:var(--mint);stroke-width:2.65;stroke-linejoin:round;fill:none}
+#mapsTitle{font-size:2.05em;color:#ffdc43;margin:0;letter-spacing:.014em;text-shadow:0 .07em #092152}
+#mapTotal{color:#c6e7fa;font-size:1em}
+#mapsClose{margin-inline-start:auto;width:2.8em;height:2.8em;border-width:2px;flex-shrink:0}
+#mapLibrary button:focus-visible{outline:.17em solid white;outline-offset:-.21em}
+#mapList,#mapGroups{display:grid;gap:var(--space);min-height:0}
+#mapGroups{grid-template-rows:repeat(6,minmax(0,1fr))}
+#mapGroups button{
+ --tint:#6cedbf;
+ text-align:left;justify-content:flex-start;gap:.55em;padding:0 .72em;
+ background:#06163180;border-radius:.68em;border:1px solid var(--line);
+}
+#mapGroups [data-group=classic]{--tint:#ffcd40}
+#mapGroups [data-group=circuit]{--tint:#ff876d}
+#mapGroups [data-group=city]{--tint:#58cbff}
+#mapGroups [data-group=road]{--tint:#c7a7ff}
+#mapGroups [data-group=family]{--tint:#fb9fcd}
+#mapGroups svg{color:var(--tint);width:1.7em;height:1.7em;flex-shrink:0;stroke-width:2.4}
+#mapGroups small{margin-inline-start:auto;font-size:.96em;color:var(--tint);opacity:.9}
+#mapGroups [aria-pressed=true]{background:var(--tint);color:#081d41;border-color:#fffe}
+#mapGroups [aria-pressed=true] :is(small,svg){color:inherit}
+#mapList{
+ grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(3.1em,1fr);
+ overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+}
+#mapList,#mapList *{touch-action:pan-y}
+#mapList button{
+ display:flex;position:relative;justify-content:flex-start;text-align:left;gap:.71em;
+ padding:.24em .24em .24em 0;border:1px solid var(--line);
+ border-radius:.72em;background:linear-gradient(115deg,#224f83,#0c2a54);overflow:hidden;
+}
+#mapList button[aria-pressed=true]{background:#123f58;border-color:var(--mint)}
+#mapList button[aria-pressed=true]:after{
+ content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 .11em var(--mint);
+ border-radius:inherit;pointer-events:none
+}
+#mapList i{
+ display:block;width:min(40%,17vh);aspect-ratio:224/116;flex-shrink:0;
+ background:#0a2643 url(tracks.webp?v=17) no-repeat;
+ border-radius:.36em;overflow:hidden;margin-inline-start:.25em;
+}
+#mapList b{
+ position:absolute;top:.14em;left:.14em;min-width:2em;font-weight:400;
+ font-size:.89em;background:#08132def;color:#ffdc46;
+ text-align:center;border-radius:.52em .08em .5em .08em;padding:.15em .23em;
+}
+#mapList button[aria-pressed=true] b{background:var(--mint);color:#0c2143}
+#mapList span{line-height:1.19;font-size:1.08em;text-wrap:balance}
+#mapList small{display:block;margin-top:.35em;color:#b8d9f0;font-size:.82em}
+#mapList[data-section=road] i{width:min(31%,10.5vh)}
+#mapList[data-section=road] span{font-size:.97em}
+#mapList.postcards{
+ grid-template-columns:repeat(3,minmax(0,1fr));align-content:center;grid-auto-rows:auto
+}
+#mapList[data-section=classic]{grid-template-columns:repeat(2,minmax(0,1fr))}
+#mapList.postcards button{
+ flex-direction:column;height:auto;text-align:center;justify-content:flex-start;
+ padding:.32em .32em 1.15em;gap:1em;align-self:stretch
+}
+#mapList.postcards i{width:100%;margin:0}
+#mapList.postcards span{
+ font-size:1.18em;padding-inline:.27em
+}
+#mapList.postcards b{
+ font-size:1.2em;left:.25em;top:.25em
+}
+@media(hover:hover){
+ #mapLibrary button:hover{filter:brightness(1.22)}
+}
+@media(orientation:landscape) and (max-height:415px){
+ #mapLibrary{height:93vh}
+ #mapList[data-section=road] button{gap:.45em}
+ #mapList[data-section=road] small{display:none}
+ #mapList[data-section=road] span{font-size:1em}
+ #mapGroups button{padding-inline:.49em;gap:.38em}
+ #social #connect{grid-template-columns:minmax(0,1fr) 8.1em auto}
+ #pit:has(#workshop[hidden]){padding-bottom:.25em}
+ #social .paper{padding-block:.54em}
+ #social #connect{gap:.24em}
+ #social #hostOptions #raceOptions{gap:.28em}
+ #social .onlineCols>div{gap:.27em}
+}
+@media(orientation:landscape) and (max-height:340px){
+ #social{padding-block:.3em}
+ #social #connect .onlineCols{grid-template-columns:1.2fr 1fr}
+ #social #trackInfo{padding:.1em;line-height:1.2}
+ #social #raceOptions #circuit{font-size:1.04em}
+ #social .paper header{padding-bottom:.22em}
+ #social .onlineCols>div{padding-block:.24em}
+ #social #connect small{font-size:11px;line-height:1.2}
+}
+@media(orientation:portrait){
+ #pick{font-size:min(4vw,2.32vh)}
+ #mapLibrary{height:min(88vh,155vw);width:94vw;font-size:clamp(11px,3.15vw,18px);grid-template-columns:1fr;grid-template-rows:auto auto 1fr}
+ #mapGroups{grid-template-columns:repeat(3,1fr);grid-template-rows:auto auto}
+ #mapGroups button{padding:.8em .29em;flex-direction:column}
+ #mapGroups small{display:none}
+ #mapList{grid-template-columns:1fr;grid-auto-rows:minmax(5em,1fr);align-content:start}
+ #mapList.postcards{
+  grid-template-columns:1fr;grid-auto-rows:minmax(3.5em,1fr)
+ }
+ #mapList.postcards button{
+  display:flex;flex-direction:row;padding:.4em;text-align:left
+ }
+ #mapList.postcards i{width:40%}
+ #mapList i{width:min(31%,8em)}
+ #hostOptions #raceOptions{display:flex}
+ #social #connect{grid-template-columns:1fr 7em auto}
+ #connect #mapsFriends{padding-inline:.43em}
+ #pit:has(#workshop[hidden]){padding-block:.15em}
+ #pit>.paper:has(#workshop[hidden]){padding-block:.48em}
+ #pit #raceOptions p{margin-block:.29em}
+ #pit #single #drive{margin:.25em auto}
+ #pit #single .rules{margin-block:.25em}
+}

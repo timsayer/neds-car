@@ -1,4 +1,4 @@
-import {yieldLane} from './capitals.js';
+import {yieldLane,capitals} from './capitals.js';
 import {expeditions,twoWay,checkpoint,sandDrag,strand,tideLine,outward,HALF} from './expeditions.js';
 import {ghanStep} from './ghan.js';
 import {monsterStrike} from './haunts.js';
@@ -136,7 +136,7 @@ export function limitAt(s,night,side=-1){
 // assisted karts and their rivals without changing the driver's brakes.
 export function turnLoss(loss){return current===SUMMIT||current===MOON?loss*.75:loss}
 export function topSpeed(mode,night){
- if(current===29||current===30)return [39,45,51][mode];
+ if(capitals[current])return [39,45,51][mode];
  if(current===NED)return [38,43,49][mode];
  if(current===POLLY)return [20,25,31][mode];
  if(current===JESSE)return [24,30,36][mode];
@@ -211,7 +211,7 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
   const ramp=moon?nearestRamp(q.s):lip;
   const laneAssist=loop||moon&&(ramp===lip||q.s>ramp-153)&&q.s<=ramp;
   const bay=nullarbor?bayWidth(q.s):0,ice=arctic&&icy(q.s),empty=nullarbor&&!q.fuel;
-  const scale=current===29||current===30?2.12:trip?(openRoad?1.94:2.55):openRoad?2.06:ned?2.03:polly||current===JESSE?1.34:ring?2.85:((uk||aus)?2.35:1);
+  const scale=capitals[current]?2.12:trip?(openRoad?1.94:2.55):openRoad?2.06:ned?2.03:polly||current===JESSE?1.34:ring?2.85:((uk||aus)?2.35:1);
   const incline=ned?grade(q.s)*.68:summit||ring||uk||aus||trip||openRoad?grade(q.s):0,bank=banking(q.s);
   // Keep the downhill rush and the launch ramp's take-off speed.
   const slope=incline>0&&Math.abs(q.s-lip)>20?incline*.78:incline;
@@ -318,7 +318,7 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
   q.dist+=ds;q.s=station(q.s+ds);
   if(openRoad){q.dist=q.s;q.lap=1}
   else q.lap=1+Math.max(0,Math.floor((q.dist-14)/length));
-  if(current===29||current===30)effect=yieldLane(q,current,oldS,ds)||effect;
+  if(capitals[current])effect=yieldLane(q,current,oldS,ds)||effect;
   if(nullarbor){
    q.railTime+=h;
    effect=pitStop(q,ds)||effect;

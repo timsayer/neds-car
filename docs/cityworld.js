@@ -1,4 +1,11 @@
-import {capitals} from './capitals.js';
+import {capitals,POZNAN} from './capitals.js';
+import {geographic} from './poznanroute.js';
+import {visitors} from './visitors.js';
+import {poznanWater} from './poznanwater.js';
+import {suburb} from './strzeszyn.js';
+import * as pozCentre from './poznancentre.js';
+import * as pozOuter from './poznanouter.js';
+import * as pozStreets from './poznanstreets.js';
 import {group,batch,V,box,faces,cyl,ball,PI,clamp,T} from './render.js';
 import {length,current,frame,point,bend,along,separation} from './track.js';
 import {ribbonBatch,seeded,stamp} from './ribbons.js';
@@ -31,14 +38,14 @@ function routeIndex(){
  return {nearest,rows}
 }
 function deck(city){
- const {root,data,uk}=city;
+ const {root,data,uk,pl}=city;
  const n=Math.ceil(length/2.2),step=length/n;
  let road,a=frame(0);
  for(let i=1;i<=n;i++){
   const s=(i-.5)*step,b=frame(step*i),bridge=city.bridgeAt(s);
   if(i%58===1)road=ribbonBatch(root,535);
   const band=road.between(a,b);
-  band(-8.5,8.5,0,0,uk?0x525667:0x625e63,-1.23);
+  band(-8.5,8.5,0,0,pl?0x535967:uk?0x525667:0x625e63,-1.23);
   if(i%6<=2)band(-.095,.095,.021,.021,ivory);
   for(const k of [-1,1]){
    const strip=(x,w,h,c,spec=-1)=>band(k*x,k*(x+w),h,h,c,spec);
@@ -46,7 +53,7 @@ function deck(city){
    strip(7.62,.13,.024,ivory);
    if(!bridge&&uk){strip(7.88,.092,.022,gold);strip(8.06,.092,.023,gold)}
    band(k*8.28,k*8.31,0,.22,0x766b63);
-   strip(8.31,edge-8.31,.22,uk?0xc9bdb2:0xded0b7,-.88);
+   strip(8.31,edge-8.31,.22,pl?0xbeb7aa:uk?0xc9bdb2:0xded0b7,-.88);
    band(k*edge,k*edge,.22,-.74,0x887a6b);
    strip(8.31,.29,.234,ivory);
    if(bridge)band(k*edge,k*edge,-.7,-1.5,0x605660);
@@ -73,12 +80,12 @@ function deck(city){
  for(let j=0;j<5;j++)cyl(p,0x48ff89,(j-2)*1.05,7.77,0,.33,1,.33,8,-1).rotation.x=PI/2;
  batch(p);
  for(const k of [-1,1]){
-  const title=sign(grid,uk?'LONDON':'PARIS',19,3.08,uk?0x14294b:0x164b7c,ivory);
+  const title=sign(grid,pl?'POZNAŃ':uk?'LONDON':'PARIS',19,3.08,uk?0x14294b:0x164b7c,ivory);
   title.position.set(0,9.95,k*.55);title.rotation.y=k<0?PI:0
  }
 }
 export function cityWorld(root){
- const data=capitals[current],uk=data.id===29,events=[],reserved=[],sights=[],ticking=new Set();
+ const data=capitals[current],uk=data.id===29,pl=data.id===POZNAN,events=[],reserved=[],sights=[],ticking=new Set();
  const {nearest,rows}=routeIndex();
  const project=(lat,lon)=>{const [x,n]=data.project(lat,lon);return V(x,0,-n)};
  function animate(p,fn){ticking.add(p);events.push(fn)}
@@ -135,11 +142,19 @@ export function cityWorld(root){
   sights.push({name,s:closest?.s,d:closest?.d,move:p.position.distanceTo(target),x,z,pos:p.position});
   return p
  }
- const city={uk,root,project,events,animate,data,nearest,free,landmark,bridge,bridgeAt,sights};
- waterfront(city);deck(city);
- if(uk)londonArt.london?.(city);else parisArt.paris?.(city);
- dressStreets(city,parisArt.parisStand);
- const citySky={tour:true,city:true,sky:uk?[[31,96,173],[122,180,221],[206,222,234],[249,226,191]]:
+ const city={uk,pl,geo:pl?geographic:undefined,root,project,events,animate,data,nearest,free,landmark,bridge,bridgeAt,sights};
+ if(pl)poznanWater(city);else waterfront(city);
+ deck(city);
+ if(pl){
+  pozCentre.poznanCentre(city);
+  pozOuter.poznanOuter(city);
+  pozStreets.poznanStreets(city);
+  suburb(city);visitors(city)
+ }else{
+  if(uk)londonArt.london(city);else parisArt.paris(city);
+  dressStreets(city,parisArt.parisStand)
+ }
+ const citySky={tour:true,city:true,sky:pl?[[22,92,161],[93,176,230],[225,239,240],[255,225,175]]:uk?[[31,96,173],[122,180,221],[206,222,234],[249,226,191]]:
   [[28,86,178],[106,166,232],[255,223,194],[255,213,155]]};
  function preview(s,f){
   let pan=0,tilt=0,broad=0;
@@ -150,15 +165,31 @@ export function cityWorld(root){
    const ease=v=>{const x=clamp(v);return x*x*(3-2*x)};
    const delta=sight.pos.clone().sub(f.pos),across=delta.dot(f.right),ahead=delta.dot(f.dir);
    const strength=ease((d+8)/48)*ease(((tall?395:202)-d)/(tall?90:83))*ease((ahead+15)/44);
-   const h=tall?1.38:/St Paul|London Eye|Big Ben|Notre-Dame|Panthéon|Garnier|Monument|Westminster|Arc de Triomphe/.test(sight.name)?.79:.42;
+   const h=tall?1.38:/St Paul|London Eye|Big Ben|Notre-Dame|Panthéon|Garnier|Ratusz|Katedra|Zamek|Stadion|Browar|Pi[o]|Monument|Westminster|Arc de Triomphe/.test(sight.name)?.79:.42;
    if(strength>broad){
     pan=strength*clamp(across/Math.max(22,ahead)*1.84,-1,1);
     broad=strength
    }
    tilt=Math.max(tilt,h*strength)
   }
+  let rise=0;
+  if(pl){
+   const easeZone=(start,ramp,end,out)=>{
+    const v=clamp(Math.min((s-start)/ramp,(end-s)/out));
+    return v*v*(3-2*v)
+   };
+   const market=easeZone(190,33,278,22);
+   const water=easeZone(1070,88,1580,93);
+   const park=easeZone(8727,68,8926,55);
+   const garden=easeZone(data.greetingS-90,38,data.greetingS+5,25);
+   const left=Math.max(market,garden);
+   const right=Math.max(water,park);
+   pan=pan*(1-left-right)-1.06*left+right*1.08;
+   tilt=Math.max(tilt,.95*market,.23*garden,.12*water);
+   broad=Math.max(broad,left,right);rise=water*3.84+park*1.46
+  }
   const tower=uk?clamp((95-Math.abs(s-58))/53):0;
-  return {pan:pan*(1-tower),tilt:Math.max(tilt,tower*.64),broad:Math.max(broad,tower)}
+  return {rise,pan:pan*(1-tower),tilt:Math.max(tilt,tower*.64),broad:Math.max(broad,tower)}
  }
  return {citySky,sights,preview,isWater:city.wet,circuitLength:length,update(t,q){for(const fn of events)fn(t,q)}}
 }

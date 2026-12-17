@@ -53,9 +53,9 @@ function walker(parent,x,z,k,rotation,scale){
   }
  }}
 }
-function patrol(parent,uk){
+function patrol(parent,uk,pl){
  const g=group(parent),p=group(g);
- const white=0xf5f7fc,glass=0x233854;
+ const white=pl?0xbfc8cf:0xf5f7fc,glass=0x233854;
  box(p,white,0,.76,0,2.56,.91,5.14,.12);
  box(p,glass,0,1.48,.1,2.23,.84,3.28,.14);
  box(p,white,0,1.92,.05,2.25,.15,3.23,.05);
@@ -68,12 +68,12 @@ function patrol(parent,uk){
   }
   for(let j=0;j<6;j++){
    box(p,j%2===0&&uk?lemon:0x224aba,i*1.287,1.081,-1.98+j*.798,.043,.262,.796);
-   box(p,uk?j%2===1?lemon:0x1854b0:red,i*1.288,.84,-1.98+j*.798,.043,.191,.796)
+   box(p,pl?lemon:uk?j%2===1?lemon:0x1854b0:red,i*1.288,.84,-1.98+j*.798,.043,.191,.796)
   }
   box(p,ivory,i*.842,.97,-2.58,.57,.31,.061,0,-1)
  }
  box(p,uk?lemon:white,0,.63,2.61,1.1,.28,.05);
- lettering(p,'POLICE',0,1.03,2.61,1.33,.38,blue,white);
+ lettering(p,pl?'POLICJA':'POLICE',0,1.03,2.61,1.33,.38,blue,white);
  box(p,blue,0,2.098,0,1.85,.23,.52);
  shade(p,0,.05,0,2.04,3.25,.37);
  batch(p);p.range=188;
@@ -108,7 +108,7 @@ function island(city,{s,side,police}){
  }
  batch(p);p.range=225;
  if(police){
-  const car=patrol(parent,city.uk);
+  const car=patrol(parent,city.uk,city.pl);
   car.g.position.set(5.67*side,0,-.32);
   car.g.rotation.y=side*.168;
   const officer=walker(parent,5.65*side,3.79,6,-.41*side,1.16);
@@ -129,8 +129,10 @@ export function visitors(city){
  for(const place of city.data.junctions)island(city,place);
  const promenades=[];
  for(let s=45,i=0;s<city.data.length-24;s+=39,i++){
-  if(city.bridgeAt(s,12))continue;
-  const side=i%2?1:-1,home=along(city.root,s,10.68*side,.236);
+  const side=i%2?1:-1;
+  if(city.pl&&city.tram&&s>=city.tram.from-8&&s<=city.tram.to+8&&side===city.tram.side)continue;
+  if(city.bridgeAt(s,12)||city.pl&&city.wet(frame(s).pos,13))continue;
+  const home=along(city.root,s,10.68*side,.236);
   home.name='visitors';
   const guests=[];
   for(let j=0;j<1+(i%3===0?1:0);j++)guests.push(walker(home,j*1.13*side,0,(i+j)%6,0,.89+(i%4)*.066));

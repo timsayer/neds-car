@@ -1,4 +1,4 @@
-import {junctions} from './capitals.js';
+import {junctions,capitals} from './capitals.js';
 import {expeditions,meetingAt,twoWay,HALF,REFLECT,ROUND,tideLine,strand,outward} from './expeditions.js';
 import {railSections} from './ghan.js';
 import {GREAT_OCEAN,greatOcean,opposite} from './australia.js';
@@ -48,7 +48,7 @@ export function pitStop(q,ds){
  }
 }
 export function robotLane(q,lane,slot){
- if(current===29||current===30){
+ if(capitals[current]){
   const blocked=junctions(current).find(h=>h.s-q.s> -12&&h.s-q.s<85);
   if(blocked)return -blocked.side*(.62+slot%4*1.24)
  }
@@ -82,7 +82,7 @@ export function roadPads(){
   pad(2978);pad(6030);
   return pads
  }
- if(current===29||current===30){
+ if(capitals[current]){
   for(let s=128,i=0;s<length-55;s+=213,i++)if(junctions(current).every(j=>Math.abs(j.s-s)>38))pad(s,i%3===1?(i%2?3.2:-3.2):0,i%3===1?2:3);
   return pads
  }

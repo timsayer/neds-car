@@ -29,7 +29,7 @@ const seine=[
  'Cité',[48.85477,2.35348,48.85092,2.35137],[48.85314,2.35673,48.84972,2.35512],
  [48.85045,2.36238,48.84836,2.36149],[48.84677,2.3688,48.84535,2.36697]
 ];
-function polygon(root,outer,holes,level,colour,spec){
+export function polygon(root,outer,holes,level,colour,spec){
  const ring=list=>list.map(p=>new T.Vector2(p.x,p.z));
  const v=[...outer,...holes.flat()].map(p=>[p.x,level,p.z]);
  const tri=T.ShapeUtils.triangulateShape(ring(outer),holes.map(ring));

@@ -43,7 +43,7 @@ const lunar={name:'Lunar Leap',feature:'Low gravity • Left ×1 / Centre ×2 / 
  [247,-56,5],[201,-46,4],[145,-55,2],[98,-98,0],[53,-107,0],[13,-82,0],[0,-43,0]]};
 const ring={name:'Nürburgring',feature:'Nordschleife • 20.832 km • Extreme banking • High speed',path:nordPath};
 export const courses=tours.concat(classics,summit,lunar,ring,ukCourses[SILVERSTONE],ukCourses[GOODWOOD],greatOcean,...Object.values(journeys).filter(r=>r.id<19),ned,polly,jesse,journeys[CAPE_CAIRO],...Object.values(expeditions),...Object.values(capitals));
-export const tourIds=[...tours.keys(),SUMMIT,MOON,RING,SILVERSTONE,GOODWOOD,GREAT_OCEAN,ROUTE66,ARCTIC,VENICE_DOLOMITES,LANDS_END,NULLARBOR,SILK_ROAD,...family,CAPE_CAIRO,...Object.values(expeditions).map(e=>e.id),29,30];
+export const tourIds=[...tours.keys(),SUMMIT,MOON,RING,SILVERSTONE,GOODWOOD,GREAT_OCEAN,ROUTE66,ARCTIC,VENICE_DOLOMITES,LANDS_END,NULLARBOR,SILK_ROAD,...family,CAPE_CAIRO,...Object.values(expeditions).map(e=>e.id),...Object.values(capitals).map(e=>e.id)];
 export const menuIds=[...tourIds.filter(i=>!expeditions[i]?.journey),5,6];
 export const isClassic=id=>id===5||id===6;
 export const trackId=(track,night)=>Number.isInteger(track)&&courses[track]?track:night?6:5;

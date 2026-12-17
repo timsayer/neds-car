@@ -7,10 +7,20 @@ import {cityWorld} from '../docs/cityworld.js';
 import {group,V} from '../docs/render.js';
 import {grid,simulate,neutral} from '../multiplayer/race.js';
 import {menuIds} from '../docs/courses.js';
+import {geographic,projectPoznan} from '../docs/poznanroute.js';
+import {localGreeting} from '../docs/strzeszyn.js';
+assert.equal(localGreeting('sign=Birds%20%26%20Bees'),'Birds & Bees');
+assert.equal(localGreeting('race=123456'),'');
+assert.equal(localGreeting('sign=%3C%3E'),'');
+assert.equal(localGreeting('sign='+'S'.repeat(128)).length,24);
+for(const [lat,lon] of [[52.4086,16.934], [52.45610,16.86661], [52.38478,16.99742]]){
+ const [x,n]=projectPoznan(lat,lon), [a,b]=geographic(V(x,0,-n));
+ assert(Math.abs(a-lat)<1e-8&&Math.abs(b-lon)<1e-8)
+}
 const times=[];
-for(const id of [29,30]){
+for(const id of [29,30,31]){
  chooseTrack(id);
- const data=capitals[id],uk=id===29;
+ const data=capitals[id],uk=id===29,pl=id===31;
  const metres=length;
  assert(!openRoad&&menuIds.includes(id));
  assert.equal(data.stops[0].s,0);
@@ -18,17 +28,24 @@ for(const id of [29,30]){
  assert.equal(data.stops.at(-1).s,length+14);
  assert(frame(0).pos.distanceTo(frame(length).pos)<.01);
  for(let s=0;s<length;s+=.5)assert(Math.abs(bend(s))<.09,'turn radius at '+s);
- assert.equal(data.bridges.length,uk?4:5);
+ assert.equal(data.bridges.length,uk?4:pl?3:5);
  assert.equal(new Set(data.bridges.map(b=>b.name)).size,data.bridges.length);
  const root=group(null),world=cityWorld(root);
+ if(pl){
+  assert(!data.greeting);
+  assert(data.greetingS>data.stops.find(o=>o.name==='Literacka').s);
+  assert(data.greetingS<data.stops.find(o=>o.name==='Plac Bystrzyckiego').s);
+  for(const name of ['Strzeszyn','Park Alberta Camusa','Brzoza'])assert(root.children.some(c=>c.name===name),name)
+ }
  const expected=uk?['St Paul’s Cathedral','The Shard','Tower of London','Palace of Westminster']:
+ pl?['Ratusz','Katedra Poznańska','Browar Lech','Stary Browar','Stadion Poznań','Św. Ojca Pio','Maltanka','Zamek Cesarski']:
  ['Le Louvre','Tour Eiffel','Arc de Triomphe','Palais Garnier','Les Invalides','Panthéon'];
  for(const name of expected)assert(world.sights.some(o=>o.name===name),name);
  for(const b of data.bridges){
   assert(root.children.some(n=>n.name===b.name));
   assert(world.isWater(frame(b.s).pos),b.name+' must cross water')
  }
- assert.equal(data.mapWater.length,uk?1:3);
+ assert.equal(data.mapWater.length,uk?1:pl?4:3);
  // Check the actual walls, including the far bank and building corners.
  world.update(0,{s:0,speed:40});root.updateWorldMatrix(true,true);
  const sample=V();
@@ -59,16 +76,16 @@ for(const id of [29,30]){
  }
  for(const boost of [true,false]){
   const q=fresh(),r=startRun(q,'trial',0,false,pads(null,boost),0,1);
-  stepRun(r,200,0,true,false,false);
+  stepRun(r,pl?330:200,0,true,false,false);
   assert(r.done);
   const t=r.laps[0]/1000;times.push([data.name,boost,t]);
-  assert(t>=120&&t<=(uk?150:180),'Duration '+t)
+  assert(t>=120&&t<=(uk?150:pl?300:180),'Duration '+t)
  }
  const race=startRun(fresh(),'race',0,false,pads(null),.5,1,9);
- stepRun(race,215,0,true,false,false);stepFinish(race,210);
+ stepRun(race,pl?420:215,0,true,false,false);stepFinish(race,210);
  assert.equal(race.field.length,10);assert(race.field.every(c=>c.lap>=2&&c.finish));
  const room=grid(Array.from({length:8},(_,j)=>'CAR'+j),false,0,id,3,true);
- assert.equal(room.count,3);simulate(room,720,room.field.map(()=>({...neutral(),auto:true})));
+ assert.equal(room.count,3);simulate(room,pl?1400:720,room.field.map(()=>({...neutral(),auto:true})));
  assert(room.field.every(q=>q.laps.length===3&&q.finish>0&&q.roll.stopped));
  chooseTrack(0);chooseTrack(id);assert.equal(length,metres);
  assert(data.stops.every(({s},i)=>i===0||s>data.stops[i-1].s));
