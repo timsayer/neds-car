@@ -89,7 +89,7 @@ function cloth(patrol){
  })
 }
 let national,patrol;
-function flags(){
+export function flags(){
  const list=[];
  function mast(root,x,y,z,height,scale,yaw,lifesaving=false){
   const pole=group(root,x,y,z);

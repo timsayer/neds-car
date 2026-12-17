@@ -12,11 +12,12 @@ async function test(){
   }
   const shot=async(p,label)=>{if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+label+'.png'})};
   const name=process.env.CIRCUIT||(process.env.SUMMIT?'summit':'');
-  const id={summit:7,moon:8,ring:9,'great-ocean-road':12,'route-66':13,arctic:14,venice:15,'lands-end':16,nullarbor:17,'silk-road':18,ned:19,polly:20,jesse:21,'cape-to-cairo':22}[name]||0;
+  const id={summit:7,moon:8,ring:9,'great-ocean-road':12,'route-66':13,arctic:14,venice:15,'lands-end':16,nullarbor:17,'silk-road':18,ned:19,polly:20,jesse:21,'cape-to-cairo':22,'western-australia':23,'east-coast':24,'red-centre':25,'western-australia-one-way':26,'east-coast-one-way':27,'red-centre-one-way':28}[name]||0;
   const a=await create(root+(name?'?track='+name:''),844,390);
   await shot(a,'home');await a.click('#friends');
-  assert.equal(await a.inputValue('#circuit'),String(id));
-  if(id>=13&&id<=18||id===22){
+  assert.equal(await a.inputValue('#circuit'),String(id>=26?id-3:id));
+  if(id>=23)assert.equal(await a.inputValue('#format'),String(id));
+  if(id>=13&&id<=18||id===22||id>=26){
    assert(await a.isDisabled('#lapChoice'));assert.equal(await a.inputValue('#lapChoice'),'1')
   }else await a.selectOption('#lapChoice','1');
   await a.fill('#tag','RED');await shot(a,'join');

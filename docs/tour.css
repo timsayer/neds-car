@@ -23,6 +23,8 @@ h1{width:calc(var(--tour)*42);top:29%}
 .tabs button,.rules button,#storyPath button,.chip,#roster button,#memberships button{border-radius:.67em;border:1px solid #c3e4ff42;background:#061836b5;padding:.32em .63em;min-height:2.68em;flex:1;white-space:nowrap;font-size:1em}
 :is(.tabs,.rules,#storyPath,#roster) [aria-pressed=true],.chip[aria-pressed=true]{background:var(--mint);color:#061632;border-color:#caffff}
 :is(#ranking,#workshop,#raceOptions) :is(select,input){font:inherit;color:white;background:#071331d1;padding:.53em .66em;min-width:0;width:100%;border-radius:.57em;border:1px solid #ffffff60;user-select:text;-webkit-user-select:text}
+#raceOptions #formatChoice{margin-top:.4em}
+#raceOptions #format{color:var(--mint);font-weight:bold;padding-block:.4em}
 #raceOptions select#circuit{font-size:1.15em;color:var(--accent)}
 #raceOptions .rules select,#ranking .rules select,#ranking #kind{width:auto}
 #raceOptions option{background:#081a36;color:white}
@@ -174,4 +176,15 @@ body:not([data-mode="2"]) #reverse{display:none}
  #pit #raceOptions p{margin:.3em 0 .42em}
  #pit #raceOptions .rules{margin-bottom:.4em}
  #pit #raceOptions select#circuit{padding-block:.38em}
+}
+/* Keep the race buttons within reach on short landscape screens. */
+@media(max-height:375px) and (orientation:landscape){
+ #pit:has(#workshop[hidden]){width:min(56vw,103vh);padding-block:.15em}
+ #pit>.paper:has(#workshop[hidden]){position:relative;padding:.42em .58em}
+ #pit>.paper:has(#workshop[hidden]) header{position:absolute;right:.58em;top:.42em;padding:0}
+ #pit>.paper:has(#workshop[hidden]) #pitTitle{display:none}
+ #pit #single .tabs{margin-right:3em;gap:.24em}
+ #pit #single .tabs button{padding-inline:.14em}
+ #pit #raceOptions p{margin:.2em 0 .3em}
+ #pit #single #drive{margin:.19em auto}
 }

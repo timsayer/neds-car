@@ -1,7 +1,7 @@
 // Roadside landmarks on the Mother Road and Eyre Highway. The pivot of
 // each diorama is on the road's local tangent, so hills and turns can vary.
 import {group,box,cyl,ball,rod,ring,quad,batch,PI,TAU} from './render.js';
-import {along} from './track.js';
+import {along,frame} from './track.js';
 import {sign} from './roadsigns.js';
 
 const ink=0x172340,white=0xfff4da,steel=0x728498,ch=0xc8e2df,red=0xe1342b,
@@ -371,6 +371,225 @@ function flypast(site,s,banner,c){
   })
  })
 }
+// The St Louis crossing compresses the Chain of Rocks spans. The two water
+// intakes are very different buildings, a limestone turret and a tiled villa.
+function intake(p,x,z,turret){
+ const g=group(p,x,-3.46,z),stone=0xe5c494;
+ g.rotation.y=.48;
+ cyl(g,0x916048,0,2,0,6,7,4.8,12);
+ cyl(g,steel,0,5.4,0,5.8,.7,5.8,14);
+ if(turret){
+  cyl(g,stone,0,10,0,4.52,9,4.47,14);
+  for(let i=0;i<14;i++){
+   const f=group(g);f.rotation.y=i*TAU/14;
+   box(f,ink,0,10.32,4.43,1,4.14,.27);
+   box(f,white,0,10,4.64,.15,3.7,.1);
+   box(f,ch,0,12.57,4.48,1.59,.41,.44);
+   box(f,white,0,8.12,4.48,1.49,.29,.6)
+  }
+  cyl(g,green,0,17.68,0,5.05,7.1,.35,14);
+  orb(g,gold,0,21.28,0,.43)
+ }else{
+  box(g,stone,0,10,0,8.7,10,8.7);
+  for(let i=0;i<4;i++){
+   const w=group(g);w.rotation.y=i*PI/2;
+   for(let j=-1;j<=1;j++){
+    const x=j*2.47;
+    box(w,ink,x,10.41,4.37,1.48,5,.21);
+    box(w,sky,x,11.88,4.49,.88,1.57,.07);
+    box(w,ch,x,8.01,4.48,1.92,.4,.45)
+   }
+   box(w,white,0,14.81,4.33,9.18,.65,.57)
+  }
+  cyl(g,clay,0,16.51,0,7.46,3.71,1.26,4).rotation.y=PI/4;
+  box(g,white,0,18.98,0,2.12,1.72,2.12);
+  cyl(g,clay,0,20.57,0,2.18,2.07,.04,4).rotation.y=PI/4
+ }
+}
+function mississippi(root,s){
+ const base=along(root,s),p=group(base);
+ base.rotation.x=base.rotation.z=0;
+ box(p,0x327586,0,-4.5,0,440,1.26,171,0,-1.42);
+ // Water streaks and masonry along the banks.
+ for(let j=-10;j<=10;j++){
+  for(let i=-3;i<=3;i++){
+   const x=j*19+sin(i*6+j*2.4)*7,z=i*17+cos(j*7.6+i*2)*7;
+   bar(p,(i+j)%2?0x529297:0x879e91,x,-3.79,z,2+8*Math.abs(cos(j+i)),.07,.47)
+  }
+ }
+ for(let k of pair){
+  box(p,0x8c785b,0,-2.55,k*69,366,4.6,12);
+  box(p,0x638340,0,-.59,k*97,366,.57,43)
+ }
+ intake(p,-46,-29,true);
+ intake(p,-28,12,false);
+ const truss=group(root),rail=0x44776b,light=0x7ab2a4;
+ for(let i=0;i<16;i++){
+  const z=-60+7.5*i;
+  const a=frame(s+z),b=frame(s+z+7.5);
+  const h=t=>10.28+2.32*Math.sin(PI*(t%8)/8),A=h(i),B=h(i+1);
+  for(let k of pair){
+   const x=k*8.39;
+   const u=a.at(x,.39).toArray(),v=a.at(x,A).toArray(),w=b.at(x,B).toArray(),l=b.at(x,.39).toArray();
+   strut(truss,rail,u,l,.27);
+   strut(truss,rail,u,v,.18);
+   strut(truss,light,i%2?u:v,i%2?w:l,.203);
+   strut(truss,rail,v,w,.34);
+   if(i%2===0){
+    strut(truss,rail,v,a.at(-x,A).toArray(),.25);
+    strut(truss,light,v,frame(s+z+15).at(-x,h(i+2)).toArray(),.13)
+   }
+   if(i%8===0){
+    strut(truss,light,a.at(x,A-3.4).toArray(),a.at(x*.59,A).toArray(),.22);
+    strut(truss,rail,a.at(x,-5.4).toArray(),v,.4)
+   }
+   if(i===15)strut(truss,rail,w,l,.37)
+  }
+ }
+ // Three portals span the road, leaving full clearance for all camera views.
+ for(let d of [-60,0,60]){
+  const portal=along(root,s+d),g=group(portal);
+  box(g,rail,0,10.28,0,17.1,.5,.7);
+  for(let k of pair)strut(g,light,[k*8.35,6.85,0],[k*5.13,10.28,0],.31);
+  if(d===-60)text(portal,'CHAIN OF ROCKS',0,10.27,.45,13.8,2.44,0x115749);
+  batch(g).range=420
+ }
+ batch(truss).range=440;
+ batch(p).range=505
+}
+
+// The red half-car and the big record are signatures of Joplin's Mural
+// Park. The sunburst, skyline and ribbon of road are our own tile design.
+function muralPark(p,g){
+ box(p,clay,0,5,0,22,15,2);
+ bar(p,ink,0,6.04,1.07,20.63,11.4,.23);
+ bar(p,0xffc051,0,6,1.21,19.91,10.77,.12);
+ for(let i=0;i<13;i++){
+  const a=PI*i/13,b=a+PI/26;
+  const point=t=>[6*cos(t),5+6*sin(t),1.29];
+  quad(p,0xff8641,[0,5,1.29],point(a),point(b),[0,5,1.29])
+ }
+ cyl(p,white,0,5,1.35,2.77,.11,2.77,24,-1).rotation.x=PI/2;
+ for(let i=-8;i<=8;i++){
+  const h=2.28+Math.abs(i)*.17+1.55*sin(i*4);
+  bar(p,i%3?0x914634:0x903944,i*1.13,4+h*.5,1.5,1.14,h,.05)
+ }
+ bar(p,0x47887e,0,2.54,1.59,19.7,3.65,.1);
+ quad(p,ink,[-.73,4.44,1.73],[.73,4.44,1.73],[6.81,.75,1.73],[-6.81,.75,1.73]);
+ for(let i=0;i<3;i++)bar(p,white,0,4.07-i*1.27,1.85,.25+i*.15,.63,.05);
+ cyl(p,ink,6.77,8.93,1.72,3,.28,3,24).rotation.x=PI/2;
+ cyl(p,rose,6.77,8.93,1.89,1.16,.08,1.16,16).rotation.x=PI/2;
+ cyl(p,white,6.77,8.93,1.98,.23,.14,.23,12).rotation.x=PI/2;
+ text(g,'JOPLIN',-3.16,9.62,1.79,11.66,2.85,0xb62d2b);
+ coupe(p,-1,.1,2.01,red,1.71).scale.setScalar(1.77);
+ box(p,ch,0,-.16,1.9,23,.43,8);
+}
+function serviceStation(p,g){
+ box(p,white,0,3,0,15,7,8);
+ box(p,0xc72d24,0,6.25,.08,15.66,.77,8.73);
+ bar(p,0xb91e21,0,1.03,.1,15.16,1.76,8.14);
+ for(let k of pair){
+  box(p,ink,k*4.25,3.32,4.19,5.04,3.01,.31);
+  for(let i=-1;i<=1;i++)box(p,0x6897ad,k*4.25+i*1.58,3.37,4.37,1.43,2.68,.19);
+  box(p,white,k*4.36,3,10,.54,6,.54);
+  box(p,0xc6212b,k*4.36,1.06,10,.66,2.21,.66);
+  cyl(p,0xbe2321,k*2.86,1.56,9.31,.82,3.21,.7,12);
+  orb(p,white,k*2.86,3.72,9.31,.71);
+  bar(p,white,k*2.86,2.19,10.09,1.15,.92,.16);
+  bar(p,ink,k*2.86,2.36,10.21,.79,.46,.09);
+ }
+ box(p,ink,0,2.21,4.1,2.5,4.7,.31);
+ box(p,0xfdcc64,0,2.55,4.28,1.78,2.55,.22);
+ box(p,white,0,5.87,7.86,10.64,.47,8);
+ box(p,red,0,6.32,7.86,10.74,.54,8.2);
+ text(g,'GALENA',0,7.28,11.97,10.5,2.54,red);
+}
+function blueDome(p,g){
+ const blue=0x046ad4;
+ // Curved service station entrance beneath the tiled cupola.
+ for(let k of pair){
+  box(p,white,k*6.75,2.91,-1,10.21,7,8.44);
+  box(p,0x0e707c,k*7.49,3.01,3.32,7.88,3.12,.28);
+  for(let i=-2;i<=2;i++)box(p,white,k*7.49+1.41*i,3.09,3.53,.18,3.33,.18);
+  box(p,blue,k*6.75,6.27,-1,10.38,.24,8.82)
+ }
+ cyl(p,white,0,3.6,2,5.43,8.5,5.43,20);
+ cyl(p,sea,0,3.2,2,5.49,3.6,5.49,20);
+ for(let i=-5;i<=5;i++){
+  const f=group(p,0,0,2);f.rotation.y=i*.314;
+  box(f,white,0,3,5.47,.32,4.09,.27);
+  box(f,blue,0,7.5,5.46,.77,.82,.24)
+ }
+ box(p,ink,0,2.52,7.38,2.72,5.11,.31);
+ for(let k of pair)bar(p,sky,k*.59,2.74,7.61,.99,3.43,.14);
+ cyl(p,white,0,8.03,2,5.63,.44,5.63,20);
+ for(let j=0;j<9;j++){
+  const a=PI*j/18,b=PI*(j+1)/18;
+  cyl(p,[0x03498b,0x1057a6,blue][j%3],0,8.26+2.72*(sin(a)+sin(b)),2,5.44*cos(a),5.44*(sin(b)-sin(a)),5.44*cos(b),20)
+ }
+ orb(p,white,0,13.85,2,.37);
+ text(g,'BLUE DOME',0,6.18,7.62,9,1.99,0x053f68);
+}
+function milkBottle(p,g){
+ // A wedge-shaped brick shop at the split in Oklahoma City's street grid.
+ const top=[[-7,5.6,5],[7,5.6,5],[0,5.6,-8]];
+ for(let i=0;i<3;i++){
+  const a=top[i],b=top[(i+1)%3];
+  quad(p,0x974331,a,b,[b[0],-.52,b[2]],[a[0],-.52,a[2]]).gloss=.04;
+  strut(p,ch,a,b,.24)
+ }
+ quad(p,ink,...top,top[0]);
+ for(let i=-2;i<=2;i++){
+  box(p,white,i*2.55,2.16,5.18,2.37,3.26,.33);
+  bar(p,0x243951,i*2.55,2.23,5.36,1.95,2.93,.14);
+  bar(p,0x729cb5,i*2.55,2.91,5.45,1.76,1.38,.08)
+ }
+ for(let k of pair){
+  strut(p,steel,[k*2.77,5.6,1],[k*2.23,7.37,1],.18);
+  strut(p,steel,[k*2.77,5.6,1],[-k*2.23,7.37,1],.11)
+ }
+ cyl(p,white,0,10.31,1,2.6,6.1,2.6,20);
+ cyl(p,white,0,14.66,1,2.6,2.62,1.26,20);
+ cyl(p,white,0,16.95,1,1.26,2.12,1.26,17);
+ cyl(p,red,0,18.13,1,1.49,.52,1.49,18);
+ text(g,'MILK',0,10.51,3.72,4.31,2.05,0x146ca8);
+ text(g,'GROCERY',0,4.73,5.43,9.44,1.94,0x243951)
+}
+function casaDelDesierto(p,g){
+ const brick=0xa04d39,bone=0xffddb0;
+ box(p,brick,0,5,0,38,12,9);
+ for(let k of pair){
+  box(p,0xb44526,0,12,k*2.74,39,.63,6).rotation.x=k*.35;
+  for(const x of [k*5,k*18]){
+   box(p,brick,x,6.3,3.7,4.3,14.2,5.29);
+   box(p,bone,x,13.58,3.71,4.86,.47,5.76);
+   box(p,0x263044,x,10.82,6.4,2.65,3.52,.19);
+   for(let j of pair)box(p,bone,x+j*1.7,7.57,6.49,.44,12,.27);
+   if(Math.abs(x)>10)cyl(p,0xbd4022,x,15.34,3.74,3.78,3.42,.19,4).rotation.y=PI/4;
+   else{
+    orb(p,0xeabc62,x,13.9,3.74,2.4,2.91,2.4);
+    orb(p,white,x,16.91,3.74,.36)
+   }
+  }
+ }
+ for(let i=-4;i<=4;i++){
+  const x=i*3.49;
+  box(p,0x472b31,x,2.66,6.33,3.52,6.46,.26);
+  box(p,bone,x,7.44,6.37,3.54,.44,.46);
+  box(p,0x63929e,x,8.98,4.59,1.79,2.2,.22);
+  box(p,bone,x+1.73,2.11,6.73,.48,5,.53);
+  const arc=j=>[x+1.73*cos(PI*j/9),4.5+1.87*sin(PI*j/9),6.76];
+  for(let j=1;j<=9;j++){
+   const a=arc(j-1),b=arc(j);
+   quad(p,bone,a,b,[b[0],7.32,b[2]],[a[0],7.32,a[2]]);
+   strut(p,bone,a,b,.21)
+  }
+ }
+ box(p,bone,-15.71,2.11,6.73,.48,5,.53);
+ text(g,'BARSTOW',0,8.64,7.21,9.6,2,brick);
+ box(p,bone,0,.072,6.79,41,.37,6);
+}
+
 function route66(site,stops){
  const station=i=>stops[i].s;
  const stop=(i,side,scene,yaw=-Math.sign(side)*.42,d=48)=>site(station(i)+d,side,scene,yaw);
@@ -405,19 +624,22 @@ function route66(site,stops){
   orb(p,steel,0,21,0,6.9,8.7,6.9);
   cyl(p,white,0,30,0,1.6,4,1.4,8);orb(p,gold,0,32,0,1.62)
  });
- stop(4,0,arch,0);
+ stop(4,-36,arch,.23,87);
  stop(5,-20,rockingChair,.91);
- stop(6,22,(p,g)=>diner(p,g,'JOPLIN GRILL',red));
+ stop(6,22,muralPark,-.55,24);
  stop(6,-16,neon);
+ stop(7,-22,serviceStation,.41,7);
  stop(7,16,(p,g)=>{
   derrick(p,0,0,25);coupe(p,1,0,6,clay,-1,true);
   text(g,'GALENA MINE',0,8.67,4.26,13,2.74,wood)
  });
  stop(8,22,blueWhale,-.31);
+ stop(9,23,blueDome,-.45,18);
  stop(9,-18,(p,g)=>{
   derrick(p,0,0,30);
   text(g,'OIL TOWN',0,10,4,11.42,3.1,ink,lemon)
  });
+ stop(10,-18,milkBottle,.43,32);
  stop(10,22,(p,g)=>{
   for(let x of [-8,0,8])silo(p,x,0,red);
   text(g,'OKLAHOMA',0,10,4.46,20,3.33,red)
@@ -466,15 +688,7 @@ function route66(site,stops){
   cyl(p,red,0,16.91,0,6,3,.11,14);
   text(g,'NEEDLES',0,11.69,5.48,11.8,3.4,red)
  });
- stop(21,23,(p,g)=>{
-  facade(p,19,8,sand);
-  for(let k of pair){
-   box(p,sand,k*7,5,0,6,15,6);
-   cyl(p,clay,k*7,14.37,0,5,4,.1,4).rotation.y=PI/4;
-   box(p,ink,k*7,10,3,2,3,.22)
-  }
-  text(g,'SANTA FE',0,6.24,4.2,13,2.28,ink,gold)
- });
+ stop(21,31,casaDelDesierto,-.62,24);
  stop(22,-22,(p,g)=>marquee(p,g,'HOLLYWOOD',gold));
  for(let i=0;i<8;i++)for(let k of pair)stop(22,14*k,p=>palm(p,0,0,10+i%3*2),0,-52+i*17.7);
  stop(23,25,ferris,-.19,-33);
@@ -485,80 +699,113 @@ function route66(site,stops){
  },.32,-55)
 }
 
-// Left-hand refuelling bays. Supports and pumps are outside the playable
-// envelope. Only the cantilevered roof and green arrows overhang the lane.
+// Align the gate and the two pump islands with the actual racing surface.
+// The turn-in bends with the road before it reaches the flat forecourt.
+function approach(root,stop){
+ const paint=group(root);
+ for(let i=0;i<10;i++){
+  const d=137-i*11;
+  const z=stop.s-d,x=-14+8.3*Math.max(0,d-85)/60;
+  const arrow=along(paint,z,x,.135);
+  if(d>85)arrow.rotateY(.145);
+  for(const k of pair){
+   const w=1.31*k;
+   quad(arrow,0x102f38,[0,0,-2.9],[w*1.24,0,0],[w*1.24,0,2.67],[0,0,-.08]);
+   quad(arrow,i<5?gold:jade,[0,.027,-2.56],[w,.027,-.15],[w,.027,1.94],[0,.027,-.42])
+  }
+ }
+ batch(paint).range=280
+}
 function roadhouse(p,g,animate,stop,i){
- const colour=[red,green,0x0c62a4,0xf05511,0x057784,0xb33436][i%6];
+ const colour=[red,green,0x0c62a4,0xd03f1a,0x057784,0xb33436][i%6];
  const trim=i%2?lemon:white;
- const fuel=group(g);
- for(let k of pair){
-  const z=k*6.83;
-  box(p,steel,-14.28,2.93,z,.69,10.56,.74);
-  box(p,colour,-14.28,2.34,z,.78,4.96,.85);
-  strut(fuel,ch,[-14.3,6,z],[-9,8.22,z],.24);
-  strut(fuel,ch,[-14.3,6,z],[-19,8.22,z],.24);
-  box(p,ch,-14.48,-.31,z,2.13,.99,6.13);
-  for(let j of pair){
-   const a=z+1.95*j;
-   box(p,colour,-14.25,1,a,1.24,2.1,1.27);
-   box(p,white,-14.25,2.28,a,1.35,1.53,1.42);
-   for(let y of [2.03,2.56])bar(p,ink,-13.54,y,a,.08,.3,.93);
-   bar(p,jade,-13.48,2.56,a,.052,.13,.64);
-   box(p,trim,-14.2,3,a,1.48,.31,1.62);
-   orb(p,colour,-14.18,3.38,a,.45);
-   const hose=[[-13.51,2.22,a+.63],[-13.12,1.5,a+.83],[-13.18,.52,a+.71],[-13.62,1,a+.36],[-13.64,1.8,a+.19]];
-   for(let j=1;j<hose.length;j++)strut(p,ink,hose[j-1],hose[j],.077);
-   box(p,ink,-13.49,2.12,a+.64,.24,.52,.32)
+ const lane=group(p,-14,0,0);
+ // Separate rows keep a clear six-metre corridor between bowsers.
+ for(let side of pair){
+  const x=4*side;
+  box(lane,ch,x,.12,0,1.85,.32,31.3);
+  box(lane,ink,x,.28,0,1.67,.095,31.1);
+  for(const z of [-11,0,11]){
+   box(lane,white,x,4,z,.57,8,.68);
+   box(lane,colour,x,1.98,z,.61,3.96,.76);
+   strut(lane,ch,[x,6.43,z],[x-side*2.53,7.92,z],.15);
+   for(let k of pair){
+    const u=z+k*2.09;
+    box(lane,colour,x,1,u,1.21,1.5,1.38);
+    box(lane,white,x,2.32,u,1.29,1.4,1.38);
+    bar(lane,ink,x-side*.657,2.27,u,.047,.89,1.08);
+    bar(lane,jade,x-side*.695,2.49,u,.04,.25,.84);
+    bar(lane,gold,x-side*.695,2.15,u-.32,.04,.11,.17);
+    box(lane,trim,x,2.98,u,1.45,.31,1.55);
+    bar(lane,colour,x,2.33,u+.7,.99,.97,.09);
+    // White petrol-pump pictogram on the faces towards the entry.
+    bar(lane,white,x-.09,2.34,u+.76,.44,.61,.048);
+    bar(lane,colour,x-.09,2.43,u+.79,.28,.18,.042);
+    bar(lane,white,x+.22,2.23,u+.78,.21,.09,.04);
+    bar(lane,white,x+.31,2.32,u+.78,.078,.26,.04);
+    const hose=[[x,2.79,u+.88*k],[x-.59*side,2.43,u+1.15*k],[x-.83*side,.75,u+.97*k],
+     [x-.95*side,.57,u+.54*k],[x-.88*side,1.91,u+.36*k]];
+    for(let j=1;j<hose.length;j++)strut(lane,ink,hose[j-1],hose[j],.064);
+    box(lane,green,x-.85*side,1.85,u+.36*k,.21,.48,.23)
+   }
   }
-  for(let j of [-2.6,0,2.6]){
-   cyl(p,gold,-13.18,.51,z+j,.16,1.52,.16,8);
-   cyl(p,ink,-13.18,1.08,z+j,.174,.22,.174,8)
+  for(let k of pair){
+   const z=15*k;
+   cyl(lane,gold,x,.99,z,.19,1.6,.19,8);
+   for(const y of [.89,1.39])cyl(lane,ink,x,y,z,.2,.23,.2,8)
   }
+  bar(lane,white,2.38*side,.09,0,.16,.03,35.6);
+  // Overhead tube lighting and a continuous, visible exit corridor.
+  bar(lane,white,side*2.1,7.83,0,.36,.12,28.4);
+  for(let j=0;j<7;j++)bar(lane,lemon,2.04*side,.09,12-4*j,.38,.03,.94)
  }
- box(fuel,white,-13.34,8.33,0,14.72,.74,20);
- box(fuel,colour,-13.34,8.89,0,14.91,1.25,20.28);
- bar(fuel,trim,-13.34,9.39,0,15,.21,20.41);
- for(let j of [-7,0,7])bar(fuel,white,-10.41,7.96,j,6,.09,.49);
- batch(fuel);
- const header=text(g,'FUEL',-10.15,8.55,10.24,7.84,2.75,green,lemon);
- const plus=group(g,-16,8.61,10.36);
- for(let k of pair)bar(plus,lemon,0,0,0,k>0?.61:2.06,k>0?2.07:.6,.12);
- batch(plus);
- // Hide only the roof once the lens is passing through it in overhead view.
- animate((t,q)=>{header.visible=plus.visible=fuel.visible=!(q.s>stop.s-9&&q.s<stop.s+23)});
- for(let i=-2;i<=2;i++){
-  const arrows=group(g,-9.5,.07,i*4);
-  for(let k of pair)bar(arrows,jade,k*.85,0,0,2.05,.024,.57).rotation.y=-k*.54;
-  batch(arrows);
-  animate(t=>arrows.scale.x=.83+.17*sin(t*8+i*1.26))
+ box(lane,white,0,8.18,0,12.8,.62,32.2);
+ box(lane,colour,0,8.99,0,12.94,1.19,32.36);
+ bar(lane,trim,0,9.58,0,13,.21,32.43);
+ text(g,'FUEL',-14,8.8,16.34,7.4,2.69,green,white);
+ for(const k of pair){
+  const x=4.98*k;
+  for(const d of pair)bar(lane,lemon,x+d*.42,8.71,16.28,1.16,.44,.18).rotation.z=.67*d;
+  bar(lane,lemon,x,9.21,16.28,.38,.69,.18)
  }
- // A striped roadside diner with a deep tin porch and a lit menu panel.
- box(p,sand,-25,.095,0,21,.16,23);
- box(p,i%2?white:sand,-26,2.5,0,9,6,19);
- box(p,sea,-21.39,2.72,0,.34,2.84,17.55);
- for(let j=-4;j<=4;j++)box(p,colour,-21.16,2.71,j*2.12,.31,3,.17);
- box(p,colour,-19.53,4.68,0,4.8,.41,20.71).rotation.z=-.16;
+ // Use a tall pump glyph for the first-time player well before the split.
+ const marker=group(p,-22.4,0,26);
+ box(marker,steel,0,3,0,.5,9,.5);
+ box(marker,ink,0,7.34,0,5.8,6,.4);
+ bar(marker,jade,0,7.34,.24,5.4,5.6,.15);
+ bar(marker,green,0,7.34,.36,5.1,5.28,.14);
+ bar(marker,white,-.49,7.3,.51,2.11,3.74,.25);
+ bar(marker,green,-.5,8.18,.67,1.5,1.22,.19);
+ bar(marker,white,-.49,5.55,.52,2.9,.58,.27);
+ strut(marker,white,[.35,7,.53],[1.24,6.39,.53],.19);
+ strut(marker,white,[1.24,6.39,.53],[1.69,6.86,.53],.19);
+ strut(marker,white,[1.69,6.86,.53],[1.69,8.15,.53],.19);
+ strut(marker,white,[1.69,8.15,.53],[1.04,8.88,.53],.19);
+ text(g,i===14?'LAST FUEL':'PIT LANE',-22.4,3.28,26.35,7.66,2.28,i===14?red:green);
+ // Tin verandah, diner and an outback supply tank or touring caravan.
+ const porch=group(p,-5,0,0);
+ box(porch,sand,-25,-.13,0,19.48,.27,23);
+ box(porch,i%2?white:sand,-26,2.5,0,9,6,19);
+ box(porch,sea,-21.39,2.72,0,.34,2.84,17.55);
+ for(let j=-4;j<=4;j++)box(porch,colour,-21.16,2.71,j*2.12,.31,3,.17);
+ box(porch,colour,-19.53,4.68,0,4.8,.41,20.71).rotation.z=-.16;
  for(let k of pair){
-  box(p,colour,-17.4,2,k*9,.31,4.62,.32);
-  box(p,colour,-26,6,k*5,10,.52,10.6).rotation.x=k*.15;
-  box(p,wood,-19,1.15,k*4.6,2.4,.21,1.27);
-  cyl(p,steel,-19,.55,k*4.6,.16,1.19,.17,6)
+  box(porch,colour,-17.4,2,k*9,.31,4.62,.32);
+  box(porch,colour,-26,6,k*5,10,.52,10.6).rotation.x=k*.15;
+  box(porch,wood,-19,1.15,k*4.6,2.4,.21,1.27);
+  cyl(porch,steel,-19,.55,k*4.6,.16,1.19,.17,6)
  }
- text(g,stop.name,-25.64,6.54,9.84,16.74,3.39,colour,trim).rotation.y=.42;
- text(g,stop.name==='Yalata'?'SELF SERVE':i%2?'CAFE':'DINER',-18.5,5.76,0,11.93,2.49,colour).rotation.y=PI/2;
- const pole=group(p,-16.9,0,22);
- cyl(pole,steel,0,1.4,0,.24,4.3,.24,8);
- box(pole,colour,0,3.36,0,5.95,1.96,.35);
- text(g,'OPEN',-16.9,3.36,22.24,5.83,1.84,ink,jade);
- coupe(p,-23.4,.03,-16,i%2?red:gold,1.28,true);
+ text(g,stop.name,-30.64,6.54,9.84,16.74,3.39,colour,trim).rotation.y=.42;
+ text(g,stop.name==='Yalata'?'SELF SERVE':i%2?'CAFE':'DINER',-23.5,5.76,0,11.93,2.49,colour).rotation.y=PI/2;
+ coupe(porch,-23.4,.03,-16,i%2?red:gold,1.28,true);
  if(i%2){
-  cyl(p,ch,-25,2,18,4,5,4,11);
-  for(let j=0;j<4;j++)cyl(p,steel,-25,j+1,18,4.06,.125,4.06,11);
-  cyl(p,colour,-25,5,18,4.21,1,.42,11)
+  cyl(porch,ch,-25,2,18,4,5,4,11);
+  for(let j=0;j<4;j++)cyl(porch,steel,-25,j+1,18,4.06,.125,4.06,11);
+  cyl(porch,colour,-25,5,18,4.21,1,.42,11)
  }else{
-  box(p,ch,-27,2.1,18,5,4.2,11);
-  box(p,ink,-27,2.57,18,5.03,1.34,10.5);
-  box(p,colour,-27,1.14,18,5.2,.57,11.07)
+  box(porch,ch,-27,2.1,18,5,4.2,11);
+  box(porch,ink,-27,2.57,18,5.03,1.34,10.5);
+  box(porch,colour,-27,1.14,18,5.2,.57,11.07)
  }
 }
 function kangaroo(p){
@@ -584,8 +831,11 @@ function kangaroo(p){
   orb(q,fur,-1.35+k,13,.1,.62,2.18,.5).rotation.z=-k*.29;
   orb(q,cream,-1.35+k,13,.54,.34,1.46,.22).rotation.z=-k*.29
  }
- orb(q,gold,-3.76,7.57,.1,1.25,1.44,1.34);
- orb(q,green,-3.25,8.93,0,1,.33,.47).rotation.z=.55
+ // The Border Village statue holds an oversized jar of yeast spread.
+ cyl(q,0x462b21,-3.68,7.71,.34,1.28,2.88,1.24,14);
+ cyl(q,gold,-3.68,7.64,.34,1.31,1.88,1.28,14);
+ cyl(q,lemon,-3.68,9.19,.34,1.23,.54,1.23,14);
+ box(q,red,-3.68,7.66,1.65,1.03,1.03,.05).rotation.z=PI/4
 }
 function camel(p,x,z,c){
  const q=group(p,x,0,z);q.rotation.y=.38;
@@ -643,7 +893,7 @@ function raptors(p,g,animate){
   })
  }
 }
-function whale(p,g,animate){
+function whale(s){return (p,g,animate)=>{
  const b=group(g,0,-2.7,0);
  orb(b,ink,0,0,0,7.1,2.4,2.21);
  orb(b,ch,-1.15,-1,1.54,5.09,1.51,1.19);
@@ -658,12 +908,14 @@ function whale(p,g,animate){
   orb(spray,j%2?sky:ch,3.1*sin(t),.97+j*.23,1.53*cos(t),.54,.8,.56)
  }
  batch(spray);
- animate(t=>{
-  const leap=Math.max(0,sin(t*2.62)),a=Math.pow(leap,.71);
-  b.position.y=-3.88+6.07*a;b.rotation.z=-.83*a;
-  spray.position.y=-4.69+1.7*a;spray.scale.y=1.46-.71*a
+ // Stagger the breaches so even a fast pass sees one rise and fall.
+ animate((t,q)=>{
+  const phase=Math.min(PI,Math.max(0,(q.s-s+95)*PI/73));
+  const a=Math.pow(sin(phase),.8);
+  b.position.y=-4.52+6.82*a+.17*sin(t*2.8);b.rotation.z=-.83*a;
+  spray.position.y=-6.48+3.39*a;spray.scale.y=1.21-.37*a+.11*sin(t*5)
  })
-}
+}}
 function tower(p,g,animate){
  const pod=group(g,0,10,0);pod.rotation.z=.57;
  cyl(pod,ch,0,0,0,2.11,8,2.11,14);
@@ -725,15 +977,324 @@ function sheep(p,x,z){
  for(let k of pair)orb(p,sand,x-1.11,y+.52,z+k*.47,.19,.18,.27);
  orb(p,ink,x-1.34,y+.45,z+.39,.074)
 }
+// These are exaggerated in scale to read from a kart. The golf destinations
+// belong to the Nullarbor Links and the giant wombat is our Wombat Hole mascot.
+function oyster(p,g){
+ const shell=group(p,0,1.39,0);
+ // Irregular, layered oyster valves. Each band has its own fluted rim.
+ for(const k of pair){
+  const leaf=group(shell,0,0,-3.76);
+  leaf.rotation.x=k<0?-1.16:.094;
+  const ring=(i,r)=>{
+   const t=i*TAU/58,groove=.33*cos(t*12)+.17*sin(t*9);
+   const w=(4.49+.54*sin(t)+.29*cos(3*t)+groove)*r;
+   return [w*cos(t)*1.22,(-k*groove*r*.58+k*r*r*1.3)-.18,4.18+sin(t)*w]
+  };
+  const hues=[0xffdcb7,0xffefd7,0xfdf3e9,0xf9dce3,0xcfadb6,0x8e7491,0xfffcf3,0x987972,0x625565];
+  for(let i=0;i<58;i++){
+   for(let j=0;j<9;j++){
+    const a=j?Math.sqrt(j/9):0,b=Math.sqrt((j+1)/9);
+    quad(leaf,hues[j],ring(i,a),ring(i+1,a),ring(i+1,b),ring(i,b)).gloss=.04
+   }
+  }
+ }
+ orb(p,0xeda06b,0,1.86,.25,3.64,1.28,2.95);
+ orb(p,0xffe5b1,-.35,2.52,-.13,2.86,1.08,2.37);
+ for(let i=0;i<4;i++)orb(p,0xe6b789,-3.2+i*1.86,2.18,1.58,1.26,.64,.85);
+ box(p,0x2f8082,0,.23,0,9.4,1.26,8);
+ text(g,'BIG OYSTER',0,1,5.04,12.5,2.26,0x04658b)
+}
+function coastalSculpture(p,g,eucla){
+ const plinth=eucla?0x74878b:0xc96c43;
+ box(p,plinth,0,.25,0,eucla?15:11,1.5,6);
+ const b=group(p,eucla?-1:0,eucla?3.2:4.79,0);
+ if(!eucla)b.rotation.z=-.94;
+ const c=eucla?0xfaf8e7:0x253352,cream=eucla?0xb2c8ce:0x96b4c2;
+ orb(b,c,-.89,0,0,5.69,2.69,2.37);
+ orb(b,cream,-2.23,-1.14,0,4.17,1.8,2.04);
+ orb(b,c,3.58,.04,0,4.59,1.32,1.41);
+ for(let k of pair){
+  orb(b,c,-.1,-.94,k*2.14,2.55,.51,.78).rotation.z=-.61;
+  orb(b,ink,-4.21,.26,k*1.91,.32);
+  orb(b,white,-4.35,.38,k*2.13,.115);
+  for(let i=0;i<4;i++)
+   strut(b,c,[-6.23+1.12*i,-.57,k*(.68+.373*i)],[-5.11+1.12*i,-.56+.08*i,k*(1.06+.343*i)],.084)
+ }
+ if(eucla){
+  strut(b,c,[6.44,.09,0],[8.21,1.98,0],.89);
+  for(let k of pair)orb(b,c,8.26,2.1,k*1.6,1.32,.32,2.36).rotation.x=-.24*k;
+  // Blue tender alongside the white Leeuwin Way whale.
+  const bow=group(p,-1,1.18,3.4);
+  for(let k of pair){
+   quad(bow,0x086493,[-2,-.2,0],[2,-.2,0],[3,.55,k],[-3,.55,k]);
+   box(bow,white,0,.57,k,6.1,.14,.17)
+  }
+  for(let x=-2;x<3;x+=2)box(bow,wood,x,.34,0,.68,.11,1.8);
+  text(g,'LEEUWIN WAY',-.6,.84,4.6,7.15,1.26,sea)
+ }else{
+  for(let i=0;i<14;i++)orb(p,i%2?white:sky,4.7*sin(i*1.39),1.52+.39*cos(i),2.19*cos(i*1.39),1.23,.77,1.13)
+ }
+}
+function forecourtDingo(s){
+ return (p,g,animate)=>{
+  const goldFur=0xcd742b,pale=0xffedcc,ochre=0xab5026;
+  const dog=group(g),torso=group(dog),legs=[];
+  const head=group(dog,-1.85,2.37,0),tail=group(dog,1.39,1.98,0);
+  orb(torso,goldFur,0,1.69,0,1.73,.69,.61);
+  orb(torso,goldFur,-1.13,2,0,.74,.95,.63).rotation.z=.67;
+  orb(torso,pale,-1.19,1.58,0,.53,.59,.61).rotation.z=.56;
+  orb(torso,pale,-.21,1.31,0,1.1,.32,.57);
+  orb(head,goldFur,0,.09,0,.73,.62,.56);
+  orb(head,pale,-.56,-.13,0,.72,.32,.37);
+  orb(head,ink,-1.11,.014,0,.25,.17,.24);
+  strut(tail,goldFur,[0,0,0],[.79,-.47,0],.28);
+  strut(tail,goldFur,[.79,-.47,0],[1.19,-1.16,0],.26);
+  strut(tail,pale,[1.19,-1.16,0],[1.58,-1.38,0],.19);
+  for(let k of pair){
+   cyl(head,goldFur,.15,.74,k*.33,.32,1.13,.05,6).rotation.z=-.19;
+   quad(head,ochre,[-.11,.44,k*.59],[.24,1.14,k*.41],[.33,.51,k*.53],[.22,.46,k*.57]);
+   orb(head,ink,-.41,.24,k*.41,.14,.13,.13);
+   orb(head,white,-.49,.29,k*.49,.04);
+   for(let side of pair){
+    const limb=group(dog,side*1.08,1.74,k*.37);
+    orb(limb,goldFur,0,-.24,0,side>0?.44:.32,.61,.33);
+    strut(limb,goldFur,[0,-.44,0],[side*.18,-1.13,0],.185);
+    strut(limb,pale,[side*.18,-1.13,0],[0,-1.59,0],.143);
+    orb(limb,pale,-.11,-1.6,0,.3,.14,.188);
+    batch(limb);legs.push([limb,side*k])
+   }
+  }
+  const spot=group(dog);
+  orb(spot,0x393239,0,.042,0,1.86,.032,.57);
+  for(const part of [spot,head,tail,torso])batch(part);
+  animate((t,q)=>{
+   const d=s-q.s,u=Math.max(0,Math.min(1,(107-d)/93));
+   const step=TAU*5*u,pace=Math.min(1,u*9,(1-u)*9);
+   // Keep the dingo on the broad sandy verge, clear of the competitive
+   // lanes, the petrol station, and passing road trains.
+   dog.position.x=17.88-7.21*Math.sin(u*PI*.56);
+   dog.position.z=8-21.3*u;
+   dog.rotation.y=-.65-.77*sin(PI*u)+.79*u;
+   const leap=.23*pace*Math.abs(sin(step));
+   torso.position.y=leap;
+   head.position.y=2.37+leap+.068*sin(t*3);
+   head.rotation.y=.27*sin(t*2)*(1-pace);
+   tail.rotation.z=.48+pace*.42+.25*sin(t*4);
+   for(const [limb,k] of legs){
+    limb.rotation.z=pace*k*.75*cos(step);
+    limb.position.y=1.74+leap
+   }
+  })
+ }
+}
+function warning(p,g){
+ box(p,steel,0,2,0,.25,5,.25);
+ const diamond=group(p,0,5,0);
+ box(diamond,ink,0,0,0,5.17,5.17,.24).rotation.z=PI/4;
+ box(diamond,gold,0,0,.18,4.89,4.89,.16).rotation.z=PI/4;
+ const dog=group(diamond,0,0,.31);
+ orb(dog,ink,0,0,0,1.25,.58,.13);
+ orb(dog,ink,-1.16,.54,0,.49,.44,.13);
+ orb(dog,ink,-1.55,.39,0,.53,.21,.11);
+ cyl(dog,ink,-1.03,1.04,0,.24,.65,.03,5);
+ for(let k of pair){
+  strut(dog,ink,[k*.83,0,0],[k*.97,-1.14,0],.16);
+  strut(dog,ink,[k*.4,0,0],[k*.39,-1.24,0],.14)
+ }
+ strut(dog,ink,[1,.21,0],[1.65,-.57,0],.19);
+ strut(dog,ink,[1.61,-.55,0],[2,-.73,0],.13);
+ text(g,'DINGO CROSSING',0,1.31,.54,10.65,1.86,gold,ink)
+}
+function tinCamels(p,g){
+ cyl(p,white,0,-.14,0,11,1,11,32);
+ cyl(p,clay,0,.2,0,10.62,.52,10.62,32);
+ for(let j=0;j<4;j++){
+  const a=-.61+j*.62;
+  const q=group(p,7.5*sin(a),.5,7.5*cos(a));
+  q.rotation.y=a;
+  // The real Norseman roundabout has corrugated metal cut-outs.
+  const contour=[[-3.74,4.06],[-3.57,4.41],[-2.99,4.69],[-2.73,4.7],[-2.31,3.13],
+   [-1.79,2.88],[-1.03,3.08],[-.33,3.74],[.21,3.73],[1.03,3.13],[1.92,2.78],[2.2,2.09]];
+  for(let i=1;i<contour.length;i++){
+   const [x,y]=contour[i-1],[u,v]=contour[i];
+   const lower=a=>a< -2.9?4.02:a< -2.4?3.74:a< -1.81?2.36:1.76;
+   const n=Math.ceil((u-x)/.081);
+   for(let k=0;k<n;k++){
+    const node=(j,top)=>{
+     const xx=x+(u-x)*j/n;
+     return [xx,top?y+(v-y)*j/n:lower(xx),j%2*.063]
+    };
+    quad(q,k%2?0xacbac0:0xf0edea,node(k,false),node(k,true),node(k+1,true),node(k+1,false))
+   }
+  }
+  for(let k of pair)for(let m of pair){
+   const x=k*1.41+m*.33;
+   quad(q,ch,[x-.21,1.79,0],[x+.23,1.79,0],[x+m*.28+.12,0,0],[x+m*.28-.16,0,0])
+  }
+  strut(q,ch,[2,2.43,0],[2.44,.76,0],.096)
+ }
+}
+
+function directionPost(p,g){
+ cyl(p,steel,0,6,0,.34,14.8,.28,8);
+ for(const [i,place] of ['PERTH','CEDUNA','LONDON','SYDNEY','EUCLA','ADELAIDE'].entries()){
+  const side=i%2?1:-1,y=2.2+i*1.88;
+  const pole=group(g,0,y,0);
+  pole.rotation.y=side*.15*sin(i*2);
+  text(pole,place,side*4,0,.21,7.6,1.62,white,0x184885);
+  const head=group(p,0,y,0);head.rotation.y=pole.rotation.y;
+  quad(head,white,[7.7*side,-.8,.2],[8.9*side,0,.2],[7.7*side,.8,.2],[7.65*side,0,.2]);
+ }
+}
+function golfTee(p,x,z){
+ const g=group(p,x,0,z);
+ orb(g,0x508553,0,.11,0,4,.23,3);
+ cyl(g,white,0,3.8,0,.089,7.6,.085,7);
+ quad(g,red,[0,7.6,0],[2.9,7.11,0],[2.75,6.29,0],[0,6.61,0]);
+ orb(g,white,-1,.34,1,.24)
+}
+function animalBoard(p,g){
+ // Three familiar silhouettes on the Eyre Highway west of Yalata.
+ for(let k of pair)box(p,steel,5*k,2,0,.27,5,.21);
+ box(p,ink,0,5.18,0,15,7,.26);
+ bar(p,gold,0,5.18,.17,14.46,6.46,.14);
+ const roo=group(p,4.69,5.96,.42);
+ orb(roo,ink,0,0,0,.62,1.27,.23).rotation.z=.62;
+ orb(roo,ink,-.85,1.11,0,.51,.39,.19);
+ strut(roo,ink,[-.83,1.27,0],[-.51,1.88,0],.16);
+ strut(roo,ink,[-.53,.33,0],[-1.4,.2,0],.14);
+ strut(roo,ink,[.33,-.71,0],[2,-.88,0],.19);
+ strut(roo,ink,[.53,-.69,0],[-.54,-1.07,0],.32);
+ strut(roo,ink,[-.54,-1.07,0],[.17,-1.71,0],.19);
+ strut(roo,ink,[.17,-1.71,0],[-.95,-1.71,0],.14);
+ const wombat=group(p,.03,5.47,.42);
+ orb(wombat,ink,0,0,0,1.54,.91,.22);
+ orb(wombat,ink,-1.26,.15,0,.79,.63,.18);
+ for(const k of pair)orb(wombat,ink,k*.94,-.71,0,.44,.61,.21);
+ const c=group(p,-4.48,5.42,.75);
+ c.scale.setScalar(.4);camel(c,0,0,ink);
+ text(g,'WATCH FOR WILDLIFE',0,3.04,.36,13.42,1.79,gold,ink)
+}
+function airstrip(p,g,animate){
+ // The tarmac doubles as an emergency landing strip before Balladonia.
+ for(let k of pair){
+  for(let j=0;j<5;j++)bar(p,white,k*(1.83+j*1.09),.087,41,.69,.026,14);
+  for(let j=-5;j<=5;j++)bar(p,white,k*6.64,.087,6.54*j,.17,.026,6.57)
+ }
+ box(p,steel,-12.8,2.2,55,.19,5.3,.19);
+ text(g,'AIRSTRIP',-12.8,4.54,55.1,8.83,2.67,gold,ink).rotation.y=.15;
+ const mast=group(p,13,0,-8);
+ cyl(mast,ch,0,5,0,.18,11,.15,7);
+ const sock=group(g,13,10.3,-8);
+ for(let i=0;i<7;i++){
+  cyl(sock,i%2?white:0xff4d00,.88*i,0,0,.97-i*.096,.9,.87-i*.096,11).rotation.z=-PI/2
+ }
+ batch(sock);
+ animate(t=>{sock.rotation.z=-.16+.083*sin(t*4);sock.rotation.y=.32*cos(t*2.4)})
+}
+
+// Two observation platforms branching off the Head of Bight boardwalk.
+function boardwalk(p){
+ for(let i=0;i<24;i++)box(p,i%2?wood:0x996340,-.57*i,.14,0,.56,.41,4.1);
+ for(let k of pair){
+  for(let i=0;i<=5;i++){
+   const x=-i*2.1;
+   strut(p,wood,[x,-10,1.93*k],[x,1.8,1.93*k],.15)
+  }
+  for(let y of [.92,1.7])box(p,sand,-5.25,y,1.93*k,10.63,.16,.17);
+  const a=group(p,-12.8,0,k*1.83);a.rotation.y=-k*.39;
+  for(let j=0;j<15;j++)box(a,j%2?wood:0x996340,0,.14,j*.81*k,4.4,.4,.806);
+  for(let side of pair){
+   const x=2*side;
+   for(let i=0;i<5;i++)strut(a,wood,[x,-10,k*i*2.93],[x,1.81,k*i*2.93],.15);
+   for(let y of [.92,1.7])box(a,sand,x,y,k*5.84,.17,.16,11.73)
+  }
+  for(let y of [.92,1.7])box(a,sand,0,y,k*11.69,4,.16,.17)
+ }
+}
+// The horse that gave Norseman its name, pawing a nugget from the earth.
+function horse(p){
+ const bronze=0x865138,dark=0x4a302c;
+ box(p,0xb89069,0,.14,0,14,1.26,7.9);
+ box(p,0x699443,0,.85,0,13.8,.22,7.7);
+ for(let i=-3;i<=3;i++)box(p,0x936645,1.95*i,.39,3.99,1.85,.66,.16);
+ orb(p,bronze,-.36,5.2,0,3.84,1.68,1.45);
+ orb(p,bronze,2.24,5.98,0,1.38,2.35,1.16).rotation.z=-.67;
+ orb(p,bronze,4.07,6.33,0,1.02,1.85,.87).rotation.z=.55;
+ orb(p,dark,4.78,5.21,0,.85,.74,.75);
+ for(let i=0;i<8;i++)orb(p,dark,1.26+i*.27,7.08+i*.13,0,.34,.62,.54).rotation.z=-.46;
+ orb(p,dark,-4.17,4.14,0,.57,2.4,.66).rotation.z=-.44;
+ for(let k of pair){
+  const z=k*.79;
+  orb(p,bronze,3.29,7.94,k*.46,.24,.69,.25).rotation.z=.18;
+  orb(p,ink,4.24,6.81,k*.8,.17);
+  orb(p,bronze,-2.42,4.76,z,1.33,1.93,.89);
+  for(let f of pair){
+   const paw=f>0&&k>0,x=2.35*f,foot=x+(paw?1.42:k*.49),h=paw?1.97:1.25;
+   const knee=[x+(f>0?(paw?1.17:0):-.52),paw?3.35:2.83,z];
+   strut(p,bronze,[x,5.32,z],knee,.51);
+   strut(p,bronze,knee,[foot,h,z],.33);
+   orb(p,dark,foot+.15,h,z,.57,.39,.45)
+  }
+ }
+ orb(p,gold,4.33,1.23,1.16,.59,.45,.47)
+}
+function maduraPass(p,g){
+ // Low, striated escarpment framing the pull-off above the Roe Plains.
+ for(let i=0;i<7;i++){
+  const x=17+3*sin(i*3.69),z=-10*i+21,h=9+3*cos(i*3.9);
+  const a=group(p,x,0,z);a.rotation.y=.13*sin(i*3);
+  box(a,0xa15738,0,1.1,0,16,7,11.6);
+  box(a,0xd99151,.49,4.17,0,16,1.28,11.6);
+  box(a,0x994e35,1,h/2+2,0,16,h-4,11.6);
+  box(a,0xcd8050,1,h+.15,0,16.3,.84,11.8);
+  for(let j=-1;j<=1;j++)orb(a,j%2?0x7e8842:0x9c9d54,-5+j*2,h+.6,j*2.8,2.55,1.58,2.24)
+ }
+ box(p,0xd8a373,0,.14,0,15.9,.72,24);
+ for(let j=-4;j<=4;j++)box(p,wood,-7,1.13,2.87*j,.39,2.05,.44);
+ for(let y of [1,1.96])box(p,white,-7,y,0,.31,.17,23.1);
+ for(let k of pair)box(p,steel,3.71*k,2.86,8.2,.31,5.9,.38);
+ text(g,'MADURA PASS',0,4.64,8.61,13.2,2.91,wood);
+ for(let i=0;i<3;i++){
+  cyl(p,ink,-5.23,1.71,i*3.26-3.43,.16,2.65,.16,7);
+  strut(p,steel,[-5,3,i*3.26-3.43],[-6.32,3.1,i*3.26-3.43],.35)
+ }
+}
+// At abrupt inland turns the dry shoulder needs an exposed face above
+// the sea. Match the 4 m road sampling, including Eucla's dry fuel bay.
+function headlands(root,stops){
+ const boundaries=[];
+ for(let i of [0,4,6,8]){
+  const current=stops[i],deep=i===4||i===6;
+  if(i>0)boundaries.push([(current.s+stops[i-1].s)/2,deep]);
+  boundaries.push([(current.s+stops[i+1].s)/2,deep]);
+  if(current.fuel)boundaries.push([current.s-170,false],[current.s+170,false])
+ }
+ for(const [boundary,deep] of boundaries){
+  const s=Math.ceil((boundary-2)/4)*4,shore=along(root,s);
+  const face=[[8.26,-.045],[54,-.24],[95,-1.4],[242,-23]];
+  const layers=[[0,0xe6bd86],[.21,0xb77f54],[.38,0xf2ce92],[.72,0x95694b],[1,0]];
+  for(let j=1;j<face.length;j++){
+   const [a,u]=face[j-1],[b,v]=face[j];
+   const point=(x,y,t)=>[-x,y-(deep?23:10)*t,0];
+   for(let n=1;n<layers.length;n++){
+    const [h,c]=layers[n-1],d=layers[n][0];
+    quad(shore,c,point(a,u,h),point(b,v,h),point(b,v,d),point(a,u,d));
+   }
+  }
+  batch(shore).range=590
+ }
+}
 function nullarbor(site,stops){
  const stop=(i,x,build,d=39,yaw=-.28)=>site(stops[i].s+d,x,build,yaw);
  for(const [i,s] of stops.entries()){
   if(s.fuel)stop(i,0,(p,g,animate)=>roadhouse(p,g,animate,s,i),0,0)
  }
- stop(0,22,(p,g)=>{
+ stop(0,16,oyster,77,-.51);
+ stop(0,24,(p,g)=>{
   for(let x of [-8,0,8])silo(p,x,0,sea);
   text(g,'CEDUNA',0,11,4,19,4.56,sea)
- },56,-.07);
+ },32,-.07);
  stop(0,-14,p=>{
   box(p,wood,-25,.23,0,58,.75,4.3);
   for(let j=0;j<18;j++)for(let k of pair){
@@ -741,7 +1302,16 @@ function nullarbor(site,stops){
    if(j===0)box(p,white,-26,1.45,k*1.88,54,.14,.24)
   }
  },34,0);
- for(let i=0;i<5;i++)stop(1,i===1?21:16+i%2*4,(p,g,a)=>windmill(p,g,a,0,0,[8,21,10,13,8.5][i],i%2?red:sea),i*16+6);
+ // Penong's collection includes Bruce, the largest windmill.
+ for(let i=0;i<6;i++)stop(1,i===2?24:16+i%2*4,(p,g,a)=>{
+  windmill(p,g,a,0,0,[8,14,24,10,13,8.5][i],i===2?red:sea);
+  if(i===2)text(g,'BRUCE',0,7.8,3,10.3,2.83,red)
+ },i*18-22);
+ stop(1,30,(p,g)=>{
+  for(let j=0;j<6;j++)cyl(p,steel,0,2.9,j*7,3.5,6.9,3.46,12);
+  box(p,sky,0,1,17,7.4,1,42);
+  for(let j=0;j<6;j++)cyl(p,white,0,6.32,j*7,3.67,1,.4,12);
+ },60,0);
  stop(2,19,(p,g)=>{
   box(p,wood,0,.25,0,13,1,9);
   orb(p,0x815042,0,4,0,5.42,3.7,3.62);
@@ -753,21 +1323,26 @@ function nullarbor(site,stops){
    orb(p,white,-4.14+k*1.26,5.4,4.94,.12)
   }
   orb(p,ink,-4,4.1,4.88,1.06,.79,.55);
-  text(g,'WOMBAT',0,1.18,5.63,11,2.52,wood)
+  text(g,'WOMBAT HOLE',0,1.18,5.63,14,2.52,wood);
+  golfTee(p,5,3)
  });
- stop(3,17,outback);
- stop(4,-29,whale,37,0);
- stop(4,-39,whale,70,-.53);
+ stop(3,18,animalBoard,62);
+ stop(4,-10.5,boardwalk,-12,0);
+ stop(4,-38,whale(stops[4].s+13),13,0);
+ stop(4,-24,whale(stops[4].s+62),62,-.53);
  stop(4,0,raptors,8,0);
- stop(5,21,(p,g)=>{
+ stop(5,20,(p,g)=>coastalSculpture(p,g,false),-38,-.34);
+ stop(5,26,(p,g)=>{
   // One of the desert links. Tiny flags and a giant golf ball.
   orb(p,0x508553,0,.12,0,10,.31,6);
   cyl(p,white,4.22,4,0,.14,8,.14,7);
   quad(p,red,[4.22,7.99,0],[8,7.13,0],[4.22,6.3,0],[4.22,7.9,0]);
   orb(p,white,-1,3,0,3.28);
   for(let i=0;i<11;i++)orb(p,ch,-1+2.71*cos(i*2.4),1.54+(i%4)*.82,1.24+.79*sin(i*2.4),.36);
-  text(g,'DESERT LINKS',0,1.47,5.29,15,2.74,green)
- });
+  text(g,"DINGO'S DEN",0,1.47,5.29,15,2.74,green)
+ },49);
+ stop(5,15,warning,-71,-.28);
+ stop(5,0,forecourtDingo(stops[5].s+65),65,0);
  stop(6,-13,p=>{
   box(p,wood,-7,.17,0,16,.47,8.78);
   for(let k of pair)for(let i=0;i<6;i++){
@@ -779,26 +1354,20 @@ function nullarbor(site,stops){
    strut(p,steel,[-7,2,i*1.71-2.51],[-8.1,2,i*1.71-2.51],.28)
   }
  },27,0);
- stop(6,-36,whale,65,-.3);
- stop(7,17,kangaroo);
+ stop(6,-26,whale(stops[6].s+64),64,-.3);
+ stop(7,18,(p,g)=>{
+  kangaroo(p);
+  text(g,'ROOEY II',0,1.07,3.27,8.86,2.21,green)
+ },26);
+ stop(7,23,directionPost,69,-.12);
+ stop(8,22,(p,g)=>coastalSculpture(p,g,true),-28,-.56);
  stop(8,23,telegraph);
  stop(9,19,(p,g)=>{
   cyl(p,wood,0,1,0,6,3,4,9);
   for(let j=0;j<8;j++)orb(p,[0x583c2e,0x814e3c,0x442d2b][j%3],2.54*cos(j*2.4),3.29+sin(j*3),2.54*sin(j*2.4),2.68,3+j*.32,2.32);
   text(g,'METEORITE',0,2,6,13,3,wood)
  });
- stop(10,21,(p,g)=>{
-  cyl(p,steel,0,5,0,.86,12,.82,9);
-  for(let i=0;i<8;i++){
-   const t=group(p);t.rotation.y=i*TAU/8;
-   strut(t,wood,[0,-1,5],[0,17,4],.39);
-   strut(t,wood,[0,1,5],[3,8,3],.19);
-   strut(t,wood,[0,8,5],[3,14,3],.19)
-  }
-  cyl(p,white,0,11,0,6.8,1,6.8,8);
-  cyl(p,red,0,17,0,7,5,.19,8);
-  text(g,'LOOKOUT',0,8,5.83,12,2.41,wood)
- });
+ stop(10,21,maduraPass,53,0);
  stop(11,0,raptors);
  stop(11,19,(p,g)=>{
   box(p,wood,0,3,0,14,7,8);
@@ -808,21 +1377,22 @@ function nullarbor(site,stops){
   }
   text(g,'BIRD WATCH',0,6.74,4.35,14,2.78,green)
  });
- stop(12,21,roadTrain,32,0);
+ stop(12,21,roadTrain,20,0);
  // Australia's long straight gets its own sequence of landmark vignettes.
  stop(13,18,(p,g)=>{
   for(let k of pair)box(p,steel,k*4,2,0,.5,7,.47);
   text(g,'90 MILE\nSTRAIGHT',0,6,0,15,7,0x134926)
  });
  const a=stops[13].s,b=stops[14].s;
- flypast(site,(a+b)/2,'OUTBACK',red);
+ flypast(site,a+(b-a)*.77,'OUTBACK',red);
  flypast(site,(stops[8].s+stops[9].s)/2,"G'DAY!",gold);
  for(let i=1;i<9;i++){
   const s=a+(b-a)*i/9;
   if(i===1||i===7)site(s,-14,outback,.31);
-  if(i===2||i===6)site(s,19,roadTrain,0);
+  if(i===2)site(s,18,(p,g,a)=>windmill(p,g,a,0,0,12,sea),-.14);
+  if(i===6)site(a+(b-a)*.804,0,airstrip,0);
   if(i===3||i===5)site(s,0,raptors,0);
-  if(i===4||i===8)site(s,-20,p=>{
+  if(i===4||i===8)site(s,-22,p=>{
    for(let j=0;j<4;j++)camel(p,2.69*j,-j*6,[sand,wood,clay][j%3])
   },0)
  }
@@ -833,9 +1403,8 @@ function nullarbor(site,stops){
   for(let y of [.8,1.89])box(p,sand,-9,y,0,.14,.17,32)
  },23,0);
  stop(15,-20,(p,g,animate)=>windmill(p,g,animate,0,0,15,red),39,.24);
- stop(16,19,p=>{
-  for(let j=0;j<5;j++)camel(p,j*1.48,-j*6,[clay,sand,wood][j%3])
- },-56,0);
+ stop(16,22,tinCamels,-39,-.47);
+ stop(16,-17,horse,-82,.21);
  stop(16,-18,(p,g)=>{
   derrick(p,0,0,29);
   text(g,'GOLD FIELDS',0,8,4.41,16,2.76,ink,lemon);
@@ -852,8 +1421,15 @@ export function west(root,id,stops){
   if(p.children.length)batch(p);
   sites.push({s,g,ticks})
  }
- if(id===13)route66(site,stops);
- if(id===17)nullarbor(site,stops);
+ if(id===13){
+  route66(site,stops);
+  mississippi(root,stops[4].s)
+ }
+ if(id===17){
+  nullarbor(site,stops);
+  headlands(root,stops);
+  for(const stop of stops)if(stop.fuel)approach(root,stop)
+ }
  return (t,q)=>{
   for(const {s,g,ticks} of sites){
    if(!(g.visible=Math.abs(s-q.s)<445))continue;

@@ -1,9 +1,12 @@
+import {expeditions,meetingAt,twoWay,HALF,REFLECT,ROUND,tideLine,strand,outward} from './expeditions.js';
+import {railSections} from './ghan.js';
 import {GREAT_OCEAN,greatOcean,opposite} from './australia.js';
 import {NULLARBOR,ARCTIC,journeys} from './journeys.js';
-import {length,current,altitude,bend} from './track.js';
+import {current,altitude,bend} from './track.js';
 import {clamp} from './render.js';
+import {trafficAhead} from './freight.js';
 const pumps=journeys[NULLARBOR].pumps;
-export const fuelRange=journeys[NULLARBOR].length*.304;
+export const fuelRange=journeys[NULLARBOR].length*.315;
 export const bay=s=>pumps.find(p=>Math.abs(p.s-s)<148);
 export function bayWidth(s){
  const p=bay(s);
@@ -11,23 +14,54 @@ export function bayWidth(s){
 }
 const lakeIce=journeys[ARCTIC].stops.filter(p=>p.biome==='ice');
 export const icy=s=>lakeIce.some(p=>Math.abs(p.s-s)<236);
-export function pitStop(q,ds,power){
- const p=bay(q.s);
+export const pitLane=-14;
+export const lastPump=pumps.at(-1);
+export function needsStop(q,p,margin=0){
+ const next=pumps[pumps.indexOf(p)+1]?.s??journeys[NULLARBOR].length+14;
+ return q.fuel*fuelRange/100 < next-q.s+margin
+}
+export function pitStop(q,ds){
  q.fuel=Math.max(0,q.fuel-Math.abs(ds)*100/fuelRange);
- if(p&&Math.abs(q.s-p.s)<10&&q.x< -7.12&&q.x>=-11.9&&!q.used.has(p)){
-  q.fuel=100;q.used.add(p);q.boost=power?2.4:0;q.grit=q.oil=0;
+ if(!q.fuel)q.boost=0;
+ const p=bay(q.s);
+ if(!p)return;
+ const d=q.s-p.s;
+ if(d< -45||d>52)return;
+ // Split the road before the first pump island. Can't refuel by brushing
+ // the hard shoulder or rejoining the highway through a row of pumps.
+ if(q.x> -9.7){
+  if(q.x< -7.12){q.x=-7.12;q.side=Math.max(q.side,0)}
+  return
+ }
+ if(q.x> -11.83){q.x=-11.83;q.side=Math.min(q.side,0)}
+ if(q.x< -16.17){q.x=-16.17;q.side=Math.max(q.side,0)}
+ if(d<=19){
+  // Ease down the entry ramp to a rolling service speed. Even arriving
+  // with a boost can't skip the time cost. Release before the exit pad.
+  q.boost=0;
+  q.speed=Math.min(q.speed,9.3+Math.max(0,-d-19)*1.56)
+ }
+ if(Math.abs(d)<2&&ds>0&&!q.used.has(p)){
+  q.fuel=100;q.used.add(p);q.grit=q.oil=0;
   return 'fuel'
  }
- if(!q.fuel)q.boost=0
 }
 export function robotLane(q,lane,slot){
  if(current===NULLARBOR){
-  const p=bay(q.s);
-  if(p&&q.s<p.s+10&&!q.used.has(p)){
-   const next=pumps[pumps.indexOf(p)+1]?.s||length+14;
-   if(q.fuel<23+(slot%4)*6||q.fuel*fuelRange/100<next-q.s+180)return -9.5
+  const p=pumps.find(p=>p.s-q.s<245&&p.s-q.s> -55);
+  if(p){
+   // A small safety margin gives different drivers different strategies.
+   const margin=p===lastPump?0:20+slot%4*53;
+   if(q.used.has(p)||needsStop(q,p,margin)||q.x< -9.7){
+    // Get across early. Even the fastest kart starting on the far right
+    // needs time to line up before the service lane opens.
+    return p.s-q.s>146?-5.61:pitLane
+   }
   }
- }else if(current===GREAT_OCEAN&&opposite(q.s)!=null){
+  if(trafficAhead(q,62+(slot%4)*7))return 1.55+.92*(slot%4)
+ }else if(expeditions[current]?.region==='west'&&strand(q.s)){
+  return (q.s<HALF?1:-1)*tideLine(outward(q.s))+lane*.51
+ }else if(meetingAt(current,q.s)!=null){
   // Passing drivers can stray across the centre stripe. Most keep left.
   return slot%3===1?lane*.72+.9:-3.05+lane*.4
  }
@@ -43,7 +77,22 @@ export function roadPads(){
   pad(2978);pad(6030);
   return pads
  }
+ const trip=expeditions[current];
+ if(trip){
+  for(let s=80,i=0;s<7950;s+=i%3===1?176:232,i++){
+   if(trip.region==='red'&&railSections.some(r=>r.crossings.some(c=>Math.abs(c-s)<55)))continue;
+   if(trip.region==='west'&&strand(s))continue;
+   const x=trip.journey?(i%3===1?(i%2?3:-3):0):-3.5;
+   pad(s,x,x?2:3);
+   if(!trip.journey)pad(REFLECT-s,-3.5,2)
+  }
+  if(!trip.journey){pad(HALF+83);pad(ROUND-80)}
+  return pads
+ }
  if(!journeys[current])return;
+ if(current===NULLARBOR){
+  for(const p of pumps)pad(p.s+47,pitLane,2)
+ }
  const {stops}=journeys[current];
  for(let j=0;j<stops.length-1;j++){
   const start=stops[j].s,span=stops[j+1].s-start,n=Math.max(2,Math.round(span/196));
@@ -74,9 +123,9 @@ export function coastRecovery(q,h){
 // Opposing cars have reflected lane axes. An impact pushes them apart in
 // world space while each keeps racing towards its own next checkpoint.
 export function oncoming(a,b,reach=3.1){
- if(current!==GREAT_OCEAN)return false;
- const mirror=opposite(a.s);
- return mirror!==null&&opposite(b.s)!==null&&Math.abs(mirror-b.s)<reach
+ if(!twoWay(current))return false;
+ const mirror=meetingAt(current,a.s);
+ return mirror!==null&&meetingAt(current,b.s)!==null&&Math.abs(mirror-b.s)<reach
 }
 export function headOn(a,b,cool){
  if(cool||!oncoming(a,b)||Math.abs(a.x+b.x)>2.13)return false;

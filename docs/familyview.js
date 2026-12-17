@@ -1,6 +1,8 @@
 import {NED,POLLY,JESSE,GREAT_OCEAN} from './courses.js';
 import {V,clamp} from './render.js';
 import {length,frame,wrap,onLoop,openRoad} from './track.js';
+import {expeditions} from './expeditions.js';
+import {journeys,LANDS_END,NULLARBOR,CAPE_CAIRO,ROUTE66} from './journeys.js';
 import {realm} from './pollypath.js';
 
 const day=[[38,111,231],[79,188,255],[198,240,251],[247,234,255]];
@@ -39,14 +41,25 @@ export function familyCamera(camera,q,f,track,cockpit,rear,high){
    .addScaledVector(up,rear?-1.3:-1.77).addScaledVector(f.right,rear?0:q.yaw*4));
   if(!full)camera.rotateZ(f.bank*.65)
  }else{
-  const distance=(high?10.5:6.75)+speed*.7+fly*2.25;
+  // Let the water be visible beyond the edge of the bridge deck. The boom
+  // eases back down before leaving the flat section at the next tower.
+  const avon=track===LANDS_END?clamp((76-Math.abs(q.s-journeys[LANDS_END].stops[6].s))/57):0;
+  const mine=track===CAPE_CAIRO?clamp((234-Math.abs(q.s-journeys[CAPE_CAIRO].stops[2].s))/96):0;
+  const mississippi=track===ROUTE66?clamp((70-Math.abs(q.s-journeys[ROUTE66].stops[4].s))/45):0;
+  const liftAt=Math.max(avon,mine,mississippi);
+  const reveal=liftAt*liftAt*(3-2*liftAt);
+  const pit=mine*mine*(3-2*mine);
+  const distance=pit*1.4+reveal*4+(high?10.5:6.75)+speed*.7+fly*2.25;
   const from=frame(q.s-distance);
   const arch=openRoad?1:clamp((43-Math.min(wrap(q.s-20),wrap(20-q.s)))/22);
-  const boom=high?(openRoad?6.12:10.5-arch*6):3.55+speed*.54+fly*1.12;
-  camera.position.copy(from.at(q.x*(high?.56:.91),boom)).add(lift);
-  camera.fov=(high?62:53)+speed*9+fly*5;
-  const clearSign=(openRoad||track===GREAT_OCEAN)&&q.s>=0?clamp((50-q.s)/43):0;
+  const boom=pit*2.5+reveal*(high?6.6:5.2)+(high?(expeditions[track]?5.64:openRoad?6.12:10.5-arch*6):3.55+speed*.54+fly*1.12);
+  const bay=track===NULLARBOR?clamp((-q.x-7)/6):0;
+  const offset=high?.56:.91;
+  camera.position.copy(from.at(q.x*(offset+(1-offset)*bay*bay*(3-2*bay)),boom)).add(lift);
+  camera.fov=(high?62:53)+speed*9+fly*5+pit*5;
+  const clearSign=(openRoad||expeditions[track]||track===GREAT_OCEAN)&&q.s>=0?clamp((50-q.s)/43):0;
   const aim=eye.clone().addScaledVector(up,(high?.17:.92)+clearSign*.82).addScaledVector(forward,high?4.4:2.82);
+  if(pit)aim.addScaledVector(f.right,1.7*pit);
   if(!full){
    // The camera is kept above crests, with a wider view of the landing zone.
    const ahead=frame(q.s+10).at(q.x*.8);

@@ -246,8 +246,11 @@ function margins(root,r){
  }
 }
 
-export function coastFauna(root){
- const r=seeded(4658),live=[],parts=new Map();
+// Alternate Australian routes share the same mob models, with independent
+// animation state and their own shoulder profile and turnaround distance.
+export {spot,sweep,bead};
+export function coastCast(root,r,place,mirror){
+ const live=[],parts=new Map();
  // Detailed rigid pieces are reused across the mobs. Each animal has
  // independent hinges for movement without re-uploading its geometry.
  function part(g,fn,palette,index,x,y,z,extra=false){
@@ -258,7 +261,7 @@ export function coastFauna(root){
   const p=group(g,x,y,z);p.data=parts.get(id);p.range=135;return p
  }
  function roo(s,k,turn,scale,c,mode,step){
-  const base=verge(root,s,k,step),pose=group(base);
+  const base=place(root,s,k,step),pose=group(base);
   pose.rotation.y=turn;pose.scale.setScalar(scale);
   const phase=r()*TAU,rate=1.47+.59*r();
   const shadow=group(pose);shade(shadow,0,.038,-.39,.913,1.47,.48,.34);
@@ -272,7 +275,7 @@ export function coastFauna(root){
   if(mode==='hop'){
    // Three bounding strides parallel to the rail, then a pause. Trigger
    // on approach so each pass sees motion, without hopping in place.
-   const end=verge(null,s+(cos(turn)>0?-12:12),k,step);
+   const end=place(null,s+(cos(turn)>0?-12:12),k,step);
    const home=base.position.clone(),frameYaw=base.rotation.y;
    let start=null;
    live.push([s,(t,d)=>{
@@ -301,21 +304,9 @@ export function coastFauna(root){
    }])
   }
  }
- // A lookout, a doe with a joey, grazing animals, and two bounding juveniles.
- roo(419,1,-1.14,1.38,0,'mum',3.88);
- roo(425,1,-.74,.97,2,'graze',4.14);
- roo(436,-1,1.16,1.14,1,'look',3.62);
- roo(450,1,-1.98,1.32,2,'look',4.1);
- roo(456,1,-1.16,1.19,1,'mum',4.34);
- roo(463,-1,3.06,1.26,0,'hop',3.27);
- roo(471,1,-.86,.976,2,'graze',3.56);
- roo(479,1,-1.48,1.37,0,'look',3.31);
- roo(488,-1,1.95,1.169,1,'mum',2.91);
- roo(502,1,-.062,1.318,2,'hop',3.21);
-
  function tree(s,k,turn,scale,index,h,child=false,sleep=false){
   // The shoulder narrows across the steep entry to the Otway cutting.
-  const base=verge(root,s,k,s===1974?5.32:k>0?3.6:3.08);
+  const base=place(root,s,k,s===1974?5.32:k>0?3.6:3.08);
   const stem=group(base);stem.rotation.y=turn;stem.scale.setScalar(scale);
   const side=sin(turn*2)>0?1:-1;
   gum(group(stem),h,r,child?side:0);
@@ -338,6 +329,29 @@ export function coastFauna(root){
    bear(side*.611,h-.036,.26,.541,2,-side*.393,true)
   }
  }
+ function update(t,q){
+  const s=q&&Number.isFinite(q.s)?min(q.s,mirror-q.s):null;
+  for(const [at,animate] of live){
+   const d=s===null?0:abs(at-s);
+   if(d<145)animate(t,d)
+  }
+ }
+ return {roo,tree,update}
+}
+export function coastFauna(root){
+ const r=seeded(4658),{roo,tree,update}=coastCast(root,r,verge,5824);
+ // A lookout, a doe with a joey, grazing animals, and two bounding juveniles.
+ roo(419,1,-1.14,1.38,0,'mum',3.88);
+ roo(425,1,-.74,.97,2,'graze',4.14);
+ roo(436,-1,1.16,1.14,1,'look',3.62);
+ roo(450,1,-1.98,1.32,2,'look',4.1);
+ roo(456,1,-1.16,1.19,1,'mum',4.34);
+ roo(463,-1,3.06,1.26,0,'hop',3.27);
+ roo(471,1,-.86,.976,2,'graze',3.56);
+ roo(479,1,-1.48,1.37,0,'look',3.31);
+ roo(488,-1,1.95,1.169,1,'mum',2.91);
+ roo(502,1,-.062,1.318,2,'hop',3.21);
+
  tree(1454,1,-.784,1.63,0,1.76,true);
  tree(1473,-1,2.213,1.48,1,2.15);
  tree(1494,1,-2.17,1.44,0,1.39,false,true);
@@ -348,11 +362,5 @@ export function coastFauna(root){
  tree(2034,1,-.983,1.645,0,1.9,true);
  tree(2052,-1,2.34,1.476,1,1.77);
  margins(root,r);
- return (t,q)=>{
-  const s=q&&Number.isFinite(q.s)?min(q.s,5824-q.s):null;
-  for(const [at,animate] of live){
-   const d=s===null?0:abs(at-s);
-   if(d<145)animate(t,d)
-  }
- }
+ return update
 }

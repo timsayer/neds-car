@@ -1,3 +1,5 @@
+import {highwayTown,dryPlain} from './highwayland.js';
+import {arcticLandscape} from './arcticterrain.js';
 // A small set of instanced meshes for the scenery between landmarks.
 import {group,ball,box,cyl,quad,rod,batch,shade,TAU,PI,V} from './render.js';
 import {stamp,seeded} from './ribbons.js';
@@ -17,7 +19,22 @@ function model(name,k){
   const bark=0x644135;
   function leaves(x,y,z,s,c,d=1){ball(p,c,x,y,z,s,s*d,s*.91,0,7)}
   function branch(a,b,w){rod(p,bark,a,b,w,0,6)}
-  if(name==='fir'||name==='snow'){
+  if(name==='yucca'){
+   // Branched Mojave yuccas. Each crown is a rosette of narrow, pointed leaves.
+   const h=2.4+r()*1.7;
+   cyl(p,0x795139,0,h/2-.54,0,.38,h+1.1,.23,7);
+   for(let j=0;j<4;j++){
+    const a=j*2.4,x=j?Math.cos(a)*(1.2+r()):0,z=j?Math.sin(a)*(1+r()):0,y=h+.7+(j?r():1.9);
+    branch([0,h*.7,0],[x,y-1.21,z],.24);
+    branch([x,y-1.21,z],[x,y,z],.18);
+    for(let w=0;w<17;w++){
+     const t=w*2.4+1,u=Math.sin(t),v=Math.cos(t),rise=1.1-w*.091;
+     const tip=[x+u*(1.1-.58*rise),y+rise,z+v*(1.1-.58*rise)];
+     quad(p,[0x768433,0x566e3e,0x9d9f37][w%3],[x-.17*v,y-.12,z+.17*u],[x+.17*v,y-.12,z-.17*u],tip,tip)
+    }
+   }
+   shade(p,0,.16,.3,2,1.6,.26)
+  }else if(name==='fir'||name==='snow'){
    const wintry=name==='snow';
    cyl(p,bark,0,2,0,.45,6,.24,7);
    for(let j=0;j<4;j++){
@@ -141,17 +158,24 @@ export function scatter(root,id,stop,s,r,free,clear){
    name==='tower'?k*15+11:name==='cliff'?k*15+10:Math.max(13,Math.abs(x)*.49)))return;
   stamp(root,model(name,Math.floor(r()*4)),p,yaw??TAU*r(),k,range)
  }
+ if(id===13&&highwayTown(root,stop,s,r,free,clear,f,n,scatterOne))return;
+ if(id===17)return dryPlain(root,stop,s,r,free,clear,f,n,scatterOne,seaward);
+ if(id===14)return arcticLandscape(root,stop,s,r,free,clear,f,n,scatterOne);
  for(let side of all){
   const water=seaward(id,stop,side,s);
   if(n%5===0&&(!water||biome==='lagoon'&&id!==15)){
    const x=side*(166+r()*62);
-   const distant=id===17?'dune':id===14?'pinnacle':far;
-   const size=id===14&&biome!=='alpine'?.31+r()*.43:id===17?.4+r()*.35:distant==='tower'?1.16:.93+r()*.82;
-   scatterOne(distant,x,size,570,distant==='tower'?-12:-1,undefined,true)
+   const distant=biome==='city'?'hill':far;
+   const size=biome==='city'?.57:.93+r()*.82;
+   scatterOne(distant,x,size,570,-1,undefined,true)
   }
   if(water)continue;
+  if(id===13&&free&&(stop.name==='Barstow'||stop.name==='Needles')&&n%3!==0){
+   scatterOne('yucca',side*(15+r()*11),.68+r()*.52,241,-.22);
+   scatterOne('scrub',side*(10+r()*3),.57,120);
+   continue
+  }
   const city=biome==='city';
-  if(city&&n%2===0)scatterOne('tower',side*(64+r()*28),.9+r()*.75,455,-6,f.yaw);
   if(!free)continue;
   const x=side*(14+r()*6);
   if(city){
@@ -159,11 +183,11 @@ export function scatter(root,id,stop,s,r,free,clear){
    if(n%3===0)scatterOne('lamp',side*9.65,1,180,0,f.yaw+(side===1?PI:0));
    else scatterOne('tree',side*11,.57,140)
   }else{
-   if(n%3===0&&(id===17||id===13)&&side>0)scatterOne('pole',12,1,212,0,f.yaw);
+   if(n%3===0&&id===13&&side>0)scatterOne('pole',12,1,212,0,f.yaw);
    const dense=biome==='forest'||biome==='snow'||biome==='alpine';
    if(near==='cliff'){
     if(n%2===0)scatterOne('cliff',side*(28+r()*14),.68+r()*.57,355,-4);
-   }else if(dense||r()<(id===17?.15:.51)){
+   }else if(dense||r()<.51){
     const name=near==='rock'&&biome==='ice'?'snow':near==='tree'&&id===16?'autumn':near;
     if(biome!=='ice')scatterOne(name,x,.67+r()*.88,244,-.24)
    }

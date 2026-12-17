@@ -1,16 +1,19 @@
+import {expeditions,twoWay,checkpoint,sandDrag,strand,tideLine,outward,HALF} from './expeditions.js';
+import {ghanStep} from './ghan.js';
 import {monsterStrike} from './haunts.js';
 import {SUMMIT,MOON,RING,GREAT_OCEAN,NED,POLLY,JESSE} from './courses.js';
 import {familyPads,fly,peakStep,recover,webHit} from './familydrive.js';
 import {realm} from './pollypath.js';
 import {onLoop} from './track.js';
 import {SILVERSTONE,GOODWOOD} from './uktracks.js';
-import {glass,bayWidth,pitStop,icy,coastRecovery,roadPads} from './roadplay.js';
+import {truckStep} from './freight.js';
+import {glass,bayWidth,pitStop,pitLane,lastPump,icy,coastRecovery,roadPads} from './roadplay.js';
 import {station,openRoad} from './track.js';
 import {journeys,NULLARBOR,ARCTIC} from './journeys.js';
 import {bend,length,wrap,frame,along,depthAt,fordDistance,current,lip,altitude,grade,banking,ramps,nearestRamp,slime} from './track.js';
 import {clamp,PI,TAU,group,box,ball,ring,quad,batch} from './render.js';
 export function fresh(){
- return {charge:0,air:0,vy:0,landing:0,s:0,x:0,side:0,speed:0,steer:0,yaw:0,bounce:0,lap:1,dist:0,spin:0,slide:0,boost:0,oil:0,grit:0,throttle:0,hit:0,drag:0,jolt:0,shock:0,spinLock:0,fall:0,shield:0,webMask:0,fuel:100,checkpoint:0,used:new Set()};
+ return {railTime:0,railHit:0,charge:0,air:0,vy:0,landing:0,s:0,x:0,side:0,speed:0,steer:0,yaw:0,bounce:0,lap:1,dist:0,spin:0,slide:0,boost:0,oil:0,grit:0,throttle:0,hit:0,drag:0,jolt:0,shock:0,spinLock:0,fall:0,shield:0,webMask:0,fuel:100,checkpoint:0,used:new Set()};
 }
 // Follow the actual pitch and bank across each strip. A single flat box can
 // disappear into the high side of a hairpin or float over the inside kerb.
@@ -125,7 +128,7 @@ export function pads(scene,boosts=true){
 }
 const limitedBend=(s,night)=>night?6.38:6.92-1.35*clamp(1-Math.max(0,Math.abs(s-14)-3)/10);
 export function limitAt(s,night,side=-1){
- if(current===NULLARBOR&&side<0)return 6.92+4.72*bayWidth(s);
+ if(current===NULLARBOR&&side<0)return 6.92+9.25*bayWidth(s);
  return limitedBend(s,night)
 }
 // Banking carries part of the turn. Ease the automatic corner slowdown for
@@ -139,7 +142,8 @@ export function topSpeed(mode,night){
  if(current===SILVERSTONE)return [58,70,82][mode];
  if(current===GOODWOOD)return [51,62,72][mode];
  if(current===GREAT_OCEAN)return [48,58,68][mode];
- if(journeys[current])return [34,39,44][mode];
+ if(expeditions[current])return (openRoad?[39,47,56]:[55,64,74])[mode];
+ if(journeys[current])return (current===16?[43,50,57]:[39,45,52])[mode];
  if(current===MOON)return [20,24,29][mode];
  return [17.6,23,31][mode]+(night?5.5:0)
 }
@@ -149,7 +153,7 @@ export function ringPace(s,cap){
 }
 export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,items=[],reverse=false){
  let hit=false,effect='',crash=false,scare;
- const aus=current===GREAT_OCEAN,nullarbor=current===NULLARBOR,arctic=current===ARCTIC;
+ const trip=expeditions[current],shared=twoWay(current),aus=current===GREAT_OCEAN,nullarbor=current===NULLARBOR,arctic=current===ARCTIC;
  const before=q.lap,pro=mode===2,easy=mode===0,ned=current===NED,polly=current===POLLY;
  for(let t=dt;t>0;t-=1/90){
   const h=Math.min(t,1/90),curve=bend(q.s),turn=bend(q.s+6),ahead=bend(q.s+17);
@@ -161,18 +165,18 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
   const ramp=moon?nearestRamp(q.s):lip;
   const laneAssist=loop||moon&&(ramp===lip||q.s>ramp-153)&&q.s<=ramp;
   const bay=nullarbor?bayWidth(q.s):0,ice=arctic&&icy(q.s),empty=nullarbor&&!q.fuel;
-  const scale=openRoad?1.84:ned?2.03:polly||current===JESSE?1.34:ring?2.85:((uk||aus)?2.35:1);
-  const incline=ned?grade(q.s)*.68:summit||ring||uk||aus||openRoad?grade(q.s):0,bank=banking(q.s);
+  const scale=trip?(openRoad?1.94:2.55):openRoad?2.06:ned?2.03:polly||current===JESSE?1.34:ring?2.85:((uk||aus)?2.35:1);
+  const incline=ned?grade(q.s)*.68:summit||ring||uk||aus||trip||openRoad?grade(q.s):0,bank=banking(q.s);
   // Keep the downhill rush and the launch ramp's take-off speed.
   const slope=incline>0&&Math.abs(q.s-lip)>20?incline*.78:incline;
   const support=Math.max(0,-Math.sign(curve)*Math.sin(bank));
   for(let k of ['landing','boost' ,'grit','oil','spin','bounce','hit','spinLock','shock','drag','fall'])q[k]=Math.max(0,q[k]-h);
   const cap=topSpeed(mode,night);
-  let target=q.bot?q.bot.targetSpeed:(ring||uk||aus)?ringPace(q.s,cap):cap-turnLoss(Math.min(easy?8:4,Math.max(Math.abs(ahead),Math.abs(turn))*165));
+  let target=q.bot?q.bot.targetSpeed:(ring||uk||aus||trip)?ringPace(q.s,cap):cap-turnLoss(Math.min(easy?8:4,Math.max(Math.abs(ahead),Math.abs(turn))*165));
   if(!q.boost&&!airborne)q.charge=0;
   if(q.boost>0){
    if(ned)target=(q.bot?q.bot.targetSpeed:cap)+15;
-   else if(ring||uk||aus)target=(pro&&!q.bot?cap:target)+19;
+   else if(ring||uk||aus||trip)target=(pro&&!q.bot?cap:target)+(trip?openRoad?10:12:19);
    else if(moon&&q.charge)target=Math.min(43,cap+q.charge*5.6);
    else target=(q.bot?q.bot.targetSpeed:cap)+9
   }
@@ -189,6 +193,7 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
   const water=depthAt(q.s,q.x);
   if(water>.1&&!q.wet)effect='splash';
   q.wet=water>.1;
+  const beach=trip?.region==='west'&&strand(q.s),sand=beach?sandDrag(q.s,q.x):0;
   const backing=reverse&&pro&&!q.bot;
   const pedal=brake&&!easy&&!q.bot;
   q.throttle=pedal||q.spin?0:!easy&&!gas&&!q.boost&&!q.bot?0:1;
@@ -204,12 +209,12 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
   else if(!easy&&!q.throttle)q.speed=Math.max(0,q.speed-(scale*1.8+.13*q.speed)*h);
   else{
    // Tall gearing costs speed on a climb. Gravity also acts while coasting.
-   const cruise=empty?cap*.5:(pro&&!q.bot&&!q.boost&&!q.grit&&!q.drag&&!goo?cap:target)*(under?.69:1)-slope*(pro?11:8);
+   const cruise=empty?cap*(q.s>lastPump.s+2?.75:.5):(pro&&!q.bot&&!q.boost&&!q.grit&&!q.drag&&!goo?cap:target)*(under?.69:1)*(1-sand)-slope*(pro?11:8);
    // Let the kart carry speed through the turn as a pad wears off.
    const decel=ring||uk?35:goo?32:summit&&!q.grit&&!q.drag?9:15;
    q.speed+=clamp((cruise-q.speed)*1.42,-decel,scale*(q.boost?21:q.bot?q.bot.accel:pro?9:7.5))*h
   }
-  if(!airborne&&!empty&&(summit||ring||uk||ned||openRoad||aus)&&!pedal&&!backing&&!q.spin&&q.speed>=0)
+  if(!airborne&&!empty&&(summit||ring||uk||ned||openRoad||aus||trip)&&!pedal&&!backing&&!q.spin&&q.speed>=0)
    q.speed=Math.max(0,q.speed-9.81*slope*h);
   if(loop)q.speed=Math.max(27,q.speed);
   if(goo)q.speed*=Math.exp(-.52*goo*h);
@@ -221,10 +226,11 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
   let friction=q.oil?.23:q.grit?.61:ice?.53:1;
   if(bay&&!pro){
    const bias=Math.max(0,-q.steer);
-   push-=bay*bias*(easy?8.2:3.5);
-   if(q.x< -6&&q.steer<=0)push=2.15*(-9.4-q.x)
+   push-=bay*bias*(easy?12.5:6.5);
+   if(q.x< -6&&q.steer<=0)push=2.15*(pitLane-q.x)
   }
-  if(aus&&easy)push-=1.85;
+  if(beach&&easy)push+=1.18*tideLine(outward(q.s))*(q.s<HALF?1:-1);
+  else if(shared&&easy)push-=1.85;
   // Banking supplies some cornering force and makes the inside line useful.
   push+=Math.sign(curve)*support*2.4;
   let demand=(q.speed/scale)**2*(Math.abs(curve)*.64+Math.abs(q.steer)*.021)-9.81*support;
@@ -272,8 +278,16 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
   q.dist+=ds;q.s=station(q.s+ds);
   if(openRoad){q.dist=q.s;q.lap=1}
   else q.lap=1+Math.max(0,Math.floor((q.dist-14)/length));
-  if(nullarbor)effect=pitStop(q,ds,items.length>0)||effect;
-  if(aus&&ds>0&&oldS<2912&&q.s>=2912){
+  if(nullarbor){
+   q.railTime+=h;
+   effect=pitStop(q,ds)||effect;
+   effect=truckStep(q)||effect
+  }
+  if(trip?.region==='red'){
+   q.railTime+=h;
+   effect=ghanStep(q,h,q.railTime,mode)||effect
+  }
+  if(shared&&ds>0&&oldS<checkpoint(current)&&q.s>=checkpoint(current)){
    q.checkpoint=q.lap;effect='checkpoint'
   }
   if(ned)effect=peakStep(q,oldS,ds,h,airborne)||effect;

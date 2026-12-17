@@ -24,7 +24,7 @@ function body(g,sections,paint,gloss){
 
 // A breaching humpback and a sleeker pod of bottlenose dolphins. The spine
 // arches more towards the flukes, which trail the body on re-entry.
-function cetacean(whale){
+export function cetacean(whale){
  const g=group(null),back=whale?0x172d41:0x235477;
  const sections=whale?[
   [-9,-.3,.03,.04],[-8.5,-.26,1.22,.62],[-7,-.24,1.88,1.28],
@@ -162,7 +162,7 @@ function air(root){
  }
 }
 
-function splash(){
+export function splash(){
  const crown=group(null),wake=group(null),r=seeded(325);
  // Broken crescents rather than solid rings. Individual jets rake away
  // from the impact, rising first and then falling into the expanding wake.

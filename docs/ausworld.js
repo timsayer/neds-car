@@ -112,7 +112,7 @@ function tuft(g,r,x,y,z,w,h,c){
    [u+k*sin(a),b,v-k*cos(a)],[u+.3*cos(a),b-h*(.61+.62*r()),v+.26*sin(a)]).gloss=0
  }
 }
-function bush(r,tall){
+export function bush(r,tall){
  const g=group(null);
  if(tall){
   const bark=pick(r,[0xb7a682,0xc2bb9e,0x938875]);

@@ -1,5 +1,5 @@
 import {RING} from './courses.js';
-import {GREAT_OCEAN,opposite,greatOcean} from './australia.js';
+import {expeditions,twoWay,meetingAt,checkpoint} from './expeditions.js';
 import {northOffset} from './nordschleife.js';
 import {length,frame,current,openRoad} from './track.js';
 import {LINE,placeNo} from './race.js';
@@ -12,18 +12,18 @@ function ink({paint}){
  return .213*r*r+.715*g*g+.072*b*b<14000?'white':'#08102c'
 }
 function path(s){
- const f=frame(s),a=current===RING?northOffset:current===GREAT_OCEAN?Math.PI/2:0;
+ const f=frame(s),a=current===RING?northOffset:twoWay(current)||expeditions[current]?Math.PI/2:0;
  return {x:f.pos.x*Math.cos(a)-f.pos.z*Math.sin(a),y:f.pos.x*Math.sin(a)+f.pos.z*Math.cos(a),angle:Math.atan2(f.dir.x,-f.dir.z)+a}
 }
 function geometry(){
- const coast=current===GREAT_OCEAN,H=coast?128:174;
+ const coast=twoWay(current)||!!expeditions[current],H=coast?128:174;
  const count=current===RING?1500:360;
  const points=Array.from({length:count},(_,i)=>path(i*length/count));
  const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
  const left=Math.min(...xs),top=Math.min(...ys);
  const w=Math.max(...xs)-left,h=Math.max(...ys)-top;
  const scale=Math.min((W-52)/w,(H-47)/h);
- const project=({x,y,angle})=>({x:W/2+scale*(x-left-w/2),y:H/2+scale*(y-top-h/2),angle});
+ const project=({x,y,angle})=>({x:W/2+scale*(x-left-w/2),y:H/2+scale*(y-top-h/2)*(expeditions[current]?5:1),angle});
  const canvas=document.createElement('canvas');canvas.width=W*2;canvas.height=H*2;
  const c=canvas.getContext('2d');c.scale(2,2);
  c.beginPath();c.lineJoin='round';
@@ -57,7 +57,7 @@ function coastalBadges(dots,field,H){
  const out=[],back=[];
  for(let i=1;i<dots.length;i++){
   const car=field[i];
-  (car.finish!=null||car.s<greatOcean.checkpoint?out:back).push(dots[i])
+  (car.finish!=null||openRoad||car.s<checkpoint(current)?out:back).push(dots[i])
  }
  for(const leg of [out,back]){
   leg.sort((a,b)=>a.x-b.x);
@@ -127,13 +127,13 @@ export function circuitMap(){
   ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,W,track.H);
   ctx.drawImage(track.canvas,0,0,W,track.H);drawCars(ctx,track,run.field.filter(q=>!q.dnf));
   const me=run.field[0];
-  const mirror=track.coast?opposite(me.s):null;
+  const mirror=track.coast?meetingAt(current,me.s):null;
   const order=run.field.slice(1).sort((a,b)=>Number(!!a.dnf)-Number(!!b.dnf)||(a.finish??Infinity)-(b.finish??Infinity)||b.dist-a.dist);
   order.forEach((car,rank)=>{
    const {gap,el}=rows.find(x=>x.id===car.bot.id);
    // The race gap follows the route, even when two karts are side by side
    // on opposite legs. Flag the short approach until they pass each other.
-   const traffic=mirror!=null&&mirror>=car.s&&mirror-car.s<165&&opposite(car.s)!=null;
+   const traffic=mirror!=null&&mirror>=car.s&&mirror-car.s<165&&meetingAt(current,car.s)!=null;
    const text=car.dnf?'DNF':car.finish!=null?placeNo(rank+1)+' · Done':traffic?'Oncoming':relativeGap(car,me);
    if(gap.textContent!==text)gap.textContent=text;
    if(+el.style.order!==rank)el.style.order=rank;

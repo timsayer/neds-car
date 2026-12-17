@@ -358,17 +358,59 @@ function italy(root,stops,motion){
  const at=i=>stops[i].s;
  venice(root,at(0),motion);
  // Venetian mainland. Tram track, Piazza dei Signori, and the rolling vineyards.
+ for(let index of [1,2]){
+  const plaza=site(root,at(index),0,0,0);
+  for(let side of sides){
+   const block=group(plaza,side*36,0,0);
+   block.rotation.y=-side*1.51;
+   for(let j=-2;j<=2;j++){
+    palazzo(block,j*19.2,0,[0xe1a476,ivory,0xcc755a,0xfae6bb,0xf5b575][2+j],1+(j&1),6)
+   }
+  }
+  for(let i=-1;i<=1;i++){
+   const x=20,z=21+i*10;
+   cyl(plaza,wood,x,2,z,.11,4,.11,6);
+   cyl(plaza,ivory,x,1.38,z,1.63,.17,1.63,8);
+   for(let k of sides){
+    box(plaza,green,x+k*2,.4,z,.98,.8,1.2);
+    box(plaza,green,x+k*2.43,1.03,z,.12,1.29,1.2)
+   }
+   for(let j=0;j<10;j++){
+    const a=j*PI/5,b=a+PI/5;
+    faces(plaza,j%2?ivory:index===1?green:tile,[[x,4.92,z],[x+3.61*cos(a),3.62,z+3.61*sin(a)],[x+3.61*cos(b),3.62,z+3.61*sin(b)]],[0,1,2])
+   }
+  }
+  done(plaza,269)
+ }
  const m=site(root,at(1)+41,0,0,0);
  box(m,stone,0,10,0,108,1.5,5.5);
  for(let k of sides)for(let i=0;i<3;i++)box(m,ivory,k*(13+i*17),2,0,2,16,4.2);
  done(m);train(group(m,0,10.8,0),motion,at(1));
- const plaza=site(root,at(1)-24,-23);
+ const plaza=site(root,at(1)-24,-28,0,.94);
  palazzo(plaza,0,0,ivory,3,5);done(plaza);
+ // Mestre's brick Torre Civica, set back from Piazza Ferretto.
+ const civic=site(root,at(1)+3,-19.5,0,.73);
+ box(civic,0xb76947,0,10.41,0,9,23,9);
+ arc(civic,0,.08,4.55,5.22,7.2,stone);arc(civic,0,0,4.6,4.6,6.77,ink);
+ clock(civic,16.8,4.63,2.49);
+ for(let i=0;i<4;i++){
+  const top=group(civic);top.rotation.y=i*PI/2;
+  box(top,0xd2936f,0,20.95,4.53,9.36,.43,.34);
+  for(let j=-2;j<=2;j++){
+   box(top,0xb76947,j*1.86,22.46,4.06,1.27,1.2,.84);
+   for(let k of sides)faces(top,0xbd7056,[[j*1.86,22.97,4.49],[j*1.86+k*.64,22.97,4.49],[j*1.86+k*.64,23.84,4.49]],[0,1,2])
+  }
+ }
+ done(civic,275);
  gelato(root,at(1)-51,15);
  const piazza=site(root,at(2)+48,24);
  palazzo(piazza,-2,0,brick,2,5);tower(piazza,5,-1.6,17,tile,false);done(piazza);
- const watermill=site(root,at(2)+23,-18);
- inn(watermill,0,0,ivory);box(watermill,0x1da7bb,0,.12,8,11,.3,5);
+ const watermill=site(root,at(2)+23,-22,0,.86);
+ inn(watermill,0,0,ivory);
+ // A banked millrace leading to the working wheel on the near bank.
+ box(watermill,0x1da7bb,0,.15,7.12,17,.23,4.15,0,-1.42);
+ for(let k of sides)box(watermill,stone,0,.16,7.12+k*2.22,17.26,.57,.49);
+ for(let k=-3;k<=3;k++)box(watermill,0xa8ebe5,k*2.36,.285,7+sin(k*37),1.35,.02,.23);
  done(watermill);millWheel(watermill,0,3.54,7,motion,at(2),false);
  vines(root,at(3));
  tourBikes(root,at(3)+36,14);
@@ -461,20 +503,28 @@ function fingerpost(root,s,start){
  }
 }
 function beacon(root,s,x,motion){
+ // Granite Longships reef light and the whitewashed Noss Head tower.
+ const cornwall=x<0;
  const g=site(root,s,x,-2.7);
  cyl(g,slate,0,-3.2,0,10,12,5.56,8);
- cyl(g,ivory,0,12,0,3.67,20.06,2.12,14);
+ cyl(g,cornwall?0xaaa6a1:ivory,0,12,0,3.67,20.06,2.12,14);
+ if(cornwall){
+  for(let i=0;i<9;i++)cyl(g,0x8c8981,0,3+i*2,0,3.66-i*.15,.16,3.66-i*.15,14);
+  for(let k of sides)cyl(g,0x6b645f,7*k,-1,2,5.54,6,3.57,6)
+ }
  for(let i=0;i<3;i++){
-  cyl(g,tile,0,5.55+i*6.19,0,3.52-i*.48,2.73,3.31-i*.48,14);
+
   arc(g,0,4.8+i*6.19,3.69-i*.47,.82,1.59,ink);
  }
  cyl(g,ink,0,22,0,3.17,.66,3.2,12);
  cyl(g,gold,0,23.96,0,1.69,3.4,1.69,12,-1);
  for(let i=0;i<8;i++){
   const a=i*PI/4;
-  cyl(g,ink,1.72*sin(a),23.97,1.72*cos(a),.13,3.8,.13,5)
+  const b=a+(cornwall?0:PI/3);
+  beam(g,ink,[1.84*sin(a),22.12,1.84*cos(a)],[1.84*sin(b),25.86,1.84*cos(b)],.13);
+  if(!cornwall)beam(g,ink,[1.84*sin(b),22.12,1.84*cos(b)],[1.84*sin(a),25.86,1.84*cos(a)],.09)
  }
- cyl(g,red,0,26.24,0,2.37,1.77,.38,12);orb(g,ink,0,27.34,0,.39);
+ cyl(g,ink,0,26.24,0,2.37,1.77,.38,12);orb(g,ink,0,27.34,0,.39);
  done(g);
  const lens=group(g,0,23.89,0);orb(lens,0xffffec,0,0,1.2,1.69,1.48,1.22).gloss=-1;
  done(lens);motion.push([s,t=>lens.rotation.y=t*3])
@@ -551,7 +601,19 @@ function castle(g,c,style,high=0){
  flag(p,0,16.27,-1,style===2||c===0xb05e4b?'eng':'scot')
 }
 function exeter(root,s){
- const g=site(root,s,26,0,-.68);
+ const g=site(root,s,29,0,-.44);
+ // Transept towers stand behind the medieval image screen.
+ box(g,stone,0,4.8,-9,15,17,18);
+ roof(g,0,13.36,-9,16.56,18,slate);
+ for(let k of sides){
+  for(let i=0;i<5;i++){
+   const z=-i*4;
+   box(g,creamStone,7.51*k,6,z,.68,13.47,.65);
+   const side=group(g,7.57*k,0,z-2);side.rotation.y=PI*k/2;
+   arc(side,0,4,.14,1.74,7.5,glass)
+  }
+ }
+
  box(g,stone,0,5,0,15,18,14);
  roof(g,0,13.8,0,16.5,15,slate);
  faces(g,stone,[[-7.5,14,7],[7.5,14,7],[0,17.9,7]],[0,1,2]);
@@ -560,42 +622,308 @@ function exeter(root,s){
  box(g,ivory,0,4.65,7.2,15,.42,.44);
  for(let j=-2;j<=2;j++)arc(g,j*2.64,-.4,7.1,2.06,4.67,ink);
  for(let k of sides){
-  const t=group(g,k*9.37,0,-2);
+  const t=group(g,k*10.37,0,-9);
   box(t,stone,0,10,0,6.29,25,8);
   for(let y of [7,14,22])box(t,ivory,0,y,0,6.8,.46,8.38);
-  for(let i=-1;i<=1;i++)for(let y of [9,16])arc(t,i*1.64,y,4.1,1.13,4.99,ink);
+  for(let i=-1;i<=1;i++)for(let y of [9,16]){
+   arc(t,i*1.64,y,4.1,1.13,4.99,ink);
+   const side=group(t,0,0,0);side.rotation.y=PI*.5*k;
+   arc(side,i*1.98,y,3.21,1.18,4.99,ink)
+  }
   for(let i of sides){
    box(t,ivory,i*2.96,11,4,.72,25,.87);
    cyl(t,stone,i*2.96,24,4,.63,2.16,.14,5)
   }
  }
+ for(let i=-6;i<=6;i++){
+  arc(g,i*1.12,5.13,7.49,1,1.92,0x99816c);
+  box(g,creamStone,i*1.12,5.79,7.55,.47,1.08,.32);
+  orb(g,creamStone,i*1.12,6.5,7.58,.27)
+ }
+ for(let k of sides){
+  box(g,stone,k*6.85,8,7.3,1.5,17,1.16);
+  cyl(g,ivory,k*6.85,17.4,7.3,1.1,3.43,.022,5)
+ }
  done(g,377)
 }
-function clifton(root,s){
- for(let j of sides){
-  const g=along(root,s+j*49);
-  for(let k of sides){
-   box(g,0x938172,k*11.45,8.27,0,5.46,30,5.6);
-   box(g,stone,k*11.45,10,2.91,4.08,23,.32);
-   for(let h of [2,19,22,24])box(g,ivory,k*11.45,h,0,5.98,.78,6.14)
-  }
-  box(g,stone,0,18,0,27.73,7.35,5.7);
-  box(g,ivory,0,14.66,0,26.72,.81,6.22);
-  box(g,slate,0,22.46,0,28.51,1.54,6.1);
-  done(g,381)
+// Bristol. The first tower stands on the Leigh Woods abutment. The
+// Observatory, terraces and rocky face are on the far (Clifton) bank.
+// Keep the deck between the two unbanked, straight sections of approach.
+function clifton(root,s,motion){
+ const gorge=site(root,s,0,0,0);
+ const greenGrey=0x3d554c,warm=0xd2b898,limestone=0xa78e72;
+ // Give the Avon real width, banks and an under-deck shadow. Tidal
+ // mudflats are left exposed beside the towpath at this water level.
+ box(gorge,0x397e7f,0,-16.4,0,488,.8,98,0,-1.42);
+ box(gorge,0x215969,0,-15.981,0,18,.04,92,0,-1);
+ for(let i=0;i<57;i++){
+  const x=96*sin(i*9.22),z=38*sin(i*1.95);
+  if(Math.abs(x)>11)box(gorge,i%3?0x75a9a7:0xb2d9cf,x,-15.94,z,2.1+2*cos(i*21),.045,.44,0,-1)
  }
- const span=group(root);
- for(let k of sides){
+ for(const j of sides){
+  box(gorge,0xa97757,0,-16,j*51,459,1.33,15);
+  box(gorge,j<0?0x67676a:0xd4b082,0,-14.7,j*55,440,1.47,6.1);
+  for(let i=-19;i<=19;i++){
+   const x=i*11,z=j*(70+sin(i*1.44)*2);
+   const h=Math.abs(i)<2?-1.36:j<0?4+2.1*sin(i*.55):1.2+sin(i*.8);
+   const c=[0x8c7972,0xb8a297,0x877769,0x968780][(i+20)%4];
+   cyl(gorge,c,x,(h-21)*.5,z,14.3,21+h,9.4,7);
+   cyl(gorge,j<0?0x758f4d:0x4a783c,x,h,z,9.52,1.33,9.3,7);
+   if(Math.abs(i)>=2){
+    for(let m=0;m<3;m++){
+     const dx=x+m*2,dz=z-j*(m*1.6+5),y=h-4-m;
+     cyl(gorge,c,dx,y-3,dz,4.7,13,2.89,6).rotation.z=.17*sin(i+m);
+    }
+    if(j>0||i>1)orb(gorge,i%2?0x51884c:0x31683c,x,h+2,z,5.62,3.4,5.6);
+   }
+   if(j<0&&i%2===0)box(gorge,ivory,x,-13.93,j*55,6,.04,.3)
+  }
+  for(const k of sides){
+   const x=10.76*k,z=j*66;
+   box(gorge,0x805949,x,-7,z,5.65,16,14);
+   box(gorge,warm,x,.92,z,5.88,1.1,7.32);
+   // Pylons taper in plan and profile, with each side of the carriageway
+   // kept clear of the player and of the high camera.
+   for(let i=0;i<9;i++){
+    const w=5.27-i*.139;
+    box(gorge,i%2?limestone:0xab9275,x,2.28+i*2.38,z,w,2.42,w+.86);
+    if(i>0&&i<7)box(gorge,0x8a755e,x,2.28+i*2.38,z+w*.5+.451,w*.48,2.42,.13)
+   }
+   for(const h of [1.52,18.87,23.85])box(gorge,warm,x,h,z,5.85,.71,6.71);
+   box(gorge,greenGrey,x,24.53,z,4.9,.79,5.95)
+  }
+  box(gorge,limestone,0,20.88,j*66,25.6,5.72,5.12);
+  box(gorge,warm,0,18.21,j*66,25.76,.76,5.83);
+  for(let i=-5;i<=5;i++)box(gorge,0xb49c7d,i*1.44,21,j*66,1.39,4.6,5.26);
+  box(gorge,greenGrey,0,23.42,j*66,26.87,1.24,6.12);
+  for(const k of sides)box(gorge,ivory,0,24.11,j*66+k*2.55,26.78,.27,.98);
+ }
+ box(gorge,0x385956,0,-.62,0,16.5,1.11,132);
+ for(const k of sides){
   let prev;
-  for(let i=-18;i<=18;i++){
-   const u=i/12,f=frame(s+u*49),h=Math.abs(u)<=1?4.73+19.28*u*u:24-34*(Math.abs(u)-1);
-   const p=f.at(9.85*k,h);
-   if(prev)beam(span,ink,prev,p.toArray(),.37);
-   beam(span,slate,f.at(9.85*k,.32).toArray(),p.toArray(),.1);
-   prev=p.toArray()
+  for(let i=-25;i<=25;i++){
+   const z=i*3.3,u=Math.abs(i)/20;
+   const h=u<=1?4.17+20.48*u*u:24.65-43*(u-1);
+   const p=[k*8.65,h,z];
+   if(prev){
+    beam(gorge,greenGrey,prev,p,.29);
+    beam(gorge,0x63756b,[prev[0],prev[1]-.61,prev[2]],[p[0],p[1]-.61,p[2]],.17)
+   }
+   beam(gorge,0x425c5e,[k*8.04,.05,z],p,.085);
+   box(gorge,0x3a5f5a,k*8.2,-.29,z,1.35,.65,.58);
+   prev=p
+  }
+  for(let i=-2;i<=3;i++)orb(gorge,0x72a064,k*(45+13*i),0,71,8,5,8)
+ }
+ // Clifton Observatory, the converted windmill above the rocks.
+ const obs=group(gorge,-37,6,-70);
+ cyl(obs,stone,0,3.6,0,6.25,11.2,5.18,16);
+ cyl(obs,ivory,0,9.25,0,5.53,.81,5.55,16);
+ cyl(obs,slate,0,9.94,0,5.57,.73,4.07,16);
+ cyl(obs,white,0,10.73,0,2,1.55,2,12);
+ orb(obs,white,0,11.62,0,2,1.21,2);
+ for(let i=0;i<8;i++){
+  const a=group(obs);a.rotation.y=i*PI/4;
+  box(a,ink,0,5.8,5.63,1.09,2,.17);
+  for(let j=-1;j<2;j++)box(a,ink,j*1.29,10.25,5.1,.12,1.87,.1);
+  box(a,ink,0,11.22,5.1,4.3,.15,.16)
+ }
+ done(gorge,415);
+ // Balloons over the gorge are a nod to the Ashton Court fiesta.
+ const hues=[[0xdc373c,0xffcb45],[0x2a719e,0xebf6ef],[0x95489d,0xe47d37],[0x2a9d88,0xffcc57]];
+ for(let i=0;i<4;i++){
+  const x=[-58,77,29,-19][i],y=[31,29,47,52][i];
+  const b=site(root,s+[45,70,109,150][i],x,y,0);
+  const bands=[[-9,2.1],[-4,5.7],[0,7],[4,6.49],[7,4.3],[8.3,.14]];
+  for(let j=0;j<12;j++){
+   const v=[],ix=[];
+   for(const [h,r] of bands)for(let k of [j,j+1])v.push([r*cos(k*PI/6),h,r*sin(k*PI/6)]);
+   for(let k=0;k<10;k+=2)ix.push(k,k+1,k+2,k+2,k+1,k+3);
+   faces(b,hues[i][j%2],v,ix,.016)
+  }
+  for(let k of sides)beam(b,wood,[k*2,-9,0],[k*1.1,-11,0],.12);
+  box(b,0xa46737,0,-12,0,2.43,2.34,2.38);done(b,435);
+  const height=b.position.y,base=b.position.x;
+  motion.push([s,t=>{b.position.y=height+1.72*cos(t*.66+i);b.position.x=base+3*sin(t*.33+i)}])
+ }
+}
+function harbourBristol(root,s){
+ // Great Western Dockyard. A dark iron hull, cream gunports, six masts
+ // and a single ochre funnel distinguish Brunel's ship from the ferry.
+ const g=site(root,s+141,26,-2.18,-PI/2);
+ for(let i=-8;i<=8;i++){
+  const d=9.8-.133*i*i;
+  box(g,ink,i*3,1.6,0,3.14,4.13,d);
+  box(g,ivory,i*3,2.45,0,3.15,.68,d+.1);
+  for(let k of sides)box(g,ink,i*3+k*.8,2.44,0,.52,.53,d+.22);
+  box(g,0xad773f,i*3,3.7,0,3.22,.26,d+.24)
+ }
+ for(let i=-2;i<4;i++){
+  const x=i*8-4,h=21-Math.abs(i-1)*2.33;
+  cyl(g,wood,x,h/2+2,0,.27,h,.14,6);
+  for(let k of sides)beam(g,0xc2a977,[x,h+1,0],[x+k*4,3.8,k*2],.066);
+  beam(g,wood,[x,h*.72,0],[x+4,h*.7,0],.12);
+  if(i===0){
+   for(let j=0;j<3;j++)beam(g,wood,[x,h-4*j,-6+j],[x,h-4*j,6-j],.22)
   }
  }
- done(span,353)
+ cyl(g,0xffbb2b,1.1,8,0,1.56,8.6,1.56,12);
+ cyl(g,ink,1.1,12.33,0,1.62,1,1.62,12);
+ beam(g,wood,[-24,4,0],[-30,8,0],.24);
+ done(g,305);
+ // Mooring apron and the brick sheds behind the harbour cranes.
+ const dock=site(root,s+141,51,0,-1.37);
+ box(dock,stone,0,-2.31,0,69,5.36,30);
+ for(let j=-1;j<=1;j++){
+  box(dock,0x934d39,j*21,4.2,-5,20.94,9,12);
+  roof(dock,j*21,8.7,-5,21.23,12.57,slate,.39);
+  for(let i=-2;i<=2;i++)arc(dock,j*21+i*3.82,1,1.1,2.6,5.7,i===0?wood:glass)
+ }
+ done(dock,290);
+ // Cargo cranes along the quay.
+ for(let i=0;i<2;i++){
+  const p=site(root,s+124+i*34,43,-2.6,-1.02);
+  for(const k of sides)beam(p,green,[k*4,-1,0],[k*1.8,12,0],.65);
+  box(p,green,0,13,0,8.4,5,6);box(p,glass,-1.8,14,0,4,1.88,6.27);
+  beam(p,green,[-2,12,0],[-18,25,0],.64);
+  beam(p,green,[3,15,0],[-18,25,0],.37);
+  beam(p,ink,[-18,25,0],[-18,14,0],.1);orb(p,gold,-18,13.85,0,.71);
+  done(p,294)
+ }
+}
+function channel(root,s,b){
+ const g=site(root,s,0,0,0);
+ box(g,0x288e9d,0,-2.74,0,244,.56,b*2+8,0,-1.42);
+ for(let k of sides){
+  for(let j of sides){
+   box(g,0x9b765c,j*64,-2.08,k*(b+2.4),111.4,4.2,5.6);
+   box(g,stone,j*64,.05,k*(b+2.57),111.4,.13,6.25)
+  }
+  for(let j of sides){
+   const x=j*75,z=k*(b+13);
+   box(g,b===13?0x659447:0xaf9683,x,-2.2,z,86,4.16,20);
+   if(b===18){
+    for(let i=-1;i<=1;i++){
+     const w=group(g,x+i*19,0,z);
+     box(w,i%2?0xa8614d:0xe0c090,0,3.83,0,18.76,9,9);
+     roof(w,0,8,0,19.34,10.11,slate,.52);
+     for(let l=-2;l<=2;l++){
+      arc(w,l*3.37,0,4.53,2.44,3.62,i===0?wood:ink);
+      box(w,glass,l*3.37,6.17,4.55,1.53,2,.17)
+     }
+    }
+   }else for(let i=-2;i<=3;i++){
+    const tx=j*(75+i*11),tz=z+sin(i*6.8)*3;
+    cyl(g,wood,tx,1.76,tz,.61,5,.55,5);
+    orb(g,i%2?0x40783d:0x668539,tx,6.54,tz,6,6+sin(i),5.4)
+   }
+  }
+  for(let i=-8;i<=8;i++){
+   if(Math.abs(i)<2)continue;
+   cyl(g,wood,i*7,.01,k*(b-.63),.25,2.52,.25,6);
+   box(g,0x71cdc8,i*5.4,-2.41,k*(4+3*sin(i*6.46)),3.41,.06,.36)
+  }
+ }
+ done(g,226)
+}
+function quay(root,s){
+ channel(root,s-46,18);
+ // The Georgian brick customs house and vaulted warehouses at Exeter Quay.
+ const p=site(root,s-14,-24,0,.58);
+ box(p,brick,0,4.14,0,19,9.66,8);
+ for(let k of sides){
+  box(p,slate,0,10.05,k*2.2,20.08,.47,5.64).rotation.x=k*.596;
+  box(p,brick,7.32*k,10.38,0,1.66,5.53,1.77);
+  box(p,stone,7.32*k,13.24,0,2,.36,2.12);
+  box(p,creamStone,k*9,5,4.09,.44,8.56,.39);
+  for(let j=1;j<=3;j++)box(p,ivory,k*(3.54+j*1.72),4.7,4.13,.3,9.07,.3)
+ }
+ box(p,creamStone,0,8.77,4.2,19.84,.51,.64);
+ box(p,creamStone,0,4.32,4.2,19.43,.33,.52);
+ faces(p,brick,[[-5,8.82,4.31],[5,8.82,4.31],[0,11.85,4.31]],[0,1,2]);
+ for(let k of sides)beam(p,creamStone,[5*k,8.95,4.44],[0,11.87,4.44],.19);
+ for(let i=-3;i<=3;i++){
+  const x=i*2.41;
+  arc(p,x,0,4.04,1.94,3.83,wood);
+  box(p,white,x,6.54,4.11,1.63,2.96,.12);box(p,glass,x,6.54,4.18,1.32,2.63,.12);
+  box(p,white,x,6.56,4.26,1.38,.12,.14)
+ }
+ done(p);sign(p,'CUSTOM HOUSE',8.3,1.22,0x6d3726,white).position.set(0,4.44,4.68);
+ const skiff=site(root,s-46,21,-2.48,.61);
+ boat(skiff,'fishing',red);done(skiff);
+ const vaults=site(root,s-14,20,0,-.85);
+ box(vaults,0x9c5948,0,2.06,0,15.77,6,7);
+ for(let j=-1;j<=1;j++)arc(vaults,j*4.77,-.28,3.51,4.15,4.6,j===1?0x096369:0x274353);
+ box(vaults,stone,0,5,0,16.48,.54,7.52);done(vaults)
+}
+const creamStone=0xf6dfb4;
+function taunton(root,s){
+ channel(root,s+42,13);
+ // St Mary Magdalene. West tower of red sandstone, pale Ham-stone
+ // tracery and four pairs of corner pinnacles.
+ const g=site(root,s+6,24,0,-.59);
+ const ham=0xe7bd78,redStone=0x975541;
+ box(g,redStone,0,5,-12,18,13,18);
+ roof(g,0,11,-12,18.5,19,slate,.57);
+ box(g,redStone,0,14,0,10,32,10);
+ for(let i=0;i<4;i++){
+  const v=group(g);v.rotation.y=i*PI/2;
+  for(let k of sides){
+   box(v,ham,k*4.29,15,5.31,.66,32,.81);
+   box(v,redStone,k*4.29,14,5.72,.29,29,.09);
+   for(let h of [16,23]){
+    arc(v,k*1.7,h,5.11,2.54,5.33,ham);
+    arc(v,k*1.7,h+.14,5.14,2.1,4.9,glass);
+    box(v,ham,k*1.7,h+2.55,5.19,.19,4.92,.22)
+   }
+   cyl(v,ham,k*4.32,31.57,5.3,.56,3.7,.54,6);
+   cyl(v,ham,k*4.32,35.53,5.3,.58,4.38,.02,6)
+  }
+  for(let j=-3;j<=3;j++)box(v,ham,j*1.09,30.77,4.93,.69,1.56,.66);
+  for(let j=-2;j<=2;j++)cyl(v,ham,j*1.55,31.5,4.93,.3,2.99,.017,4)
+ }
+ for(const y of [8,15,22.19,29.77])box(g,ham,0,y,0,11.49,.59,11.49);
+ arc(g,0,0,5.11,4.47,7.56,ham);arc(g,0,0,5.18,3.88,7.1,wood);clock(g,11.65,5.28,2.39);
+ done(g,379);
+ // Stalls with Somerset apples and striped canvas awnings.
+ for(let i=-1;i<=1;i++){
+  const p=site(root,s-42+i*8,-14,0,1.22);
+  const cloth=[green,red,scot][i+1];
+  for(const k of sides)for(const j of sides)box(p,wood,k*2.72,2,j*1.23,.21,4,.21);
+  for(let j=-3;j<=3;j++)box(p,j%2?white:cloth,j*.96,3.76,0,.98,.31,4.16).rotation.x=.22;
+  box(p,wood,0,.68,1,5.82,1.33,1.38);
+  for(let j=-3;j<=3;j++)orb(p,[0xe94e47,0x9dd539,gold][i+1],j*.73,1.45,1,.39);
+  done(p,149)
+ }
+ const market=site(root,s+5,-24,0,.58);
+ box(market,brick,0,4.54,0,20,10,8);
+ for(let i=-3;i<=3;i++){
+  arc(market,i*2.71,0,4.05,2.3,4.51,glass);
+  arc(market,i*2.71,5.4,4.05,1.64,3.32,glass);
+  for(const j of sides)box(market,creamStone,i*2.71+j*1.24,4.67,4.17,.2,9.34,.38);
+ }
+ for(let y of [4.84,9.46])box(market,creamStone,0,y,0,20.86,.44,8.84);
+ for(const k of sides)box(market,slate,0,10.83,k*2.19,20.31,.41,5.26).rotation.x=k*.55;
+ box(market,creamStone,0,13,0,3.14,4.43,3.14);clock(market,13.37,1.59,1.12);
+ cyl(market,slate,0,16.14,0,2.71,3.18,.1,4).rotation.y=PI/4;
+ done(market,242);
+ // River Tone, the county ground and the far pavilion.
+ const county=site(root,s+77,-38,0,1.21);
+ cyl(county,0x69a73a,0,-.67,0,23,1.6,23,32);
+ box(county,0xd6b679,0,.16,0,4,.09,22);
+ for(let k of sides){
+  box(county,white,0,.24,k*8,6,.1,.12);
+  for(let i=-1;i<=1;i++)box(county,creamStone,i*.24,.82,k*9,.097,1.55,.1);
+  box(county,creamStone,0,1.56,k*9,.62,.09,.09);
+  const post=group(county,k*17,0,-9);
+  cyl(post,slate,0,8.34,0,.42,17,.27,7);
+  box(post,slate,0,17,0,6,4,.58);
+  for(let j=-2;j<=2;j++)for(let i=-1;i<=1;i++)orb(post,white,j*1.18,17+i*1.24,.38,.49,.49,.21)
+ }
+ box(county,0x0b7046,0,2.2,-20,26,5.1,7);
+ box(county,white,0,5.57,-20,28,.6,9.3);
+ for(let j=-3;j<=3;j++)box(county,glass,j*3.61,3.54,-16.44,3.26,2.39,.32);
+ done(county,268);sign(county,'SOMERSET   146-3',13.87,2.09,green,white).position.set(0,6.92,-16.74)
 }
 function birmingham(root,s){
  const p=site(root,s+33,-26);
@@ -739,21 +1067,23 @@ function britain(root,stops,motion){
   const k=i%2?1:-1;
   sheep(root,at(3)+9*(i-3),k*(12+i%4*1.76),i)
  }
+ quay(root,at(4));
  exeter(root,at(4)+39);
  kiosk(root,at(4)+42,-14);
- townhouses(root,at(4)-24,-20,4,[0xc66954,0xdf996b,ivory]);
- const farm=site(root,at(5)+24,-21);
- cyl(farm,ivory,0,4.45,0,4.43,16,2.51,12);
- cyl(farm,tile,0,13.12,0,3.67,4.46,.32,12);
- arc(farm,0,0,4.26,2,3.82);
- done(farm);millWheel(farm,0,11,4.21,motion,at(5),true);
+ townhouses(root,at(4)+36,-22,5,[0xc66954,0xdf996b,ivory]);
+ taunton(root,at(5));
  for(let j=0;j<7;j++){
-  const apple=site(root,at(5)+13*(j-3),(j<=3?24:14)+j%2*6);
+  const apple=site(root,at(5)-79+9*(j-3),17+j%2*6);
   cyl(apple,wood,0,1.68,0,.44,4,.29,6);orb(apple,green,0,4.62,0,3.13,2.75,2.96);
   for(let i=-2;i<=2;i++)orb(apple,red,i,4.32+sin(i*59+j),2.98-.29*i*i,.32);
   done(apple,200)
  }
- clifton(root,at(6));birmingham(root,at(7));liverpool(root,at(8),motion);
+ clifton(root,at(6),motion);
+ townhouses(root,at(6)+94,25,5,[ivory,0xe1c995,0xffdda6]);
+ townhouses(root,at(6)+146,-25,7,[0xffd491,ivory,0xbd8075,0x6d9eac]);
+ townhouses(root,at(6)+97,-26,6,[0xfab388,0x71bed3,0xf5abc0,0xd5de76,ivory]);
+ harbourBristol(root,at(6));
+ birmingham(root,at(7));liverpool(root,at(8),motion);
  kiosk(root,at(8)+48,-13);
  const dock=site(root,at(8)+20,-24,0,1.16);
  palazzo(dock,0,0,brick,2,6);done(dock,264);

@@ -110,13 +110,16 @@ function klondike(p){
   }
  }
  box(ship,snow,0,10.88,0,7.51,.49,25.33);
+ cyl(ship,ink,0,14,-5,1.03,7.46,1.06,12);
+ cyl(ship,red,0,17.29,-5,1.15,1,1.14,12);
+ cyl(ship,snow,0,16.36,-5,1.07,.73,1.07,12);
+ box(ship,snow,0,12.42,-9,4.73,2.72,4.75);
+ box(ship,spruce,0,13.03,-9,4.87,1.05,4.81);
+ box(ship,red,0,13.91,-9,5.38,.31,5.36);
  for(const k of sides){
-  cyl(ship,ink,k*1.8,13,-5,.8,5.15,.88,10);
-  cyl(ship,red,k*1.8,15.34,-5,1,.84,1,10);
-  cyl(ship,snow,k*1.8,14.37,-5,.83,.73,.83,10);
-  rod(ship,ink,[k*3,10,9],[k*1.8,15,-5],.057);
-  rod(ship,ink,[k*3,10,-11],[k*1.8,15,-5],.057);
-  box(ship,red,k*4.47,2.17,16,.55,.84,9);
+  rod(ship,ink,[k*3,10,9],[0,16,-5],.057);
+  rod(ship,ink,[k*3,10,-11],[0,16,-5],.057);
+  box(ship,red,k*4.47,2.17,16,.55,.84,9)
  }
  const wheel=group(ship,0,2.26,19);
  for(const k of [-3.4,0,3.4]){
@@ -206,7 +209,9 @@ function aircraft(){
 function flyby(p,s,q,t,phase){
  const u=clamp((q.s-s+310)/430);
  const a=u*PI;
- p.position.set((u-.48)*252,18+14*cos(a*2)+sin(t),61-91*sin(a));
+ // Keep the banked wing and the floats clear of the road, including
+ // drivers further along the course than the player watching the flyby.
+ p.position.set((u-.48)*252,24.5+10*cos(a*2)+.5*sin(t),61-91*sin(a));
  p.rotation.set(.084*sin(t*.45),PI/2+.64*cos(a),.53*cos(a+phase),'YXZ');
  p.children[1].rotation.z=t*44
 }
@@ -328,18 +333,33 @@ function iglooChurch(p){
  box(g,light,0,16.94,0,2.38,.37,.38,0,-1);
  batch(g).range=300
 }
-// Ice pinnacles with embedded bands and individual lit facets.
-function spires(g,scale,colour){
- for(let i=0;i<8;i++){
-  const h=(i===3?1:.23+.47*sin(i*4)**2)*scale;
-  const x=3.3*(i%3)-4,z=(i-3.5)*4.42;
-  const crag=group(g,x,-3,z);crag.rotation.z=sin(i*1.52)*.119;
-  const r=2.39+.13*h;
-  cyl(crag,colour,0,h*.37,0,r,h*.74,r*.74,6,.11);
-  cyl(crag,i%2?snow:ice,0,h*.87,0,r*.74,h*.26,.13,6,.17);
-  cyl(crag,snow,0,h*.61,0,r*.82,1.16,r*.79,6,.15)
+// The Klondike-side crags are darker and steeper than the long folded
+// shoulders of the Richardson Range. Snow lodges in the gulches and along
+// the crest, with the dark marker-shaped granite face breaking through.
+function spires(g,scale,colour,side=1,kind='ridge'){
+ const r=seeded(colour),crag=kind==='granite',saddle=kind==='pass';
+ const rows=[],n=24;
+ for(let j=0;j<=n;j++){
+  const span=j/n,z=(span-.5)*(crag?85:107);
+  const middle=Math.abs(j-12),rock=r();
+  const tall=crag&&middle<=1;
+  const profile=crag?(tall?.98+.02*rock:.34+.39*rock):saddle?.37+.25*Math.abs(sin(7*span))+.22*rock:.39+.46*Math.abs(sin(5*span))+.1*rock;
+  const h=scale*profile*(.4+.6*Math.sin(span*PI));
+  const base=crag?12:10,back=crag?20:31;
+  const x=side*(base+back+5*r());
+  const tongue=tall?.92:.49+r()*.34;
+  rows.push([[side*-6,-12,z],[side*(-4+3*r()),1.8+r()*3,z],
+    [side*(3+9*r()),h*.29,z],[x*.75,h*tongue,z],
+    [x,h,z],[x+side*6,h*.92,z],[side*89,-15,z]])
  }
- batch(g).range=365
+ for(let i=0;i<n;i++){
+  const v=rows[i],w=rows[i+1];
+  for(let j=0;j<6;j++){
+   const c=j<2?(i%4===1?0xc6dff4:0xe8f5ff):j===2?(i%6===2?0x9bb7d8:colour):j===3&&crag&&Math.abs(i-12)<3?0x354465:j===5?colour:j===3?ice:snow;
+   quad(g,c,v[j],v[j+1],w[j+1],w[j]).gloss=.01
+  }
+ }
+ batch(g).range=391
 }
 function iceFishing(g){
  const p=group(g);
@@ -485,55 +505,61 @@ function ferry(p){
  batch(g).range=262;
  print(p,'MACKENZIE',0,4.14,-1.29,6.66,1.72,spruce,snow)
 }
-function pingo(g){
- for(let k=0;k<7;k++){
-  const r0=16*Math.sqrt(1-(k/7)**2),r1=16*Math.sqrt(1-((k+1)/7)**2);
-  cyl(g,k>5?snow:k>2?ice:0x7899ca,0,k*3-2,0,r0,3,r1,13)
- }
- batch(g).range=357
-}
 function stopArt(root,stations,movers){
  const s=stations.map(p=>p.s);
- const place=(i,x,d=42)=>level(root,s[i]+d,x);
+ const place=(i,x,d=42,turn=0)=>{
+  const p=level(root,s[i]+d,x);p.rotation.y+=turn;return p
+ };
  const towns=[red,teal,mustard,0x527faf,0x59a385];
- // Klondike Highway.
- klondike(place(0,21));
- street(root,s[0]+7,['YUKON','CAFE','SKIS','NORTH','BAKERY'],towns,-1);
+ stations.forEach((p,i)=>{if(p.biome==='ice')floes(root,p.s,i)});
+ // Yukon River. The sternwheeler is in dry dock, opposite the log homes.
+ klondike(place(0,21,49));
+ logHouse(place(0,-21,31,.83),2);
+ logHouse(place(0,-21,58,.84),3);
  camp(place(1,-18,41),mustard);iceFishing(place(1,-12,25));iceFishing(place(1,12,60));
  tractor(place(1,16,-42),teal);
  street(root,s[2]+7,['TRAIL','LODGE','POST'],[red,teal,rust],1);
- camp(place(2,-17,41),red);
+ fingers(root,s[2]+62);
  truss(root,s[3]);
  street(root,s[3]+19,['PELLY','STORE'],[teal,red],-1);
  camp(place(4,18,17),mustard);tractor(place(4,14,35),red);tractor(place(4,14,50),mustard);
  street(root,s[4]+17,['STEWART','INN','MARKET'],towns,-1);
- street(root,s[5]-45,['BOARDWALK','PALACE','HOTEL','1898','GENERAL','STORE','YUKON','BREAD'],towns,1,true,26);
- street(root,s[5]-39,['KLONDIKE','TRADING','RUSH','THEATRE','GOLD','POST','DAWSON','BANK'],[teal,red,mustard,rust],-1,true);
- // Dempster Highway.
- spires(place(6,-24),58,0x354263);spires(place(6,27,5),36,0x4d557d);
+ // A goldfields detour into the false-front streets of Dawson City.
+ dredge(place(5,-23,-69,.2));
+ street(root,s[5]-53,['DAWSON','HOTEL','BAKERY'],towns,1,true,22);
+ theatre(place(5,25,7,-.9));
+ street(root,s[5]+31,['GENERAL','STORE','YUKON'],towns,1,true,22);
+ boardwalk(place(5,11.6,67),117);
+ street(root,s[5]-16,['KLONDIKE','TRADING','RUSH','POST','BANK'],[teal,red,mustard,rust],-1,true,21);
+ // Tombstone, the watershed and wind-scoured high passes.
+ spires(place(6,-24,19),58,0x354263,-1,'granite');spires(place(6,32,5),36,0x4d557d,1,'granite');
  camp(place(6,15,31),red);camp(place(6,16,54),mustard);
- spires(place(7,26,36),41,0x4874aa);spires(place(7,-21),36,0x699aaa);
- movers.push(lab(place(7,-24,-33)));
+ spires(place(7,26,18),41,0x4874aa,1,'pass');spires(place(7,-26,18),36,0x699aaa,-1,'pass');
+ movers.push(windsock(place(7,-18,-35)),windsock(place(11,15,8)));
  truss(root,s[8]);tractor(place(8,-15,61),red);
- street(root,s[9]+12,['EAGLE','PLAINS','HOTEL','DINER','FUEL'],[rust,red,rust,red],1,true);
- tractor(place(9,-15,35),mustard);
+ roadhouse(place(9,26,39,-1.14));
+ tractor(place(9,-15,35),mustard);tractor(place(9,-15,53),red);
  circle(place(10,0,57));
- spires(place(11,23),50,0x4a6095);spires(place(11,-23),53,0x516ba3);
- movers.push(lab(place(12,21)));camp(place(12,-17,28),red);
- spires(place(12,-25,-42),27,0x354263);
- // Two winter crossings and northern settlements.
+ spires(place(11,24,16),50,0x4a6095);spires(place(11,-23,18),53,0x516ba3,-1);
+ camp(place(12,-17,28),red);movers.push(windsock(place(12,16,47)));
+ spires(place(12,-31,-18),27,0x354263,-1);
+ // Ice bridges at the Peel and Mackenzie. Ferry laid up for the winter.
  iceFishing(place(13,-13,53));camp(place(13,-19,21),red);
  tractor(place(13,14,37),mustard);
- street(root,s[14]+15,['FORT','MCPHERSON','CANVAS','TRADING','POST'],towns,-1);
- street(root,s[14]+18,['NORTH','FUEL'],[teal,red],1);
- ferry(place(15,20));
- street(root,s[15]-17,['RIVER','HOUSE','DELTA'],[red,teal],-1);
- iglooChurch(place(16,-23));
- street(root,s[16]-35,['ICE','HALL','MARKET','INUVIK','LODGE','CAFE','DELTA'],towns,1);
+ street(root,s[14]+15,['TENT & CANVAS','TRADING','POST'],towns,-1);
+ wallTent(place(14,17,27,-.89));wallTent(place(14,18,42,-.67));
+ ferry(place(15,22,52,-.21));
+ const bluff=place(15,-33,26,.56);bluff.scale.setScalar(.8);churchHill(bluff);
+ // Dishes outside Inuvik. Raised houses opposite the Igloo Church.
+ movers.push(lab(place(16,-23,-91)),lab(place(16,-29,-63)),lab(place(16,-24,-36)));
+ iglooChurch(place(16,-23,42,.52));
+ deltaHouses(place(16,20,59),[mustard,teal,red,0x5475ad,0xeb7939,teal,red]);
  iceFishing(place(17,-14,8));camp(place(17,-18,36),red);
- pingo(place(17,29,-46));pingo(place(17,30,61));
- pingo(place(18,-28,-58));pingo(place(18,30,-74));
- street(root,s[18]-39,['TUK','STORE','HALL','INN'],[teal,mustard,red],-1);
+ // Coastal plain, the pingos west of town and a dock on the Beaufort Sea.
+ coastalHill(place(18,-127,-188),3,39,95);
+ coastalHill(place(18,-73,-92),2,20,51);
+ boardwalk(place(18,-16,-112,-1.89),94);
+ street(root,s[18]-38,['TUK','STORE','HALL','INN'],[teal,mustard,red],-1);
  finish(place(18,18,-24))
 }
 export function arctic(root,id,stops){
@@ -667,4 +693,328 @@ function iceMarkers(root,stops,movers){
    }
   }
  }
+}
+
+// Lambert Street: the distinctive pair of two- and three-storey log homes.
+// Alternating log ends, a walk-around gallery and steep exposed stairs.
+function logHouse(p,floors){
+ const timber=0x98603d;
+ box(p,umber,0,1.8*floors-.4,0,8,3.6*floors+1,6.6);
+ for(let j=0;j<floors*8;j++){
+  const y=.22+.45*j,c=j%3?timber:0xb77445;
+  box(p,c,0,y,0,9.1,.41,6.96);
+  box(p,c,0,y+.2,0,8.56,.408,7.67)
+ }
+ for(let j=0;j<floors;j++){
+  const q=group(p,0,3.6*j,0);
+  doors(q,-1.92,3.9,red);
+  windowpane(q,1.66,1.76,3.92,2.13,1.66);
+  for(const k of sides){
+   const end=group(q,k*4.59,1.74,0);end.rotation.y=k*PI/2;
+   windowpane(end,0,0,0,2.16,1.61);
+   box(q,umber,k*4.52,1.67,4.81,.22,4,.22)
+  }
+  box(q,umber,0,.15,4.45,9.46,.38,2.42);
+  box(q,snow,0,.37,4.45,9.51,.11,2.52);
+  bar(q,rust,[-3,1.62,5.59],[4.59,1.62,5.59],.107);
+  for(let i=-3;i<=4;i++)box(q,rust,i,.94,5.59,.12,1.35,.12);
+  if(j<floors-1){
+   const stair=group(q,0,0,j?7.5:6.04);stair.scale.x=j?-1:1;
+   for(let i=0;i<13;i++){
+    const x=-3.84+i*.58;
+    box(stair,i%2?timber:umber,x,.36+i*.29,0,.71,.22,1.42);
+    if(!(i%3))box(stair,umber,x,.99+i*.29,.69,.118,1.44,.118)
+   }
+   bar(stair,rust,[-4,1.62,.69],[3.31,5.29,.69],.121);
+   for(const k of sides)bar(stair,umber,[-4,0,k*.58],[3.39,3.74,k*.58],.143)
+  }
+ }
+ const y=floors*3.6;
+ box(p,ink,0,y+.22,.3,10.45,.53,10.58);
+ box(p,snow,0,y+.67,.3,10.67,.49,10.82);
+ cyl(p,steel,2.4,y+1.8,-1,.29,2.83,.29,7);
+ cyl(p,snow,2.4,y+3.23,-1,.47,.3,.14,7);
+ batch(p).range=285
+}
+
+function boardwalk(p,n){
+ for(let i=0;i<n;i++)box(p,i%2?0xb0784f:0x9a603d,0,.18,i*.48,3.01,.5,.451);
+ for(const k of sides){
+  const x=k*1.41;
+  for(let j=0;j<n;j+=7)box(p,umber,x,.48,j*.48,.19,2.3,.19);
+  for(const y of [.92,1.51])box(p,umber,x,y,(n-1)*.24,.19,.13,n*.48);
+  box(p,snow,x,1.65,(n-1)*.24,.22,.15,n*.48)
+ }
+ batch(p).range=206
+}
+// An open lead among ice floes and four rock islands dividing five channels,
+// glimpsed over the boardwalk from Carmacks towards Pelly Crossing.
+function fingers(root,s){
+ const p=level(root,s,-11),r=seeded(4891);
+ const yz=[[-11,-13],[1,-7],[13,-5],[25,2]];
+ for(let k=0;k<4;k++){
+  const [u,v]=yz[k],x=-21-u,z=-v,h=6+6*r();
+  for(let j=0;j<4;j++){
+   const height=h*(.5+.5*r());
+   const stack=group(p,x+r()*5-2.5,-2,z+r()*9-4);
+   cyl(stack,0x655143,0,height*.47,0,4,height,3.55,6);
+   cyl(stack,0x977458,0,height,0,3.76,1.27,3.42,6);
+   cyl(stack,0xf5fdff,0,height+.86,0,3.61,.8,3,6)
+  }
+ }
+ for(let j=0;j<65;j++){
+  const x=-4-r()*56,z=r()*57-28;
+  cyl(p,j%3?ice:snow,x,.42,z,1.25,.53,.84,6).scale.z*=2.7
+ }
+ box(p,0x288aa1,-31,.17,0,59,.17,60,0,-1);
+ for(const k of sides)box(p,snow,-31,.12,k*31,60,.24,4);
+ batch(p).range=318;
+ boardwalk(level(root,s+21,-11),83);
+ const plaque=level(root,s-32,-19),stands=group(plaque);
+ for(const k of sides)box(stands,umber,k*3.11,1,0,.33,4,.33);
+ batch(stands);
+ plaque.rotation.y+=.3;
+ print(plaque,'FIVE FINGER\nRAPIDS',0,2.86,.18,8.05,3.01,teal,snow)
+}
+
+function dredge(p){
+ // Dredge No. 4 in the Klondike goldfields. The front bucket ladder and
+ // the rear tailings stacker share the same high cable support.
+ const g=group(p);
+ box(g,rust,0,0,0,14,4.28,30);
+ box(g,ink,0,2.12,0,14.35,.75,30.56);
+ for(let j=0;j<3;j++){
+  const y=2.53+j*4,w=13.5-j*2,d=25-j*5;
+  box(g,0xf2e5c5,0,y+2,0,w,4,d);
+  box(g,0x7d4530,0,y+4,0,w+.69,.49,d+.4);
+  box(g,snow,0,y+4.33,0,w+.71,.23,d+.5);
+  for(const k of sides){
+   for(let z=-d*.5+2;z<d*.5;z+=3){
+    box(g,umber,k*w*.5,y+2,z,.2,2.36,1.9);
+    box(g,spruce,k*(w*.5+.09),y+2,z,.21,2,1.55)
+   }
+   for(let x=-1;x<=1;x++)front(g,ink,x*2.8,y+2,k*d*.5,2,1.63,.2)
+  }
+ }
+ for(const k of sides){
+  const x=k*4;
+  bar(g,steel,[x,4,-13],[x,22,5],.36);
+  bar(g,steel,[x,4,13],[x,22,5],.36);
+  bar(g,ink,[x,22,5],[k*1.62,1,29],.09);
+  bar(g,ink,[x,22,5],[k*1.3,10,-28],.09);
+  bar(g,ink,[x,22,5],[-x,14,5],.17);
+  bar(g,umber,[k*1.5,4,-12],[k*1.5,10,-28],.46);
+  bar(g,ink,[k*1.65,10,7],[k*1.65,0,29],.56)
+ }
+ for(const y of [20.62,22])bar(g,steel,[-4.4,y,5],[4.4,y,5],.31);
+ for(let j=0;j<13;j++){
+  const bucket=group(g,0,8.91-j*.7,11+j*1.53);bucket.rotation.x=.47;
+  box(bucket,0x994e21,0,0,0,3.13,1.74,1.11);
+  box(bucket,steel,0,.94,0,3.31,.24,1.25);
+  box(bucket,ink,0,1.09,0,2.93,.19,.93)
+ }
+ for(let j=0;j<10;j++)box(g,rust,0,4+j*.63,-12-j*1.7,3.3,.55,2).rotation.x=.37;
+ batch(g).range=364;
+ print(p,'NO. 4',0,11.82,7.69,7.66,2.88,umber,snow)
+}
+function theatre(p){
+ const g=group(p),cream=0xffdf97,trim=0x8d401b;
+ box(g,trim,0,5,0,14.87,11.5,15.4);
+ box(g,cream,0,5.12,7.75,14.69,11.3,.8);
+ for(const k of [-6.8,-2.25,2.25,6.8]){
+  box(g,trim,k,5.54,8.23,.65,11.1,.57);
+  for(let y of [1,4.8,10.35])box(g,cream,k,y,8.32,.87,.44,.59)
+ }
+ for(const x of [-4.52,0,4.52]){
+  windowpane(g,x,7.45,8.21,2.6,2.74);
+  if(x)windowpane(g,x,2.59,8.2,2.72,2.7);
+  else for(const k of sides)doors(g,k*.92,8.2,red)
+ }
+ for(let i=0;i<5;i++){
+  const w=16-i*2.38;
+  box(g,i%2?cream:trim,0,10.84+i*.51,7.73,w,.65,2);
+  box(g,snow,0,11.13+i*.51,7.74,w+.11,.15,2.1)
+ }
+ box(g,trim,0,3.84,9.31,15,.6,3.31);
+ box(g,snow,0,4.25,9.31,15.16,.23,3.41);
+ for(let i=-8;i<=8;i++)dot(g,light,i*.84,3.8,11,.13);
+ batch(g).range=296;
+ print(p,'PALACE GRAND',0,5.12,8.8,14.06,1.75,trim,cream)
+}
+
+function windsock(p){
+ const g=group(p);
+ cyl(g,steel,0,3.71,0,.17,8.18,.14,7);
+ for(const y of [1,3,5])cyl(g,red,0,y,0,.18,1,.19,7);
+ dot(g,light,0,7.91,0,.26);
+ batch(g).range=194;
+ const cloth=group(p,0,7.65);
+ for(let i=0;i<6;i++)cyl(cloth,i%2?snow:0xff451c,1.2+i*.95,0,0,.85-i*.085,.97,.85-(i+1)*.085,10).rotation.z=-PI/2;
+ for(const k of sides)bar(cloth,ink,[0,0,0],[.72,.85*k,0],.037);
+ batch(cloth).range=201;
+ return t=>{cloth.rotation.z=-.2+.11*sin(t*1.92);cloth.rotation.y=.68+.17*cos(t)}
+}
+
+function roadhouse(p){
+ const g=group(p);
+ box(g,0x9a4535,0,2.48,0,25.1,6.04,9);
+ box(g,snow,0,5.61,0,26,.59,9.82);
+ for(let i=-4;i<=4;i++)if(i)windowpane(g,i*2.71,2.23,4.51,1.72,1.63);
+ doors(g,0,4.54,teal);
+ for(const x of [-8,6,9])cyl(g,steel,x,6.81,-2,.36,2.92,.36,7);
+ for(const x of [-9,9]){
+  const q=group(g,x,0,9);
+  box(q,red,0,1.24,0,1.35,2.8,1.38);
+  box(q,snow,0,2.21,0,1.44,1.22,1.48);
+  front(q,ink,0,2.35,.79,1.08,.47);
+  bar(q,ink,[.67,2,.33],[1.85,1.6,.44],.08);
+  bar(q,ink,[1.85,1.6,.44],[1.37,.25,.44],.08);
+  bar(q,ink,[1.37,.25,.44],[.69,1.11,.44],.08)
+ }
+ batch(g).range=311;
+ print(p,'EAGLE PLAINS HOTEL',0,5.57,4.99,20.27,2.36,red,snow)
+}
+
+// Canvas wall tents with a warming stove, doorway and exposed fly poles.
+function wallTent(p){
+ const offwhite=0xffe8be;
+ box(p,offwhite,0,1.05,0,6,2.62,7.45);
+ for(const k of sides){
+  const x=3*k;
+  quad(p,offwhite,[-3,2.35,3.73*k],[3,2.35,3.73*k],[0,4.9,3.73*k],[0,4.9,3.73*k]);
+  quad(p,snow,[x,2.32,4.1],[x,2.32,-4.1],[0,4.98,-4.1],[0,4.98,4.1]);
+  for(const z of [-3.82,0,3.82]){
+   bar(p,umber,[x,0,z],[x,2.54,z],.103);
+   bar(p,umber,[x,2.54,z],[0,5.06,z],.09);
+   bar(p,ink,[x,2.5,z],[k*4.46,0,z],.035)
+  }
+  quad(p,umber,[1.21*k,0,3.75],[0,3.2,3.75],[0,0,3.75],[1.21*k,0,3.75])
+ }
+ cyl(p,ink,-1.32,4.29,.89,.27,4.37,.27,8);
+ cyl(p,rust,-1.32,6.51,.89,.4,.33,.13,8);
+ batch(p).range=227
+}
+// The white church on the bluff above the Mackenzie and Arctic Red rivers.
+function churchHill(p){
+ const g=group(p,0,14.2,0),roof=0x934b40;
+ cyl(p,0x637181,0,0,0,23,14,18,11);
+ cyl(p,0x82919b,0,9,0,18.1,5,15,11);
+ cyl(p,snow,0,12.72,0,15.44,3.18,14,11);
+ box(g,snow,0,3,0,10.1,6.3,16.4);
+ for(const k of sides){
+  box(g,roof,k*2.74,8.31,0,7.46,.48,17.75).rotation.z=-k*.71;
+  box(g,snow,k*2.67,8.67,0,7.46,.23,17.87).rotation.z=-k*.71;
+  quad(g,snow,[-5,6,k*8.21],[0,10.58,k*8.21],[5,6,k*8.21],[0,6,k*8.21]);
+  for(let j=-2;j<=2;j++){
+   const side=group(g,k*5.08,3,j*2.9);
+   side.rotation.y=k*PI/2;windowpane(side,0,0,0,1.18,3.25);
+  }
+  windowpane(g,k*3.51,3.44,8.29,1.22,3.01)
+ }
+ box(g,snow,0,6.27,8.29,3.76,12.56,3.8);
+ doors(g,0,10.21,umber);
+ windowpane(g,0,6.76,10.22,1.5,2.41);
+ for(let j=0;j<4;j++){
+  const louvre=group(g,0,10.62,8.29);louvre.rotation.y=j*PI/2;
+  for(let i=0;i<5;i++)front(louvre,spruce,0,i*.31-.52,1.92,1.61,.18)
+ }
+ cyl(g,roof,0,15.24,8.31,3.47,6.12,.17,4).rotation.y=PI/4;
+ box(g,ink,0,19.4,8.31,.29,3.2,.39);
+ box(g,ink,0,19.97,8.31,2.02,.29,.39);
+ batch(p).range=397
+}
+
+// The delta settlement's long coloured homes stand above the permafrost.
+// Insulated water and sewer lines run on piers behind the front row.
+function deltaHouses(p,colours){
+ for(const [i,c] of colours.entries()){
+  const h=group(p,0,0,15.94*i),g=group(h);
+  for(const k of sides){
+   for(let j=-1;j<=1;j++)box(g,ink,k*3.42,.43,j*5,.56,2.93,.56);
+   box(g,snow,k*2.26,6.39,0,5.42,.47,14.28).rotation.z=-k*.32;
+   box(g,spruce,k*4.1,5.75,0,.23,.39,13.5);
+   for(let z of [-4.69,-2.36,3.69]){
+    const side=group(g,k*4.24,3.84,z);side.rotation.y=k*PI/2;
+    windowpane(side,0,0,0,1.61,1.57)
+   }
+  }
+  box(g,ink,0,1.59,0,8.63,.48,13.87);
+  box(g,c,0,3.74,0,8.4,3.97,13.64);
+  quad(g,c,[-4.2,5.5,6.89],[4.2,5.5,6.89],[0,7.04,6.89],[0,7.04,6.89]);
+  for(const k of sides)windowpane(g,k*1.99,3.84,6.88,2.05,1.86);
+  const porch=group(g,-4.27,1.85,.61);porch.rotation.y=-PI/2;
+  doors(porch,0,0,teal);
+  for(let j=0;j<6;j++)box(porch,umber,0,-.12-j*.31,1.22+j*.39,2.64,.29,.91);
+  for(const k of sides)bar(porch,ice,[k*1.26,.96,1],[k*1.26,-.78,3.67],.106);
+  box(g,steel,3.2,6.56,4,.55,4,.55);
+  box(g,steel,6.6,1.43,0,1.85,1.54,16);
+  box(g,snow,6.6,2.25,0,1.96,.23,16);
+  for(let k=-2;k<3;k++){
+   box(g,ink,6.6,1.42,k*3.12,1.96,1.69,.13);
+   box(g,umber,6.6,.42,k*3.12,.59,1.69,.49)
+  }
+  box(g,steel,5.24,1.53,0,2.42,1.18,1.38);
+  batch(g).range=263
+ }
+}
+// The coastal hills are broad rather than spires. Three eroded lobes at
+// Ibyuk, then the two rounded crests of Split Pingo nearer the settlement.
+function coastalHill(p,peaks,height,radius){
+ const columns=[],rings=[0,.26,.52,.77,.96,1],r=seeded(8472);
+ for(let i=0;i<36;i++){
+  const angle=i*TAU/36;
+  const fluting=Math.cos(angle*peaks+.75);
+  const lump=(.94+.08*r())*radius;
+  columns.push(rings.map(t=>{
+   const d=lump*(1-.83*t)*(1+.125*fluting*t);
+   const y=t*height*(.89+.14*fluting*t+.054*r());
+   return [d*Math.cos(angle),y-2,d*Math.sin(angle)]
+  }))
+ }
+ for(let j=0;j<columns.length;j++){
+  const a=columns[j],b=columns[(j+1)%columns.length];
+  for(let i=0;i<a.length-1;i++){
+   const c=i<2&&j%7<2?0x8798af:i<1?steel:j%3?ice:0xc5ddec;
+   quad(p,c,a[i],b[i],b[i+1],a[i+1]).gloss=.021
+  }
+  const centre=[0,height*.69,0];
+  quad(p,0x8598af,a.at(-1),b.at(-1),centre,centre);
+  quad(p,steel,a[0],b[0],[b[0][0],-47,b[0][2]],[a[0][0],-47,a[0][2]])
+ }
+ batch(p).range=490
+}
+// Flat sea ice, lateral pressure ridges and branching fissures. Keep all
+// the fracture lines outside the driving surface and its warning markers.
+function floes(root,s,index){
+ const r=seeded(3901+index),shore=index===18;
+ const p=level(root,s);
+ for(const k of sides){
+  const g=group(p);
+  box(g,0xa6cbe3,k*124,-3.15,0,229,.18,shore?560:236,0,-1);
+  for(let j=0;j<52;j++){
+   const x=30+r()*178,z=(r()-.5)*(shore?521:215);
+   const pan=cyl(g,j%4?0xd6e9f5:0xb7daef,k*x,-3.26,z,5+r()*18,1.3,4+r()*6,7);
+   pan.scale.z*=.68
+  }
+  batch(g).range=437
+ }
+ // Quads follow the exact bank through the outer edges of a curve.
+ const seams=group(root);
+ for(let i=-10;i<=10;i++)for(const k of sides){
+  const at=s+i*15.3+r()*8;
+  if(at>length+68)continue;
+  let a=at,x=9.1+r()*4;
+  const stroke=(start,end,width)=>{
+   const [a,x]=start,[b,y]=end;
+   quad(seams,0x6198c4,frame(a).at(x*k,.021).toArray(),frame(b).at(y*k,.021).toArray(),
+    frame(b+width).at(y*k,.021).toArray(),frame(a+width).at(x*k,.021).toArray())
+  };
+  for(let j=0;j<4;j++){
+   const b=a+(r()-.43)*9,y=x+2+r()*3;
+   stroke([a,x],[b,y],.27+r()*.47);
+   if(j===2)stroke([a,x],[a+4,x-2],.21);
+   a=b;x=y
+  }
+ }
+ batch(seams).range=325
 }

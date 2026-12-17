@@ -65,11 +65,11 @@ empty.fuel=.01;
 advance(empty,0,5);
 assert(!empty.fuel&&Math.abs(empty.speed-topSpeed(0,false)/2)<.1&&empty.s>200);
 for(const boosts of [false,true]){
- const pump=road.pumps[0],q=car(pump.s,-9.4),pass=car(pump.s);
+ const pump=road.pumps[0],q=car(pump.s,-14),pass=car(pump.s);
  q.fuel=pass.fuel=12;
  const items=pads(null,boosts);
  assert.equal(advance(q,0,tick,0,false,true,false,items).effect,'fuel');
- assert(q.fuel===100&&!!q.boost===boosts);
+ assert(q.fuel===100&&!q.boost);
  assert(!advance(q,0,tick,0,false,true,false,items).effect);
  advance(pass,0,tick,0,false,true,false,items);
  assert(pass.fuel<12);
@@ -96,13 +96,14 @@ for(const route of journeyList){
  if(id===NULLARBOR){
   while(!run.done&&run.elapsed<720){
    const pump=pumps.find(t=>t.s>q.s);
-   stepRun(run,.25,pump&&pump.s-q.s<115?-1:0,true,false,false);
+   stepRun(run,.25,pump&&pump.s-q.s<150?-1:0,true,false,false);
   }
   assert(pumps.length>=10&&pumps.every(t=>q.used.has(t)));
  }else stepRun(run,720,0,true,false,false);
  assert(run.done&&q.lap===1&&q.dist>=length+LINE,name);
  assert.deepEqual(run.laps,[Math.round(1000*(q.finish-run.lineTime))]);
- assert(run.laps[0]>300000&&run.laps[0]<=720000,name);
+ const [min,max]=id===16?[200,275]:id===22?[300,360]:id===NULLARBOR?[250,375]:[260,345];
+ assert(run.laps[0]>min*1000&&run.laps[0]<=max*1000,name+' '+run.laps[0]);
  stepFinish(run,3);
  assert(q.s>length+LINE&&q.roll.stopped);
  console.log(name,run.laps[0]/1000,'s',stops.length,'stops');

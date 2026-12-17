@@ -1,3 +1,7 @@
+import {townEntry} from './townentry.js';
+import {bight} from './highwayland.js';
+import {roadTrains} from './roadtrains.js';
+import {caravanEdge,caravanScatter} from './caravanland.js';
 import {group,V,box,cyl,rod,quad,batch,clamp,PI} from './render.js';
 import {length,frame,point,bend,along,current} from './track.js';
 import {ribbonBatch,seeded} from './ribbons.js';
@@ -8,6 +12,7 @@ import {sign} from './roadsigns.js';
 import {west} from './west.js';
 import {arctic} from './arctic.js';
 import {europe} from './europe.js';
+import {terraces} from './eurostreets.js';
 import {caravan} from './caravan.js';
 
 const both=[-1,1],navy=0x122b45,gold=0xffbd28,ivory=0xfff9df,iron=0x646877;
@@ -69,12 +74,20 @@ function panels(root,data){
  arch(length+14,stops.at(-1).name,'FINISH',true);
  stops.forEach((p,i)=>{
   if(i>0&&i<stops.length-1){
-   if(p.border)arch(p.s-61,p.border,'WELCOME TO');
-   board(p.s,p.fuel?1:i%2?1:-1,p.name)
+   if(p.border)arch(p.s+(p.fuel?-222:id===13&&i===4?70:-61),p.border,'WELCOME TO');
+   const at=townEntry(id,p);
+   board(at,at!==p.s||i%2?1:-1,p.name)
   }
-  if(p.fuel)board(p.s-164,-1,'< FUEL   160 M',gold,navy);
+  if(p.fuel){
+   const last=p===data.pumps.at(-1);
+   board(p.s-164,1,last?'< LAST FUEL 160 M':'< FUEL   160 M',gold,navy);
+   if(last)board(p.s-360,1,'LAST FUEL 360 M',0xa2301e,ivory)
+  }
   if(p.biome==='ice'&&p.s>300)board(p.s-266,1,'ICE ROAD',gold,navy);
-  if(i&&i<stops.length-1&&i%3===0)board(p.s+202,1,stops.at(-1).name+'  '+Math.round((length-p.s-188)/1000)+' KM',0x16345a)
+  if(i&&i<stops.length-1&&i%3===0&&length-p.s>720){
+   const km=(length-p.s-188)/1000;
+   board(p.s+202,1,stops.at(-1).name+'  '+(km<2?km.toFixed(1):Math.round(km))+' KM',0x16345a)
+  }
  })
 }
 function tunnelSpan(data,s){
@@ -108,23 +121,57 @@ function cartridge(root,data,start,clear){
   const s=start+i*4+2,b=frame(s+2),band=m.between(a,b);
   const stop=district(data,s),type=stop.biome,at=stop.s-s,abs=Math.abs(at),isTown=type==='city';
   const [land,edge]=scenery[arctic&&type==='alpine'?'snow':type];
-  const bay=aus?bayWidth(s):0,ice=arctic&&icy(s);
+  const bristol=gb&&stop===data.stops[6],taunton=gb&&stop===data.stops[5],exeter=gb&&stop===data.stops[4];
+  const ravine=bristol&&abs<72;
+  const devon=exeter&&Math.abs(at-46)<18,somerset=taunton&&Math.abs(at+42)<13;
+  const bridge=ravine||devon||somerset||usa&&stop===data.stops[4]&&abs<62;
+  const leftA=aus?10.4*bayWidth(s-2):0,leftB=aus?10.4*bayWidth(s+2):0;
+  const bay=Math.max(leftA,leftB)>0,ice=arctic&&icy(s);
   const inTunnel=tunnelSpan(data,s),pavement=inTunnel?0x313341:ice?0x79aece:arctic?0x737f93:aus?0x535059:0x474954;
-  band(-8,8,0,0,pavement,ice?-.84:-1.23);
+  // On steep banked bends (especially the descent from Dartmoor),
+  // a full-width triangle can rise above the kart's rolling surface.
+  // Keep the lateral shader coordinate continuous across the strips.
+  if(gb&&Math.abs(a.pitch*bend(s))>.002){
+   for(let x=-8;x<8;x+=2)band(x,x+2,0,0,pavement,-1.23)
+  }else band(-8,8,0,0,pavement,ice?-.84:-1.23);
   if(usa){
+   // Red brick section south of Springfield, Illinois.
+   if(s>data.stops[3].s+116&&s<data.stops[4].s-164){
+    band(-7.84,7.84,.015,.015,0x974132);
+    for(let j=0;j<8;j++){
+     const off=(j%2)*.39;
+     const across=(x,h)=>a.at(x,.025).lerp(b.at(x,.025),h);
+     for(let x=-7.5+off;x<6.73;x+=1.21){
+      const col=[0xae5541,0xb85c4b,0xab513c,0xa34736][Math.floor(r()*4)];
+      const t=j/8,u=t+.117;
+      m.face(across(x,t),across(x+1.16,t),across(x+1.16,u),across(x,u),col);
+     }
+    }
+   }
    for(const k of both)band(k*.065,k*.19,.035,.035,gold)
   }else if(i%3===0)band(-.086,.086,.035,.035,ice?0x19589a:ivory);
   if(inTunnel)passage(band,street,a,b,s,i);
   for(let k of both){
    const water=seaward(id,stop,k,s),peak=type==='alpine'||type==='highland'||type==='snow';
-   const wide=bay&&k<0,extra=wide?bay*5.8:0;
+   const wide=bay&&k<0;
    const verge=ice?0x8be8ff:arctic?0xe1f8ff:isTown?0xabb2ae:edge;
    if(!wide||i%2===0)band(k*7.45,k*7.66,.029,.029,wide?gold:ivory);
    band(k*7.91,k*8.4,.008,.01,i%2===1&&peak&&!arctic?0xc14b33:verge);
    if(wide){
-    band(-8,-8-extra,.014,.014,0x3c5360);
-    band(-7.82-extra,-7.99-extra,.055,.055,gold);
-    if(i%3===1)band(-8.18,-8-extra,.045,.045,0x38717b);
+    // The turn-off tapers between samples. Join neighbouring road and
+    // verge sections on exactly the same two outside vertices.
+    const x=-8-leftA,y=-8-leftB;
+    m.face(a.at(-8,.014),a.at(x,.014),b.at(y,.014),b.at(-8,.014),i%3===1?0x38717b:0x3c5360);
+    m.face(a.at(x+.19,.055),a.at(x,.055),b.at(y,.055),b.at(y+.19,.055),gold);
+   }
+   if(bridge){
+    // Drop both verges away from the deck. Water and banks pass all the
+    // way beneath the carriageway. Leave a clear view through the rail.
+    band(k*8,k*8,-1.15,.12,0x726656);
+    band(k*8.07,k*8.07,.75,.94,ravine?0x2e4143:0xb59e79);
+    band(k*8.07,k*8.07,.33,.39,0x4a5452);
+    box(street,0x444c4b,...a.at(k*8.07,.36).toArray(),.16,1.16,.17);
+    continue
    }
    const barrier=water||peak||Math.abs(bend(s))>.012;
    if(!inTunnel&&!wide&&barrier){
@@ -132,12 +179,21 @@ function cartridge(root,data,start,clear){
     band(k*8.15,k*8.46,.78,.78,0xf5f0dd);
     if(i%2===1)band(k*8.27,k*8.27,-.03,.54,iron)
    }
-   if(!wide&&!inTunnel&&i%5===1){
+   if(!wide&&!inTunnel&&i%5===1&&(!(gb||id===15)||!isTown)){
     const v=group(street,...a.at(k*8.73).toArray());v.rotation.y=a.yaw;
     box(v,ivory,0,.52,0,.22,1.23,.2);
     box(v,arctic?0xf34f35:k>0?0x242838:0xe74c36,0,1.04,.02,.235,.28,.23)
    }
-   if(water){
+   if((id===22||id===18)&&caravanEdge(m,a,b,s,k,data))continue;
+   if(bristol&&at<-106&&at>-181&&k>0){
+    // The dry dock and harbour, beyond Clifton.
+    band(8.3,12.4,.05,.05,0xb3ac9e);
+    band(12.4,12.4,.05,-4,0x765343);
+    band(12.4,70,-2.2,-2.2,0x218d9f,-1.42);
+    band(70,125,-2.2,-9,0x9c6f50)
+   }else if(aus&&water&&(stop.name==='Bunda Cliffs'||stop.name==='Head of Bight')){
+    bight(m,a,b,s,stop,i)
+   }else if(water&&!wide){
     band(k*8.36,k*11.96,-.04,-.28,edge,-.95);
     band(k*11.96,k*12,-.28,-4,0x9b7551);
     band(k*12,k*18,-2.61,-2.606,0x5ed9d3,-1.42);
@@ -145,25 +201,41 @@ function cartridge(root,data,start,clear){
     band(k*52,k*166,-2.62,-9,0x187dae,-1.42);
     if(i%4)band(k*12,k*(12.5+r()*2),-2.56,-2.56,0xc1ffff);
    }else{
-    const margin=wide?8+extra:8.25;
-    const col=ice?0xaadcf0:land;
-    const dryWidth=abs<80?40:Math.abs(bend(s))>.015?18:34;
-    band(k*margin,k*dryWidth,-.045,-.24,col,ice?-.84:-.95);
+    const col=ice?0xaadcf0:usa&&isTown?0x8b9e68:aus&&type!=='farm'?(s<1930?0xd7a064:s<4880?0xd5b574:s<7600?0xc99568:s<9650?0xb97849:0xa36945):land;
+    const historic=isTown&&(gb||id===15);
+    const dryWidth=aus?54:abs<80?40:Math.abs(bend(s))>.015?18:34;
+    if(wide)m.face(a.at(-8-leftA,.014),a.at(-dryWidth,-.24),b.at(-dryWidth,-.24),b.at(-8-leftB,.014),col,-.95);
+    else band(k*8.25,k*dryWidth,-.045,-.24,historic?(taunton?0x85a64b:0x819454):col,ice?-.84:-.95);
     if(!wide&&i%3!==1)band(k*8.44,k*(8.69+r()*.74),-.019,-.03,edge,-.95);
-    band(k*dryWidth,k*72,-.24,-38,col,-.95);
-    band(k*72,k*197,-38,-172,col,-.95);
-    if(type==='farm'&&abs>110){
+    if(aus){
+     band(k*dryWidth,k*95,-.24,-1.4,col,-.95);
+     band(k*95,k*242,-1.4,-23,col,-.95)
+    }else{
+     band(k*dryWidth,k*72,-.24,-38,col,-.95);
+     band(k*72,k*197,-38,-172,col,-.95)
+    }
+    if(type==='farm'&&abs>110&&!wide){
      for(let j=0;j<5;j++)band(k*(14+j*4),k*(16+j*4),-.022,-.022,j%2?0xb9c443:0xe6ca61);
      for(let y of [.46,.98])band(k*10.35,k*10.35,y,y+.12,0xe6bd87);
      if(i%2===0)box(street,0x866142,...a.at(k*10.35,.55).toArray(),.19,1.44,.19)
     }
-    if(isTown){
+    if(historic){
+     // Dressed kerb, stone flags and setback for shop doorways.
+     const paving=id===15?0xcda57d:taunton?0xbc9a79:0xa99c90;
+     band(k*8.34,k*8.61,.04,.116,0xd6cebb);
+     for(let j=0;j<3;j++)band(k*(8.61+j*1.65),k*(10.26+j*1.65),.087,.087,(i+j)%2?paving:paving+0x080806);
+     if(!taunton||abs>100)band(k*13.56,k*20,.059,.054,paving);
+     if(i%3===0)band(k*8.19,k*8.29,.069,.069,gold)
+    }else if(isTown){
      band(k*8.44,k*13,.065,.065,0xa6a1a1,-.95);
      if(i%3===0)band(k*8.44,k*8.59,.089,.089,gold)
     }
    }
   }
-  if(i%3===0&&!inTunnel)scatter(g,id,stop,s,r,abs>92&&Math.abs(at+150)>22&&!bay,clear);
+  if(i%3===0&&!inTunnel&&!bridge){
+   if((gb||id===15)&&isTown)terraces(g,s,stop,clear);
+   else if(id!==22&&id!==18||!caravanScatter(g,id,stop,s,r,clear))scatter(g,id,stop,s,r,abs>92&&Math.abs(at+150)>22&&!bay,clear)
+  }
   a=b
  }
  m.finish();batch(street).range=276;
@@ -173,6 +245,7 @@ export function journeyWorld(root){
  const id=current,data=journeys[id],local=group(root);
  const custom=id===14?arctic:id===13||id===17?west:id===15||id===16?europe:caravan;
  const tick=custom(local,id,data.stops);
+ const traffic=id===NULLARBOR?roadTrains(local):null;
  panels(root,data);
  // Test for nearby sections of mountain road before placing distant scenery.
  const index=new Map(),key=(x,z)=>Math.floor(x/100)*10000+Math.floor(z/100);
@@ -200,5 +273,5 @@ export function journeyWorld(root){
   }
  }
  load(0);
- return {update(t,q){load(q.s);tick?.(t,q)}}
+ return {update(t,q){load(q.s);tick?.(t,q);traffic?.(t,q)}}
 }

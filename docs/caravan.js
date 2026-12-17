@@ -1,7 +1,10 @@
 // Hand-built roadside tableaux for the two transcontinental drives.
 // Every model is in a local frame, with its main facade facing the approach.
 import {group,box,ball,rod,cyl,quad,faces,batch,shade,PI,TAU} from './render.js';
-import {along} from './track.js';
+import {mineLake} from './caravanland.js';
+import {RIM} from './kimberley.js';
+import {sign} from './roadsigns.js';
+import {along,frame} from './track.js';
 import {seeded} from './ribbons.js';
 
 const {sin,cos,abs}=Math, both=[-1,1];
@@ -220,22 +223,7 @@ function factory(g){
   for(let j=0;j<4;j++)box(r,iron,0,0,z*.22,6,.28,.3).rotation.z=j*PI/4
  }
 }
-function bridge(g,c){
- base(g,ink,24,11);
- for(const k of both){
-  box(g,iron,k*10,3.54,0,1.29,7,10);
-  for(const j of both){
-   const pt=i=>[(i-4)*2.91,j>0?7.1+5.7*sin(PI*i/8):7.1,k*4.71];
-   for(let i=0;i<8;i++){
-    pole(g,c,pt(i),pt(i+1),.26);
-    pole(g,c,pt(i),[pt(i+1)[0],7.1,k*4.71],.17);
-    pole(g,c,pt(i),[pt(i)[0],7.1,k*4.71],.21)
-   }
-  }
- }
- box(g,iron,0,6.67,0,23.6,.83,10);
- box(g,blue,0,.18,1,19,.08,10,0,-1)
-}
+
 function ridge(g,shape){
  const plateau=shape===0,volcano=shape===1,n=32;
  const rand=seeded(302+shape),h=plateau?28:53;
@@ -304,21 +292,7 @@ function maiden(g){
  tower(g,wood,2,18.9,0,.13,5,.11);
  box(g,red,.25,20,0,3.4,1.97,.14)
 }
-function cataract(g){
- const rng=seeded(888);
- box(g,wood,0,6,0,25,17,10);
- box(g,blue,0,14.15,0,26,1.1,10.3);
- for(let i=-12;i<=12;i++){
-  const c=[aqua,0x91dcff,white,0x459ac0][i*i%3];
-  box(g,c,i,7.72,5.31+rng()*.6,1.24,14.16,.92,0,-1).rotation.x=-.12;
-  blob(g,i%2?0xb8e8ff:white,i,1+rng(),7,.87+rng(),1+rng()*1.6,1.67)
- }
- for(const k of both)for(let i=0;i<3;i++){
-  const x=k*11.4;
-  tower(g,wood,x,7,i*4-1,2+rng(),16+rng()*3,1.98,7);
-  blob(g,leaf,x,16,i*4-1,2.6,1.6,2.71)
- }
-}
+
 function temple(g,statues){
  base(g,sand,24,12);
  for(const k of both){
@@ -556,12 +530,10 @@ function tents(g){
   box(g,red,x,3,4,.24,1,.34)
  }
 }
-function decks(g){
- for(const i of [-1,0,1])office(group(g,i*6.63,0,abs(i)*-3),i===0?0x4ca5cb:0x426594,27-7*i,6.12)
-}
+
 function huabiao(g){
  for(const k of both){
-  const p=group(g,k*9,0,0);
+  const p=group(g,k*11.62,0,0);
   box(p,red,0,4,0,1.28,8,1.28);
   tower(p,gold,0,8.26,0,1.27,1.61,.05);
   for(let i=0;i<3;i++){
@@ -623,15 +595,7 @@ function confluence(g){
 function caravanserai(g){
  fortress(g,ochre);dome(g,0,8,0,5.5,sand)
 }
-function kettle(g){
- for(const k of both){
-  const p=group(g,k*6,0,0);
-  blob(p,white,0,6,0,4.6,4,4.6);
-  tower(p,clay,0,6,0,4.71,.75,4.71,12);
-  tower(p,white,0,2.6,0,1.6,5,.92);
-  tower(p,ink,0,10.22,0,1.2,.54,1.22)
- }
-}
+
 function pagoda(g){pavilion(g,4,4.96,red)}
 function arch(g){
  for(const k of both){
@@ -641,6 +605,344 @@ function arch(g){
  }
  box(g,linen,0,17,0,12.42,5.5,8);
  box(g,jade,0,18,4.04,8,.74,.21)
+}
+
+// Visitors enter via the historic mining streets with canopied shopfronts.
+// The road then sweeps down a race-only cutting to a ledge by the mine lake.
+function mineStreet(g){
+ const trim=0x683929;
+ for(let i=0;i<3;i++){
+  const p=group(g,8.5*(i-1),0,0),c=[0xfdf4d5,0xb45236,0xffcb75][i],roof=[0x316458,0x737875,0x933632][i];
+  const h=i===1?7.2:4.4;
+  box(p,c,0,h/2-2,0,8.4,h+4,7);
+  for(const k of both){
+   box(p,roof,2.18*k,h+1,0,4.99,.22,7.65).rotation.z=-k*.48;
+   for(const x of [1.67,3])for(let y=1.96;y<h;y+=3.42){
+    box(p,linen,x*k,y,3.57,1.31,1.96,.22);
+    box(p,ink,x*k,y,3.65,1.02,1.73,.25);
+    box(p,linen,x*k,y,3.82,1.1,.1,.13)
+   }
+  }
+  box(p,trim,0,1.51,3.62,1.54,3.03,.22);
+  box(p,roof,0,3.34,4.8,8.5,.31,3.2).rotation.x=.22;
+  box(p,c,0,h+.83,3.6,8.2,2.2,.21);
+  box(p,trim,0,h+1.97,3.6,8.4,.27,.36);
+  box(p,trim,0,h+.8,3.8,7.78,1.7,.24);
+  for(let j=-2;j<=2;j++){
+   box(p,linen,2*j,1.57,6,.18,3.39,.18);
+   if(Math.abs(j)!==2)for(const k of both)box(p,linen,2*j+k*.37,2.68,6,.14,1,.16).rotation.z=-.96*k
+  }
+  box(p,0xeacca6,0,-.33,4.75,8.47,.99,3.64)
+ }
+}
+function bigHole(root,s,place){
+ mineLake(root,s);
+ for(let i of [-1,1]){
+  place(factory,s+i*251,-21,1.22,.75);
+  const p=place(mineStreet,s+i*340,-23,.94,1.1);
+  for(let j=0;j<3;j++){
+   sign(p,['HOTEL','DIAMONDS','BAKERY'][j],7.58,1.62,wood,linen).position.set((j-1)*8.5,j===1?8:5.2,4.02)
+  }
+ }
+ const f=frame(s),g=group(root,f.pos.x+94,RIM+1.3,f.pos.z);
+ const rig=group(g,107,0,-11);rig.rotation.y=-1.57;rig.scale.setScalar(2.3);factory(rig);
+ const rig2=group(g,89,-1,46);rig2.rotation.y=-1.57;factory(rig2);
+ for(let i=-1;i<=1;i++){
+  const row=group(g,97-abs(i)*10,0,-36+i*16);row.rotation.y=-1.57+.21*i;row.scale.setScalar(.64);mineStreet(row)
+ }
+ batch(g).range=475;
+ const gate=along(root,s-301);
+ const lattice=group(gate);
+ for(const k of both){
+  for(const x of [8.71,10.1])box(lattice,ink,x*k,4,0,.33,10,.48);
+  for(let i=0;i<6;i++)box(lattice,i%2?iron:ochre,k*9.41,.18+i*1.49,0,.27,2.1,.26).rotation.z=i%2?.75:-.75
+ }
+ box(lattice,iron,0,8.32,0,20.64,3.18,.63);
+ batch(lattice).range=350;
+ sign(gate,'THE BIG HOLE',17.52,2.62,0x45322e,cream).position.set(0,8.32,.36);
+ const gem=group(gate,0,11.26,0);
+ for(let i=0;i<8;i++){
+  const point=(j,h,r)=>[r*sin(j*PI/4),h,r*cos(j*PI/4)];
+  const a=point(i,0,2.31),b=point(i+1,0,2.31);
+  quad(gem,i%2?0x2cebf4:0xecffff,a,b,point(i+1,.94,1.47),point(i,.94,1.47));
+  faces(gem,i%2?0x009bbe:0x22d8e9,[a,b,[0,-1.81,0]],[0,1,2])
+ }
+ batch(gem).range=325;
+ const guide=group(root);
+ for(let i=0;i<49;i++){
+  const u=i*7.72-184,stone=along(guide,s+u,-11.4);
+  for(let j=0;j<4;j++){
+   const y=1.14*j,shade=[0x8f5037,0xac6b4c,0xd98f5d,0xb57e5b][(i+j)%4];
+   tower(stone,shade,.24*sin(i*j)-j*.42,y+.15,0,1.66+sin(j*i)*.46,2.2,1.11,5).rotation.y=i
+  }
+ }
+ for(let u=-198;u<201;u+=23){
+  const p=along(guide,s+u,-9.4);
+  box(p,wood,0,.9,0,.29,2.3,.25);
+  box(p,ink,0,2.13,0,2.06,1.77,.21);
+  for(let k of both)box(p,gold,.06,2.13+k*.39,.17,1.07,.37,.16).rotation.z=-.66*k;
+ }
+ batch(guide).range=250
+}
+// The Three Dikgosi monument has three bronze figures on separate granite
+// plinths, backed by a semicircle of stone panels. Echo the blue/white/black
+// national colours on the mall opposite, alongside the white Parliament arches.
+// Local bus ranks: ordinary white kombis, the blue-and-white Addis taxis
+// and hand-painted Nairobi matatus. These are parked away from the lane.
+function bus(g,c,trim,painted=false){
+ const w=painted?1.37:1.15,roof=painted?3.1:2.67;
+ box(g,c,0,roof*.5+.29,0,w*2,roof-.37,6.1);
+ box(g,trim,0,1.15,0,w*2+.06,.29,6.17);
+ box(g,painted?trim:linen,0,roof,0,w*2+.06,.25,6.2);
+ box(g,ink,0,roof-.75,3.07,w*1.82,1.12,.14);
+ box(g,iron,0,.56,3.16,w*2,.32,.27);
+ box(g,gold,0,.71,3.34,.82,.29,.11);
+ for(let k of both){
+  box(g,0xfff5df,.78*k,1,3.15,.51,.27,.17);
+  for(let i=-2;i<=2;i++){
+   box(g,ink,k*w,roof-.76,i*1.17,.13,1.12,1);
+   if(painted)box(g,i%2?gold:aqua,k*(w+.12),1.16,i*.96,.13,.36,.86).rotation.x=.71
+  }
+  for(let j of both){
+   tower(g,ink,k*w,.55,1.92*j,.55,.48,.55,11).rotation.z=PI/2;
+   tower(g,white,k*(w+.25),.55,1.92*j,.29,.12,.29,10).rotation.z=PI/2
+  }
+ }
+}
+function chief(g,i){
+ const bronze=0x715543,deep=0x413736,glint=0xa6835e;
+ box(g,0xbe8e6d,0,.83,0,2.82,2.17,2.7);
+ box(g,0x755443,0,1.98,0,3.03,.27,2.91);
+ box(g,0x282e35,0,1,1.4,2.1,1.14,.12);
+ for(const k of both){
+  const x=.43*k;
+  box(g,deep,x,2.34,.15,.61,.36,1.3);
+  pole(g,deep,[x,2.43,-.11],[x*.84,4.79,0],.345)
+ }
+ tower(g,bronze,0,5.96,0,1,2.67,1.1,10).scale.z=.68;
+ if(i) tower(g,bronze,0,4.73,0,1.18,1.49,.96,10).scale.z=.7;
+ for(let k of both){
+  const elbow=[k*1.21,5.97,k*i<0?.53:.11];
+  const hand=[(k*i>0||!i&&k>0)?k*.63:k*1.18,(i===1&&k===1)?6.35:i===0&&k>0?5.91:4.9,.94];
+  pole(g,bronze,[k*.86,7,0],elbow,.34);
+  pole(g,deep,elbow,hand,.27);
+  blob(g,glint,...hand,.26,.33,.32);
+  pole(g,glint,[k*.5,7.33,.48],[0,6.06,.8],.1)
+ }
+ tower(g,deep,0,7.46,0,.38,.72);
+ blob(g,bronze,0,7.98,0,.58,.74,.63,10);
+ blob(g,deep,0,8.41,-.12,.62,.46,.63,10);
+ blob(g,glint,0,7.98,.62,.15,.21,.14);
+ for(let k of both)blob(g,deep,k*.22,8.12,.58,.12,.07,.09);
+ if(i!==1)blob(g,deep,0,7.57,.38,.42,i?.46:.3,.37)
+}
+function dikgosi(g){
+ base(g,iron,21,13);
+ for(let j=0;j<3;j++)box(g,0xd9c2a6,0,.21+j*.3,0,20-j*1.18,.31,11-j*1.18);
+ for(let i=-1;i<=1;i++){
+  const p=group(g,i*5,1,1-abs(i)*.7);p.rotation.y=-i*.17;
+  chief(p,i)
+ }
+ for(let i=-3;i<=3;i++){
+  const p=group(g,i*2.89,.6,-5+.27*i*i);p.rotation.y=-i*.21;
+  box(p,0xb67455,0,1.75,0,2.63,3.52,.57);
+  box(p,sand,0,3.55,0,2.8,.25,.77);
+  tower(p,wood,0,1.98,.32,.95,.27,.95,12).rotation.x=PI/2
+ }
+}
+function parliament(g){
+ base(g,ochre,26,14);
+ box(g,cream,0,5,-1,24,11,10);
+ box(g,iron,0,10.55,-1,24.66,.56,10.56);
+ box(g,white,0,11.91,-2,14,2.52,7);
+ box(g,blue,0,11.84,-2,14.13,1.12,7.1);
+ for(let i=-3;i<=3;i++){
+  const x=i*3.35;
+  box(g,0x325067,x,4,4.1,3.14,7.8,.31);
+  box(g,linen,x,3.15,4.33,3.32,.26,.27);
+  for(let k of both)box(g,white,x+k*1.58,3.36,6,.31,6.99,.87);
+  for(let j=0;j<8;j++){
+   const a=(j+.5)*PI/8;
+   box(g,white,x+1.55*cos(a),6.81+2.68*sin(a),6,.86,.69,.89).rotation.z=a
+  }
+  box(g,white,x,9.92,6,3.42,.71,1.26)
+ }
+ for(let j=0;j<2;j++){
+  const k=j?1:-1;
+  const p=group(g,k*10.9,0,7.47);pole(p,iron,[0,0,0],[0,15,0],.12);
+  box(p,0x77caff,-2.1,13.62,0,4.2,2.38,.13);
+  box(p,linen,-2.1,13.62,.07,4.2,.91,.11);
+  box(p,ink,-2.1,13.62,.12,4.2,.56,.11)
+ }
+}
+function kgale(g){
+ const r=seeded(66);
+ for(let i=-6;i<=6;i++){
+  const x=i*5.3,y=28-abs(i)*3+r()*6,w=9+r()*5;
+  tower(g,0x93704f,x,y*.25,0,w*1.49,y*1.25,w*.33,7);
+  for(let j=0;j<4;j++)blob(g,j%2?0x435c36:0x788838,x,y*.8-j*3,j*3.76+3,w*.57,2+r()*2,w*.45,6)
+ }
+ for(let j=0;j<2;j++)pole(g,iron,[j*3,21,0],[j*3,41+j*5,0],.23)
+}
+function produce(g){
+ for(let i=-2;i<=2;i++){
+  const p=group(g,i*4.42,0,cos(i));
+  for(const x of both)for(const z of both)box(p,wood,x*1.9,1.37,z*1.29,.13,3.8,.12);
+  box(p,ochre,0,.64,0,4.08,1.44,2.84);
+  const c=[0xfad534,0xee5e46,0x008c9e,0xfa9a31,0x294889][i+2];
+  for(const k of both)box(p,c,0,3.17,k*.94,4.3,.21,2.3).rotation.x=k*.28;
+  for(let j=-1;j<=1;j++){
+   const q=group(p,j*1.21,1.72,.41);
+   tower(q,wood,0,0,0,.36,.49,.59);
+   tower(q,j<0?red:j?gold:green,0,.45,0,.59,.43,.17)
+  }
+ }
+}
+function freedom(g){
+ base(g,sand,11,8);
+ box(g,0x9c6147,0,2,0,5,4,4);
+ box(g,ink,0,2,2,3,2,.18);
+ const b=0x62493d;
+ tower(g,b,0,8.43,0,1.04,3.91,1.86,9).scale.z=.7;
+ blob(g,b,0,11,0,.78,1.17,.77);
+ for(let k of both){
+  pole(g,b,[k*.58,7,0],[k*2.12,4.2,0],.57);
+  pole(g,b,[k*1.37,9.83,0],[k*3.26,10.24,.49],.51);
+  pole(g,b,[k*3.26,10.24,.49],[k*4.1,12.31,.75],.46);
+  blob(g,b,k*4.1,12.32,.75,.58,.69,.53);
+  for(let i=0;i<4;i++){
+   const x=(3.91-i*.47)*k,y=11.6-i*i*.13;
+   for(let j=0;j<6;j++){
+    const p=t=>[x+.46*cos(t*TAU/6),y+.26*sin(t*TAU/6),1.17];
+    pole(g,iron,p(j),p(j+1),.097)
+   }
+  }
+ }
+}
+// Bridges carry the actual racing surface. The Zambezi arch is below deck,
+// the five steel spans at Lanzhou are above it and the Amu Darya is open.
+function crossing(g,site){
+ const falls=site==='Victoria Falls',yellow=site==='Lanzhou';
+ const c=falls?0x4c6456:yellow?0x555e65:0x8aadb2;
+ for(let k of both){
+  const x=k*8.45;
+  for(let j=-68;j<=68;j+=4)box(g,c,x,.37,j,.29,2.39,.27);
+  box(g,c,x,-.78,0,.74,1.61,140);
+  if(falls){
+   const arch=i=>[x,-2.5-.0065*i*i,i];
+   for(let i=-64;i<64;i+=8){
+    const a=arch(i),b=arch(i+8);
+    pole(g,c,a,b,.72);
+    pole(g,c,a,[x,-1,i],.35);
+    pole(g,c,a,[x,-1,i+8],.22);
+    pole(g,c,a,[-x,b[1],i+8],.27)
+   }
+  }else{
+   for(let i=-42;i<68;i+=28)box(g,0x808589,k*6,-5,i,3.6,8,3.4);
+   if(yellow)for(let span=-2;span<=2;span++){
+    const beam=i=>[x,7+4.9*sin(i*PI/8),span*28+(i-4)*3.5];
+    for(let i=0;i<8;i++){
+     const a=beam(i),b=beam(i+1);
+     pole(g,c,a,b,.29);
+     pole(g,c,a,[x,0,a[2]],.22);
+     pole(g,c,a,[x,.2,b[2]],.17);
+     if(i%2===0){
+      pole(g,c,a,[-x,a[1],a[2]],.22);
+      pole(g,c,a,[-x,beam(i+2)[1],a[2]+7],.15)
+     }
+    }
+   }
+  }
+ }
+ for(const k of both){
+  const end=group(g,0,0,k*69);
+  box(end,falls?0x725041:0x926341,0,-23,0,151,45,7);
+  for(let i=-8;i<=8;i++){
+   if(!i)continue;
+   const h=falls?4+3.6*cos(i*i):1.3;
+   tower(end,falls?0x82574c:0x99733c,i*10.7+Math.sign(i)*5,-22+h*.5,0,6.46,44+h,5.46,6);
+   if(falls)for(let n=0;n<3;n++){
+    const x=i*10.7+Math.sign(i)*5+2.35*(n-1),height=h+3+sin(i*n);
+    tower(end,wood,x,height*.5,0,.49,height,.32,6);
+    blob(end,n%2?leaf:0x50843b,x,height,0,3.76,2.15+n*.61,3.88,7)
+   }
+  }
+ }
+ if(falls){
+  const rng=seeded(836);
+  for(let j=-22;j<=22;j++){
+   const w=-44+11*sin(j*.158),z=3*j;
+   box(g,wood,w-6,-14,z,9,51,4.4);
+   box(g,leaf,w-6,11.78,z,10,2.5,4);
+   for(let i=0;i<3;i++){
+    const y=12+rng()*2.81;
+    box(g,[0x72c9eb,0xcff9ff,0x55bdd7,white][Math.floor(rng()*4)],w-1+rng()*3,-24+y/2,z+i,2.71,y+49,1.48,0,-1).rotation.z=.08;
+   }
+   blob(g,j%2?0xbfefff:white,w+4,-20+5*rng(),z,7,11,5.7,7)
+  }
+ }
+}
+function ankara(g){
+ base(g,ochre,26,18);
+ for(let j=0;j<5;j++)box(g,cream,0,.24+j*.42,0,26-j*.62,.53,19-j);
+ box(g,0x785a42,0,6,-1,18,8,11.5);
+ for(let k of both){
+  for(let j=0;j<8;j++)box(g,0xf1cc85,(j-3.5)*2.86,6,k*6.32,1.12,8,1.12);
+  for(let j=1;j<13;j++)box(g,0xf1cc85,k*10,6,(j-6.5)*.97,1.12,8,.54)
+ }
+ box(g,sand,0,10.51,0,21.48,1.56,14.14);
+ box(g,cream,0,11.32,0,21.61,.31,14.23)
+}
+function kalyan(g){
+ const ochre=0xc68244;
+ tower(g,ochre,0,13,0,4.61,29,2.88,20);
+ for(let j=0;j<12;j++){
+  const r=4.67-(j*2.29+1.61)*.059;
+  tower(g,j===11?jade:sand,0,j*2.29+.11,0,r,.57,r,20);
+  tower(g,wood,0,j*2.29+.61,0,r-.02,.14,r-.02,20)
+ }
+ tower(g,sand,0,28,0,2.91,2,4.13,18);
+ tower(g,ochre,0,30.76,0,4.1,3.62,4.1,18);
+ for(let i=0;i<16;i++){
+  const p=group(g);p.rotation.y=i*PI/8;
+  box(p,wood,0,30.8,4.05,1,2.52,.12);
+  tower(p,sand,0,30.87,4.18,.09,2.54,.09,5);
+ }
+ tower(g,sand,0,32.78,0,4.37,.72,4.37,18);
+ tower(g,ochre,0,33.66,0,4,1.26,2.68,18)
+}
+function kyzKala(g){
+ frustum(g,ochre,0,1.63,0,10.42,7,8.61);
+ for(const k of both)for(let i=-5;i<=5;i++){
+  const h=7+2*sin(i*.69+k);
+  for(const x of both)tower(g,i%2?0xd79a5f:0xd49153,x===1?i*1.54:k*8,5+h*.5,x===1?k*8:i*1.54,.98,h,.86,8)
+ }
+}
+function chorsu(g){
+ tower(g,cream,0,2,0,10,5.7,10,20);
+ tower(g,blue,0,3.69,0,10.15,1.79,10.15,20);
+ blob(g,jade,0,4.72,0,10.34,7.56,10.34,20);
+ for(let i=0;i<20;i++){
+  const q=group(g);q.rotation.y=i*PI/10;
+  box(q,white,0,2,9.94,.48,4.71,.59);
+  for(let j=0;j<5;j++){
+   const a=t=>[0,4.72+7.62*sin(t*PI/10),10.36*cos(t*PI/10)];
+   pole(q,i%2?gold:aqua,a(j),a(j+1),.14)
+  }
+ }
+ tower(g,cream,0,12.26,0,1.48,.6,1.48,12)
+}
+function bell(g){
+ base(g,iron,22,22);
+ box(g,iron,0,4,0,20,8,20);
+ for(let i=0;i<4;i++){
+  const p=group(g);p.rotation.y=i*PI/2;
+  box(p,ink,0,2,10.1,5,4,.22);
+  tower(p,ink,0,4,10.1,2.49,.31,2.49,14).rotation.x=PI/2;
+  for(let j=-4;j<=4;j++)box(p,white,j*2.26,8.73,9.86,.26,2,.37);
+  box(p,white,0,9.32,9.86,20.14,.26,.33)
+ }
+ pavilion(group(g,0,8,0),3,8.62,0x15775b)
 }
 
 export function caravan(root,id,stops){
@@ -681,7 +983,7 @@ export function caravan(root,id,stops){
     place(mosque,s+64,-23,.88);place(maiden,s+59,25,.96,-.62,-2.61);
     place(ferry,s+28,18,.73,-.84,-2.65);break;
    case 'Ankara':
-    place(g=>mast(g,0),s+49,17);place(decks,s+23,-23,.78);break;
+    place(g=>mast(g,0),s+49,17);place(ankara,s+23,-26,.98);break;
    case 'Cappadocia':
     place(g=>rocks(g,sand),s+52,-24);place(g=>rocks(g,ochre),s-38,23,.88);
     for(let j=0;j<9;j++){
@@ -704,18 +1006,18 @@ export function caravan(root,id,stops){
    case 'Mashhad':
     place(g=>iwan(g,jade,linen,2),s+42,-24);place(village,s-36,22);break;
    case 'Merv':
-    place(caravanserai,s+55,-24);place(fortress,s-44,24,.76);camelTrain(s+147);break;
+    place(caravanserai,s+55,-24);place(kyzKala,s-44,24,.97);camelTrain(s+147);break;
    case 'Turkmenabat':
-    place(g=>bridge(g,aqua),s+43,24);place(g=>bazaar(g,jade),s-36,-24,.69);break;
+    place(g=>crossing(g,name),s,0,1,0,0);place(g=>bazaar(g,jade),s-92,-24,.69);break;
    case 'Bukhara':
-    place(g=>minaret(g,0,0,31,jade,3.66),s+35,17);
+    place(kalyan,s+35,17);
     place(village,s+53,-24);place(bazaar,s-31,-20,.73);break;
    case 'Samarkand':
     place(iwan,s+37,-24);place(g=>iwan(g,cobalt,cream,1),s+52,24);
     place(village,s-39,23,.92);place(cloth,s-41,-21);break;
    case 'Tashkent':
     place(g=>mast(g,2),s+48,23);place(g=>bazaar(g,aqua),s-36,21,.76);
-    place(g=>dome(g,0,0,0,9,jade),s+25,-20);break;
+    place(chorsu,s+25,-20);break;
    case 'Fergana':
     place(tea,s-37,22);place(cloth,s+43,20);place(bazaar,s+31,-22,.88);
     place(tea,s+148,-17,.71);break;
@@ -736,14 +1038,14 @@ export function caravan(root,id,stops){
     place(g=>pavilion(g,2,5),s+58,-19,.95);break;
    case 'Jiayuguan':
     for(const [dx,k] of [[41,-1],[-31,1]])place(g=>fortress(g,sand,true),s+dx,k*24);
-    place(huabiao,s+44,22);break;
+    place(huabiao,s+44,0);break;
    case 'Lanzhou':
-    place(g=>bridge(g,iron),s+46,24);place(decks,s-33,-24,.79);place(huabiao,s+29,-22);break;
+    place(g=>crossing(g,name),s,0,1,0,0);place(pagoda,s+105,-22,.95);place(huabiao,s-84,0);break;
    case 'Maijishan':
     place(cliff,s+44,-24);place(pagoda,s+51,18,.66);break;
    case "Xi'an":
-    place(g=>fortress(g,iron,true),s-48,24);place(g=>pavilion(g,3,7),s-25,-23,1.13);
-    place(huabiao,s-72,-22);place(huabiao,s+14,22);break;
+    place(g=>fortress(g,iron,true),s-48,24);place(bell,s-25,-26,1);
+    place(huabiao,s-72,0);place(huabiao,s+14,0);break;
   }
  }
  // The route follows the Kalahari, the Zambezi, the East African Rift and the Nile.
@@ -755,11 +1057,28 @@ export function caravan(root,id,stops){
     place(town,s+60,-20,.8,.95);
     place(dhow,s+72,32,.98,-.78,-2.61);place(ferry,s+43,20,.92,-.73,-2.65);break;
    case 'Great Karoo':
-    wind(s-39,1);wind(s+47,-1);place(town,s+31,21,.73);break;
+    wind(s-39,1);wind(s+47,-1);place(g=>{
+     for(let i=0;i<2;i++){
+      const a=group(g,-6+i*12,0,0);
+      box(a,linen,0,1.35,0,11.7,4.96,7.34);
+      for(let k of both){
+       box(a,0x6b938c,0,4.77,k*1.98,12.1,.32,4.86).rotation.x=k*.44;
+       box(a,0x245c56,k*3,1.86,3.71,1.55,1.66,.25)
+      }
+      box(a,0x29564f,0,1.69,3.71,1.73,3.55,.23);
+      box(a,0x6b938c,0,3.58,4.97,11.96,.31,3.2).rotation.x=.17;
+      for(let j=-2;j<=2;j++)box(a,white,2.79*j,1.54,6,.17,3.59,.17)
+     }
+    },s+31,22,.87);break;
    case 'Kimberley':
-    place(factory,s+51,-22);place(factory,s-37,21,.72);place(kettle,s+39,23,.74);break;
+    bigHole(root,s,place);break;
    case 'Gaborone':
-    place(decks,s+48,-22);place(town,s+26,22,.81);place(kettle,s-33,20,.71);break;
+    place(kgale,s+38,-93,1.46,.28,-5,515);
+    place(dikgosi,s+21,-21,1.24,.68);
+    place(parliament,s+46,26,1,-.71);
+    place(produce,s-29,19,.86,-.79);
+    place(g=>bus(g,white,0x4978b2),s+64,-11.53,1.14,.08,0);
+    place(g=>bus(g,white,0x4978b2),s+75,-11.53,1.14,.08,0);break;
    case 'Makgadikgadi':
     place(baobab,s+44,-21,1.19);place(g=>{
      tower(g,0xc4e5df,0,.29,0,12,.18,12,16).scale.z=6.8;
@@ -770,22 +1089,24 @@ export function caravan(root,id,stops){
     place(baobab,s-43,-21);animals(s-22,'elephant',1);animals(s+43,'elephant',-1,5);
     animals(s+149,'giraffe',1,3);break;
    case 'Victoria Falls':{
-    place(cataract,s+48,26);place(cataract,s-40,-24,.87);place(g=>bridge(g,iron),s+30,-24);
-    for(let j=0;j<11;j++){
-     const v=s+36+j*2.4;
-     const p=place(g=>blob(g,j%2?white:0xc4f6ff,0,0,0,1.33,1.55,1.62),v,15+cos(j)*2,1,0,2,175);
+    place(g=>crossing(g,name),s,0,1,0,0);
+    for(let j=0;j<25;j++){
+     const v=s-52+j*4.2;
+     const p=place(g=>{
+      for(let i=0;i<5;i++)blob(g,i%2?white:0xb1eaff,sin(i)*1.21,cos(i*j),cos(i*2.6)*1.51,.87,.82,1.14,6)
+     },v,-28+cos(j)*5,1,0,-7+sin(j)*3,215);
      const h=p.position.y;
      animate(v,t=>{
-      const u=(t*.51+j/11)%1;p.position.y=h+u*6;
-      p.scale.setScalar(1.14*sin(PI*u))
+      const u=(t*.32+(.618*j))%1;p.position.y=h+u*10;
+      p.scale.setScalar(3.17*sin(PI*u))
      })
     }
     break
    }
    case 'Livingstone':
-    place(g=>bridge(g,blue),s+49,24);place(tents,s-28,-23);animals(s+143,'elephant',-1,3);break;
+    place(produce,s+49,21);place(tents,s-28,-23);animals(s+143,'elephant',-1,3);break;
    case 'Lusaka':
-    place(decks,s+47,22,.71);place(parliamentary,s-43,-24);place(town,s+34,-22,.8);break;
+    place(freedom,s+34,18,1.21);place(parliamentary,s-43,-24);place(produce,s+34,-22,.8);break;
    case 'Serenje':
     place(baobab,s+24,20,1.26);place(baobab,s-52,-22);place(baobab,s+51,-19,.89);
     place(tents,s-16,21,.74);animals(s+146,'zebra',-1,3);break;
@@ -801,7 +1122,9 @@ export function caravan(root,id,stops){
     peak(s+11,1,31);animals(s+39,'giraffe',-1,5);place(baobab,s-29,-22);
     animals(s+151,'zebra',1,3);break;
    case 'Nairobi':
-    place(kenyanTower,s+46,-24);place(decks,s+28,24,.94);animals(s+145,'giraffe',1);break;
+    place(kenyanTower,s+46,-24);place(produce,s+28,24,.94);
+    for(let i=0;i<3;i++)place(g=>bus(g,[0xa44add,0x00aba9,0xe14227][i],gold,true),s-47+i*14,21,1.31,-.84,0);
+    animals(s+145,'giraffe',1);break;
    case 'Mount Kenya':
     peak(s+35,2);place(tents,s+37,24);animals(s-38,'zebra',1);break;
    case 'Marsabit':
@@ -815,7 +1138,8 @@ export function caravan(root,id,stops){
      office(g,0x4c7b98,31,10);
      blob(g,white,5,3,3,7.73,4.5,7.71,12);
      tower(g,blue,5,3,3,7.85,2,7.84,12)
-    },s+48,-23);place(g=>bazaar(g,leaf),s-43,23);place(decks,s+37,23,.77);break;
+    },s+48,-23);place(g=>bazaar(g,leaf),s-43,23);place(produce,s+37,23,.77);
+    place(g=>bus(g,blue,white),s-34,-14,1.2,.43,0);break;
    case 'Gondar':
     place(g=>{
      fortress(g,0x967554);
@@ -853,8 +1177,9 @@ export function caravan(root,id,stops){
     place(sphinx,s+46,23,1.22,-.93);animals(s+141,'camel',-1);break;
    case 'Cairo':
     place(pyramidTower,s-43,-18);
+    place(dhow,s-57,-55,1.31,.54,-2.5);place(dhow,s+14,-49,1.42,.31,-2.5);
     place(mosque,s-23,24,.91);place(village,s-76,24,.9);
-    place(decks,s+23,-24,.86);break;
+    place(g=>bazaar(g,red),s+23,-24,.86);break;
   }
  }
  const flags=g=>festoon(g,false),lanterns=g=>festoon(g,true);

@@ -1,3 +1,4 @@
+import {expeditions,expeditionSamples,LEG,TURN,REFLECT} from './expeditions.js';
 import {courses,SUMMIT,MOON,RING,NED} from './courses.js';
 import {nedMarkers} from './nedpath.js';
 import {SILVERSTONE,GOODWOOD,ukCourses} from './uktracks.js';
@@ -6,7 +7,7 @@ import {journeys,journeySamples} from './journeys.js';
 import {T,V,group,quad,box,ball,mesh,rod,cyl,shade,batch,faces,PI,TAU,clamp} from './render.js';
 const day=new T.CatmullRomCurve3([[0,0],[0,-38],[19,-76],[57,-89],[96,-73],[135,-69],[173,-85],[210,-75],[228,-40],[215,0],[169,15],[137,51],[91,79],[42,81],[7,57],[0,29]].map(([x,z])=>V(x,0,z)),true);
 const dark=new T.CatmullRomCurve3([[0,0],[0,-52],[-26,-104],[10,-143],[57,-115],[77,-64],[113,-45],[153,-74],[158,-132],[203,-147],[246,-104],[226,-55],[191,-15],[207,33],[174,76],[122,58],[91,39],[60,52],[27,66],[3,50],[0,26]].map(([x,z])=>V(x,0,z)),true);
-const curves=courses.map(({path,journey},id)=>journey?{}:path?new T.CatmullRomCurve3(path.map(([x,n,h=0])=>V(x,h,-n)),true):id===5?day:dark);
+const curves=courses.map(({path,journey},id)=>journey||expeditions[id]?{}:path?new T.CatmullRomCurve3(path.map(([x,n,h=0])=>V(x,h,-n)),true):id===5?day:dark);
 export let length,current,openRoad;
 export function station(s){return openRoad?Math.max(-36,s):wrap(s)}
 export function separation(from,to){return openRoad?to-from:wrap(to-from+length/2)-length/2}
@@ -40,11 +41,13 @@ export function chooseTrack(id){
  count=current===RING?8192:(current===MOON?3072:((current===SILVERSTONE||current===GOODWOOD||current===GREAT_OCEAN||journeys[current])?3072:2048));
  openRoad=!!journeys[current];
  if(openRoad)count=Math.ceil(journeys[current].length/2);
+ const trip=expeditions[current];
+ if(trip)count=trip.length/2;
  if(current===NED)count=8192;
  const curve=curves[current];curve.arcLengthDivisions=current===RING||current===NED?8192:2000;
- length=current===RING?20832:(ukCourses[current]?.length||(current===GREAT_OCEAN?greatOcean.length:(journeys[current]?.length||curve.getLength())));
+ length=trip?trip.length:current===RING?20832:(ukCourses[current]?.length||(current===GREAT_OCEAN?greatOcean.length:(journeys[current]?.length||curve.getLength())));
  if(!paths.has(curve)){
-  path=openRoad?journeySamples(journeys[current],count,T):current===GREAT_OCEAN?coastSamples(count,T):
+  path=trip?expeditionSamples(trip,T):openRoad?journeySamples(journeys[current],count,T):current===GREAT_OCEAN?coastSamples(count,T):
    Array.from({length:count},(_,i)=>curve.getPointAt(i/count));
   ramps=[];lip=Infinity;peak=null;
   if(current===NED){
@@ -107,6 +110,11 @@ export function chooseTrack(id){
    }
    if(current===SILVERSTONE||current===GOODWOOD)
     return -clamp(roll*(ukCourses[current].banks||3),-.20,.20)*clamp((d-30)/24);
+   if(trip){
+    const s=2*i,near=Math.min(d,Math.abs(s-LEG),Math.abs(s-LEG-TURN),Math.abs(s-REFLECT));
+    const loop=s>LEG&&s<LEG+TURN||s>=REFLECT;
+    return -clamp(roll*(loop?7.5:3.4),-.15,.15)*clamp((near-44)/28)
+   }
    if(current===GREAT_OCEAN){
     const s=i*length/count,near=Math.min(...[0,2752,3072,5824,length].map(x=>Math.abs(s-x)));
     return -clamp(roll*greatOcean.banks,-.22,.22)*clamp((near-47)/26)

@@ -24,27 +24,48 @@ On a keyboard use the arrows or WASD, X for reverse, C for chase, cockpit or ove
 
 In **Solo → Quick race** or **Classics**, select 1–9 computer opponents next to **Race computer**. The game remembers your selection on this device. Drivers have their own pace, braking, acceleration and overtaking preferences. The starting order and form change between races. Story keeps four rivals. Only races with friends count towards the online rankings.
 
-Solo also offers time trials and practice. Practice is endless on circuits and ends at the destination on one-way routes. Story awards one star for finishing, two for a podium and three for a win. A finish opens the next chapter. All 21 courses are open immediately for quick races and friends. Story keeps the original five chapters. Classics keeps Sunny and Halloween with their original karts. [Track and sound credits](docs/credits.html).
+Solo also offers time trials and practice. Practice is endless on circuits and ends at the destination on one-way routes. Story awards one star for finishing, two for a podium and three for a win. A finish opens the next chapter. All 24 World Tour entries and both Classics are open immediately for quick races and friends. Three Australian entries have a separate one-way option, giving 29 playable layouts. Story keeps the original five chapters. Classics keeps Sunny and Halloween with their original karts. [Track and sound credits](docs/credits.html).
 
 ## Road trips
 
-These are compressed, hand-built scenic drives. The game uses invented road alignments and short distances between real places. Select **Solo** for a time trial, a practice drive or a race against the computer. Select **Race Friends** for two to eight players. The seven one-way routes always finish at the destination. Old personal times for the previous layouts are kept separately.
+These are compressed, hand-built scenic drives. The towns are in driving order, with invented road alignments and short distances between them. The descent into Kimberley’s Big Hole and the Rottnest Island causeway are fictional racing sections. Old solo times for longer layouts stay separate. Times below are rounded from simulated Beginner runs with boosts. Traffic, bumps and missed pads will change them.
 
-| Route | What to look for | Typical Beginner time with boosts |
+Choose **Solo** for a time trial, practice or a race against up to nine computer drivers. Choose **Race Friends** for two to eight players.
+
+| One-way route | What to look for | Approximate time |
 | --- | --- | --- |
-| [Route 66](https://timsayer.github.io/neds-car/?track=route-66) | Follow the highway shields from Chicago through eight states to Santa Monica Pier. | 8 min |
-| [Arctic Ice Road](https://timsayer.github.io/neds-car/?track=arctic) | Drive from Whitehorse to Tuktoyaktuk. Use small steering inputs between the flags on the ice. | 7 min |
-| [Venice to the Dolomites](https://timsayer.github.io/neds-car/?track=venice) | Cross the lagoon and climb through Cortina to the snowy turns of Passo Giau. | 7 min |
-| [Land’s End to John o’ Groats](https://timsayer.github.io/neds-car/?track=lands-end) | Watch for the Bristol suspension bridge, the Lake District and the Forth Bridge. | 9 min |
-| [Nullarbor Run](https://timsayer.github.io/neds-car/?track=nullarbor) | Drive from Ceduna to Norseman. Enter the left lane beneath a fuel canopy for a full tank. | 6–7 min |
-| [Silk Road](https://timsayer.github.io/neds-car/?track=silk-road) | Chase the balloons out of Cappadocia and follow the caravan east to Xi’an. | 10 min |
-| [Cape Town to Cairo](https://timsayer.github.io/neds-car/?track=cape-to-cairo) | Cross nine countries, passing Victoria Falls, the Nile and the pyramids. | 10–11 min |
+| [Land’s End to John o’ Groats](https://timsayer.github.io/neds-car/?track=lands-end&v=15) | Exeter’s quayside and twin cathedral towers, Taunton’s market and cricket ground, the Avon Gorge beneath Clifton Suspension Bridge and the Forth crossings. | 3 min 54 s |
+| [Nullarbor Run](https://timsayer.github.io/neds-car/?track=nullarbor&v=15) | Start at Ceduna’s oyster, pass the Penong windmills, a giant wombat and whales at Head of Bight, then race through to Norseman. | 4 min 52 s with three stops |
+| [Cape Town to Cairo](https://timsayer.github.io/neds-car/?track=cape-to-cairo&v=15) | Climb out of the Big Hole, pass the Three Dikgosi in Gaborone and cross the gorge at Victoria Falls on the way north. | 5 min 39 s |
+| [Route 66](https://timsayer.github.io/neds-car/?track=route-66&v=15) | Cross the Mississippi on the bent Chain of Rocks Bridge, then look out for Tulsa’s Blue Dome and the Mojave’s Joshua trees. | 5 min 5 s |
+| [Arctic Ice Road](https://timsayer.github.io/neds-car/?track=arctic&v=15) | Pass the sternwheeler in Whitehorse, the dredge near Dawson and the ice-cored hills outside Tuktoyaktuk. | 4 min 49 s |
+| [Venice to the Dolomites](https://timsayer.github.io/neds-car/?track=venice&v=15) | Cross the lagoon, drive past the arcades and bell towers of the Veneto and climb through Cortina to Passo Giau. | 4 min 53 s |
+| [Silk Road](https://timsayer.github.io/neds-car/?track=silk-road&v=15) | Chase the balloons out of Cappadocia and follow the caravan east to Xi’an. | 5 min 17 s |
 
-The Nullarbor has 11 drive-through roadhouses. A full tank covers about 30% of the trip. An empty tank limits speed to half until the next fill. With boosts enabled a fuel stop also gives a short burst of speed.
+**Nullarbor fuel strategy.** A full tank covers just under a third of the trip. Look for the fuel prompt before each of the 11 roadhouses. Steer well left before the lane divider, pass under the canopy between the pumps and follow the boost arrow out. The speed limit costs about four seconds per visit even with the exit boost. Try Nullarbor Roadhouse, Madura and Balladonia. An empty tank cuts speed in half. Beyond the last pumps a reserve lets you finish at 75% speed. Keep clear of the slow three-trailer road trains in the left lane.
+
+### Australian drives
+
+Choose the format below the course name. **Loop** uses a faster kart setting, with a turnaround checkpoint and oncoming racers on the way back. It starts at one lap. **One way** ends at the far destination. The time shown for a loop is for one full return trip.
+
+| Drive | One way | Loop |
+| --- | --- | --- |
+| Western Australia • Perth to Broome | [3 min 28 s](https://timsayer.github.io/neds-car/?track=western-australia-one-way&v=15) | [5 min 1 s](https://timsayer.github.io/neds-car/?track=western-australia&v=15) |
+| East Coast • Melbourne to Port Douglas | [3 min 35 s](https://timsayer.github.io/neds-car/?track=east-coast-one-way&v=15) | [5 min 7 s](https://timsayer.github.io/neds-car/?track=east-coast&v=15) |
+| Red Centre • Darwin to Adelaide | [3 min 32 s](https://timsayer.github.io/neds-car/?track=red-centre-one-way&v=15) | [4 min 56 s](https://timsayer.github.io/neds-car/?track=red-centre&v=15) |
 
 [Great Ocean Road](https://timsayer.github.io/neds-car/?track=great-ocean-road) remains a lap race. Keep left on the shared road out to the Twelve Apostles, pass the roundabout checkpoint and return on the same stretch. Opposing drivers can collide. The imaginary glass span has open sides. Going over the edge costs three seconds before the kart returns to the road. A round trip takes about two minutes on Beginner.
 
 [Try the ten-kart grid](https://timsayer.github.io/neds-car/?track=great-ocean-road&opponents=9) or set the opponent selector to nine if you have a saved preference. The map puts outbound badges above the route and returning drivers below. Amber highlights show who is approaching from the opposite direction. Look for kangaroos near Eastern View, koalas at Kennett River and in the Otways, dolphins, humpbacks and low-flying gulls. Wildlife is decorative.
+
+### Scenery references
+
+The scenery uses original models. These links give some of the architectural, landscape and wildlife references behind the routes.
+
+* Britain — [Exeter Custom House](https://exetercustomhouse.co.uk/your-visit/), [Exeter Cathedral](https://www.exeter-cathedral.org.uk/how-old-exeter-cathedral/), [Taunton heritage trail](https://www.visitsomerset.co.uk/getmedia/3b61207b-e70e-4d99-b7f8-2d564a24ae56/4763-Heritage-Trail-A4-updated-Oct16.pdf.aspx), [Bristol landmarks](https://visitbristol.co.uk/things-to-do/sightseeing-and-tours/landmarks/).
+* Africa — [The Big Hole](https://www.thebighole.co.za/index_htm.html), [Three Dikgosi Monument](https://gaborone.com/destinations/three-dikgosi-monument/), [Victoria Falls Bridge](https://www.asce.org/about-civil-engineering/history-and-heritage/historic-landmarks/victoria-falls-bridge/).
+* Australia — [Penong Windmill Museum](https://southaustralia.com/products/eyre-peninsula/attraction/penong-windmill-museum), [Head of Bight](https://www.headofbight.com.au/whale-watching), [Nullarbor Links](https://www.nullarborlinks.com/downloads/CTS-2024-Itinerary.pdf), [Norseman’s tin camels](https://www.dundas.wa.gov.au/tourism/visiting-dundas/attractions/tin-camels.aspx).
+* North America — [Chain of Rocks Bridge](https://www.nps.gov/places/chain-of-rocks-bridge.htm), [Carmacks](https://www.travelyukon.com/en/discover-yukon/regions-communities/carmacks), [Dredge No. 4](https://parks.canada.ca/lhn-nhs/yt/klondike/culture/lhn-nhs-drague4-dredge4), [Pingo Canadian Landmark](https://parks.canada.ca/lhn-nhs/nt/pingo/visit/roadtrip).
 
 ## Family circuits
 
@@ -80,20 +101,10 @@ Use Node 22.13 or later. Regenerate the client bundle after source edits and cha
 
 ```sh
 npx esbuild docs/game.js --bundle --format=esm --external:./three.js --outfile=docs/grid.js
-node tests/test.mjs
-node tests/race.test.mjs
-node tests/finish.test.mjs
-node tests/network.mjs
-node tests/scores.mjs
-node tests/tour.mjs
-node tests/summit.mjs
-node tests/expansion.mjs
-node tests/family.mjs
-node tests/roadtrip.mjs
-node tests/solo-grid.mjs
+node --test tests/*.mjs
 ```
 
-Run `npx wrangler@4 dev --local --port 8877` and `python3 -m http.server 8080 --directory docs` in separate terminals. With ws and Playwright available, point CHROME at Chromium and run the following locally. The portraits script regenerates the garage thumbnails from the actual character meshes.
+Run `npx wrangler@4 dev --local --port 8877` and `python3 -m http.server 8080 --directory docs` in separate terminals. With ws and Playwright available, point CHROME at Chromium and run the following locally. The portraits script regenerates the garage thumbnails from the character meshes.
 
 ```sh
 node tests/league.cjs
@@ -107,6 +118,7 @@ CIRCUIT=cape-to-cairo node tests/friends.cjs
 CIRCUIT=ned node tests/friends.cjs
 CIRCUIT=polly node tests/friends.cjs
 CIRCUIT=jesse node tests/friends.cjs
+CIRCUIT=western-australia-one-way node tests/friends.cjs
 node tests/pages.cjs
 node tests/portraits.cjs
 ```

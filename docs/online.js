@@ -155,6 +155,7 @@ export function friends(api){
    const snap=latest.cars[q.slot],v=snap.v;
    const oldX=q.x,oldS=q.s,oldYaw=q.yaw,oldAir=q.air;
    fields.forEach((key,i)=>q[key]=v[i]??0);
+   q.railTime=latest.time+age;
    q.finish=snap.finish;q.roll=snap.roll;q.dnf=snap.dnf;
    // Only visual interpolation lives here. Times, positions and collisions
    // always use the server snapshot, even when the connection stalls.

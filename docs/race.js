@@ -6,6 +6,7 @@ import {length,wrap,bend,current,pools,nearestRamp,peak,frame} from './track.js'
 import {threat} from './haunts.js';
 import {clamp} from './render.js';
 
+import {expeditions,twoWay,checkpoint} from './expeditions.js';
 import {seeded} from './ribbons.js';
 
 // The same driver always brings the same kart and driving habits. Grid order
@@ -58,7 +59,7 @@ export function startRun(player,type,level,night,items,phase=0,count=LAPS,oppone
   }
   // Each pack has some drivers who brake early on the cliff leg and then
   // attack on the way home. Choose by temperament, not by starting position.
-  if(current===GREAT_OCEAN){
+  if(twoWay(current)){
    const ranked=field.slice(1).map(q=>[q.bot,q.bot.daring+random()*.55]).sort((a,b)=>a[1]-b[1]);
    ranked.slice(0,Math.round(n*.44)).forEach(([b],i)=>{b.caution=.31-.032*i+random()*.024})
   }
@@ -71,10 +72,10 @@ function plan(run,q){
  const {id,phase,skill,daring}=b;
  let corner=bend(q.s+10),turn=Math.max(Math.abs(corner),Math.abs(bend(q.s+21)));
  const cap=topSpeed(level,night);
- const preview=current===RING||current===GREAT_OCEAN&&level===2;
+ const preview=current===RING||expeditions[current]||current===GREAT_OCEAN&&level===2;
  const curveSpeed=preview?ringPace(q.s,cap):level===2?Math.min(cap,Math.sqrt(14/Math.max(.001,turn))):
    cap-turnLoss(Math.min(level===0?8:5,turn*164));
- let pace=b.pace+[-.069,-.081,-.18][level]+Math.sin(elapsed*.52+id*2.2+phase)*.048;
+ let pace=b.pace+[-.069,-.081,-.18][level]+(expeditions[current]?.029:0)+Math.sin(elapsed*.52+id*2.2+phase)*.048;
  pace+=(daring-.57)*clamp(turn*65)*.095;
  // Mild catch-up on assisted difficulties. Never change positions or teleport.
  const lead=q.dist-field[0].dist;
@@ -123,7 +124,7 @@ function plan(run,q){
  if(current===NED)for(const hand of peak.hands){
   if(hand.s-q.s<52&&hand.s-q.s>0)lane=-hand.side*2.5
  }
- if(current===GREAT_OCEAN){
+ if(twoWay(current)){
   const passing=elapsed<b.until&&daring>.42;
   const cutAcross=daring>.76&&Math.sin(elapsed*.62+phase)>.06;
   // A bold pass may use the other lane. Cautious racers hold the left
@@ -131,8 +132,8 @@ function plan(run,q){
   const slot=passing||cutAcross?1:0;
   b.lane=robotLane(q,clamp(lane,-5.26,5.26),slot);
   if(b.caution){
-   const margin=b.caution*(level===2?.72:1);
-   pace*=q.s<2912?1-margin:1+margin*(level===2?.82:.46)
+   const margin=b.caution*(expeditions[current]?.59:1)*(level===2?.72:1);
+   pace*=q.s<checkpoint(current)?1-margin:1+margin*(level===2?.82:.46)
   }
  }else b.lane=robotLane(q,clamp(lane,-5.26,5.26),id);
  if(q.dist<25)b.lane=b.start;
@@ -141,7 +142,7 @@ function plan(run,q){
 // A closing bumper transfers forward speed. Side contact transmits the
 // sideways motion of the attacker. Resolve resting overlap without repeated kicks.
 export function contact(a,b,night,cool=false){
- if(current===GREAT_OCEAN){
+ if(twoWay(current)){
   if(a.fall||b.fall||a.shield||b.shield)return false;
   if(Math.abs(separation(a.s,b.s))>30)return headOn(a,b,cool)
  }
@@ -247,13 +248,13 @@ function raceStep(run,dt,controls,events){
    events.hit||=e.hit;events.crash||=e.crash;events.effect||=e.effect;events.scare||=e.scare;
    if(run.lineTime==null&&prev<LINE&&car.dist>=LINE)run.lineTime=crossing(LINE);
    const gate=LINE+(run.laps.length+1)*length;
-   if(prev<gate&&car.dist>=gate&&(current!==GREAT_OCEAN||car.checkpoint>run.laps.length)){
+   if(prev<gate&&car.dist>=gate&&(!twoWay(current)||car.checkpoint>run.laps.length)){
     // Round cumulative crossings once so all displayed splits add up to the total.
     const ms=Math.round((crossing(gate)-run.lineTime)*1000);
     run.laps.push(ms-run.lastSplit);run.lastSplit=ms;events.lap=true;
    }
   }
-  if(prev<run.finishLine&&car.dist>=run.finishLine&&(current!==GREAT_OCEAN||car.checkpoint>=run.count)){
+  if(prev<run.finishLine&&car.dist>=run.finishLine&&(!twoWay(current)||car.checkpoint>=run.count)){
    car.finish=crossing(run.finishLine);
    if(car===player)run.done=true;
   }

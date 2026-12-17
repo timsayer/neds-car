@@ -9,7 +9,7 @@ export const europeStops={
  ],
  16:[
   [0,"Land's End",'coast','England'],[.04,'Penzance','coast'],[.091,'Bodmin Moor','highland'],
-  [.139,'Dartmoor','highland'],[.18,'Exeter','city'],[.231,'Taunton','farm'],[.28,'Bristol','city'],
+  [.139,'Dartmoor','highland'],[.18,'Exeter','city'],[.231,'Taunton','city'],[.28,'Bristol','city'],
   [.342,'Birmingham','city'],[.41,'Liverpool','city'],[.48,'Windermere','lagoon'],[.533,'Carlisle','farm'],
   [.58,'Gretna Green','farm','Scotland'],[.657,'Edinburgh','city'],[.694,'Queensferry','coast'],
   [.75,'Pitlochry','forest'],[.804,'Cairngorms','highland'],[.855,'Inverness','lagoon'],
