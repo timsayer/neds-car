@@ -1,6 +1,7 @@
 // The Pacific run. Landmarks use road stations so both lines of travel
 // see the same physical buildings, harbours and bridge structure.
 import {group,box,cyl,ball,quad,rod,ring,faces,batch,PI,TAU,V} from './render.js';
+import {pacificStops} from './seaside.js';
 import {frame} from './track.js';
 import {seeded,stamp,ribbonBatch} from './ribbons.js';
 import {sign} from './coastsign.js';
@@ -695,14 +696,14 @@ function reef(root){
 
 export function pacific(root){
  const animate=[];
- footpaths(root);
+ pacificStops(root,animate);footpaths(root);
  melbourne(root);
  city(root,[[45,-74,28,74,2],[77,-76,32,92,4],[139,-72,37,109,2],[174,-41,28,60,1],[212,-29,19,79,3],[245,-51,30,45,4],
   [1183,-36,21,26,1],[1215,-28,21,35,1],[1311,-32,19,37,4]]);
  for(const [s,x,w,h,c,tor] of [[495,-128,65,97,0x4e784d],[656,-178,83,103,0x627e51],[855,141,52,64,0x38644e],
   [4966,-168,39,88,0x647752,true],[5093,-182,45,118,0x537949,true],[5182,-188,54,83,0x4a6d41,true],
   [5367,102,46,24,0x4d8b57],[5481,145,72,30,0x608955],[6122,129,41,33,0x377659],
-  [6222,244,69,53,0x246152],[6301,144,39,21,0x649a4f],[6655,-172,64,107,0xc77656,true],
+  [6222,244,69,53,0x246152],[6301,144,39,21,0x649a4f],[6655,-137,53,107,0xc77656,true],
   [6693,169,74,51,0x368055],[6813,136,58,34,0x387951],[7530,139,49,22,0x3d8a51],[7678,218,56,42,0x4a9670],
   [7886,142,48,31,0x3c6d42]])islands(root,s,x,w,h,c,tor);
  canberra(root);
@@ -721,7 +722,7 @@ export function pacific(root){
  for(const [a,b] of [[2504,2598],[2727,2805],[3351,3447],[3826,3880],[5673,5810],[6113,6240],[6899,6964],[7866,7980]]){
   for(let s=a;s<b;s+=22)queenslander(root,s,-25.1,s%4)
  }
- palms(root,[[3782,3868,13,16],[4075,4178,12,17],[4203,4272,13.9,19],[4315,4378,12,15],[4407,4496,12.9,16],[4530,4684,-15,17],[5330,5456,15,27],[6062,6279,14,19],[6647,6844,12.81,22],[6932,7014,13.6,19],[7036,7104,14,17],[7280,7406,-15.5,16],[7811,7914,12.34,21],[7842,7980,-15.8,21]]);
+ palms(root,[[3782,3868,13,16],[4075,4178,12,17],[4203,4272,13.9,19],[4315,4378,12,15],[4407,4496,12.9,16],[4530,4684,-15,17],[5310,5361,15,27],[5451,5477,15,27],[6062,6279,14,19],[6647,6844,12.81,22],[6932,7014,13.6,19],[7036,7104,14,17],[7280,7406,-15.5,16],[7811,7914,12.34,21],[7842,7980,-15.8,21]]);
  reef(root);
  sailboats(root,animate);
  return (t,q)=>{for(const update of animate)update(t)}

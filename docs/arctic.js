@@ -462,13 +462,14 @@ function flurries(root){
   root.remove(proto);flakes.push(tiles)
  }
  const circuit=group(root);
+ circuit.moving=true;
  const aurora=curtains(circuit);
  return (time,q)=>{
   const f=frame(q.s),u=q.s/length;
   const windy=u>.356&&u<.417||u>.601&&u<.659||u>.79&&u<.84;
   aurora(time,q,f);
   for(let i=0;i<flakes.length;i++)for(let j=0;j<4;j++){
-   const tile=flakes[i][j];
+   const tile=flakes[i][j];tile.moving=true;
    tile.visible=i===0||windy;
    if(!tile.visible)continue;
    const z=(q.s+time*(i+1)*.18+i*5)%32-(j%2)*32-12;
@@ -583,6 +584,7 @@ export function arctic(root,id,stops){
  for(const [i,phase] of [[1,0],[4,1],[8,2],[13,3],[17,4]]){
   const s=stops[i].s,p=level(root,s),plane=group(p);
   for(const data of aircraftModels){const mesh=group(plane);mesh.data=data;mesh.range=334}
+  plane.moving=true;
   plane.children[1].position.z=4.15;
   plane.scale.setScalar(1.69);
   movers.push((t,q)=>{
@@ -645,7 +647,7 @@ function sledModel(){
 }
 function musher(root,s,k,models){
  const track=level(root,s,k*12.3),moving=group(track);
- moving.data=models.sled;moving.range=160;
+ moving.moving=true;moving.data=models.sled;moving.range=160;
  const team=[];
  for(let i=0;i<6;i++){
   const dog=group(moving,i%2?.77:-.77,0,-4.25-Math.floor(i/2)*3.13);

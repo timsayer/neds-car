@@ -26,7 +26,7 @@
 #archive b{color:var(--accent)}
 #archive small{font-size:.84em;color:#cfdbed}
 #archive .scoreLine:first-child{color:var(--ice)}
-body.connected #restart,body.connected #centre,body.connected #motion{display:none}
+body.connected #restart,body.connected #motion{display:none}
 #onlineHint{text-align:center;max-width:17em;font-size:.94em}
 @media (orientation:portrait){
  #friends{top:34.8%;bottom:auto;right:50%;transform:translateX(50%);min-height:2.3em}

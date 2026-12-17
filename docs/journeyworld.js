@@ -187,7 +187,7 @@ function cartridge(root,data,start,clear){
    if((id===22||id===18)&&caravanEdge(m,a,b,s,k,data))continue;
    if(bristol&&at<-106&&at>-181&&k>0){
     // The dry dock and harbour, beyond Clifton.
-    band(8.3,12.4,.05,.05,0xb3ac9e);
+    band(8.3,12.4,.05,.05,0xb3ac9e,-.88);
     band(12.4,12.4,.05,-4,0x765343);
     band(12.4,70,-2.2,-2.2,0x218d9f,-1.42);
     band(70,125,-2.2,-9,0x9c6f50)
@@ -222,12 +222,12 @@ function cartridge(root,data,start,clear){
     if(historic){
      // Dressed kerb, stone flags and setback for shop doorways.
      const paving=id===15?0xcda57d:taunton?0xbc9a79:0xa99c90;
-     band(k*8.34,k*8.61,.04,.116,0xd6cebb);
-     for(let j=0;j<3;j++)band(k*(8.61+j*1.65),k*(10.26+j*1.65),.087,.087,(i+j)%2?paving:paving+0x080806);
-     if(!taunton||abs>100)band(k*13.56,k*20,.059,.054,paving);
+     band(k*8.34,k*8.61,.04,.116,0xd6cebb,-.88);
+     for(let j=0;j<3;j++)band(k*(8.61+j*1.65),k*(10.26+j*1.65),.087,.087,(i+j)%2?paving:paving+0x080806,-.88);
+     if(!taunton||abs>100)band(k*13.56,k*20,.059,.054,paving,-.88);
      if(i%3===0)band(k*8.19,k*8.29,.069,.069,gold)
     }else if(isTown){
-     band(k*8.44,k*13,.065,.065,0xa6a1a1,-.95);
+     band(k*8.44,k*13,.065,.065,0xa6a1a1,-.88);
      if(i%3===0)band(k*8.44,k*8.59,.089,.089,gold)
     }
    }

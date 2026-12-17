@@ -1,6 +1,7 @@
 // Hand-built roadside tableaux for the two transcontinental drives.
 // Every model is in a local frame, with its main facade facing the approach.
 import {group,box,ball,rod,cyl,quad,faces,batch,shade,PI,TAU} from './render.js';
+import {madrasa,sanjar,chimneys,hearth,silkRack,atlasSilk,stall,grotto,whitePagoda,gate,crescentBank,birds} from './silklandmarks.js';
 import {mineLake} from './caravanland.js';
 import {RIM} from './kimberley.js';
 import {sign} from './roadsigns.js';
@@ -224,24 +225,85 @@ function factory(g){
  }
 }
 
-function ridge(g,shape){
- const plateau=shape===0,volcano=shape===1,n=32;
- const rand=seeded(302+shape),h=plateau?28:53;
- const colours=plateau?[0x426553,0x8a6e61,0x987c73,0x6f8055]:[0x545574,0x817286,0xd7e1ff,white];
- const ribs=Array.from({length:n},(_,j)=>{
-  const a=j*TAU/n,x=cos(a),z=sin(a),f=.83+rand()*.24;
-  const p=(r,y)=>[x*r*(plateau?21:17)*f,y*h,z*r*(plateau?49:41)*f];
-  const crown=plateau?.97+.03*rand():volcano?.91+.09*rand():.78+.22*rand();
-  return [p(1,-.5),p(.86,.34*rand()),p(plateau?.70:.37,.49+rand()*.22),
-   p(plateau?.65:volcano?.24:.16,crown),p(0,1)]
- });
- for(let j=0;j<n;j++){
-  const a=ribs[j],b=ribs[(j+1)%n];
-  for(let k=0;k<4;k++){
-   const c=colours[k];
-   faces(g,c,[a[k],a[k+1],b[k+1]],[0,1,2],.015);
-   faces(g,j%2?c:c-0x10100d,[a[k],b[k+1],b[k]],[0,1,2],.01)
+// An incoming driver should recognise the outline before reaching the
+// sign. Profile stations describe the folded skyline in frontal elevation.
+function massif(g,kind){
+ const table=kind==='Cape Town',twin=kind==='Mount Ararat',kibo=kind==='Kilimanjaro',kenya=kind==='Mount Kenya',osh=kind==='Osh';
+ const line=table?[0,12,24,15,19,32,36,36,36,37,36,36,35,21,19,25,20,9,0]:
+  twin?[0,11,17,23,34,38,43,43,41,35,28,21,20,24,29,26,17,9,0]:
+  kibo?[0,7,12,17,21,27,31,35,36,36,34,31,24,18,22,28,24,9,0]:
+  kenya?[0,8,12,20,26,22,29,38,30,43,36,25,31,22,20,24,15,9,0]:
+  osh?[0,8,17,14,12,21,16,12,20,25,21,15,19,22,18,20,12,7,0]:
+  [0,14,20,26,41,32,27,44,25,35,42,46,38,31,32,26,14,9,0];
+ const plain=table||osh;
+ const colors=table?[0x53714b,0x47604a,0x8a6060,0xb18474,0x828056]:osh?[0x8e7a3c,0x7e6849,0x9e7356,0xbba17c,0x978665]:
+  kibo||kenya?[0x4d703c,0x4d633f,0x6a6476,0x918599,0x725672]:[0x626252,0x70644e,0x806578,0x927884,0x8e7983];
+ const r=seeded(10+kind.length);
+ for(let k of both){
+  let last;
+  for(let j=0;j<73;j++){
+   const t=j/4,n=Math.min(17,Math.floor(t)),x=(j-36)*1.98;
+   const y=line[n]+(line[n+1]-line[n])*(t-n)+r()*(table?.51:1.22);
+   const ridge=j%2*r()*4+sin(j*.69)*1.73;
+   const snow=plain?50:(kenya?33:twin?30:kibo?26.6:25)+sin(j*.72)+r()*3;
+   const cut=y>snow?(snow/y):.91;
+   const v=(w,f)=>[x*(1.03-f*.03)+.75*sin(j+f),Math.max(-38,y*f),k*(w+(1-f)*ridge)];
+   const row=[[x,-53,k*26],v(23,.08),v(table?15:19,.31+r()*.14),v(13,.55),
+    v(table?12:7,cut),[x,y,0]];
+   if(last){
+    for(let l=0;l<5;l++){
+     let c=l===4&&y>snow?0xf0f6ff:colors[l];
+     if(j%2)c-=l===4&&y>snow?0x171006:0x130d04;
+     faces(g,c,[last[l],row[l],row[l+1],last[l+1]],[0,1,2,0,2,3])
+    }
+   }
+   last=row
   }
+ }
+}
+// A low wall and staggered blocks behind the four colossal seated figures
+// tie the temple facade into the orange outcrop above the lake.
+function sandstone(g){
+ const r=seeded(559);
+ for(let j=-5;j<=5;j++){
+  const x=j*5,h=(1-Math.abs(j)/10)*21+r()*3,z=-9.7-3.6*r();
+  const p=group(g,x,0,z);
+  for(let l=0;l<5;l++){
+   const w=9-l*.75;
+   const b=box(p,[0xbc7347,0xc57d44,0xd68952,0xcb8453,0xe9a168][l],0,h*(l+.5)/5-1.42,0,w,h/5+2.99,w+4);
+   b.rotation.y=.07*r();b.rotation.z=.17*cos(j*3)
+  }
+ }
+}
+function avenue(g){
+ const plinth=group(g);
+ box(plinth,ochre,0,.12,0,2.63,1.14,4.09);
+ box(plinth,sand,0,.84,0,2.81,.31,4.41);
+ blob(plinth,ochre,0,1.65,-.07,1.12,.92,1.69);
+ for(const k of both)box(plinth,sand,k*.67,1.24,1.14,.59,.48,1.7);
+ tower(plinth,cream,0,2.43,.73,.57,1.01,.48);
+ blob(plinth,ochre,0,3,1,.73,.82,.63);
+ for(const k of both){
+  box(plinth,sand,.64*k,2.98,.67,.21,1.31,.82).rotation.z=.21*k;
+  box(plinth,wood,.27*k,3.11,1.59,.19,.093,.09)
+ }
+ box(plinth,sand,0,3.68,.82,1.48,.21,1.28);
+ box(plinth,ochre,0,2.46,1.51,.22,.51,.25)
+}
+// Blue Nile and White Nile meet beyond Khartoum's riverfront.
+function union(g){
+ const bank=0xa98658,blueNile=0x437697,whiteNile=0x61a6a4;
+ for(let j=0;j<32;j++){
+  const z=-64+j*4;
+  const sandbar=t=>52*(1-Math.max(0,1-abs(t-16)/100));
+  const point=(v,d)=>[v,-.07,d];
+  const w=t=>Math.max(0,t-12)*.29;
+  function ribbon(l,r,color,gloss){
+   quad(g,color,point(l(z),z),point(r(z),z),point(r(z+4),z+4),point(l(z+4),z+4)).gloss=gloss
+  }
+  ribbon(()=>0,t=>22+sandbar(t)-w(t),whiteNile,-1.42);
+  ribbon(t=>22+sandbar(t)-w(t),t=>22+sandbar(t)+w(t),bank,-.95);
+  ribbon(t=>22+sandbar(t)+w(t),()=>84,blueNile,-1.42)
  }
 }
 function baobab(g){
@@ -543,7 +605,6 @@ function huabiao(g){
   }
  }
 }
-function cliff(g){rocks(g,ochre,true)}
 function kenyanTower(g){
  tower(g,clay,0,10,0,5.56,28,5.56,16);
  for(let j=0;j<10;j++)tower(g,ink,0,2+j*2.31,0,5.61,1.53,5.61,16);
@@ -857,6 +918,16 @@ function crossing(g,site){
  for(const k of both){
   const end=group(g,0,0,k*69);
   box(end,falls?0x725041:0x926341,0,-23,0,151,45,7);
+  for(const dir of both)for(let j=0;j<7;j++){
+   const h=6+j+7*sin(j*1.7)**2,x=dir*(76+15*j),z=k*(4+3*j);
+   const tint=falls?0x687845:yellow?0x8c794b:0xc98948;
+   tower(end,tint,x,h*.34-12,z,23,h+37,8,7);
+   if(j%3===1)for(let l=0;l<4;l++){
+    const v=x+4*l-6,y=h*.84+5.8;
+    tower(end,wood,v,y+1.97,z,.44,5,.33,5);
+    blob(end,leaf,v,y+4,z,2,3,2,6)
+   }
+  }
   for(let i=-8;i<=8;i++){
    if(!i)continue;
    const h=falls?4+3.6*cos(i*i):1.3;
@@ -964,98 +1035,141 @@ export function caravan(root,id,stops){
  function animals(s,kind,k=1,n=4){
   const key=kind+'-'+k+'-'+n;
   if(!fauna.has(key))fauna.set(key,herd(kind,k,n));
-  const p=anchor(s,k*18,0,1.12,-.22);
+  const p=anchor(s,k*17.3,0,1.12,-.12);
+  const f=frame(s);p.rotation.set(f.pitch,f.yaw,f.bank,'YXZ');
+  p.moving=true;
   fauna.get(key)(p,fn=>animate(s,fn))
  }
- function peak(s,kind,x=-29){
-  place(g=>ridge(g,kind),s,x,1,0,0,545)
+ function peak(s,name,offset,distance){
+  const p=place(g=>massif(g,name),s,offset,1,0,-2,596);
+  p.position.addScaledVector(frame(s).dir,distance)
  }
  function wind(s,k){
   place(windmill,s,k*16,1,-k*.36);
   const a=place(pinwheel,s,k*16,1,-k*.36,13.87);
-  a.position.z+=.33;
+  a.moving=true;a.position.z+=.33;
   animate(s,t=>a.rotation.z=-t*1.7)
  }
  const camelTrain=s=>animals(s,'camel',-1,5);
+ function boat(model,s,x,scale,heading,water=-2.61){
+  const p=place(model,s,x,scale,heading,water);
+  p.moving=true;
+  const origin=p.position.clone(),yaw=p.rotation.y;
+  animate(s,t=>{
+   const d=4.2*sin(t*.3);
+   p.position.set(origin.x+cos(yaw)*d,origin.y+.09*sin(t*1.8),origin.z-sin(yaw)*d);
+   p.rotation.z=.04*sin(t*1.3);
+   p.rotation.x=.027*cos(t*2)
+  })
+ }
+ const easternBazaar=g=>stall(g,red),turquoiseMarket=g=>stall(g,jade),spiceMarket=g=>stall(g,gold);
+ function market(s,k){
+  const shops=[easternBazaar,turquoiseMarket,spiceMarket];
+  for(let n=0;n<3;n++)place(shops[n],s+7.11*n,k*14.22,1.04,-1.26*k,.04,180)
+ }
  function silk(name,s){
   switch(name){
    case 'Istanbul':
     place(mosque,s+64,-23,.88);place(maiden,s+59,25,.96,-.62,-2.61);
-    place(ferry,s+28,18,.73,-.84,-2.65);break;
+    boat(ferry,s+28,20,.73,-.84);
+    birds(s+79,place,animate);break;
    case 'Ankara':
-    place(g=>mast(g,0),s+49,17);place(ankara,s+23,-26,.98);break;
+    place(g=>mast(g,0),s+49,24);place(ankara,s+23,-26,.98);
+    place(g=>bus(g,red,white),s-43,-13,1.28,.24,0);break;
    case 'Cappadocia':
-    place(g=>rocks(g,sand),s+52,-24);place(g=>rocks(g,ochre),s-38,23,.88);
+    place(chimneys,s+43,-23,1.12,.77);place(chimneys,s-29,25,1.22,-1.04);
+    place(chimneys,s+63,36,1.59,-.72);place(chimneys,s-52,-26,1.17,.78);
     for(let j=0;j<9;j++){
      const k=j%2?1:-1,a=s-68+j*29,y=17+9*cos(j*1.33);
      const p=place(g=>balloon(g,[red,aqua,purple,0xf57912][j%4]),a,k*(17+cos(j)*5),.72+j*.092,0,y,525);
+     p.moving=true;
      const height=p.position.y;
      animate(a,t=>{p.position.y=height+1.74*sin(t*.51+j);p.rotation.y=t*.23+j})
     }
     break;
    case 'Erzurum':
-    place(g=>iwan(g,blue,ochre,1),s+55,24);place(cloth,s-32,-19);break;
+    place(g=>madrasa(g,'erzurum'),s+46,24,1,-.9);
+    place(cloth,s-32,-19);market(s+14,-1);break;
    case 'Mount Ararat':
-    peak(s+28,2);place(yurt,s+32,17);place(g=>yurt(g,blue),s+54,23,.76);
+    peak(s,name,-85,140);place(yurt,s+32,17);place(g=>yurt(g,blue),s+54,23,.76);
     place(cloth,s-44,21);break;
    case 'Tabriz':
     place(bazaar,s+47,-23);place(g=>iwan(g,blue,sand,1),s-43,24,.79);
-    camelTrain(s+148);break;
+    market(s+19,1);camelTrain(s+148);break;
    case 'Tehran':
-    place(arch,s+38,24);place(g=>mast(g,1),s+57,-18);break;
+    place(arch,s+38,24);place(g=>mast(g,1),s+57,-23);
+    place(g=>bus(g,green,white),s-34,-13,1.18,.03,0);break;
    case 'Mashhad':
-    place(g=>iwan(g,jade,linen,2),s+42,-24);place(village,s-36,22);break;
+    place(g=>iwan(g,jade,linen,2),s+42,-24);place(village,s-36,22);
+    market(s+14,1);break;
    case 'Merv':
-    place(caravanserai,s+55,-24);place(kyzKala,s-44,24,.97);camelTrain(s+147);break;
+    place(sanjar,s+47,-23,1.13,.83);
+    place(kyzKala,s-22,24,.97);place(caravanserai,s+64,28,.97);camelTrain(s+147);break;
    case 'Turkmenabat':
-    place(g=>crossing(g,name),s,0,1,0,0);place(g=>bazaar(g,jade),s-92,-24,.69);break;
+    place(g=>crossing(g,name),s,0,1,0,0);place(g=>bazaar(g,jade),s-92,-24,.69);
+    birds(s-24,place,animate);break;
    case 'Bukhara':
-    place(kalyan,s+35,17);
-    place(village,s+53,-24);place(bazaar,s-31,-20,.73);break;
+    place(kalyan,s+52,20);place(g=>iwan(g,jade,sand,1),s+53,-24,1,.86);
+    place(village,s-41,22);place(bazaar,s-31,-20,.73);break;
    case 'Samarkand':
-    place(iwan,s+37,-24);place(g=>iwan(g,cobalt,cream,1),s+52,24);
-    place(village,s-39,23,.92);place(cloth,s-41,-21);break;
+    place(g=>madrasa(g,'ulughbek'),s+37,-27,1.15,.8);
+    place(g=>madrasa(g,'sherdor'),s+52,27,1.19,-.79);
+    place(g=>iwan(g,blue,cream,0),s-37,25,.96,-1.17);
+    place(cloth,s-41,-21);birds(s+48,place,animate,false);break;
    case 'Tashkent':
     place(g=>mast(g,2),s+48,23);place(g=>bazaar(g,aqua),s-36,21,.76);
-    place(chorsu,s+25,-20);break;
+    place(chorsu,s+25,-20);market(s-54,-1);break;
    case 'Fergana':
-    place(tea,s-37,22);place(cloth,s+43,20);place(bazaar,s+31,-22,.88);
+    place(bazaar,s+31,-22,.88);
+    for(let j=-3;j<=3;j++){
+     const a=s+j*21;
+     place(silkRack,a,15.43,1,-1.01);
+     const bolt=place(atlasSilk,a,15.43,1,-1.01,5.04);
+     bolt.moving=true;
+     animate(a,t=>{bolt.rotation.x=.13*sin(j+t*2.9)-.13})
+    }
     place(tea,s+148,-17,.71);break;
    case 'Osh':
+    peak(s,name,-65,176);
     place(yurt,s+34,-18,1.43);place(g=>yurt(g,aqua),s+59,-24);
-    place(cloth,s-29,-20);place(g=>rocks(g,wood),s+47,24,.94);break;
+    place(cloth,s-29,-20);place(g=>rocks(g,wood),s+47,24,.94);market(s-41,1);break;
    case 'Irkeshtam Pass':
-    peak(s-18,2,31);place(yurt,s+24,-18);place(cloth,s+49,-20);place(cloth,s-39,21);break;
+    peak(s,name,65,176);place(yurt,s+24,-18);place(cloth,s+49,-20);place(cloth,s-39,21);break;
    case 'Kashgar':
-    place(g=>iwan(g,gold,cream,1),s+39,24);place(bazaar,s-33,-23);
-    camelTrain(s+155);break;
+    place(g=>madrasa(g,'kashgar'),s+43,24,1,-.92);place(bazaar,s-33,-23);
+    market(s+34,-1);camelTrain(s+155);break;
    case 'Kucha':
-    place(cliff,s+46,-24);place(g=>rocks(g,clay),s-29,23,.86);break;
+    place(g=>grotto(g,'kizil'),s+42,-27,1,1.26);
+    place(g=>rocks(g,clay),s-29,23,.86);break;
    case 'Turpan':
-    place(g=>rocks(g,clay),s+52,24);place(tea,s-36,22);place(tea,s+32,-22);camelTrain(s+154);break;
+    place(hearth,s+52,24,1,-.82);place(hearth,s-43,-25,1,.81);
+    for(let n=-2;n<=2;n++)place(tea,s+n*15,17,.81,-1.46);
+    place(tea,s+32,-22);camelTrain(s+154);break;
    case 'Dunhuang':
-    place(pagoda,s+37,19);place(cliff,s-42,-24);
-    place(g=>pavilion(g,2,5),s+58,-19,.95);break;
+    place(crescentBank,s,49,1,-PI/2);place(pagoda,s+47,37,1.06);
+    place(g=>grotto(g,'mogao'),s+31,-26,1,1.39);
+    place(g=>pavilion(g,2,5),s-48,33,.95);break;
    case 'Jiayuguan':
-    for(const [dx,k] of [[41,-1],[-31,1]])place(g=>fortress(g,sand,true),s+dx,k*24);
-    place(huabiao,s+44,0);break;
+    place(g=>gate(g,false),s+37,0,1,0);place(huabiao,s-45,0);break;
    case 'Lanzhou':
-    place(g=>crossing(g,name),s,0,1,0,0);place(pagoda,s+105,-22,.95);place(huabiao,s-84,0);break;
+    place(g=>crossing(g,name),s,0,1,0,0);place(whitePagoda,s+92,-24,.97);place(huabiao,s-84,0);
+    birds(s+17,place,animate);break;
    case 'Maijishan':
-    place(cliff,s+44,-24);place(pagoda,s+51,18,.66);break;
+    place(g=>grotto(g,'maiji'),s+41,-27,.98,1.34);place(pagoda,s+51,18,.66);break;
    case "Xi'an":
-    place(g=>fortress(g,iron,true),s-48,24);place(bell,s-25,-26,1);
-    place(huabiao,s-72,0);place(huabiao,s+14,0);break;
+    place(g=>gate(g,true),s-72,0,1,0);place(bell,s-25,-26,1);
+    place(huabiao,s+14,0);market(s-45,1);break;
   }
  }
  // The route follows the Kalahari, the Zambezi, the East African Rift and the Nile.
  function cape(name,s){
   switch(name){
    case 'Cape Town':
-    place(g=>ridge(g,0),s+119,-46,1,1.14,-2,555);
+    peak(s,name,-75,176);
     place(town,s+34,-19,.77,.56);
     place(town,s+60,-20,.8,.95);
-    place(dhow,s+72,32,.98,-.78,-2.61);place(ferry,s+43,20,.92,-.73,-2.65);break;
+    boat(dhow,s+72,32,.98,-.78);boat(ferry,s+43,23,.92,-.73);
+    birds(s+61,place,animate);break;
    case 'Great Karoo':
     wind(s-39,1);wind(s+47,-1);place(g=>{
      for(let i=0;i<2;i++){
@@ -1080,6 +1194,7 @@ export function caravan(root,id,stops){
     place(g=>bus(g,white,0x4978b2),s+64,-11.53,1.14,.08,0);
     place(g=>bus(g,white,0x4978b2),s+75,-11.53,1.14,.08,0);break;
    case 'Makgadikgadi':
+    birds(s+44,place,animate);
     place(baobab,s+44,-21,1.19);place(g=>{
      tower(g,0xc4e5df,0,.29,0,12,.18,12,16).scale.z=6.8;
      flamingos(group(g,0,.38,0))
@@ -1095,7 +1210,7 @@ export function caravan(root,id,stops){
      const p=place(g=>{
       for(let i=0;i<5;i++)blob(g,i%2?white:0xb1eaff,sin(i)*1.21,cos(i*j),cos(i*2.6)*1.51,.87,.82,1.14,6)
      },v,-28+cos(j)*5,1,0,-7+sin(j)*3,215);
-     const h=p.position.y;
+     p.moving=true;const h=p.position.y;
      animate(v,t=>{
       const u=(t*.32+(.618*j))%1;p.position.y=h+u*10;
       p.scale.setScalar(3.17*sin(PI*u))
@@ -1104,7 +1219,7 @@ export function caravan(root,id,stops){
     break
    }
    case 'Livingstone':
-    place(produce,s+49,21);place(tents,s-28,-23);animals(s+143,'elephant',-1,3);break;
+    place(produce,s+49,21);place(tents,s-28,-23);market(s-44,1);animals(s+143,'elephant',-1,3);break;
    case 'Lusaka':
     place(freedom,s+34,18,1.21);place(parliamentary,s-43,-24);place(produce,s+34,-22,.8);break;
    case 'Serenje':
@@ -1119,20 +1234,20 @@ export function caravan(root,id,stops){
     place(baobab,s-37,22,1.18);animals(s-23,'elephant',-1);
     place(baobab,s+31,-24);animals(s+43,'zebra',1);animals(s+151,'giraffe',-1,3);break;
    case 'Kilimanjaro':
-    peak(s+11,1,31);animals(s+39,'giraffe',-1,5);place(baobab,s-29,-22);
+    peak(s,name,55,188);animals(s+39,'giraffe',-1,5);place(baobab,s-29,-22);
     animals(s+151,'zebra',1,3);break;
    case 'Nairobi':
     place(kenyanTower,s+46,-24);place(produce,s+28,24,.94);
     for(let i=0;i<3;i++)place(g=>bus(g,[0xa44add,0x00aba9,0xe14227][i],gold,true),s-47+i*14,21,1.31,-.84,0);
     animals(s+145,'giraffe',1);break;
    case 'Mount Kenya':
-    peak(s+35,2);place(tents,s+37,24);animals(s-38,'zebra',1);break;
+    peak(s,name,75,152);place(tents,s+37,24);animals(s-38,'zebra',1);break;
    case 'Marsabit':
     place(tents,s+53,-22);animals(s+25,'camel',1);place(baobab,s-41,-23);break;
    case 'Rift Valley':
     place(flamingos,s+43,20,1.08,-.28,-2.69);
     place(flamingos,s-35,21,1.31,-.17,-2.71);
-    place(dhow,s+53,31,.87,-.56,-2.51);place(tents,s-32,-22);break;
+    boat(dhow,s+53,31,.87,-.56);place(tents,s-32,-22);birds(s+42,place,animate);break;
    case 'Addis Ababa':
     place(g=>{
      office(g,0x4c7b98,31,10);
@@ -1148,19 +1263,27 @@ export function caravan(root,id,stops){
       tower(g,0x957057,k*8,7,-4,2.45,15,1.4)
      }
      box(g,ochre,0,10,0,13,7,7);
+     for(let x of [-4.55,4.55]){
+      tower(g,0xb39169,x,7,-1,2.82,17,2.59,14);
+      tower(g,0x654b36,x,17,-1,2.91,3,.09,14)
+     }
+     for(let i=-4;i<=4;i++)box(g,ochre,i*1.43,13.85,3,.63,.94,.63);
      for(let j=-2;j<=2;j++)scallop(g,ink,j*2.6,9,3.66,.83,1.85)
-    },s+43,-24);place(tents,s-34,21);break;
+    },s+43,-24,1.12,.82);place(tents,s-34,21);market(s-58,-1);break;
    case 'Khartoum':
-    place(confluence,s+46,22);place(village,s-34,-23);place(g=>bazaar(g,red),s+37,-24,.83);
+    place(union,s,31,1,0,.18);
+    boat(dhow,s-31,42,.71,-.59,.23);boat(dhow,s+23,48,.84,-.48,.24);
+    place(confluence,s+46,21,.76);place(village,s-34,-23);place(g=>bazaar(g,red),s+37,-24,.83);
     animals(s+150,'camel',1);break;
    case 'Meroe':
     place(pyramidField,s-43,-24);place(pyramidField,s+47,24,.93);animals(s+36,'camel',-1);break;
    case 'Abu Simbel':
-    place(g=>temple(g,true),s+39,-25);place(g=>rocks(g,sand),s-39,23,.73);break;
+    place(g=>{sandstone(g);temple(g,true)},s+39,-27,1.11,1.03);place(g=>rocks(g,sand),s-39,23,.73);break;
    case 'Aswan':
-    place(dhow,s-39,22,.94,-.63,-2.53);place(dhow,s+37,24,1.3,-.5,-2.61);
-    place(town,s+45,-24);place(dhow,s+69,39,.77,-.63,-2.58);break;
+    boat(dhow,s-39,22,.94,-.63);boat(dhow,s+37,26,1.3,-.5);
+    place(town,s+45,-24);boat(dhow,s+69,39,.77,-.63);birds(s+11,place,animate);break;
    case 'Luxor':
+    for(let j=-5;j<=5;j++)for(const k of both)place(avenue,s+j*13,k*12.9,.89,-k*PI*.5,.11,215);
     place(g=>temple(g,false),s+37,25);
     place(g=>{
      base(g,ochre,22,12);
@@ -1177,7 +1300,7 @@ export function caravan(root,id,stops){
     place(sphinx,s+46,23,1.22,-.93);animals(s+141,'camel',-1);break;
    case 'Cairo':
     place(pyramidTower,s-43,-18);
-    place(dhow,s-57,-55,1.31,.54,-2.5);place(dhow,s+14,-49,1.42,.31,-2.5);
+    boat(dhow,s-57,-55,1.31,.54,-2.5);boat(dhow,s+14,-49,1.42,.31,-2.5);
     place(mosque,s-23,24,.91);place(village,s-76,24,.9);
     place(g=>bazaar(g,red),s+23,-24,.86);break;
   }
@@ -1190,6 +1313,7 @@ export function caravan(root,id,stops){
    const s=stop.s+150;
    place(uprights,s,0);
    const arch=place(chinese?lanterns:flags,s,0,1,0,20.17);
+   arch.moving=true;
    animate(s,t=>{arch.rotation.x=.19*cos(t*2.36)})
   }
  }

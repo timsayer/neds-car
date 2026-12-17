@@ -1,6 +1,7 @@
 // West coast vignettes, in metres from Perth. Horizontal landmarks stay
 // level against the horizon even when the road is banked beside them.
 import {group,box,ball,rod,cyl,quad,batch,shade,PI,TAU,V} from './render.js';
+import {indianOceanStops} from './seaside.js';
 import {frame} from './track.js';
 import {seeded,stamp} from './ribbons.js';
 import {sign} from './coastsign.js';
@@ -703,7 +704,7 @@ function beach(root,r,ticks){
 
 export function western(root){
  const ticks=[],r=seeded(86213);
- waterfront(root);
+ indianOceanStops(root,ticks);waterfront(root);
  harbour(root,326,false);
  houses(root);
  ferry(root,824,ticks);

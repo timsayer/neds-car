@@ -157,7 +157,7 @@ function windmill(p,g,animate,x,z,h,c){
  }
  ring(vanes,steel,0,0,0,r*.78,.11,.08,20);
  orb(vanes,c,0,0,.17,r*.17);
- batch(vanes);animate(t=>vanes.rotation.z=t*15/h)
+ batch(vanes);vanes.moving=true;animate(t=>vanes.rotation.z=t*15/h)
 }
 function train(p,g,animate){
  for(let k of pair){
@@ -174,7 +174,7 @@ function train(p,g,animate){
   for(let j=-3;j<=3;j++)bar(cars,ink,i*12+j*1.58,2.65,1.91,1.23,1.55,.12);
   for(let j of pair)box(cars,ink,i*12+4.3*j,.48,0,2.4,.95,2.96)
  }
- batch(cars);animate(t=>cars.position.x=31*sin(t*.84))
+ batch(cars);cars.moving=true;animate(t=>cars.position.x=31*sin(t*.84))
 }
 function arch(p){
  let a;
@@ -277,7 +277,7 @@ function balloons(p,g,animate){
    const y=j=>cos(j*PI/9)*r*1.1,rx=j=>.13+r*sin(j*PI/9);
    cyl(b,[c,white,c,ink,lemon,ink,c,white,c][m],0,(y(m)+y(m+1))/2,0,rx(m+1),y(m)-y(m+1),rx(m),13)
   }
-  batch(b);animate(t=>{
+  batch(b);b.moving=true;animate(t=>{
    b.position.x=(i%2?-1:1)*(.7+i*5.73)+19*sin(t*.36+i*4);
    b.position.y=h+1.45*cos(t*.8+i);b.rotation.z=.12*sin(t+i)
   })
@@ -361,7 +361,7 @@ function flypast(site,s,banner,c){
   }
   box(rotor,ink,0,0,0,.29,5,.31);
   orb(rotor,white,0,0,0,.73,.52,.52);
-  batch(rotor);batch(plane);
+  batch(rotor);batch(plane);pass.moving=true;
   text(pass,banner,24,0,0,24,5,white,ink);
   animate((t,q)=>{
    rotor.rotation.x=48*t;
@@ -886,7 +886,7 @@ function raptors(p,g,animate){
    quad(v,ink,[k*.14,0,.58],[k*2,.23,1],[k*4.22,.58,-.07],[k*.23,0,-.57]);
    quad(v,wood,[k*.14,0,-.43],[k*.51,0,-1.74],[k*.1,0,-1.81],[0,0,-.57])
   }
-  batch(v);animate(t=>{
+  batch(v);v.moving=true;animate(t=>{
    const a=t*(.37+j*.14)+j*4.71;
    v.position.set(25*cos(a),13+j*2.7+sin(2*a),19*sin(a)-j*13);
    v.rotation.set(.1*sin(a),-a,.53+.18*sin(a*.77),'YXZ')
@@ -908,6 +908,7 @@ function whale(s){return (p,g,animate)=>{
   orb(spray,j%2?sky:ch,3.1*sin(t),.97+j*.23,1.53*cos(t),.54,.8,.56)
  }
  batch(spray);
+ b.moving=spray.moving=true;
  // Stagger the breaches so even a fast pass sees one rise and fall.
  animate((t,q)=>{
   const phase=Math.min(PI,Math.max(0,(q.s-s+95)*PI/73));
@@ -1064,6 +1065,7 @@ function forecourtDingo(s){
     batch(limb);legs.push([limb,side*k])
    }
   }
+  dog.moving=true;
   const spot=group(dog);
   orb(spot,0x393239,0,.042,0,1.86,.032,.57);
   for(const part of [spot,head,tail,torso])batch(part);

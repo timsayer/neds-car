@@ -1,6 +1,7 @@
 // A compressed journey through the Top End, Central Australia and South Australia.
 // Place buildings upright even on banked turns.  Only the causeway follows the road.
 import {V,group,box,ball,cyl,rod,ring,quad,faces,batch,PI,TAU,clamp} from './render.js';
+import {ghanSiding} from './ghansiding.js';
 import {frame} from './track.js';
 import {sign} from './coastsign.js';
 import {ribbonBatch,seeded,stamp} from './ribbons.js';
@@ -344,8 +345,8 @@ function centre(root,r,animate){
  station(root,3491,-1,'TELEGRAPH STATION',green,r);
  station(root,3532,-1,'ALICE SPRINGS',rust,r);
  mill(root,3422,-22,animate);
- const big=base(root,4200,-136,-11);big.rotation.y=.11;
- rock(big,r,0,0,0,83,55,192,0);
+ const big=base(root,4222,-160,-8);big.rotation.y=-.14;
+ rock(big,r,0,0,0,127,46,61,0);
  batch(big).range=566;
  // Grouped Kata Tjuta conglomerate domes with deep channels in between.
  for(const [s,x,w,h] of [[4498,121,44,55],[4532,84,37,48],[4562,127,49,70],[4605,99,37,77],
@@ -508,7 +509,7 @@ function south(root,r,animate){
  adelaide(root)
 }
 export function redCentre(root){
- const r=seeded(198643),animate=[];
+ const r=seeded(198643),animate=[ghanSiding(root)];
  topEnd(root,r,animate);
  station(root,975,1,'KATHERINE',green,r);
  centre(root,r,animate);

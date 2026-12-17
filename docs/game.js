@@ -16,6 +16,7 @@ import {australianWorld} from './austrip.js';
 import {expeditions,HALF,outward} from './expeditions.js';
 import {greatOceanWorld} from './ausworld.js';
 import {roadbook} from './roadbook.js';
+import {cityWorld} from './cityworld.js';
 import {journeyWorld,journeySky} from './journeyworld.js';
 import {journeys} from './journeys.js';
 import {summitWorld,terrainDisplay} from './summit.js';
@@ -66,10 +67,10 @@ function setBoosts(on){
 function selectTrack(id){
  if(track===id)return;
  track=id;night=id===6;chooseTrack(id);profile.setup(id);
- document.body.classList.toggle('on-tour',!!journeys[id]||!!expeditions[id]||id===GREAT_OCEAN);
+ document.body.classList.toggle('on-tour',id===29||id===30||!!journeys[id]||!!expeditions[id]||id===GREAT_OCEAN);
  if(world)scene.remove(world.root);
- const root=group(scene);
- const detail=familyWorlds[id]?familyWorlds[id](root):night?darkWorld(root):id===5?{mills:buildTrack(root)}:id===SUMMIT?summitWorld(root):id===MOON?moonWorld(root):id===RING?ringWorld(root):(id===SILVERSTONE||id===GOODWOOD?ukWorld(root):id===GREAT_OCEAN?greatOceanWorld(root):expeditions[id]?australianWorld(root):journeys[id]?journeyWorld(root):landscape(root,id));
+ const root=group(scene);root.terrain=true;
+ const detail=id===29||id===30?cityWorld(root):familyWorlds[id]?familyWorlds[id](root):night?darkWorld(root):id===5?{mills:buildTrack(root)}:id===SUMMIT?summitWorld(root):id===MOON?moonWorld(root):id===RING?ringWorld(root):(id===SILVERSTONE||id===GOODWOOD?ukWorld(root):id===GREAT_OCEAN?greatOceanWorld(root):expeditions[id]?australianWorld(root):journeys[id]?journeyWorld(root):landscape(root,id));
  world={root,...detail,pads:group(root)};
  if(!customKart)remodel();customKart.root.visible=!isClassic(id);
  kart=!isClassic(id)?customKart:night?reaperKart(root):makeKart(root);
@@ -95,7 +96,7 @@ const screens=results({getRun:()=>run,config:()=>({type:eventType,night,level,tr
  retry:()=>{if(run?.online){goHome();net.open()}else{initAudio();begin()}},home:goHome,share:r=>net.share(r)});
 const net=friends({
  host:()=>menu.host(),
- settings:()=>({series:9,night,track,level,count:menu.count,boosts,secret:driver.secret,design:driver.design}),
+ settings:()=>({series:10,night,track,level,count:menu.count,boosts,secret:driver.secret,design:driver.design}),
  prepare:async()=>{initAudio();if(useTilt)useTilt=await tilt.start()},
  preload:id=>selectTrack(id),
  select:(id,n,power)=>{
@@ -132,7 +133,7 @@ function portrait(){return innerWidth<=innerHeight}
 let quality=0,frames=0,windowTime=0;
 function adjustResolution(dt){
  if(!mobile||!r.hardware||!dt||dt>.24||document.hidden||
-    (track!==GREAT_OCEAN&&!expeditions[track]&&!journeys[track]&&run.field.length<=5))return;
+    (track<29&&track!==GREAT_OCEAN&&!expeditions[track]&&!journeys[track]&&run.field.length<=5))return;
  windowTime+=dt;frames++;
  if(windowTime<1.8)return;
  const fps=frames/windowTime;
@@ -196,10 +197,29 @@ function render(dt){
   const d=(portrait()?9.1:Math.max(6.78,11.6/a))*(night?1.086:tall?1.124:1);
   if(portrait())camera.fov=2*Math.atan(6.75*Math.tan(Math.PI*32/360)/(7.63*a))*180/Math.PI;
   camera.position.set((backOfKart?.53:-.601)*d,(night?1.19:1.08)+d*(night?.043:.071),(backOfKart?.848:-.799)*d);
-  camera.lookAt(0,night?1.19:tall?1.28:1.106,0);
+  if(world.citySky)camera.position.applyAxisAngle(V(0,1,0),f.yaw).add(f.pos);
+  camera.lookAt(world.citySky?f.pos.x:0,night?1.19:tall?1.28:1.106,world.citySky?f.pos.z:0);
   offset=portrait()?0:.443;vertical=portrait()?.204:.017;
  }else if(ceremony){
   vertical=finishCamera(camera,q,run.sceneTime,first);
+ }else if(world.citySky){
+  const high=view===2&&!lookBack;
+  camera.fov=lookBack?76:cockpit?82:high?69:66+(q.boost?3:0);
+  if(lookBack||cockpit){
+   camera.position.copy(f.at(q.x,lookBack?2.25:1.64)).addScaledVector(f.dir,lookBack?-1.36:0);
+   camera.lookAt(frame(q.s+(lookBack?-10:11)).at(q.x*.86,1.51))
+  }else{
+   const back=frame(q.s-(high?11.4:7.85));
+   const nearStart=Math.min(q.s,world.circuitLength-q.s);
+   const highBoom=clamp((nearStart-39)/37);
+   const {pan,tilt,broad}=reduce.matches||high?{pan:0,tilt:0,broad:0}:world.preview(q.s,f);
+   camera.fov+=broad*7;
+   // Keep the vehicle close to centre while turning just enough to read the
+   // architecture. Lower the overhead boom to clear the start gantry.
+   camera.position.copy(back.at(q.x*.85-1.62*pan,high?5.24+6.16*highBoom:4.1+tilt*.31));
+   const gaze=frame(q.s+5.6).at(q.x*.86+2.31*pan,high?.5:1.63+tilt*2.46);
+   camera.lookAt(gaze)
+  }
  }else if(family.includes(track)||journeys[track]||expeditions[track]||track===GREAT_OCEAN){
   familyCamera(camera,q,f,track,cockpit,lookBack,view===2);
   if(track===GREAT_OCEAN&&q.fall){
@@ -316,7 +336,7 @@ function render(dt){
  else if(world.update)world.update(nowTime,q,home,cockpit,state==='drive',fx);
  const forward=V(0,0,-1).applyAxisAngle(V(0,1,0),kart.root.rotation.y);
  road(track,q,run);
- r.draw(scene,camera,{track,backdrop:expeditions[track]?{trip:true,sunset:clamp((outward(q.s)-6850)/1100),red:expeditions[track].region==='red',sky:[[26,97,194],[63,166,231],[194,231,250],[250,237,203]]}:journeys[track]||track===GREAT_OCEAN?journeySky(track,q.s):backdrop(track,q.s),time:nowTime,night,flash,beam:[kart.root.position.x,kart.root.position.z,forward.x,forward.z]});
+ r.draw(scene,camera,{track,backdrop:world.citySky|| (expeditions[track]?{trip:true,sunset:clamp((outward(q.s)-6850)/1100),red:expeditions[track].region==='red',sky:[[26,97,194],[63,166,231],[194,231,250],[250,237,203]]}:journeys[track]||track===GREAT_OCEAN?journeySky(track,q.s):backdrop(track,q.s)),time:nowTime,night,flash,beam:[kart.root.position.x,kart.root.position.z,forward.x,forward.z]});
  labels();
  if(night)paint(camera,world.lights,nowTime,flash,home,q.boost,q.hit,!home&&q.s>430&&q.s<494);
  dirty=false;
@@ -324,9 +344,16 @@ function render(dt){
 function release(){
  lookBack=false;keys.clear();touch.clear();for(let k of ['left','right','gas','brake','reverse'])$(k).classList.remove('down');
 }
+let centredInPause=false;
 function change(next){
  last=performance.now();
- const rolling=state==='ready'&&next==='drive';state=next;document.body.dataset.state=next;$('overlay').hidden=next!=='pause';if(!rolling)release();tell('',0);size();audio();
+ const rolling=state==='ready'&&next==='drive';
+ if(rolling&&useTilt)tilt.centre();
+ if(next==='pause'){
+  centredInPause=false;
+  $('centre').textContent='Re-centre steering';
+ }
+ state=next;document.body.dataset.state=next;$('overlay').hidden=next!=='pause';if(!rolling)release();tell('',0);size();audio();
  $('motion').hidden=!available;$('motion').textContent=useTilt?'Switch to touch only':'Enable tilt steering';
  $('centre').hidden=!useTilt;
 }
@@ -393,7 +420,7 @@ function pause(){
 function resume(){
  if(state!=='pause')return;
  if(run.online){change(net.rolling?'drive':'ready');return}
- if(useTilt||!run.elapsed)countdown();else change('drive');
+ if(!run.elapsed||useTilt&&!(centredInPause&&tilt.ready))countdown();else change('drive');
 }
 function swap(){
  view=(view+1)%3;first=view===1;$('camera').setAttribute('aria-pressed',String(first));dirty=true;
@@ -422,7 +449,11 @@ $('practice').onclick=()=>launch('practice');
 $('pause').onclick=pause;$('resume').onclick=resume;
 $('restart').onclick=begin;
 $('homeButton').onclick=goHome;
-$('centre').onclick=countdown;
+$('centre').onclick=()=>{
+ if(state!=='pause'||!useTilt)return;
+ centredInPause=tilt.centre();
+ $('centre').textContent=centredInPause?'✓ Steering centred':'Hold upright · Try again';
+};
 $('motion').onclick=async()=>{
  if(useTilt){tilt.stop();useTilt=ready=false;resume();if(state==='drive')tell('Touch steering')}
  else{useTilt=await tilt.start();countdown()}
@@ -542,7 +573,7 @@ function tick(time){
   }
   if(effect&&effect!=='touchdown'&&effect!=='checkpoint'&&effect!=='ocean'){ 
    fx(effect==='boost'||effect==='fuel'?'boost':'skid',0,.68,effect==='gravel'?.49:.93);
-   tell({truck:'Road train!',train:'Train hit!',fuel:'Full tank!',boost:q.charge>1?'BOOST ×'+q.charge:'BOOST!',goo:'Sticky goo!',gravel:'Gravel',oil:'Oil slick',splash:'Water crossing',plunge:'Splash! Hit the boosts!',yeti:'Yeti smash! Try again',web:'Caught in a web!'}[effect],850);
+   tell({marshal:'Police · Slow down',yield:'Give way to tourists',truck:'Road train!',train:'Train hit!',fuel:'Full tank!',boost:q.charge>1?'BOOST ×'+q.charge:'BOOST!',goo:'Sticky goo!',gravel:'Gravel',oil:'Oil slick',splash:'Water crossing',plunge:'Splash! Hit the boosts!',yeti:'Yeti smash! Try again',web:'Caught in a web!'}[effect],850);
   }
   if(crash)tell('Spin out!',820);
   document.body.classList.toggle('boost',q.boost>0);

@@ -1,3 +1,4 @@
+import {capitals} from './capitals.js';
 import {RING} from './courses.js';
 import {expeditions,twoWay,meetingAt,checkpoint} from './expeditions.js';
 import {northOffset} from './nordschleife.js';
@@ -26,10 +27,20 @@ function geometry(){
  const project=({x,y,angle})=>({x:W/2+scale*(x-left-w/2),y:H/2+scale*(y-top-h/2)*(expeditions[current]?5:1),angle});
  const canvas=document.createElement('canvas');canvas.width=W*2;canvas.height=H*2;
  const c=canvas.getContext('2d');c.scale(2,2);
+ const water=capitals[current]?.mapWater;
+ if(water){
+  c.beginPath();
+  for(const poly of water){
+   const start=project(poly[0]);c.moveTo(start.x,start.y);
+   for(const v of poly){const p=project(v);c.lineTo(p.x,p.y)}
+   c.closePath()
+  }
+  c.fillStyle='#0d89b9';c.fill('evenodd');c.strokeStyle='#64dfff';c.lineWidth=1.6;c.stroke()
+ }
  c.beginPath();c.lineJoin='round';
  for(let p of points){const {x,y}=project(p);c.lineTo(x,y)}
  if(!openRoad)c.closePath();
- for(let [width,col] of current===RING?[[6,'#050921'],[4,'#dce6ff'],[1.8,'#545680']]:[[16,'#050921'],[12,'#dce6ff'],[7,'#545680']]){
+ for(let [width,col] of water?[[8,'#061329'],[5,'#f7f5dc'],[2.3,'#647383']]:current===RING?[[6,'#050921'],[4,'#dce6ff'],[1.8,'#545680']]:[[16,'#050921'],[12,'#dce6ff'],[7,'#545680']]){
   c.lineWidth=width;c.strokeStyle=col;c.stroke()
  }
  const flag=project(path((openRoad?length:0)+LINE));

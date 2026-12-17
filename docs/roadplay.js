@@ -1,8 +1,9 @@
+import {junctions} from './capitals.js';
 import {expeditions,meetingAt,twoWay,HALF,REFLECT,ROUND,tideLine,strand,outward} from './expeditions.js';
 import {railSections} from './ghan.js';
 import {GREAT_OCEAN,greatOcean,opposite} from './australia.js';
 import {NULLARBOR,ARCTIC,journeys} from './journeys.js';
-import {current,altitude,bend} from './track.js';
+import {current,altitude,bend,length} from './track.js';
 import {clamp} from './render.js';
 import {trafficAhead} from './freight.js';
 const pumps=journeys[NULLARBOR].pumps;
@@ -47,6 +48,10 @@ export function pitStop(q,ds){
  }
 }
 export function robotLane(q,lane,slot){
+ if(current===29||current===30){
+  const blocked=junctions(current).find(h=>h.s-q.s> -12&&h.s-q.s<85);
+  if(blocked)return -blocked.side*(.62+slot%4*1.24)
+ }
  if(current===NULLARBOR){
   const p=pumps.find(p=>p.s-q.s<245&&p.s-q.s> -55);
   if(p){
@@ -75,6 +80,10 @@ export function roadPads(){
    pad(s,-3.6,2);pad(opposite(s),-3.6,2)
   }
   pad(2978);pad(6030);
+  return pads
+ }
+ if(current===29||current===30){
+  for(let s=128,i=0;s<length-55;s+=213,i++)if(junctions(current).every(j=>Math.abs(j.s-s)>38))pad(s,i%3===1?(i%2?3.2:-3.2):0,i%3===1?2:3);
   return pads
  }
  const trip=expeditions[current];

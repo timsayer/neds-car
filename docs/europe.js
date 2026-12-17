@@ -190,7 +190,7 @@ function lift(root,s,motion,colour){
   box(body,white,0,1.74,0,4.87,.32,3.42);
   for(let i=-1;i<=1;i++)for(let j of sides)box(body,white,i*2.19,.84,j*1.56,.093,1.69,.13);
   box(body,ivory,0,-1.34,0,4.83,.18,3.28);
-  done(body);
+  done(body);cabin.moving=true;
   motion.push([s,t=>{
    const x=k*26*sin(t*.31+s);cabin.position.x=x;cabin.position.y=24.51+8*x/27;cabin.rotation.z=sin(t*2.8)*.044
   }])
@@ -233,6 +233,7 @@ function train(p,motion,s,steam=false){
   for(let j=-2;j<=2;j++)box(unit,glass,x+j*1.67,2.13,0,1.26,1,2.83);
  }
  done(unit,343);
+ unit.moving=true;
  motion.push([s,t=>{unit.position.x=(t*14+s)%145-88}])
 }
 function viaduct(root,s,motion,steam=false){
@@ -540,6 +541,7 @@ function birds(root,s,motion){
  }
  done(g,180);
  const y=g.position.y;
+ g.moving=true;
  motion.push([s,t=>{g.position.y=y+1.8+1.36*sin(t*.61);g.rotation.z=.16*cos(t*.85)}])
 }
 function sheep(root,s,x,j){
@@ -744,6 +746,7 @@ function clifton(root,s,motion){
   for(let k of sides)beam(b,wood,[k*2,-9,0],[k*1.1,-11,0],.12);
   box(b,0xa46737,0,-12,0,2.43,2.34,2.38);done(b,435);
   const height=b.position.y,base=b.position.x;
+  b.moving=true;
   motion.push([s,t=>{b.position.y=height+1.72*cos(t*.66+i);b.position.x=base+3*sin(t*.33+i)}])
  }
 }

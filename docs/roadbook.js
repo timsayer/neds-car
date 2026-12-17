@@ -1,3 +1,4 @@
+import {capitals} from './capitals.js';
 import {townEntry} from './townentry.js';
 import {journeys,NULLARBOR,ARCTIC} from './journeys.js';
 import {expeditions,meetingAt,HALF,strand,outward,tideLine} from './expeditions.js';
@@ -75,7 +76,7 @@ export function roadbook(){
   pump=$('.rb-pump'),alert=$('.rb-alert');
  let previous=-1,lastCar,lastFuel=100,filledUntil=-1;
  return (id,q,run)=>{
-  const coast=id===GREAT_OCEAN,trip=expeditions[id],route=trip||journeys[id];
+  const coast=id===GREAT_OCEAN,trip=expeditions[id],route=trip||journeys[id]||capitals[id];
   if(!run||!coast&&!route){if(!box.hidden)box.hidden=true;return}
   const stops=coast?coastStops:route.stops,finish=stops.at(-1).s;
   if(box.hidden||previous!==id||lastCar!==q){
@@ -89,7 +90,7 @@ export function roadbook(){
     milestones.append(dot)
    }
   }
-  const s=q.dist<0?0:(coast||trip&&!trip.journey)&&q.s<14&&q.dist>14?q.s+(trip?.length??greatOcean.length):q.s;
+  const s=q.dist<0?0:(coast||route?.city||trip&&!trip.journey)&&q.s<14&&q.dist>14?q.s+(route?.length??greatOcean.length):q.s;
   const i=Math.max(0,stops.findLastIndex(t=>townEntry(id,t)<=s)),here=stops[i],to=stops[i+1];
   const welcome=!!(i&&here.border&&s>=here.s&&s-here.s<82);
   const heading=trip?(!trip.journey&&s>=HALF?'To '+trip.from:trip.region==='east'?'Port Douglas':'To '+trip.to):coast?(s>=greatOcean.checkpoint?'Return':'Outbound'):stops.findLast(t=>t.s<=here.s&&t.border)?.border;
@@ -103,6 +104,10 @@ export function roadbook(){
   set(next,to?.name||'Finish line');set(away,to?distance(townEntry(id,to)-s):'');
   next.classList.toggle('rb-long',next.textContent.length>16);
   let warning=trip?tripAlert(trip,s,q,run):coast?coastAlert(s,q,run):id===ARCTIC&&icy(s)?'Ice • Steer gently':'';
+  if(route?.city){
+   const obstacle=route.junctions.find(h=>h.s-s>0&&h.s-s<113);
+   if(obstacle)warning=(obstacle.police?'Police':'Tourists')+(obstacle.side>0?' · Keep left':' · Keep right')
+  }
   if(id===NULLARBOR){
    const fuel=q.fuel??100;
    if(fuel>lastFuel+2)filledUntil=s+96;

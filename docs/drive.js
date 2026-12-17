@@ -1,3 +1,4 @@
+import {yieldLane} from './capitals.js';
 import {expeditions,twoWay,checkpoint,sandDrag,strand,tideLine,outward,HALF} from './expeditions.js';
 import {ghanStep} from './ghan.js';
 import {monsterStrike} from './haunts.js';
@@ -13,7 +14,7 @@ import {journeys,NULLARBOR,ARCTIC} from './journeys.js';
 import {bend,length,wrap,frame,along,depthAt,fordDistance,current,lip,altitude,grade,banking,ramps,nearestRamp,slime} from './track.js';
 import {clamp,PI,TAU,group,box,ball,ring,quad,batch} from './render.js';
 export function fresh(){
- return {railTime:0,railHit:0,charge:0,air:0,vy:0,landing:0,s:0,x:0,side:0,speed:0,steer:0,yaw:0,bounce:0,lap:1,dist:0,spin:0,slide:0,boost:0,oil:0,grit:0,throttle:0,hit:0,drag:0,jolt:0,shock:0,spinLock:0,fall:0,shield:0,webMask:0,fuel:100,checkpoint:0,used:new Set()};
+ return {railTime:0,railHit:0,charge:0,air:0,vy:0,landing:0,s:0,x:0,side:0,speed:0,steer:0,yaw:0,bounce:0,lap:1,dist:0,spin:0,slide:0,boost:0,oil:0,grit:0,throttle:0,hit:0,drag:0,jolt:0,shock:0,spinLock:0,slipTime:0,wall:0,fall:0,shield:0,webMask:0,fuel:100,checkpoint:0,used:new Set()};
 }
 // Follow the actual pitch and bank across each strip. A single flat box can
 // disappear into the high side of a hairpin or float over the inside kerb.
@@ -135,6 +136,7 @@ export function limitAt(s,night,side=-1){
 // assisted karts and their rivals without changing the driver's brakes.
 export function turnLoss(loss){return current===SUMMIT||current===MOON?loss*.75:loss}
 export function topSpeed(mode,night){
+ if(current===29||current===30)return [39,45,51][mode];
  if(current===NED)return [38,43,49][mode];
  if(current===POLLY)return [20,25,31][mode];
  if(current===JESSE)return [24,30,36][mode];
@@ -151,6 +153,50 @@ export function ringPace(s,cap){
  const turn=Math.max(Math.abs(bend(s+15)),Math.abs(bend(s+43))*.84,Math.abs(bend(s+75))*.62);
  return cap*(1-.43*clamp((turn-.002)*29))
 }
+// Advanced used to integrate steering into a heading that lingered for
+// seconds after release. A tiny correction then travelled across the entire
+// road at high speed. Steer relative to the road instead. Ramp up to lock,
+// unwind quickly on release and bound the rate of a lane change in m/s.
+function advancedTurn(q,h,curve,scale,friction,support,night){
+ const speed=Math.abs(q.speed),lock=Math.abs(q.steer);
+ const steer=q.steer*(.39+.61*lock);
+ const edge=clamp((Math.abs(q.x)-limitAt(q.s,night,q.x)+2.15)/2.15);
+ const load=(speed/scale)**2*Math.abs(curve)-9.81*support;
+ const drift=clamp((load/friction-3)/20)*Math.sign(curve)*3.1;
+ const centre=(.36-.19*lock)*q.x+Math.sign(q.x)*edge*4.2;
+ const side=(steer*Math.min(12,7.8+.08*speed)-centre-drift)*clamp(speed/20);
+ // Only a sustained, heavy steering input at the grip limit can spin a
+ // kart. Preserve feedback from bumps, wheelspin and slippery surfaces.
+ const sliding=!q.spinLock&&!q.bounce&&q.speed>16&&q.slide>.88&&lock>.64&&
+  (load>22||q.oil||friction<.6);
+ q.slipTime=sliding?q.slipTime+h:0;
+ const crash=q.slipTime>.46;
+ if(crash){
+  q.spin=1.12;q.spinLock=2.52;q.boost=0;q.speed*=.76;q.hit=.46;
+ }
+ if(!q.bounce){
+  q.side+=((q.spin?0:side)-q.side)*(1-Math.exp(-11*friction*h));
+  const yaw=Math.atan2(q.side,Math.max(8,speed))*(q.speed<0?-1:1);
+  q.yaw+=(yaw-q.yaw)*(1-Math.exp(-12*h))
+ }
+ return crash
+}
+function scrape(q,limit,airborne){
+ const side=Math.sign(q.x),force=clamp((Math.abs(q.side)-1)/9);
+ q.x=side*(limit-.01);
+ // A barrier runs along the road. Shed lateral speed first. One strike
+ // should never be charged again every frame, even if the driver holds in.
+ if(q.wall>0){
+  q.side=side*Math.min(0,q.side*side);
+  return false
+ }
+ q.wall=.55;
+ if(!airborne)q.speed*=.94-.16*force;
+ q.side=-side*(1.8+2.5*force);q.bounce=.11+.08*force;
+ q.hit=.19+.13*force;q.yaw=-side*(.05+.10*force);
+ if(force>.34)q.boost=0;
+ return true
+}
 export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,items=[],reverse=false){
  let hit=false,effect='',crash=false,scare;
  const trip=expeditions[current],shared=twoWay(current),aus=current===GREAT_OCEAN,nullarbor=current===NULLARBOR,arctic=current===ARCTIC;
@@ -165,7 +211,7 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
   const ramp=moon?nearestRamp(q.s):lip;
   const laneAssist=loop||moon&&(ramp===lip||q.s>ramp-153)&&q.s<=ramp;
   const bay=nullarbor?bayWidth(q.s):0,ice=arctic&&icy(q.s),empty=nullarbor&&!q.fuel;
-  const scale=trip?(openRoad?1.94:2.55):openRoad?2.06:ned?2.03:polly||current===JESSE?1.34:ring?2.85:((uk||aus)?2.35:1);
+  const scale=current===29||current===30?2.12:trip?(openRoad?1.94:2.55):openRoad?2.06:ned?2.03:polly||current===JESSE?1.34:ring?2.85:((uk||aus)?2.35:1);
   const incline=ned?grade(q.s)*.68:summit||ring||uk||aus||trip||openRoad?grade(q.s):0,bank=banking(q.s);
   // Keep the downhill rush and the launch ramp's take-off speed.
   const slope=incline>0&&Math.abs(q.s-lip)>20?incline*.78:incline;
@@ -219,7 +265,12 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
   if(loop)q.speed=Math.max(27,q.speed);
   if(goo)q.speed*=Math.exp(-.52*goo*h);
   if(water)q.speed*=Math.exp(-1.23*water*h);
-  q.steer+=(input-q.steer)*(1-Math.exp(-(q.oil?3.6:ice?4.4:10)*h));
+  const manual=pro&&!q.bot;
+  if(q.wall>0)q.wall=Math.max(0,q.wall-h);
+  if(!manual||airborne||laneAssist)q.slipTime=0;
+  const unwind=input*q.steer<0||Math.abs(input)<Math.abs(q.steer);
+  const response=q.oil?3.6:ice?4.4:manual?(unwind?18:6.5):10;
+  q.steer+=(input-q.steer)*(1-Math.exp(-response*h));
   let edge=clamp((Math.abs(q.x)-4.33)/2.5);
   let push=(easy?7.45:9.16)*q.steer-(easy?1.06:.52)*q.x-(easy?65:104)*turn;
   push-=Math.sign(q.x)*edge*(easy?1.5:1);
@@ -242,17 +293,7 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
    if(!q.bounce)q.side+=(requested-q.side)*(1-Math.exp(-5.2*friction*h));
    q.yaw+=(Math.atan2(q.side,Math.max(6,q.speed))-q.yaw)*(1-Math.exp(-6*h));
   }else if(pro&&!laneAssist){
-   // Integrate yaw relative to the current road tangent. Tyre grip limits the
-   // lateral acceleration, so braking before a bend leaves room to steer.
-   let steering=q.steer*(.066/(1+q.speed*.023/scale));
-   let grip=(17*friction+9.81*support)/Math.max(1,(q.speed/scale)**2);
-   let yawRate=(clamp(steering,-grip,grip)-curve/(1-curve*q.x))*q.speed;
-   if(!q.spin&&!q.bounce)q.yaw=clamp(q.yaw+(yawRate-.57*q.yaw)*h,-.96,.96);
-   if(!q.spinLock&&!q.spin&&q.slide>.88&&q.speed>16&&(Math.abs(q.steer)>.51||Math.abs(q.yaw)>.44||q.oil)){
-    q.spin=1.12;q.spinLock=2.52;q.boost=0;q.speed*=.76;q.hit=.46;crash=true
-   }
-   if(q.spin)q.yaw*=Math.exp(-5*h);
-   if(!q.bounce)q.side+=(Math.sin(q.yaw)*q.speed-q.side)*(1-Math.exp(-8*friction*h));
+   if(advancedTurn(q,h,curve,scale,friction,support,night))crash=true
   }else{
    if(laneAssist)push=1.85*(4.24*q.steer-q.x);
    if(!q.bounce)q.side+=(push*(q.speed/(17.7*scale))-q.side)*(1-Math.exp(-4.62*friction*h));
@@ -265,19 +306,19 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
   if(q.fall){q.speed=0;q.side=0}
   const limit=limitAt(q.s,night,q.x);
   if(bay&&q.x< -limit&&q.x< -7&&!backing){q.x=-limit+.01;q.side=Math.max(0,q.side)}
-  if(Math.abs(q.x)>limit){
+  if(Math.abs(q.x)>limit&&manual){
+   if(scrape(q,limit,airborne))hit=true
+  }else if(Math.abs(q.x)>limit){
    q.x=Math.sign(q.x)*(limit-.01);q.side=-Math.sign(q.x)*4.65;q.bounce=.36;
    if(!airborne)q.speed*=easy?.82:pro?.45:.64;hit=true;
    if(!easy){q.hit=.33;q.boost=0;q.yaw=-Math.sign(q.x)*.18}
-   if(!airborne&&!loop&&pro&&!q.bot&&!backing&&q.steer*Math.sign(q.x)>.35){
-    q.speed=q.side=q.bounce=0;q.yaw=0;q.x=Math.sign(q.x)*limit;
-   }
   }
   const oldS=q.s;
   const ds=h*q.speed*Math.cos(q.yaw)/clamp(1-curve*q.x,.76,1.24);
   q.dist+=ds;q.s=station(q.s+ds);
   if(openRoad){q.dist=q.s;q.lap=1}
   else q.lap=1+Math.max(0,Math.floor((q.dist-14)/length));
+  if(current===29||current===30)effect=yieldLane(q,current,oldS,ds)||effect;
   if(nullarbor){
    q.railTime+=h;
    effect=pitStop(q,ds)||effect;
@@ -337,13 +378,23 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
 }
 export function newMotion(){
  let pitch=0;
- let samples=0,zero=null,current=null,last=0,source='',filtered=0,active=false,stable=0;
+ let samples=0,zero=null,current=null,last=0,source='',filtered=0,active=false;
  const delta=x=>Math.atan2(Math.sin(x),Math.cos(x));
+ const ready=()=>samples>=4&&performance.now()-last<1200;
+ // Use the settled position at GO. The first few frames can include
+ // picking the phone up or turning it into landscape. Never auto-trim a
+ // deliberate turn while driving. The pause menu can request a new centre.
+ function centre(){
+  if(!ready())return false;
+  zero=current;filtered=0;samples=18;
+  return true
+ }
  function receive(x,y,kind,time,z=0){
-  if(!active||!Number.isFinite(x+y)||Math.hypot(x,y)<.19)return;
+  if(!active||!Number.isFinite(x+y+z))return;
+  if(Math.hypot(x,y)<.19){if(source===kind)filtered=0;return}
   if(kind!==source){
    if(source&&time-last<700)return;
-   source=kind;zero=null;samples=0;current=null;filtered=0;stable=0;
+   source=kind;zero=null;samples=0;current=null;filtered=0;
   }
   // Tilt away from vertical is independent of rotation within the screen plane.
   pitch+=(Math.atan2(Math.abs(z),Math.hypot(x,y))*180/PI-pitch)*(samples?.23:1);
@@ -357,8 +408,9 @@ export function newMotion(){
   let deflection=-delta(current-zero)*180/PI;
   const dead=Math.abs(deflection)<3.5?0:deflection-Math.sign(deflection)*3.5;
   const target=Math.sign(dead)*clamp(Math.abs(dead)/16);
+  // Suppress noise in the output only. Clearing the filter every sample
+  // used to make small tilts disappear entirely on faster phone sensors.
   filtered+=(target-filtered)*(1-Math.exp(-9*elapsed/1000));
-  if(Math.abs(filtered)<.025)filtered=0;
  }
  function listenMotion(e){
   let g=e.accelerationIncludingGravity;
@@ -369,7 +421,7 @@ export function newMotion(){
   const b=e.beta*PI/180,a=e.gamma*PI/180;
   receive(-Math.cos(b)*Math.sin(a),Math.sin(b),'orientation',performance.now(),Math.cos(b)*Math.cos(a));
  }
- function reset(){samples=0;zero=null;filtered=0;current=null;source='';last=0;stable=0}
+ function reset(){samples=0;zero=null;filtered=0;current=null;source='';last=0}
  function stop(){active=false;reset();window.removeEventListener('devicemotion',listenMotion);window.removeEventListener('deviceorientation',listenOrientation)}
  async function start(){
   stop();active=true;
@@ -380,5 +432,5 @@ export function newMotion(){
   window.addEventListener('devicemotion',listenMotion);window.addEventListener('deviceorientation',listenOrientation);
   return true;
  }
- return {start,stop,reset,receive,get ready(){return samples>=4&&performance.now()-last<1200},get power(){return this.ready?(pitch>31?1:pitch<14?-1:0):0},get value(){return this.ready?filtered:0}};
+ return {start,stop,reset,centre,receive,get ready(){return ready()},get power(){return ready()?(pitch>31?1:pitch<14?-1:0):0},get value(){return ready()&&Math.abs(filtered)>=.025?filtered:0}};
 }

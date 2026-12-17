@@ -11,6 +11,7 @@ import {geraldton} from './geraldton.js';
 import {redCentre} from './redcentre.js';
 import {ghanView} from './ghanview.js';
 import {pacific} from './pacific.js';
+import {verges} from './verges.js';
 import {bigWild} from './bigwild.js';
 
 const {abs,sin,cos,max,min}=Math;
@@ -121,7 +122,8 @@ function ground(root,data){
   for(const k of both){
    const inner=k!==coast||inland(r,s),dry=arid(r,s),island=r==='west'&&s>750&&s<1070;
    const sand=beach(r,s)||r==='west'&&near(s,[[2540,2970],[7220,8000]]);
-   const verge=sand?0xf5dfb0:dry?red?0xc86842:0xc7894e:island?0x9ca65c:0x819a55;
+   const hot=red&&s>5520&&s<6020,spinifex=red&&s>2890&&s<4800;
+   const verge=sand?0xf5dfb0:dry?red?hot?0xd69357:spinifex?0xc65228:0xb35a37:0xc7894e:island?0x9ca65c:0x819a55;
    const dune=red?0x9b4432:0xb26a45;
    const {pos}=frame(s);
    const a=slice(s,k,s),b=slice(s+4,k,s);
@@ -130,7 +132,13 @@ function ground(root,data){
     [verge,verge,pos.y>5?0xd79d6d:0xffe5b3,0xfddfaa,0xffefd5,0xafffed,0x48decf];
    for(let j=1;j<a.length;j++){
     const spec=!inner&&j>=6?(j===6?-1.46:-1.42):!inner&&j>=3?(j===3&&pos.y>5?-1.32:-1.09):dry||sand?(j<4?-1.09:-1.275):-.95;
-    terrain.face(a[j-1],a[j],b[j],b[j-1],shelf[j-1],spec)
+    if(j===1&&!sand&&!gorge(r,s)&&(r!=='red'||!rail(s))){
+     const side=(t,q,s)=>t[0].clone().lerp(t[1],q+.047*sin(s*.59)+.035*cos(s*1.33));
+     const p=side(a,.15,s),q=side(b,.15,s+4),v=side(a,.34,s),w=side(b,.34,s+4);
+     terrain.face(a[0],p,q,b[0],dry?0x8e4a31:0x89705a,-1.09);
+     terrain.face(p,v,w,q,dry?0xe3975c:0xbf9e75,-1.09);
+     terrain.face(v,a[1],b[1],w,verge,spec)
+    }else terrain.face(a[j-1],a[j],b[j],b[j-1],shelf[j-1],spec)
    }
    if(s===0||s+4===LEG||inner&&k===coast&&(!inland(r,s-4)||!inland(r,s+4))||bridge(r,s-4)||bridge(r,s+4)||gorge(r,s-4)||gorge(r,s+4)){
     const row=s+4===LEG||bridge(r,s+4)||gorge(r,s+4)||inner&&k===coast&&!inland(r,s+4)?b:a;
@@ -231,7 +239,7 @@ function signage(root,data){
 // silhouettes by habitat, keeping the wildlife, sightlines and rail bed open.
 const clearings={
  west:[[0,480],[702,1060],[1280,1370],[1510,1610],[1770,2010],[2490,3000],[3000,3880],[4430,4950],[5470,5900],[6030,6670],[6800,6990],[7020,7190],[7520,8000]],
- east:[[0,265],[776,1150],[1220,1300],[1770,2360],[2820,2930],[3040,3160],[3380,3550],[3730,3990],[4130,4460],[4510,4810],[6030,6400],[6670,6750],[7240,7450],[7790,8000]],
+ east:[[0,265],[776,1150],[1220,1300],[1770,2360],[2820,2930],[3040,3160],[3380,3550],[3730,3990],[4130,4460],[4510,4810],[5340,5780],[6030,6400],[6670,6750],[7240,7450],[7790,8000]],
  red:[[0,200],[475,601],[893,1490],[1610,1720],[2420,2540],[2770,2910],[3420,3600],[3780,4170],[4640,5070],[5710,5950],[6260,6430],[6700,6820],[7340,8000]]
 };
 function resortPalm(r){
@@ -282,13 +290,15 @@ function plant(root,data){
   const forest=!dry&&(r==='west'?s>1590&&s<2560:r==='east'?s<1270||s>2530&&s<3950||s>6740:s<1720||s>7420);
   const inTown=data.towns.some(([d])=>abs(s-d+35)<30);
   for(const k of both){
+   // Keep the sightline across the spinifex to Uluṟu open in both directions.
+   const low=r==='red'&&k===-1&&s>4150&&s<4310;
    const beyond=k!==coast||inland(r,s);
    if(!clear&&!inTown&&!train){
     const pt=f.at(k*(9.85+rnd()*1.28),-.13);
     const plant=rnd()<.7?grass[+dry]:dry?stone:shrubs[(s|0)&1];
     stamp(root,plant||shrubs[0],pt,rnd()*TAU,.44+rnd()*.46,140);
     if((warm||forest||rnd()<.23)&&rnd()<(beyond?.84:.22)){
-     stamp(root,(warm?palms:gums)[rnd()<.5?0:1],f.at(k*12.64,-.22),rnd()*TAU,.67+rnd()*.56,246)
+     stamp(root,(low?shrubs:warm?palms:gums)[rnd()<.5?0:1],f.at(k*(warm?15.2:12.64),-.22),rnd()*TAU,.67+rnd()*.56,246)
     }
    }
    if(!beyond||clear&&s>3050&&s<3880||clear&&r==='west'&&s>=6020&&s<6690)continue;
@@ -300,7 +310,7 @@ function plant(root,data){
     const choice=dry?(rnd()<.61?stone:rnd()<.59?shrubs[1]:gums[0]):(warm&&layer===0?palms:gums)[rnd()<.5?1:0];
     const scale=dry?.84+rnd()*1.58:.75+rnd()*1.15+layer*.31;
     const pt=V(p.x+k*d,p.y-.81+(layer===2&&!dry?8:0),p.z);
-    stamp(root,choice,pt,rnd()*TAU,scale,layer===2?385:277)
+    stamp(root,low&&choice===gums[0]?shrubs[0]:choice,pt,rnd()*TAU,scale,layer===2?385:277)
    }
   }
  }
@@ -336,6 +346,9 @@ export function australianWorld(root){
  root.coastalTerrain=true;
  const data=expeditions[current],r=data.region;
  road(root,data);ground(root,data);plant(root,data);
+ verges(root,data,s=>!gorge(r,s)&&!bridge(r,s)&&!beach(r,s)&&
+   (r!=='red'||!rail(s))&&(r!=='west'||!near(s,[[3010,3830],[4480,4930]]))&&
+   (r!=='east'||!near(s,[[12,250],[837,992],[1818,1950],[2204,2316],[4090,4410],[4528,4596],[4738,4800],[7260,7398]])));
  const updates=r==='west'?[western(root),geraldton(root)]:r==='east'?[pacific(root)]:[redCentre(root),ghanView(root)];
  updates.push(bigWild(root,r),signage(root,data));
  if(r==='west')updates.push(spray(root));

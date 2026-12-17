@@ -1,3 +1,4 @@
+import {prepareJunctions} from './capitals.js';
 import {expeditions,expeditionSamples,LEG,TURN,REFLECT} from './expeditions.js';
 import {courses,SUMMIT,MOON,RING,NED} from './courses.js';
 import {nedMarkers} from './nedpath.js';
@@ -44,7 +45,8 @@ export function chooseTrack(id){
  const trip=expeditions[current];
  if(trip)count=trip.length/2;
  if(current===NED)count=8192;
- const curve=curves[current];curve.arcLengthDivisions=current===RING||current===NED?8192:2000;
+ if(courses[current].city)count=6144;
+ const curve=curves[current];curve.arcLengthDivisions=courses[current].city?12000:current===RING||current===NED?8192:2000;
  length=trip?trip.length:current===RING?20832:(ukCourses[current]?.length||(current===GREAT_OCEAN?greatOcean.length:(journeys[current]?.length||curve.getLength())));
  if(!paths.has(curve)){
   path=trip?expeditionSamples(trip,T):openRoad?journeySamples(journeys[current],count,T):current===GREAT_OCEAN?coastSamples(count,T):
@@ -85,6 +87,37 @@ export function chooseTrack(id){
    const scale=ukCourses[current].length/curve.getLength();
    path.forEach(p=>{p.x*=scale;p.z*=scale;p.y*=scale*.18})
   }
+  if(courses[current].city){
+   const data=courses[current];
+   // Filter the close-spaced corner controls over a fixed world distance.
+   // Redistribute samples by arc length to keep the speed and HUD honest.
+   const smooth=path.map((_,i)=>{
+    const p=V();let total=0;
+    for(let j=-40;j<=40;j++){
+     const w=Math.exp(-.5*(j*length/count/12)**2);
+     p.addScaledVector(path[(i+j+count)%count],w);total+=w
+    }
+    return p.divideScalar(total)
+   });
+   const acc=[0];
+   for(let i=0;i<count;i++)acc.push(acc[i]+smooth[i].distanceTo(smooth[(i+1)%count]));
+   length=data.length=acc[count];
+   let k=0;
+   path=path.map((_,i)=>{
+    const t=i*length/count;
+    while(acc[k+1]<t)k++;
+    return smooth[k].clone().lerp(smooth[(k+1)%count],(t-acc[k])/(acc[k+1]-acc[k]))
+   });
+   for(const e of [...data.stops,...data.bridges]){
+    let distance=Infinity;
+    for(let j=0;j<count;j++){
+     const d=(path[j].x-e.anchor[0])**2+(path[j].z+e.anchor[1])**2;
+     if(d<distance){distance=d;e.s=j*length/count}
+    }
+   }
+   data.stops.push({s:length+14,name:'Finish line',anchor:data.stops[0].anchor});
+   prepareJunctions(data)
+  }
   const tangents=path.slice(0,count).map((_,i)=>point(length*i/count+1).sub(point(length*i/count-1)).normalize());
   slopes=tangents.map(p=>p.y);
   const step=Math.max(1,Math.round(3*count/length));
@@ -124,6 +157,7 @@ export function chooseTrack(id){
   });
   paths.set(curve,{path,turns,banks,slopes,lip,ramps,peak})
  }else ({path,turns,banks,slopes,lip,ramps,peak}=paths.get(curve));
+ if(courses[current].city)length=courses[current].length;
 }
 export function fordDistance(s){return Math.abs(s-(courses[current]?.ford??-1)*length)}
 export function depthAt(s,x){

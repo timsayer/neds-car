@@ -1,6 +1,6 @@
 // Short visible sections through the Red Centre. The same centreline and
 // race clock drive the level crossing signals, train meshes and collisions.
-import {V,group,box,cyl,ball,rod,quad,shade,batch,PI,clamp} from './render.js';
+import {group,box,cyl,ball,rod,quad,shade,batch,PI,clamp} from './render.js';
 import {frame,along} from './track.js';
 import {ribbonBatch,seeded} from './ribbons.js';
 import {sign} from './coastsign.js';
@@ -47,6 +47,7 @@ function locomotive(){
  box(g,claret,0,3.46,-6.074,.14,1.3,.117);
  box(g,white,0,4.16,-6.11,3.97,.131,.45);
  for(const k of both){
+  camel(g,k);
   box(g,0x32536c,.89*k,3.54,-6.05,1.55,.74,.054);
   rod(g,dark,[.22*k,3,-6.11],[1.47*k,3.55,-6.11],.033,.1,5);
   box(g,ink,k*1.976,3.44,-4.77,.058,1.02,1.92);
@@ -78,41 +79,101 @@ function locomotive(){
  box(g,0xf7d2af,0,4.33,-6.02,.22,.18,.046);
  return batch(g)
 }
-function sleeper(){
+// Lounges have long windows. The diner has pairs of lamps, a laid table
+// and two facing seats at every opening. No transparent passes on mobile.
+function panorama(g,k,diner){
+ const gold=0xf6be55;
+ for(let i=0;i<5;i++){
+  const z=i*2.16-4.76;
+  box(g,claret,k*1.953,3.1,z,.064,1.54,2.18);
+  box(g,dark,k*1.991,3.1,z,.054,1.263,1.97);
+  box(g,diner?0x734339:0x466577,k*2.023,3.1,z,.026,1.14,1.831);
+  box(g,0xffdaa0,k*2.041,3.65,z,.035,.089,1.84,0,-1);
+  for(const side of both){
+   box(g,diner?0xb9462e:0x228477,k*2.05,2.76,z+side*.744,.065,.451,.23);
+   box(g,0xdaa354,k*2.067,3.33,z+side*.855,.064,.564,.131)
+  }
+  if(diner){
+   box(g,white,k*2.071,2.67,z,.047,.196,1.26);
+   cyl(g,gold,k*2.09,2.93,z,.032,.43,.042,5);
+   cyl(g,0xffee9c,k*2.091,3.13,z,.239,.236,.106,7,-1);
+   for(const side of both)box(g,0xffefd7,k*2.08,2.84,z+.422*side,.054,.122,.127)
+  }else{
+   // A silhouette behind the gleam of the carriage window.
+   const b=i%2?-.36:.36;
+   ball(g,0x21343c,k*2.06,2.72,z+b,.097,.38,.307,0,6);
+   ball(g,0x2b2621,k*2.062,3.15,z+b,.09,.24,.194,0,6);
+   box(g,0x79a7bd,k*2.125,3.2,z-b,.04,.78,.112).rotation.x=.41
+  }
+ }
+}
+// Original small camel silhouette, drawn with the same colour as the nose
+// chevrons. The fore and hind legs point along the locomotive's direction.
+function camel(g,k){
+ const part=(a,b,d,f)=>quad(g,white,...[a,b,d,f].map(([z,y])=>[k*1.791,y+3.32,z+2.24]));
+ part([-.54,.13],[-.3,.46],[.06,.55],[.43,.14]);
+ part([-.61,.24],[.45,.19],[.34,-.13],[-.48,-.13]);
+ part([-.49,-.06],[-.68,.06],[-.75,.57],[-.57,.51]);
+ part([-.65,.47],[-.93,.48],[-.86,.63],[-.62,.63]);
+ for(const [hip,foot] of [[-.42,-.57],[-.29,-.23],[.26,.16],[.32,.64]])part([hip-.07,0],[hip+.08,0],[foot+.039,-.55],[foot-.084,-.55])
+}
+function carriage(style){
  const g=group(null);
  axles(g,false);
  box(g,silver,0,2.66,0,3.88,2.95,14.36,.18,.23);
- box(g,steel,0,4.17,0,3.72,.43,14.26,.172,.27);
+ // Roll the stainless steel over the roof instead of a flat grey lid.
+ for(let j=0;j<10;j++){
+  const rim=(i,d)=>[1.93*Math.sin((i-5)*.314),3.96+.59*Math.cos((i-5)*.314),7.15*d];
+  quad(g,[steel,silver,0xdde6e2,0xc4d5d8,0xebf1ec][Math.min(j,9-j)],rim(j,-1),rim(j,1),rim(j+1,1),rim(j+1,-1)).gloss=.27
+ }
  box(g,dark,0,2.78,0,1.61,2.72,14.96,.057);
  box(g,silver,0,4.53,4.11,2.17,.4,2.1,.094,.17);
  for(const k of both){
-  // Horizontal fluted metal, warm cabin windows and narrow end doors.
   for(let i=0;i<6;i++)box(g,i%2?0xe7eef1:steel,1.95*k,1.44+i*.154,0,.054,.071,13.99,0,.21);
   box(g,claret,k*1.954,2.44,0,.078,.16,13.93);
-  box(g,white,k*1.95,3.86,0,.065,.062,13.86);
-  for(let i=0;i<7;i++){
+  box(g,white,k*1.95,3.94,0,.065,.082,13.86);
+  if(style==='diner'||style==='lounge')panorama(g,k,style==='diner');
+  else if(style==='power'){
+   for(let i=-2;i<3;i++){
+    const z=2.37*i-.47;
+    box(g,iron,k*1.966,3.1,z,.082,1.22,1.89);
+    for(let n=0;n<6;n++)box(g,steel,k*2.046,2.625+.2*n,z,.094,.08,1.78);
+    if(i<2)box(g,white,k*2.018,3.2,z+1.11,.05,1.28,.087)
+   }
+   for(let j=-1;j<2;j++){
+    const z=3.03*j-.95;
+    cyl(g,dark,k*.59,4.565,z,.51,.17,.51,10);
+    for(let m=-1;m<2;m++)box(g,steel,k*.59+.24*m,4.66,z,.048,.061,.85)
+   }
+  }else for(let i=0;i<7;i++){
    const z=i*1.59-5.43;
    box(g,ink,k*1.956,3.14,z,.067,1.01,1.29,.029);
    box(g,i%3===0?0xe2b777:0x30516a,k*1.995,3.15,z,.046,.863,1.163);
-   box(g,i%3===0?0xf6d991:0x638093,k*2.02,3.45,z,.023,.203,1.157);
+   const drop=i%3===2?.62:i%3===1?.29:.14;
+   box(g,i%3===0?0xf6d991:0x92afbf,k*2.02,3.566-drop*.5,z,.023,drop,1.157);
    box(g,iron,k*2.023,3.17,z-.395,.03,.872,.041)
   }
   box(g,gunmetal,1.986*k,2.67,5.97,.072,2.73,1.32);
   box(g,silver,2.021*k,2.64,5.97,.05,2.58,1.16);
   box(g,dark,2.06*k,3.09,5.97,.038,.92,.79);
   box(g,gold,2.1*k,2.39,5.49,.055,.36,.067);
-  box(g,0xff2414,1.5*k,2.5,7.21,.23,.25,.05,0,-1)
+  if(style==='tail')box(g,0xff2414,1.5*k,2.5,7.21,.23,.25,.05,0,-1)
+ }
+ if(style==='tail'){
+  box(g,iron,0,2.44,7.49,1.611,2.66,.081);
+  box(g,ink,0,2.931,7.556,1.16,1.01,.07);
+  for(const k of both)box(g,white,.343*k,2.139,7.55,.86,.123,.072).rotation.z=k*.66
  }
  return batch(g)
 }
-function consist(root,loco,coach){
+function consist(root,layouts){
  const train=group(root);
  const cars=Array.from({length:coaches},(_,i)=>{
-  const model=group(train);model.moving=true;model.data=(i<2?loco:coach).data;
+  const model=group(train);model.moving=true;model.data=layouts[i].data;
   if(i<2){
    for(const k of both){
-    const plaque=sign(model,'THE GHAN',6.17,1.323,red,white);
-    plaque.rotation.y=k*PI/2;plaque.position.set(1.76*k,3.28,-.12)
+    const plaque=sign(model,'THE GHAN',3.82,1.08,red,white);
+    plaque.rotation.y=k*PI/2;plaque.position.set(1.775*k,3.28,-.855)
    }
   }
   return model
@@ -256,14 +317,15 @@ function pose(cars,section,nose){
  }
 }
 export function ghanView(root){
- const loco=locomotive(),coach=sleeper(),signals=[];
+ const loco=locomotive(),signals=[];
+ const layouts=[loco,loco,...['power','sleeper','diner','lounge','tail'].map(carriage)];
  for(const section of railSections){
   trackbed(root,section);
   for(const at of section.crossings)signals.push(crossing(root,section,at))
  }
  // Reuse at most two visible consists. A section can have several trains
  // on the timetable, but only the short interval around the camera is drawn.
- const fleet=[consist(root,loco,coach),consist(root,loco,coach)];
+ const fleet=[consist(root,layouts),consist(root,layouts)];
  return (_,q)=>{
   const t=q?.railTime||0,s=stationOnRail(q?.s||0);
   for(const blink of signals)blink(t,s);

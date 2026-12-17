@@ -18,13 +18,22 @@ One browser profile holds one online driver key. After the first ranked result o
 
 ## Driving
 
-Beginner provides automatic acceleration and lane assistance. Intermediate uses GO and BRAKE with guided steering. Advanced adds spins and reverse. Tilt to turn or use the on-screen controls. If motion sensors are available you can enable Tilt pedals in the harder modes. Hold the device upright to brake, tip its top edge away from you to accelerate, and use the buttons to override it. Steering is calibrated during the countdown. Motion needs HTTPS and permission on supported devices.
+Beginner provides automatic acceleration and lane assistance. Intermediate uses GO and BRAKE with guided steering. Advanced adds spins and reverse. Tilt to turn or use the on-screen controls. If motion sensors are available you can enable Tilt pedals in the harder modes. Hold the device upright to brake, tip its top edge away from you to accelerate, and use the buttons to override it. Hold the phone in your normal driving position as the countdown reaches GO. If your grip changes, tap Pause → Re-centre steering and wait for the tick before resuming. In Advanced, tap an arrow to make small corrections or hold it to change lane. Release it to settle the kart. Clipping the barrier costs some speed, with more lost for a harder impact. Motion needs HTTPS and permission on supported devices.
 
 On a keyboard use the arrows or WASD, X for reverse, C for chase, cockpit or overhead view and hold R to look back. P pauses solo play. The mirror button works while held.
 
 In **Solo → Quick race** or **Classics**, select 1–9 computer opponents next to **Race computer**. The game remembers your selection on this device. Drivers have their own pace, braking, acceleration and overtaking preferences. The starting order and form change between races. Story keeps four rivals. Only races with friends count towards the online rankings.
 
-Solo also offers time trials and practice. Practice is endless on circuits and ends at the destination on one-way routes. Story awards one star for finishing, two for a podium and three for a win. A finish opens the next chapter. All 24 World Tour entries and both Classics are open immediately for quick races and friends. Three Australian entries have a separate one-way option, giving 29 playable layouts. Story keeps the original five chapters. Classics keeps Sunny and Halloween with their original karts. [Track and sound credits](docs/credits.html).
+Solo also offers time trials and practice. Practice is endless on circuits and ends at the destination on one-way routes. Story awards one star for finishing, two for a podium and three for a win. A finish opens the next chapter. All 26 World Tour entries and both Classics are open immediately for quick races and friends. Three Australian entries have a separate one-way option, giving 31 playable layouts. Story keeps the original five chapters. Classics keeps Sunny and Halloween with their original karts. [Track and sound credits](docs/credits.html).
+
+## City circuits
+
+Both races default to one lap. In the chase view, the camera glances towards nearby landmarks. The race map shows the river. Watch the yellow warnings for a police checkpoint or a crowd on a traffic island. Follow the arrow to pass on the open side. If you get too close the kart slows and steers away from the visitors.
+
+* [London](https://timsayer.github.io/neds-car/?track=london&v=16) starts southbound at Tower Bridge. Head past the Shard and Borough Market, take Southwark Bridge onto the north bank and follow the Embankment. Cross Waterloo Bridge to the London Eye. Take Westminster Bridge towards Big Ben, then return by Whitehall, Trafalgar Square, Fleet Street, St Paul’s and the Tower of London. A simulated Beginner lap took 2 min 9 s with boosts and 2 min 18 s without.
+* [Paris](https://timsayer.github.io/neds-car/?track=paris&v=16) runs down the Champs-Élysées to Concorde, then past the Madeleine, Palais Garnier and the Louvre. Pont d’Arcole and Petit Pont take you across the two arms of the Seine via Notre-Dame. Continue to the Panthéon and Orsay, then cross Pont Royal and Pont Alexandre III for Les Invalides. Pass the Eiffel Tower, take Pont d’Iéna to the Trocadéro and return past the Arc de Triomphe. A simulated Beginner lap took 2 min 26 s with boosts and 2 min 37 s without.
+
+The street bends, riverbanks and monuments share a local projection of latitude and longitude. The courses are compressed for racing, with wider lanes, rounded turns, shortcuts through pedestrian spaces and some moved buildings for sight lines. They are fictional closed circuits. Use a street map for real journeys.
 
 ## Road trips
 
@@ -34,13 +43,13 @@ Choose **Solo** for a time trial, practice or a race against up to nine computer
 
 | One-way route | What to look for | Approximate time |
 | --- | --- | --- |
-| [Land’s End to John o’ Groats](https://timsayer.github.io/neds-car/?track=lands-end&v=15) | Exeter’s quayside and twin cathedral towers, Taunton’s market and cricket ground, the Avon Gorge beneath Clifton Suspension Bridge and the Forth crossings. | 3 min 54 s |
-| [Nullarbor Run](https://timsayer.github.io/neds-car/?track=nullarbor&v=15) | Start at Ceduna’s oyster, pass the Penong windmills, a giant wombat and whales at Head of Bight, then race through to Norseman. | 4 min 52 s with three stops |
-| [Cape Town to Cairo](https://timsayer.github.io/neds-car/?track=cape-to-cairo&v=15) | Climb out of the Big Hole, pass the Three Dikgosi in Gaborone and cross the gorge at Victoria Falls on the way north. | 5 min 39 s |
-| [Route 66](https://timsayer.github.io/neds-car/?track=route-66&v=15) | Cross the Mississippi on the bent Chain of Rocks Bridge, then look out for Tulsa’s Blue Dome and the Mojave’s Joshua trees. | 5 min 5 s |
-| [Arctic Ice Road](https://timsayer.github.io/neds-car/?track=arctic&v=15) | Pass the sternwheeler in Whitehorse, the dredge near Dawson and the ice-cored hills outside Tuktoyaktuk. | 4 min 49 s |
-| [Venice to the Dolomites](https://timsayer.github.io/neds-car/?track=venice&v=15) | Cross the lagoon, drive past the arcades and bell towers of the Veneto and climb through Cortina to Passo Giau. | 4 min 53 s |
-| [Silk Road](https://timsayer.github.io/neds-car/?track=silk-road&v=15) | Chase the balloons out of Cappadocia and follow the caravan east to Xi’an. | 5 min 17 s |
+| [Land’s End to John o’ Groats](https://timsayer.github.io/neds-car/?track=lands-end&v=16) | Exeter’s quayside and twin cathedral towers, Taunton’s market and cricket ground, the Avon Gorge beneath Clifton Suspension Bridge and the Forth crossings. | 3 min 54 s |
+| [Nullarbor Run](https://timsayer.github.io/neds-car/?track=nullarbor&v=16) | Start at Ceduna’s oyster, pass the Penong windmills, a giant wombat and whales at Head of Bight, then race through to Norseman. | 4 min 52 s with three stops |
+| [Cape Town to Cairo](https://timsayer.github.io/neds-car/?track=cape-to-cairo&v=16) | Climb out of the Big Hole, pass the Three Dikgosi in Gaborone and cross the gorge at Victoria Falls on the way north. | 5 min 39 s |
+| [Route 66](https://timsayer.github.io/neds-car/?track=route-66&v=16) | Cross the Mississippi on the bent Chain of Rocks Bridge, then look out for Tulsa’s Blue Dome and the Mojave’s Joshua trees. | 5 min 5 s |
+| [Arctic Ice Road](https://timsayer.github.io/neds-car/?track=arctic&v=16) | Pass the sternwheeler in Whitehorse, the dredge near Dawson and the ice-cored hills outside Tuktoyaktuk. | 4 min 49 s |
+| [Venice to the Dolomites](https://timsayer.github.io/neds-car/?track=venice&v=16) | Cross the lagoon, drive past the arcades and bell towers of the Veneto and climb through Cortina to Passo Giau. | 4 min 53 s |
+| [Silk Road](https://timsayer.github.io/neds-car/?track=silk-road&v=16) | Watch the Bosphorus ferries, pass the Registan and the grape trellises at Turpan, then drive through the gate at Jiayuguan on the way to Xi’an. | 5 min 17 s |
 
 **Nullarbor fuel strategy.** A full tank covers just under a third of the trip. Look for the fuel prompt before each of the 11 roadhouses. Steer well left before the lane divider, pass under the canopy between the pumps and follow the boost arrow out. The speed limit costs about four seconds per visit even with the exit boost. Try Nullarbor Roadhouse, Madura and Balladonia. An empty tank cuts speed in half. Beyond the last pumps a reserve lets you finish at 75% speed. Keep clear of the slow three-trailer road trains in the left lane.
 
@@ -50,9 +59,11 @@ Choose the format below the course name. **Loop** uses a faster kart setting, wi
 
 | Drive | One way | Loop |
 | --- | --- | --- |
-| Western Australia • Perth to Broome | [3 min 28 s](https://timsayer.github.io/neds-car/?track=western-australia-one-way&v=15) | [5 min 1 s](https://timsayer.github.io/neds-car/?track=western-australia&v=15) |
-| East Coast • Melbourne to Port Douglas | [3 min 35 s](https://timsayer.github.io/neds-car/?track=east-coast-one-way&v=15) | [5 min 7 s](https://timsayer.github.io/neds-car/?track=east-coast&v=15) |
-| Red Centre • Darwin to Adelaide | [3 min 32 s](https://timsayer.github.io/neds-car/?track=red-centre-one-way&v=15) | [4 min 56 s](https://timsayer.github.io/neds-car/?track=red-centre&v=15) |
+| Western Australia • Perth to Broome | [3 min 28 s](https://timsayer.github.io/neds-car/?track=western-australia-one-way&v=16) | [5 min 1 s](https://timsayer.github.io/neds-car/?track=western-australia&v=16) |
+| East Coast • Melbourne to Port Douglas | [3 min 35 s](https://timsayer.github.io/neds-car/?track=east-coast-one-way&v=16) | [5 min 7 s](https://timsayer.github.io/neds-car/?track=east-coast&v=16) |
+| Red Centre • Darwin to Adelaide | [3 min 32 s](https://timsayer.github.io/neds-car/?track=red-centre-one-way&v=16) | [4 min 56 s](https://timsayer.github.io/neds-car/?track=red-centre&v=16) |
+
+[Race the Ghan in Red Centre](https://timsayer.github.io/neds-car/?track=red-centre&v=16). Look through the windows of the dining and lounge cars. Other sights include Darwin’s lagoon, Alice Springs Telegraph Station, Uluṟu and the campfire at Manguri. On the coast, look out for the Maheno wreck in Queensland, the banana plantations at Carnarvon and the saltworks at Port Hedland.
 
 [Great Ocean Road](https://timsayer.github.io/neds-car/?track=great-ocean-road) remains a lap race. Keep left on the shared road out to the Twelve Apostles, pass the roundabout checkpoint and return on the same stretch. Opposing drivers can collide. The imaginary glass span has open sides. Going over the edge costs three seconds before the kart returns to the road. A round trip takes about two minutes on Beginner.
 
@@ -62,6 +73,11 @@ Choose the format below the course name. **Loop** uses a faster kart setting, wi
 
 The scenery uses original models. These links give some of the architectural, landscape and wildlife references behind the routes.
 
+* London — [central London map](https://content.tfl.gov.uk/central-london-cycleways-map-a3.pdf), [Tower Bridge](https://www.towerbridge.org.uk/stories/top-facts-of-tower-bridge), [Parliament’s towers](https://www.parliament.uk/about/living-heritage/building/palace/architecture/palacestructure/towers-of-parliament/), [Tower of London](https://www.hrp.org.uk/tower-of-london/history-and-stories/50-facts-about-the-tower-of-london/), [the Shard](https://www.the-shard.com/about/vision/).
+* Paris — [bridges](https://www.paris.fr/pages/a-la-decouverte-des-ponts-parisiens-les-plus-romantiques-18806), [Eiffel Tower](https://www.toureiffel.paris/en/the-monument/key-figures), [Louvre Pyramid](https://www.louvre.fr/en/explore/the-palace/a-pyramid-for-a-symbol), [Notre-Dame](https://www.notredamedeparis.fr/en/understand/architecture/plans/), [Seine booksellers](https://www.paris.fr/pages/les-bouquinistes-et-paris-histoire-d-amour-en-majuscules-7886).
+* Silk Road — [Bukhara](https://whc.unesco.org/en/list/603/), [Margilan crafts](https://uzbekistan.travel/en/o/margilan-craft-centers/), [Silk Roads](https://whc.unesco.org/en/list/1442/), [Mogao Caves](https://whc.unesco.org/en/list/440/).
+* Australian rail and coasts — [the Ghan at Manguri](https://www.journeybeyondrail.com.au/the-ghan/ghan-experience/off-train-experiences-the-ghan/ghan-manguri/), [Maheno](https://www.queensland.com/au/en/things-to-do/attractions/p-56b25e91d5f1565045da1460-maheno-shipwreck), [Carnarvon](https://www.carnarvon.org.au/about-the-region/seasonal/local-producemarkets.aspx).
+* Circuits — [Silverstone Wing](https://populous.com/showcases/silverstone-circuit), [Goodwood Motor Circuit](https://www.goodwood.com/contentassets/917359557cb6472694cba7a5fdc110e4/1722671080-revival-2025---simplified-map-accessibility-v4.pdf).
 * Britain — [Exeter Custom House](https://exetercustomhouse.co.uk/your-visit/), [Exeter Cathedral](https://www.exeter-cathedral.org.uk/how-old-exeter-cathedral/), [Taunton heritage trail](https://www.visitsomerset.co.uk/getmedia/3b61207b-e70e-4d99-b7f8-2d564a24ae56/4763-Heritage-Trail-A4-updated-Oct16.pdf.aspx), [Bristol landmarks](https://visitbristol.co.uk/things-to-do/sightseeing-and-tours/landmarks/).
 * Africa — [The Big Hole](https://www.thebighole.co.za/index_htm.html), [Three Dikgosi Monument](https://gaborone.com/destinations/three-dikgosi-monument/), [Victoria Falls Bridge](https://www.asce.org/about-civil-engineering/history-and-heritage/historic-landmarks/victoria-falls-bridge/).
 * Australia — [Penong Windmill Museum](https://southaustralia.com/products/eyre-peninsula/attraction/penong-windmill-museum), [Head of Bight](https://www.headofbight.com.au/whale-watching), [Nullarbor Links](https://www.nullarborlinks.com/downloads/CTS-2024-Itinerary.pdf), [Norseman’s tin camels](https://www.dundas.wa.gov.au/tourism/visiting-dundas/attractions/tin-camels.aspx).
@@ -112,6 +128,8 @@ LONG=1 node tests/friends.cjs
 SUMMIT=1 LONG=1 node tests/friends.cjs
 CIRCUIT=moon LONG=1 node tests/friends.cjs
 CIRCUIT=ring node tests/friends.cjs
+CIRCUIT=london node tests/friends.cjs
+CIRCUIT=paris node tests/friends.cjs
 CIRCUIT=great-ocean-road node tests/friends.cjs
 CIRCUIT=nullarbor node tests/friends.cjs
 CIRCUIT=cape-to-cairo node tests/friends.cjs

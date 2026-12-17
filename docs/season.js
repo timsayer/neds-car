@@ -37,7 +37,7 @@ export function season(api){
  opponents.onchange=()=>save('opponents',+opponents.value);
  function choose(i){
   const laps=$('lapChoice'),journey=journeys[i],trip=expeditions[i],before=expeditions[api.track()];
-  if(!laps.disabled&&!before)savedLaps=laps.value;
+  if(!laps.disabled&&!before&&!courses[api.track()]?.city)savedLaps=laps.value;
   const format=$('format');
   $('formatChoice').hidden=!trip;
   if(trip){
@@ -46,14 +46,14 @@ export function season(api){
    option(format,'One way · 3½ min · To '+trip.to,trip.base+3);
    format.value=i
   }
-  laps.value=journey?'1':page==='story'?'3':trip?local('aussieLaps','1'):savedLaps;
+  laps.value=journey?'1':page==='story'?'3':trip?local('aussieLaps','1'):courses[i].city?local('cityLaps','1'):savedLaps;
   laps.disabled=!!journey||page==='story';
   laps.options[0].textContent=journey?'One way':'1 lap';
   $('practice').textContent=journey?'Practice':'Practice ∞';
   api.choose(i);
   $('circuit').value=trip?.base??i;
   $('trackInfo').textContent=courses[i].feature;
-  $('mapName').replaceChildren(make('small',trip?'AUSTRALIA   /   '+(trip.journey?'ONE WAY':'LOOP'):journey?'ONE WAY   '+(journeyList.indexOf(journey)+1)+' / 7':!isClassic(i)?'CIRCUIT  '+String(tourIds.indexOf(i)+1).padStart(2,'0')+'  /  '+menuIds.filter(id=>!isClassic(id)).length:'CLASSIC'),make('span',courses[i].name));
+  $('mapName').replaceChildren(make('small',trip?'AUSTRALIA   /   '+(trip.journey?'ONE WAY':'LOOP'):journey?'ONE WAY   '+(journeyList.indexOf(journey)+1)+' / 7':!isClassic(i)?'CIRCUIT  '+String(tourIds.filter(k=>!expeditions[k]?.journey).indexOf(trip?.base??i)+1).padStart(2,'0')+'  /  '+menuIds.filter(id=>!isClassic(id)).length:'CLASSIC'),make('span',courses[i].name));
   $('description').textContent=page==='story'?legends[i]+'  Finish ★   Top 3 ★★   Win ★★★':courses[i].feature;
   if(i===RING)$('description').textContent='Nordschleife • 20.832 km • 82° banking';
   if(i===RING)for(const id of ['trackInfo','description']){
@@ -77,7 +77,7 @@ export function season(api){
    const c=courses[i];
    if(!social&&(classic!==isClassic(i)))return;
    const locked=story&&i>0&&!results[i-1];
-   option($('circuit'),expeditions[i]?'Australia · '+c.name.split(' •')[0]:(journeys[i]?'One way · ':!isClassic(i)?String(tourIds.indexOf(i)+1).padStart(2,'0')+'   ':'Classic • ')+c.name+(locked?'   • Locked':''),i);
+   option($('circuit'),expeditions[i]?'Australia · '+c.name.split(' •')[0]:(journeys[i]?'One way · ':!isClassic(i)?String(tourIds.filter(k=>!expeditions[k]?.journey).indexOf(i)+1).padStart(2,'0')+'   ':'Classic • ')+c.name+(locked?'   • Locked':''),i);
    $('circuit').lastChild.disabled=locked;
    if(story){
     const btn=make('button',locked?'–':String(i+1));
@@ -92,7 +92,7 @@ export function season(api){
   api.mode()
  }
  $('format').onchange=e=>choose(+e.target.value);
- $('lapChoice').onchange=e=>{if(expeditions[api.track()])save('aussieLaps',e.target.value)};
+ $('lapChoice').onchange=e=>{if(expeditions[api.track()])save('aussieLaps',e.target.value);else if(courses[api.track()]?.city)save('cityLaps',e.target.value)};
  $('circuit').onchange=e=>choose(+e.target.value);
  for(const [id,delta] of [['prev',-1],['next',1]])$(id).onclick=()=>choose(menuIds[(menuIds.indexOf(expeditions[api.track()]?.base??api.track())+delta+menuIds.length)%menuIds.length]);
  $('padsToggle').onclick=e=>{
@@ -223,7 +223,7 @@ export function season(api){
  $('later').onclick=()=>{offset+=25;scoreboard()};
  for(const action of ['make','join'])$(action+'Club').onclick=()=>scoreboard({action:action==='make'?'create':'join',kind:$('kind').value,title:$('clubTitle').value,code:$('clubCode').value.trim()});
  const link=query.get('track');
- const routes=new Map([['summit',SUMMIT],['moon',MOON],['ring',RING],['silverstone',10],['goodwood',11],['great-ocean-road',12],['ned',19],['polly',20],['jesse',21],['jessie',21]]);
+ const routes=new Map([['london',29],['paris',30],['summit',SUMMIT],['moon',MOON],['ring',RING],['silverstone',10],['goodwood',11],['great-ocean-road',12],['ned',19],['polly',20],['jesse',21],['jessie',21]]);
  for(const route of Object.values(expeditions))routes.set(route.slug,route.id);
  for(const stage of journeyList)routes.set(stage.slug,stage.id);
  routes.set('route66',13);routes.set('cape',22);routes.set('arctic-ice-road',14);

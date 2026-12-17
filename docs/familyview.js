@@ -46,7 +46,8 @@ export function familyCamera(camera,q,f,track,cockpit,rear,high){
   const avon=track===LANDS_END?clamp((76-Math.abs(q.s-journeys[LANDS_END].stops[6].s))/57):0;
   const mine=track===CAPE_CAIRO?clamp((234-Math.abs(q.s-journeys[CAPE_CAIRO].stops[2].s))/96):0;
   const mississippi=track===ROUTE66?clamp((70-Math.abs(q.s-journeys[ROUTE66].stops[4].s))/45):0;
-  const liftAt=Math.max(avon,mine,mississippi);
+  const bazaar=track===18?Math.max(...journeys[18].stops.map(st=>clamp((149-Math.abs(q.s-st.s+60))/96))):0;
+  const liftAt=Math.max(avon,mine,mississippi,bazaar*.48);
   const reveal=liftAt*liftAt*(3-2*liftAt);
   const pit=mine*mine*(3-2*mine);
   const distance=pit*1.4+reveal*4+(high?10.5:6.75)+speed*.7+fly*2.25;
@@ -56,9 +57,10 @@ export function familyCamera(camera,q,f,track,cockpit,rear,high){
   const bay=track===NULLARBOR?clamp((-q.x-7)/6):0;
   const offset=high?.56:.91;
   camera.position.copy(from.at(q.x*(offset+(1-offset)*bay*bay*(3-2*bay)),boom)).add(lift);
-  camera.fov=(high?62:53)+speed*9+fly*5+pit*5;
+  camera.fov=(high?62:53)+speed*9+fly*5+pit*5+bazaar*7;
   const clearSign=(openRoad||expeditions[track]||track===GREAT_OCEAN)&&q.s>=0?clamp((50-q.s)/43):0;
   const aim=eye.clone().addScaledVector(up,(high?.17:.92)+clearSign*.82).addScaledVector(forward,high?4.4:2.82);
+  if(bazaar)aim.y+=bazaar*.73;
   if(pit)aim.addScaledVector(f.right,1.7*pit);
   if(!full){
    // The camera is kept above crests, with a wider view of the landing zone.

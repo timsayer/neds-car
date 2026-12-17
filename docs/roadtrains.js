@@ -102,6 +102,7 @@ function convoy(root,load){
   if(j===2)roadSign(part,false);
   units.push({part,length:14})
  }
+ parent.moving=true;
  return {parent,units}
 }
 function move(units,nose){
