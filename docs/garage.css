@@ -1,0 +1,91 @@
+/* Keep the car, the tabs and Done visible while scrolling the collection. */
+.inGarage #pit{width:47.5vw;max-height:none;height:94vh;padding:0 0 .46em;overflow:visible}
+.inGarage #pit>.paper{height:100%;padding:.74em .89em;display:flex;flex-direction:column;font-size:clamp(12px,min(1.68vw,3.15vh),23px);background:linear-gradient(144deg,#1c467e,#071c43 68%);border-color:#bde6ff}
+.inGarage #pit header{gap:.8em;padding-bottom:.58em}
+.inGarage #pit h2{font-size:2.14em}
+.inGarage #shelfCount{margin-right:auto;font-size:.88em;color:#bce2ff}
+#workshop{display:flex;flex-direction:column;min-height:0;flex:1}
+#workshop #garageTabs{gap:.35em;margin:0 0 .55em}
+#garageTabs button{font-size:.94em;min-height:2.55em;padding:.3em .1em}
+#workshop footer{margin-top:.56em}
+#shelf{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#8ebef2 #142e50;min-height:0;position:relative}
+#shelf button:focus-visible{outline:2px solid white;outline-offset:-3px}
+#vehicles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.52em;padding-right:.2em}
+#vehicles button,#pit #roster button{position:relative;border:1.5px solid #d0ebff4d;min-width:0;background:#081934;border-radius:.82em;overflow:hidden}
+#vehicles button{display:grid;grid-template-columns:1fr auto;align-items:center;row-gap:.46em;padding-bottom:.45em;min-width:0}
+#vehicles i{display:block;width:100%;aspect-ratio:1.75;background:url(vehicles.webp?v=22) 0 0/200% 500%;grid-column:1/-1}
+#vehicles span{font-size:.92em;text-align:left;padding-left:.55em;letter-spacing:-.015em}
+#vehicles small{padding:0 .7em 0 .25em;font-size:.76em;color:#bfddff}
+#pit #roster{grid-template-columns:repeat(5,minmax(0,1fr));gap:.36em;padding-right:.19em}
+#pit #roster button{font-size:.92em;flex-direction:column;justify-content:center;padding:.45em 0;gap:.23em;line-height:1.05}
+#pit #roster i{width:3.8em;background-image:url(drivers.webp?v=22);background-size:500% 600%;flex-shrink:0}
+#pit #roster small{font:400 .8em Russo;color:#deedff;opacity:1}
+#pit #roster small:empty{display:none}
+#pit #roster .locked{background:linear-gradient(145deg,#542e80,#141d52)}
+#pit #roster .locked small,#vehicles .locked small{color:#ffdf71}
+#vehicles em,#roster em{position:absolute;right:.28em;top:.28em;background:#071941ec;display:grid;place-items:center;border-radius:50%;color:#ffdc55;width:1.68em;height:1.68em}
+#shelf em svg{width:71%;height:71%;stroke-width:2.2}
+#pit #shelf button.peek{border-color:var(--accent);box-shadow:inset 0 0 0 .1em var(--accent)}
+#pit #shelf button[aria-pressed=true]{background:#62f6d6;border-color:#6dffe7;color:#051939;box-shadow:0 0 0 1px #6dffe7}
+#pit #shelf button[aria-pressed=true] small{color:#104463}
+#pit #kit label{font-size:.94em}
+#pit #kit label select{min-height:2.7em}
+#workshop .driverLabel{font-size:.92em;color:#e2f1ff;gap:1em;margin:0 0 .5em}
+#workshop .driverLabel input{padding:.4em .6em}
+#garageMessage:empty{display:none}
+#showroom{position:fixed;inset:0 var(--right) 0 50%;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding:0 0 max(env(safe-area-inset-bottom),3vh);font-size:clamp(12px,min(1.62vw,3.08vh),23px)}
+#orbit{position:absolute;inset:0;cursor:grab;pointer-events:auto;touch-action:none}
+#orbit:active{cursor:grabbing}
+#spec{position:relative;pointer-events:auto;display:flex;align-items:center;gap:1em;justify-content:space-between;padding:.62em 1.1em;min-width:15.4em;background:linear-gradient(125deg,#163b68f7,#041331ef);border:1.5px solid #f3faff;border-radius:.95em;box-shadow:0 .22em 0 #0b2042,0 .32em .65em #04133250;text-align:center}
+#spec>div{flex:1}
+#spec b{display:block;font:400 1.73em/1.08 Lilita;color:#fff}
+#spec span{font-size:.92em;color:var(--mint)}
+#spec.locked span{color:var(--accent)}
+#spec .primary{font-size:1.28em;padding:.4em .75em;white-space:nowrap}
+#garageAccount{display:flex;align-items:center;justify-content:space-between;margin:.28em 0 .48em}
+#activeProfile{color:var(--accent)}
+#syncState{color:var(--mint)}
+#shop{padding-right:.45em}
+#shop details{border-top:1px solid #fff3;padding:.79em 0}
+#shop summary{color:#d9eeff}
+#shop .actions{display:flex;gap:.45em}
+#shop .actions button{flex:none;width:auto}
+#milestones{display:grid;gap:.4em}
+#milestones button{display:flex;justify-content:space-between;gap:.44em;background:#061631;border-radius:.56em;padding:.66em .76em .82em;position:relative;overflow:hidden;text-align:left}
+#milestones span{color:#c9ebff;text-align:right;font-size:.88em}
+#milestones i{height:.21em;position:absolute;bottom:0;left:0;background:var(--mint)}
+#prize{margin:.47em auto .63em;font-size:.92em;min-height:2.24em;color:var(--mint);background:#061938b5;border-radius:.6em;padding:.36em .78em}
+#prize.unlocked{background:linear-gradient(110deg,#ffe56a,#ffbb22);color:var(--ink);border:1px solid #fff490;box-shadow:0 .2em #091c3b;font-family:Lilita;font-size:1.2em;min-height:1.9em}
+#saved:has(+#prize:not([hidden])){margin:.5em auto}
+@media(prefers-reduced-motion:no-preference){
+ #prize.unlocked{animation:prizePop .52s ease-out}
+ @keyframes prizePop{0%{transform:scale(.7)}55%{transform:scale(1.08)}}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .inGarage #pit{height:97vh;padding-bottom:.33em}
+ .inGarage #pit>.paper{padding:.57em .69em}
+ .inGarage #pit h2{font-size:1.93em}
+ .inGarage #pit header{padding-bottom:.38em}
+ .inGarage #pit #roster i{width:3.4em}
+ #vehicles{gap:.36em}
+ #workshop #garageTabs{margin-bottom:.42em}
+ #pit #workshop footer{margin-top:.4em}
+ #spec{padding:.38em .86em}
+ #spec b{font-size:1.53em}
+ #prize{margin:.26em auto;min-height:1.86em}
+ #prize.unlocked{font-size:1.12em}
+ #finish .paper:has(#prize:not([hidden])) :is(#rankRows,#splits){max-height:29vh}
+}
+@media(max-width:740px){
+ #vehicles button{display:flex;flex-direction:column;gap:.21em}
+ #vehicles span{font-size:.93em;padding:0}
+ #vehicles small{padding:0;font-size:.84em}
+ #pit #roster{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(orientation:portrait){
+ .inGarage #pit{width:auto;left:var(--left);right:var(--right);height:50vh}
+ .inGarage #pit>.paper{font-size:clamp(11px,3.36vw,17px)}
+ #showroom{inset:0 var(--right) 51% var(--left);font-size:clamp(11px,2.99vw,16px);padding-bottom:1vh}
+ #spec{padding:.37em .7em}
+ #spec b{font-size:1.35em}
+}

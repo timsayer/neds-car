@@ -29,7 +29,7 @@ function renderTable(id,data,current,compact=false){
   if(e.id===current)r.classList.add('mine');
  });
 }
-export function results({getRun,config,retry,home,share}){
+export function results({prizeLabel,prizeOpen,getRun,config,retry,home,share}){
  let focus;
  function showScores(){
   const {night,level,type,track,count}=config();
@@ -57,6 +57,11 @@ export function results({getRun,config,retry,home,share}){
   focus?.focus({preventScroll:true});
  }
  function renderRanks(run){
+  const prize=$('prize'),earned=run.wonItems?.[0];
+  const label=run.online&&!run.key?'':prizeLabel(run);
+  prize.hidden=!label;prize.textContent=label;
+  prize.classList.toggle('unlocked',!!earned);
+  prize.onclick=()=>prizeOpen(earned||run.prizeTarget);
   const {entry,rank,persistent,lapBest}=run.record;
   const grid=run.type==='race';
   $('rankTitle').textContent=grid?'Race results':'Top times';

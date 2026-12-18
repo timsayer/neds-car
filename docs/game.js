@@ -12,6 +12,7 @@ import {gpWorld} from './gpworld.js';
 import {gpCourses} from './gptracks.js';
 import {LAVA} from './volcano.js';
 import {lavaWorld,lavaSky} from './lavaworld.js';
+import {guestGrid} from './collection.js';
 import {season,driver,reward} from './season.js';
 import {landscape} from './landscape.js';
 import {pose,nearestRamp,wrap} from './track.js';
@@ -68,10 +69,11 @@ $('game').addEventListener('webglcontextrestored',()=>{r=renderer($('game'));siz
 const scene=group(null),camera=new T.PerspectiveCamera(55,1,.05,700);
 const tilt=newMotion(),audioMix=sound(),worlds=[],paint=weather($('sky'),$('mist'));
 let kart,mills=[],night=true,level=0,items,world,flash=0,storm=0,thunder=0,clock=0;
-let track=-1,boosts=true,menu,view=0,lookBack=false,backOfKart=false,customKart;
-function remodel(){
+let track=-1,boosts=true,menu,view=0,lookBack=false,rotation=0,customKart,shownDesign;
+function remodel(design=driver.design){
+ shownDesign=design;
  if(customKart)scene.remove(customKart.root);
- customKart=makeKart(scene,driver.design);customKart.root.visible=!isClassic(track);
+ customKart=makeKart(scene,design);customKart.root.visible=!isClassic(track);
  if(!isClassic(track))kart=customKart;
  dirty=true
 }
@@ -110,7 +112,7 @@ let state='home',q=fresh(),last=performance.now(),nowTime=0,dirty=true,startTime
 const keys=new Set(),touch=new Map();
 let run=null,eventType='race',drawRivals,previousBest,shownPlace,count=0;
 const road=roadbook(),profile=terrainDisplay(),mini=circuitMap(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
-const screens=results({getRun:()=>run,config:()=>({type:eventType,night,level,track,count:run?.count||menu.count}),
+const screens=results({prizeLabel:r=>menu.garage.finishLabel(r),prizeOpen:p=>{goHome();menu.showPrize(p)},getRun:()=>run,config:()=>({type:eventType,night,level,track,count:run?.count||menu.count}),
  retry:()=>{if(run?.online){goHome();net.open()}else{initAudio();begin()}},home:goHome,share:r=>net.share(r)});
 const net=friends({
  host:()=>menu.host(),
@@ -127,7 +129,7 @@ const net=friends({
   mode(n)
  },
  exit:goHome,note:tell,
- update:r=>{if(state==='finish')screens.refresh(r)},
+ update:r=>{menu.garage.ranked(r);if(state==='finish')screens.refresh(r)},
  start:r=>{
   run=r;eventType='race';q=r.field[0];q.level=level;drawRivals??=paddock(scene);
   document.body.dataset.event='race';$('timing').hidden=$('position').hidden=false;
@@ -203,6 +205,7 @@ function render(dt){
  pose(kart.root,f,q.x,.012,q.yaw-spin);
  const wobble=!reduce.matches&&q.shock>0?q.jolt*(q.shock/.35)*Math.sin(q.shock*23):0;
  kart.root.rotateZ(wobble*.078);
+ if(home&&rotation)kart.root.rotateY(rotation);
  kart.ride?.(q,f);
  if(family.includes(track)||track===GREAT_OCEAN){
   const respawning=q.shield>(track===NED?.45:.80);
@@ -223,14 +226,15 @@ function render(dt){
  let offset=0,vertical=0;
  if(home){
   camera.fov=32;
-  const tall=!isClassic(track)&&[2,6].includes(driver.design[0]);
-  const d=(portrait()?9.1:Math.max(6.78,11.6/a))*(night?1.086:tall?1.124:1);
+  const showcase=document.body.classList.contains('inGarage');
+  const tall=!isClassic(track)&&([2,6,28].includes(shownDesign[0])||[3,4,5,9].includes(shownDesign[1]));
+  const d=(portrait()?9.1:Math.max(6.78,(showcase?13.9:11.6)/a))*(night?1.086:tall?1.124:1)*(showcase?(portrait()?1.33:1.073):1);
   if(portrait())camera.fov=2*Math.atan(6.75*Math.tan(Math.PI*32/360)/(7.63*a))*180/Math.PI;
-  camera.position.set((backOfKart?.53:-.601)*d,(night?1.19:1.08)+d*(night?.043:.071),(backOfKart?.848:-.799)*d);
+  camera.position.set(-.601*d,(night?1.19:1.08)+d*(showcase?.164:night?.043:.071),-.799*d);
   const oriented=world.citySky||track===EIGHT||track===PAMPLONA;
   if(oriented)camera.position.applyAxisAngle(V(0,1,0),f.yaw).add(f.pos);
   camera.lookAt(oriented?f.pos.x:0,night?1.19:tall?1.28:1.106,oriented?f.pos.z:0);
-  offset=portrait()?0:.443;vertical=portrait()?.204:.017;
+  offset=portrait()?0:showcase?.504:.443;vertical=portrait()?(showcase?.502:.204):showcase?.055:.017;
  }else if(ceremony){
   vertical=finishCamera(camera,q,run.sceneTime,first);
  }else if(world.citySky){
@@ -439,6 +443,7 @@ function begin(){
  const story=run?.story||menu.story;
  reset();q.level=level;run=startRun(q,eventType,level,night,items,Math.random()*Math.PI*2,menu.count,story?4:menu.rivals);
  run.track=track;run.story=story;menu.close();
+ if(!story&&!isClassic(track))guestGrid(run,driver.design);
  if(eventType==='race')drawRivals??=paddock(scene);
  mini.setup(run);
  document.body.dataset.event=eventType;
@@ -606,7 +611,7 @@ function tick(time){
    }catch{}
    document.body.classList.remove('boost');
    // Save at the flag. Leaving the page mid-celebration cannot lose the run.
-   reward(run);record(run);flash=0;startFinish(run);change('coast');
+   reward(run);record(run);menu.garage.finish(run);if(run.online)menu.garage.ranked(run);flash=0;startFinish(run);change('coast');
    fx('boost',0,.57,1.21);render(0);
    requestAnimationFrame(tick);return;
   }
@@ -654,5 +659,7 @@ function tick(time){
  requestAnimationFrame(tick);
 }
 menu=season({choose:selectTrack,remodel,boosts:setBoosts,mode:()=>mode(level),track:()=>track,
- turn:v=>{backOfKart=v??!backOfKart;dirty=true}});
+ refreshResult:r=>{if(state==='finish'&&run===r)screens.refresh(r)},
+ rotate:angle=>{rotation+=angle;dirty=true},
+ turn:v=>{rotation=v===false?0:rotation+Math.PI;dirty=true}});
 size();render(0);net.invite();$('drive').disabled=false;$('loading').hidden=true;requestAnimationFrame(tick);

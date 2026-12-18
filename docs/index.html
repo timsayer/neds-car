@@ -6,14 +6,15 @@
 <meta name="theme-color" content="#062457">
 <title>Ned’s Car</title>
 <link rel="preload" as="font" href="lilita-one.woff2" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=21">
-<link rel="stylesheet" href="race.css?v=21">
-<link rel="stylesheet" href="finish.css?v=21">
-<link rel="stylesheet" href="online.css?v=21">
-<link rel="stylesheet" href="tour.css?v=21">
-<link rel="stylesheet" href="roadbook.css?v=21">
-<link rel="stylesheet" href="catalogue.css?v=21">
-<link rel="stylesheet" href="atlas.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="race.css?v=22">
+<link rel="stylesheet" href="finish.css?v=22">
+<link rel="stylesheet" href="online.css?v=22">
+<link rel="stylesheet" href="tour.css?v=22">
+<link rel="stylesheet" href="roadbook.css?v=22">
+<link rel="stylesheet" href="catalogue.css?v=22">
+<link rel="stylesheet" href="atlas.css?v=22">
+<link rel="stylesheet" href="garage.css?v=22">
 </head>
 <body data-state="home" class="night" data-mode="0">
 <canvas id="sky" aria-hidden="true"></canvas>
@@ -21,6 +22,8 @@
 <canvas id="mist" aria-hidden="true"></canvas>
 <svg style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <defs>
+<symbol id="lockIcon" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3m-4 5v2"/></symbol>
+<symbol id="turnIcon" viewBox="0 0 24 24"><path d="M8 6C-1 8 0 16 10 17h8m-4-4 4 4-4 4M16 6c4 1 6 3 6 6"/></symbol>
 <symbol id="mapIcon" viewBox="0 0 32 32"><path d="m3 7 9-4 8 4 9-4v22l-9 4-8-4-9 4zM12 3v22m8-18v22"/></symbol>
 <symbol id="themeIcon" viewBox="0 0 32 32"><path d="m3 26 9-20 5 11 5-9 7 18zM8 15l4 2 3-2M19 14l3 2 3-2"/></symbol>
 <symbol id="classicIcon" viewBox="0 0 32 32"><path d="M4 16a12 12 0 1 1 3 8M4 7v9h8m4-7v8l6 3"/></symbol>
@@ -80,7 +83,7 @@
 <div id="pick"><button id="prev" aria-label="Previous map">‹</button><button id="mapName" aria-haspopup="dialog" aria-controls="mapLibrary" title="Browse maps"><svg aria-hidden="true"><use href="#mapIcon"/></svg><small id="mapBadge"></small><span id="mapLabel"></span></button><button id="next" aria-label="Next map">›</button></div>
 <div id="pit" hidden>
 <div class="paper">
-<header><h2 id="pitTitle">SOLO</h2><button class="round" id="pitClose" aria-label="Return home"><svg><use href="#closeIcon"/></svg></button></header>
+<header><h2 id="pitTitle">SOLO</h2><span id="shelfCount" hidden></span><button class="round" id="pitClose" aria-label="Return home"><svg><use href="#closeIcon"/></svg></button></header>
 <div id="single">
 <div class="tabs"><button id="free">Quick race</button><button id="story">Story</button><button id="mapsSolo" aria-haspopup="dialog" aria-controls="mapLibrary"><svg aria-hidden="true"><use href="#mapIcon"/></svg>Maps</button></div>
 <div id="storyPath"></div>
@@ -98,16 +101,34 @@
 <div id="raceGrid"><select id="opponents" aria-label="Computer opponents"></select><button class="primary" id="drive" disabled>Race computer</button></div>
 <div class="choices"><button id="trial">Time trial</button><button id="practice">Practice ∞</button></div>
 </div>
-<div id="workshop">
+<div id="workshop" hidden>
+<div class="tabs" id="garageTabs"><button id="motors">Vehicles</button><button id="heads">Drivers</button><button id="paintShop">Style</button><button id="wallet">Rewards</button></div>
+<div id="shelf">
+<div id="vehicles"></div>
+<div id="people" hidden>
 <label class="driverLabel">Nickname <input id="pilotName" maxlength="12" placeholder="Pick a nickname" autocomplete="off" spellcheck="false"></label>
-<div class="tabs"><button id="heads">Drivers</button><button id="paintShop">Kart</button><button id="wallet">Rewards</button></div>
-<div id="roster"></div><div id="kit"></div>
-<div id="shop"><p id="balance"></p><button id="buy8" class="chip"></button><button id="buy9" class="chip"></button><p>One coin per point and per ranked lap. All paint jobs have identical handling.</p>
-<details><summary>Move your driver</summary><p>Keep this private. Anyone with this key can use your profile. Save it before clearing your browser.</p><button id="backup" class="chip">Copy private key</button><input type="password" placeholder="Saved driver key" id="restoreKey" autocomplete="off"><button id="restore" class="chip">Load saved driver</button></details></div>
+<div id="roster"></div>
+</div>
+<div id="kit" hidden></div>
+<div id="shop" hidden>
+<div id="garageAccount"><span id="activeProfile"></span><small id="syncState" role="status"></small></div>
+<div id="milestones"></div>
+<p>Finish a race or time trial to bank laps. Story and ranked laps count too. Practice is just for fun.</p>
+<details id="familyProfiles"><summary>Drivers on this device</summary>
+<p>Use a separate profile for each player. Anyone using this browser can switch between them.</p>
+<select id="profileList" aria-label="Active profile"></select>
+<div class="actions"><input id="newProfile" maxlength="12" placeholder="New nickname" aria-label="New nickname" autocomplete="off"><button id="addProfile" class="chip">Add driver</button></div></details>
+<details id="transfer"><summary>Move your driver</summary><p>Copy your private key, then load it on your other device. Anyone with this key can use your profile. Keep it private.</p><button id="backup" class="chip">Copy private key</button><input type="password" placeholder="Saved driver key" aria-label="Saved driver key" id="restoreKey" autocomplete="off"><button id="restore" class="chip">Load saved driver</button></details>
+<details id="specials"><summary>Special paint</summary><p id="balance"></p><button id="buy8" class="chip" disabled>Gold</button><button id="buy9" class="chip" disabled>Plasma</button><p>Earn one coin per point and per lap in ranked races.</p></details>
+</div></div>
 <div id="garageMessage" role="status"></div>
-<footer><button class="sub" id="turnKart">Turn kart</button><button class="primary" id="doneKart">Done</button></footer>
+<footer><button class="sub" id="turnKart"><svg aria-hidden="true"><use href="#turnIcon"/></svg>Turn</button><button class="primary" id="doneKart">Done</button></footer>
 </div>
 </div></div>
+<div id="showroom" hidden>
+<div id="orbit" aria-hidden="true"></div>
+<div id="spec" aria-live="polite"><div><b id="modelName"></b><span id="modelDetail"></span></div><button id="tryRace" class="primary" hidden></button></div>
+</div>
 </main>
 <nav>
 <button class="round" id="trophy" title="Solo leaderboard" aria-label="Solo leaderboard"><svg><use href="#cupIcon"/></svg></button>
@@ -171,6 +192,7 @@
 <section class="standings"><h3 id="rankTitle"></h3><div id="rankRows"></div></section>
 </div>
 <div id="saved"></div>
+<button id="prize" hidden></button>
 <footer><button id="mainMenu" class="sub">Menu</button><button id="compare" class="sub"><svg><use href="#cupIcon"/></svg>Leaderboard</button><button id="again" class="primary">Race again</button></footer>
 </div></div>
 <div id="scores" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="scoreTitle">
@@ -234,5 +256,5 @@
 </dialog>
 <div id="rotate"><svg><use href="#phoneIcon"/></svg>Turn your screen sideways</div>
 <div id="loading">Starting the engine…</div>
-<script type="module" src="grid.js?v=21"></script>
+<script type="module" src="grid.js?v=22"></script>
 </body></html>

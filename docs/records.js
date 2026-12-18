@@ -14,8 +14,16 @@ function write(key,value){
  catch{fallback.set(key,value);return false}
 }
 export const initials=name=>String(name||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3);
-const driverKey='nedsCar.driver';
-export const driverName=()=>initials(read(driverKey))||'NED';
+function saved(key){
+ try{return JSON.parse(read('tour.'+key))}catch{return null}
+}
+const driverKey=id=>id?'nedsCar.driver.'+id:'nedsCar.driver';
+export function driverName(){
+ const id=saved('id');
+ // Only the original profile inherits initials saved before family switching.
+ const inherited=saved('profiles')?.[0]===id?read(driverKey()):null;
+ return initials(read(driverKey(id)))||initials(inherited)||initials(saved('alias.'+id))||'NED'
+}
 function isEntry(e){
  return !!e&&e.name&&initials(e.name)===e.name&&Array.isArray(e.laps)&&[1,3,5,10].includes(e.laps.length)&&
  e.laps.every(v=>Number.isSafeInteger(v)&&v>0)&&e.laps.reduce((a,b)=>a+b,0)===e.total&&
@@ -52,5 +60,5 @@ export function rename(run,value){
  if(!name||!run?.record)return;
  let b=board(run),e=run.record.entry;e.name=name;
  for(let row of [...b.top,b.quick])if(row&&row.id===e.id)row.name=name;
- write(driverKey,name);run.record.persistent=write(keyFor(run),JSON.stringify(b));
+ write(driverKey(saved('id')),name);run.record.persistent=write(keyFor(run),JSON.stringify(b));
 }

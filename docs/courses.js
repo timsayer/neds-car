@@ -58,8 +58,8 @@ export const lapsAllowed=[1,3,5,10];
 export const points=[12,9,7,5,4,3,2,1];
 export const nick=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,12);
 export const features=[
- ['Driver','Leo','Pip','Gigi','Mochi','Koa','Blaze','Luna','Sky','Rocket','Otto','Bramble','Poppy','Tusk','Dune','Ava','Remy','Kai','Nova','Arlo','Zoe'],
- ['Body','Sprint','Rally','Arrow'],['Paint','Chilli','Ocean','Mint','Sun','Orchid','Rose','Ice','Midnight','Gold','Plasma'],
+ ['Driver','Leo','Pip','Gigi','Mochi','Koa','Blaze','Luna','Sky','Rocket','Otto','Bramble','Poppy','Tusk','Dune','Ava','Remy','Kai','Nova','Arlo','Zoe','Aiko','Kofi','Freya','Ravi','Sofia','Sami','Nia','Luca','Santa','Spidey'],
+ ['Body','Sprint','Rally','Arrow','Clown Car','Fire Engine','Motorbike','Citroën 2CV','Ford Model T','Ferrari Spider','Formula One'],['Paint','Chilli','Ocean','Mint','Sun','Orchid','Rose','Ice','Midnight','Gold','Plasma'],
  ['Stripe','Vanilla','Carbon','Cyan','Lemon','Cherry'],['Wheels','Six spoke','Star','Turbine'],
  ['Rims','Chrome','Ink','Gold','Neon'],['Tyres','Slick','Whitewall','Trail'],['Wing','Sport','Double','Low'],
  ['Lamps','Warm','Cool','Pink'],['Suit','Navy','Red','Jade','Pink','Grape'],['Scarf','Scarlet','Sky','Gold','Off'],

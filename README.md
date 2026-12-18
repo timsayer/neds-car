@@ -1,6 +1,24 @@
 # Ned’s Car
 
-[Play Ned’s Car](https://timsayer.github.io/neds-car/) in landscape on a phone, tablet or computer. Pick a nickname, driver and kart in Garage. Use an invented name. Names and career stats appear on the public leaderboard.
+[Play Ned’s Car](https://timsayer.github.io/neds-car/) in landscape on a phone, tablet or computer. Pick a nickname, driver and vehicle in the [Garage](https://timsayer.github.io/neds-car/?garage=vehicles&v=22). Use an invented name. Names and career stats appear on the public leaderboard.
+
+## The garage
+
+Drag the model to turn it or press **Turn**. Tap a locked vehicle or driver to preview it and see the goal. Choose **Style** to customise the current ride. All ten vehicles have the same racing performance. Classic circuits keep their own karts.
+
+Finish races, story stages, time trials or ranked races with friends to earn laps. Practice, retirements and unfinished races do not count. Previous ranked laps count automatically. Older solo times stay on the local leaderboard and earn no retroactive unlocks.
+
+| Completed laps | Vehicle |
+| ---: | --- |
+| 1 | Clown Car |
+| 5 | Fire Engine |
+| 10 | Motorbike |
+| 15 | Citroën 2CV |
+| 20 | Ford Model T |
+| 30 | Ferrari Spider |
+| 50 | Formula One |
+
+Eight new human drivers are ready to race immediately. Beat the sleigh in a solo **Race Santa** to unlock Santa. Win **Jesse’s Web City** three times against computer drivers or in ranked races with friends to unlock Spidey. Choose any difficulty. Both challenges start with version 22.
 
 ## Race friends
 
@@ -10,11 +28,15 @@ Opening the menu while racing puts the kart on autopilot. A stranded kart also g
 
 ## Rankings, teams and recovery
 
-Two or more distinct human profiles must finish. Places 1–8 score 12, 9, 7, 5, 4, 3, 2 and 1 points respectively. Ties in points favour more wins and then fewer races. Local races, practice, story, time trials and retired entries earn nothing and add no laps. Each ranked lap gives 10 XP and one coin. Each point also gives one coin. Special paint costs 25 coins and leaves points intact. All kart designs have the same performance. Average lap time is total race time divided by laps, across all ranked tracks.
+Two or more distinct human profiles must finish. Places 1–8 score 12, 9, 7, 5, 4, 3, 2 and 1 points respectively. Ties in points favour more wins and then fewer races. Local races, practice, story, time trials and retired entries earn no ranking points or ranked laps. Each ranked lap gives 10 XP and one coin. Each point also gives one coin. Special paint costs 25 coins and leaves points intact. All kart designs have the same performance. Average lap time is total race time divided by laps, across all ranked tracks.
 
 All time and This week show everyone, or the current members of a group or team. The week starts on Monday at midnight UTC. Each driver can belong to one named group and one named team. Group and team invite numbers are separate from race numbers.
 
-One browser profile holds one online driver key. After the first ranked result or club membership, use Garage → Rewards → Move your driver to copy the key somewhere private before changing devices. Anyone with that key controls the career. Race codes and result links never contain it. Story stars, garage choices and solo records stay in the browser.
+Use **Garage → Rewards → Drivers on this device** to add or switch drivers on a shared tablet. Each driver has their own unlocks, look and recovery key. Anyone with access to that browser can switch between saved drivers.
+
+Wait for **Synced** and use **Move your driver** to copy the current driver's key somewhere private. Enter it on another device to restore the career and unlocks. Anyone with the key controls that driver. Race codes and result links never contain it. Story stars, chosen outfits, vehicle settings and solo times stay in the browser.
+
+Solo progress saves on this device and retries after a lost connection. Each device submits cumulative totals so retries cannot award the same laps twice. Solo counts unlock cosmetic items only. The server awards competitive points, coins, XP and ranked laps independently.
 
 ## Driving
 
@@ -211,5 +233,6 @@ CIRCUIT=western-australia node tests/friends.cjs
 CIRCUIT=east-coast node tests/friends.cjs
 CIRCUIT=red-centre node tests/friends.cjs
 node tests/pages.cjs
+node tests/garage.cjs
 node tests/portraits.cjs
 ```

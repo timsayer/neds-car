@@ -16,7 +16,7 @@ async function test(){
   await p.waitForSelector('#loading',{state:'hidden'});
   console.log('WebGL',await p.evaluate(()=>window.gpu));
   const click=s=>p.click('#'+s),shot=async text=>{if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+text+'.png'})};
-  await click('custom');await click('roster button:nth-child(3)');
+  await click('custom');await click('heads');await click('roster button[data-id="2"]');
   await click('paintShop');await p.selectOption('#kit label:nth-child(2) select','4');
   await click('doneKart');await click('solo');await click('story');
   assert.equal(await p.locator('#storyPath button:disabled').count(),4);

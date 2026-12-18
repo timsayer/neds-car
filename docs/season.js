@@ -1,3 +1,4 @@
+import {workshop} from './garage.js';
 import {EIGHT} from './eight.js';
 import {SANTA} from './santa.js';
 import {PAMPLONA} from './pamplona.js';
@@ -11,15 +12,15 @@ import {timeString} from './race.js';
 import {service} from './online.js';
 const $=id=>document.getElementById(id);
 const local=(k,d)=>{try{return JSON.parse(localStorage.getItem('tour.'+k))??d}catch{return d}};
-const save=(k,v)=>{try{localStorage.setItem('tour.'+k,JSON.stringify(v))}catch{}};
+const save=(k,v)=>{try{localStorage.setItem('tour.'+k,JSON.stringify(v));return true}catch{return false}};
 const make=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
 const tabs=(list,active)=>list.forEach(x=>$(x).setAttribute('aria-pressed',x===active));
 const option=(select,text,value)=>select.append(new Option(text,value));
 const legends=['Beat the harbour crew to the mountain pass.','Chase the red convoy over the canyon.','Take the shallow line to the island ferry.','Catch the lantern parade before sunset.','Outrun the glacier patrol for the Polar Cup.'];
 const key=local('id',null)||crypto.randomUUID().replaceAll('-','');
 save('id',key);
-export const driver={secret:key,name:local('name',''),design:trimDesign(local('look.'+key,null)),pitch:local('pitch',false)};
-export function setName(s){driver.name=nick(s);save('name',driver.name)}
+export const driver={secret:key,name:local('alias.'+key,local('name','')),design:trimDesign(local('look.'+key,null)),pitch:local('pitch',false)};
+export function setName(s){driver.name=nick(s);save('name',driver.name);save('alias.'+driver.secret,driver.name)}
 const stars=()=>local('stars.'+driver.secret,[0,0,0,0,0]);
 export function reward(run){
  if(!run.story)return;
@@ -27,13 +28,15 @@ export function reward(run){
  s[run.track]=Math.max(s[run.track],run.stars);save('stars.'+driver.secret,s)
 }
 export function season(api){
- let page='free',info,weekly=false,offset=0,request=0;
+ let page='free',weekly=false,offset=0,request=0;
  const league=async(extra={})=>{
-  const reply=await fetch(service+'/profile',{method:'POST',signal:AbortSignal.timeout(10000),body:JSON.stringify({secret:driver.secret,name:driver.name,weekly,scope:$('scope').value,offset,...extra})});
+  const reply=await fetch(service+'/profile',{method:'POST',keepalive:true,signal:AbortSignal.timeout(10000),body:JSON.stringify({secret:driver.secret,name:driver.name,weekly,scope:$('scope').value,offset,...extra})});
   const data=await reply.json();if(!data.ok)throw Error(data.error||'Rankings offline');
   return data
  };
- const update=()=>{save('look.'+driver.secret,driver.design);api.remodel()};
+ const garage=workshop({driver,local,save,setName,league,api,
+  race:id=>{close();open(false);choose(id)}
+ });
  let savedLaps='3';
  const sprint=i=>i===PAMPLONA||courses[i]?.city;
  const extended=i=>i===NORTH||i>=32&&i<=35;
@@ -139,88 +142,28 @@ export function season(api){
  }
  $('pitch').onclick=()=>{driver.pitch=!driver.pitch;save('pitch',driver.pitch);pitch()};
  function close(){
+  garage.close();
   $('pit').hidden=true;document.body.classList.remove('editing','story');api.turn(false);
   page='free'
  }
- function open(garage){
+ function open(customise,prize,section){
   document.body.classList.add('editing');$('pit').hidden=false;$('pit').scrollTop=0;
-  $('single').hidden=garage;$('workshop').hidden=!garage;
-  $('pitTitle').textContent=garage?'GARAGE':'SOLO';
-  if(garage){
+  $('single').hidden=customise;$('workshop').hidden=!customise;
+  $('pitTitle').textContent=customise?'GARAGE':'SOLO';
+  if(customise){
    if(isClassic(api.track()))choose(0);
-   $('pilotName').value=driver.name;selectTab('heads');
-   $('garageMessage').textContent='';$('restoreKey').value='';
+   garage.open(prize,section);
   }else fill('free')
  }
  $('custom').onclick=()=>open(true);$('solo').onclick=()=>open(false);
  for(const id of ['free','story'])$(id).onclick=()=>fill(id);
  $('doneKart').onclick=$('pitClose').onclick=close;
- $('turnKart').onclick=()=>api.turn();
- $('pilotName').oninput=e=>{setName(e.target.value);e.target.value=driver.name};
- function selectTab(tab){
-  tabs(['heads','paintShop','wallet'],tab);
-  $('roster').hidden=tab!=='heads';$('kit').hidden=tab!=='paintShop';$('shop').hidden=tab!=='wallet';
-  if(tab==='wallet')shop();
-  if(tab==='paintShop')kit()
- }
- for(const id of ['heads','paintShop','wallet'])$(id).onclick=()=>selectTab(id);
- const animals=['Lion','Fox','Giraffe','Panda','Koala','Tiger','Rabbit','Bluebird','Raccoon','Otter','Bear','Cat','Elephant','Meerkat'];
- function faces(){
-  $('roster').replaceChildren();
-  features[0].slice(1).forEach((name,i)=>{
-   const b=make('button',name),face=make('i','');face.style.backgroundPosition=(i%5*25)+'% '+(Math.floor(i/5)*100/3)+'%';
-   b.prepend(face);b.title=name+' · '+(animals[i]||'Driver');b.setAttribute('aria-label',b.title)
-   b.setAttribute('aria-pressed',driver.design[0]===i);
-   b.onclick=()=>{driver.design[0]=i;faces();update()};$('roster').append(b)
-  })
- }
- faces();
- function kit(){
-  $('kit').replaceChildren();
-  features.forEach(([feature,...values],i)=>{
-   if(!i)return;
-   const label=make('label',feature),s=make('select','');
-   values.forEach((name,j)=>{
-    if(i===2&&j>=8&&driver.design[2]!==j&&!(info?.paints&(j===8?1:2)))return;
-    option(s,name,j)
-   });
-   s.value=driver.design[i];s.onchange=()=>{driver.design[i]=+s.value;update()};
-   label.append(s);$('kit').append(label)
-  })
- }
- async function shop(extra){
-  const message=$('garageMessage');
-  message.textContent='Checking driver…';
-  try{
-   info=await league(extra);
-   $('balance').textContent=info.coins+' coins  ·  '+info.all.pts+' pts  ·  '+(info.all.laps*10)+' XP';
-   for(let i of [8,9]){
-    const own=info.paints&(i===8?1:2),b=$('buy'+i);
-    b.textContent=features[2][i+1]+'  ·  '+(own?'Equip':'25 coins');
-    b.onclick=async()=>{if(!own&&!await shop({action:'buy',colour:i}))return;driver.design[2]=i;update();message.textContent='Paint equipped'}
-   }
-   message.textContent='';return true
-  }catch(e){message.textContent=e.message;return false}
- }
- $('backup').onclick=async()=>{
-  try{await navigator.clipboard.writeText(driver.secret);$('garageMessage').textContent='Private key copied'}catch{prompt('Save privately',driver.secret)}
- };
- $('restore').onclick=async()=>{
-  const secret=$('restoreKey').value.trim();
-  if(!/^[a-f0-9]{32}$/.test(secret))return $('garageMessage').textContent='Please check the key.';
-  try{
-   const saved=await league({secret});if(!saved.name)throw Error('No saved online career yet.');
-   if(!confirm('Load '+saved.name+' here? Save your current key first.'))return;
-   driver.secret=secret;save('id',secret);setName(saved.name);$('pilotName').value=driver.name;
-   driver.design=trimDesign(local('look.'+secret,null));update();faces();$('restoreKey').value='';shop()
-  }catch(e){$('garageMessage').textContent=e.message}
- };
  async function scoreboard(extra={}){
   const id=++request,msg=$('rankNotice');
   msg.textContent='Loading…';
   try{
    const data=await league(extra);if(id!==request)return;
-   info=data;msg.textContent='';
+   msg.textContent='';
    const {all,clubs,rows,more}=data;
    $('clubIdentity').hidden=!!driver.name;
    $('summary').textContent=(driver.name||'You')+'   •   '+all.pts+' pts   •   '+all.laps*10+' XP   •   '+data.coins+' coins';
@@ -265,5 +208,7 @@ export function season(api){
  routes.set('poznań',routes.get('poznan'));
  routes.set('route66',13);routes.set('cape',22);routes.set('arctic-ice-road',14);
  choose(routes.get(link)??0);pitch();
- return {close,sync:()=>choose(api.track()),host:()=>{close();fill('friends')},get rivals(){return +opponents.value},get story(){return page==='story'},get count(){return +$('lapChoice').value}}
+ const section=query.get('garage');
+ if(!location.hash&&['vehicles','drivers','style','rewards'].includes(section))open(true,null,section);
+ return {close,garage,showPrize:p=>open(true,p),sync:()=>choose(api.track()),host:()=>{close();fill('friends')},get rivals(){return +opponents.value},get story(){return page==='story'},get count(){return +$('lapChoice').value}}
 }

@@ -1,9 +1,14 @@
+import {guestDriver} from './guestdrivers.js';
 import {PI,TAU,group,ball,box,cyl,rod,batch,clamp} from './render.js';
 const ink=0x151324,milk=0xffefd4,white=0xffffff,rose=0xff917c,brown=0x6f2e19,amber=0xffb320;
 const colours=[0xffb329,0xff6923,0xfab34e,0xfaf2df,0x9faebe,0xf5832c,0xffe6e1,0x84acdd,0xa6a7b1,0x894930,0xc28445,0xffd4b5,0x93a4c0,0xe4a66e,0xb96139,0xf6bb88,0xe99b62,0x78422d,0xffcea6,0xbe805e];
 const both=[-1,1],sin=Math.sin,cos=Math.cos;
 export function portrait(lean,style,light){
- const [id,,,stripe,,,,,,suit,scarf]=style;
+ const id=style[0];
+ if(id>=20){
+  const head=group(lean,0,1.51,.16);
+  return dressed(lean,head,style,guestDriver(head,id,light))
+ }
  const fur=colours[id],human=id>=14;
  const hair=[0x26152a,0x9f4018,0x211321,0x221629,0xffbf57,0x6d2e1c][id-14];
  const lion=id===0,giraffe=id===2,cat=id===11,tiger=id===5,rabbit=id===6,bird=id===7,fox=id===1,elephant=id===12;
@@ -125,13 +130,26 @@ export function portrait(lean,style,light){
   }
   locks.push(batch(lock))
  }
+ return dressed(lean,head,style,(speed,turn,t,wind,still)=>{
+  head.rotation.z+=turn*(giraffe?.19:.034)+sin(t*2.7)*.017;
+  eyes.scale.y=still?1:1-.957*Math.pow(Math.max(0,cos(t*1.36+id+.84)),188);
+  locks.forEach((lock,i)=>{lock.rotation.z=wind*.085*sin(12*t+i*2);lock.rotation.x=.08*wind*cos(9*t+i);lock.position.z=.064*wind});
+ })
+}
+// Required pitch at the knot for each deck and Sport / Double / Low wing.
+// The Formula car also ties the scarf to one side of its central air intake.
+const clearance={3:[.14,.34,.04],4:[.5,.694,.28],5:[.07,.07,.07],6:[.315,.375,.31],
+ 7:[.676,.842,.35],8:[.096,.337,.037],9:[.411,.415,.409]};
+function dressed(lean,head,style,move){
+ const model=style[1],scarf=style[10],rise=(clearance[model]||[.20,.64,.04])[style[7]],knot=model===9?.354:.154;
  const fabric=group(lean,0,1.082,.453),links=[];
  if(scarf!==3){
   const c=[0xe92738,0x03dcf6,0xffc219][scarf];
   ball(fabric,c,0,.034,-.29,.449,.136,.452,.087,14);
-  ball(fabric,c,.144,.057,.134,.14,.112,.086,.03,10);
+  ball(fabric,c,knot,.057,.134,.14,.112,.086,.03,10);
+  if(model===9)ball(fabric,c,.262,.047,.018,.151,.108,.184,.036,10);
   batch(fabric);
-  let pivot=group(fabric,.154,.048,.102);
+  let pivot=group(fabric,knot,.048,.102);
   for(let j=0;j<7;j++){
    const strip=group(pivot);
    box(strip,j===5?milk:c,0,0,.094,.216,.049,.212,.018);
@@ -141,9 +159,16 @@ export function portrait(lean,style,light){
  return {head,update(speed,turn,t,hidden,still=false){
   fabric.visible=!hidden;
   const wind=clamp(speed/22);
-  head.rotation.z+=turn*(giraffe?.19:.034)+sin(t*2.7)*.017;
-  eyes.scale.y=still?1:1-.957*Math.pow(Math.max(0,cos(t*1.36+id+.84)),188);
-  locks.forEach((lock,i)=>{lock.rotation.z=wind*.085*sin(12*t+i*2);lock.rotation.x=.08*wind*cos(9*t+i);lock.position.z=.064*wind});
-  links.forEach((p,i)=>{p.rotation.set((i===0?-.42:i===1?.36:.079)+(.11+.117*wind)*sin(t*(4+wind*9)-i*1.29),-.12*turn+.086*cos(7*t-i),.102*sin(6*t-i))})
+  move(speed,turn,t,wind,still);
+  // Keep the leading edge over the wing. The free end can flutter more
+  // strongly without adding up each preceding strip's gust or steering.
+  let previous=0;
+  for(let i=0;i<links.length;i++){
+   const phase=t*(4+wind*9)-i*1.29;
+   const slope=i<4?-rise-(i===0?.138:0):i===4?-.54*rise:i===5?-.044:.15;
+   const pitch=slope+(.045+wind*.036+i*i*.006)*sin(phase);
+   links[i].rotation.set(pitch-previous,-.045*turn+.041*cos(7*t-i),.068*sin(6*t-i));
+   previous=pitch
+  }
  }}
 }
