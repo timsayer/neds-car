@@ -4,8 +4,8 @@
 // https://www.turismoroma.it/en/places/trevi-fountain
 // https://www.turismoroma.it/en/node/1278
 import {frame} from './track.js';
-import {PI,TAU,box,ball,rod,cyl,group,shade} from './render.js';
-import {stone,trim,plinth,bronze,ink,glass,cream,gold,tile,slate,sides,turn,slab,bead,arch,pediment,pillar,figure,drum,palace} from './romeforms.js';
+import {PI,TAU,box,ball,rod,cyl,group,shade,batch,faces} from './render.js';
+import {stone,trim,plinth,bronze,ink,glass,cream,gold,tile,slate,sides,turn,slab,bead,arch,pediment,pillar,figure,drum,palace,cityGate} from './romeforms.js';
 
 const {sin,cos}=Math,travertine=0xe8c796,siena=0xa75735,water=0x44ccca;
 function colosseum(p){
@@ -223,9 +223,20 @@ function vatican(p){
  }
  obelisk(group(p,0,0,161),32)
 }
-export function rome({landmark:L,bridge,data}){
+export function rome(city){
+ const {bridge,data}=city;
+ // Sight lines on the short lap: stretch the monuments above the roofs.
+ // Apply the larger footprint before the street-clearance pass.
+ const L=(name,lat,lon,angle,r,build)=>{
+  const wide=name==='Villa Farnesina'||name==='Circo Massimo'||name==='Basilica di San Pietro'?1:name==='Colosseo'?1.39:r>44?1.19:1.42;
+  return city.landmark(name,lat,lon,angle,r,p=>{
+   const g=group(p);
+   g.scale.set(wide,name==='Circo Massimo'?1.6:name==='Basilica di San Pietro'?1.35:wide*1.22,wide);build(g)
+  })
+ };
+ antiquities(city,L);
  L('Colosseo',41.89022,12.49226,215,94,colosseum);
- L('Arco di Costantino',41.88980,12.49051,105,14,constantine);
+ L('Arco di Costantino',41.88980,12.49051,164,14,constantine);
  L('Foro Romano',41.89243,12.48534,40,48,forum);
  L('Basilica di Massenzio',41.89181,12.48786,31,32,p=>{
   box(p,siena,0,15,-9,58,30,11);
@@ -246,7 +257,8 @@ export function rome({landmark:L,bridge,data}){
   figure(p,0,37,0,4.33,bronze)
  });
  L('Vittoriano',41.89461,12.48283,0,60,altar);
- L('Fontana di Trevi',41.90097,12.48329,164,30,p=>fountain(p,true));
+ const trevi=L('Fontana di Trevi',41.90097,12.48329,144,30,p=>fountain(p,true));
+ spray(city,trevi,1.42,3.9,1.69);
  L('Trinità dei Monti',41.90591,12.48391,234,22,steps);
  L('Obelisco Flaminio',41.91067,12.47635,0,6,p=>obelisk(p,33));
  for(const k of sides)L(k===1?'Santa Maria in Montesanto':'Santa Maria dei Miracoli',41.90990,12.47636+k*.00053,345,21,p=>{
@@ -260,7 +272,8 @@ export function rome({landmark:L,bridge,data}){
   for(let i=-5;i<=5;i++)box(p,trim,i*3.7,8,9.68,.33,16,.56)
  });
  L('Pantheon',41.89861,12.47685,6,31,pantheon);
- L('Fontana dei Quattro Fiumi',41.89914,12.47307,270,12,p=>fountain(p,false));
+ const navona=L('Fontana dei Quattro Fiumi',41.89914,12.47307,219,12,p=>fountain(p,false));
+ spray(city,navona,1.42,1.5,1.69);
  L('Sant’Agnese in Agone',41.89891,12.47226,86,25,p=>{
   palace(p,39,20,20,0xeab88d,7,2);drum(p,0,21,-3,11);
   for(const k of sides){const f=group(p,k*17,20,6);palace(f,8,12,8,cream,1,2);drum(f,0,12,0,3)}
@@ -310,9 +323,24 @@ export function rome({landmark:L,bridge,data}){
   for(const [y,c,x,z] of [[.1,0x89a94e,173,46],[.24,0xb79059,166,38],[.4,0x9cb65a,149,17]]){
    const l=group(p);l.scale.set(x,1,z);cyl(l,c,0,y-.46,0,1,1,1,36)
   }
-  for(let j=0;j<4;j++){
-   const g=group(p,j*65-96,0,-46);
-   palace(g,57,j%2?22:16,11,0xb66943,10,2)
+  // The broken red-brick arches of the Palatine flank the arena,
+  // opposite the road. Long arcades replace the flat palazzi.
+  // https://turismoroma.it/en/places/severian-arches
+  for(let j=-12;j<=12;j++){
+   const x=j*11,h=j<-7||j>8?1:2,b=j%4?0xb56138:0xc1794d;
+   box(p,b,x,h*6.65,-43,11,h*13.4,8);
+   for(let k=0;k<h;k++){
+    const y=k*13.4;
+    arch(p,0xe09d67,x,y,-38.9,9.71,12.79);
+    arch(p,0x492d35,x,y,-38.79,8.5,12.1);
+    box(p,b,x+4.89,y+6,-38.6,1.51,12.1,2.76);
+    box(p,stone,x,y+12.91,-38.6,11,.59,2.74)
+   }
+   box(p,b,x,h*13.4,-43,11,1.61+(j+12)%5,8);
+   if(j%3===0){
+    cyl(p,0x695132,x,h*13.4+5,-45,.56,10,.45,6);
+    for(let i=-1;i<=1;i++)bead(p,i?0x457037:0x699646,x+4*i,h*13.4+11-Math.abs(i)*2,-45,7,3.5,7)
+   }
   }
   palace(group(p,-127,0,-5),10,26,11,siena,2,4)
  });
@@ -360,5 +388,234 @@ export function rome({landmark:L,bridge,data}){
     else {cyl(p,bronze,x,3.25,z,.11,4);bead(p,trim,x,5.4,z,.37,.55)}
    }
   }
+ })
+}
+
+// Aqua Claudia branch to the Palatine, Via del Corso, Piazza di Spagna,
+// Augustus’ concentric tomb and the Janiculum ridge above Trastevere.
+// https://www.turismoroma.it/en/places/nero-aqueduct
+// https://www.turismoroma.it/en/places/barcaccia-fountain
+// https://www.turismoroma.it/en/places/mausoleum-augustus
+// https://www.turismoroma.it/en/page/lighthouse-centre-rome
+// https://turismoroma.it/en/places/fontanone-del-gianicolo-mostra-dellacqua-paola
+function antiquities(city,L){
+ L('Acquedotto Neroniano',41.88629,12.48811,98,48,p=>{
+  for(let i=-5;i<=5;i++){
+   const x=9*i,h=i<3?22:13;
+   box(p,siena,x,h/2,0,3.38,h,4);
+   box(p,0xc4875c,x,7,0,4,.79,4.61);
+   if(i===5)break;
+   for(let j=0;j<(i<2?2:1);j++){
+    const u=group(p,x+4.5,7+j*9,0);
+    for(let b=0;b<9;b++){
+     const a=PI*(b+.5)/9;
+     box(u,b%2?0xba6942:0xd28554,3.54*cos(a),3.54*sin(a),0,1.56,1.66,4.14).rotation.z=a
+    }
+    box(u,siena,0,5.13,0,9,2.68,4.15);
+    box(u,stone,0,6.23,0,9,.51,4.37)
+   }
+  }
+ });
+ L('Palazzo Doria Pamphilj',41.89793,12.48103,76,46,p=>{
+  palace(p,82,24,29,0xe49663,17,4);
+  for(const x of [-32,0,32]){
+   const q=group(p,x,0,15);
+   for(const k of sides)pillar(q,6*k,1,0,.72,21);
+   arch(q,ink,0,.07,.48,6.6,7.1);pediment(q,0,21.7,.67,14,3.69);
+   box(q,cream,0,7.5,1,10.68,1.2,3.16);
+   for(let i=-5;i<=5;i++)box(q,ink,i*.92,8.66,2.45,.24,1.41,.15);
+   box(q,trim,0,9.38,2.45,10,.22,.28)
+  }
+ });
+ L('Fontana della Barcaccia',41.90565,12.48232,258,10,p=>{
+  const a=group(p);a.scale.set(11.5,1,7.8);
+  cyl(a,trim,0,.72,0,1,1.55,1,22);
+  cyl(a,water,0,1.49,0,.92,.18,.92,22,-1.42);
+  for(let j=-4;j<=4;j++){
+   const x=1.65*j,y=1.76+.14*j*j,z=2.51-.13*j*j;
+   for(const k of sides)box(p,cream,x,y,k*z,2,1.37,.81).rotation.z=.22*j;
+   box(p,water,x,y-.18,0,1.81,.23,z*2)
+  }
+  for(const k of sides){
+   bead(p,trim,k*7.43,4.46,0,1.39,1.31,1.16);
+   rod(p,0x8ffbfa,[k*6.81,4.53,0],[k*4,2.35,0],.24)
+  }
+ });
+ L('Villa Medici',41.90757,12.48216,224,41,p=>{
+  palace(p,70,18,26,0xffdfac,15,3);
+  for(const k of sides){
+   const q=group(p,21*k,18,0);palace(q,12,11,12,trim,3,2);
+   cyl(q,tile,0,14,0,9.54,4,.69,4).rotation.y=PI/4;
+   for(let j=0;j<4;j++)bead(p,0x2b6d39,k*(27+4*j),10,19,2.53,11+j%2*3,2.53)
+  }
+  for(const x of [-6,0,6])arch(p,ink,x,7,13.6,4,9.6);
+  pediment(p,0,18,13,23,5)
+ });
+ L('Mausoleo di Augusto',41.90598,12.47708,180,45,p=>{
+  for(let i=0;i<3;i++){
+   const r=42-i*11;
+   cyl(p,i===1?0x995537:0xb76a49,0,i*6+5,0,r,11,r,44);
+   cyl(p,0xca9867,0,i*6+10,0,r+.35,1,r+.35,44);
+   cyl(p,0x8aaa52,0,i*6+10.45,0,r,.44,r,44);
+   for(let j=0;j<24;j++){
+    const q=turn(p,j*TAU/24);
+    box(q,0x965431,0,i*6+7,r,.94,7,.85);
+    if(i===1&&j%2===0)bead(q,0x3f7037,0,21,r-2,2.51,7.61,2.51)
+   }
+  }
+  box(p,stone,0,6,41,13,12,6);arch(p,ink,0,0,44.07,7,9)
+ });
+ L('San Luigi dei Francesi',41.89998,12.47491,270,25,p=>{
+  palace(p,35,22,28,cream,5,2);
+  for(let j=-2.5;j<=2.5;j++)pillar(p,j*6.47,0,14.42,.81,22);
+  for(const x of [-13,13])for(const y of [3,14])figure(p,x,y,15.32,5.5,trim);
+  pediment(p,0,22.52,14,20,5.3);pediment(p,0,8.46,14.3,7.2,2.71)
+ });
+ L('Palazzo Altemps',41.90103,12.47309,107,27,p=>{
+  palace(p,43,18,29,0xd99059,9,3);
+  const a=group(p,-14,18,7);
+  palace(a,12,11,13,stone,3,2);box(a,tile,0,12,0,14,.74,14);
+  for(const k of sides)for(const j of [-1,0,1])arch(turn(a,k>0?0:PI),ink,j*3.8,5.7,6.73,2.77,4.14)
+ });
+ cityGate(city,'Porta Santo Spirito',city.data.stops.find(v=>v.name==='Borgo').s+40,true);
+ const faro=L('Faro del Gianicolo',41.89682,12.46045,57,23,p=>{
+  cyl(p,0x547d41,0,5,0,23,14,13,12);
+  cyl(p,stone,0,13,0,11,3,11,16);
+  cyl(p,cream,0,26,0,5,24,3,18);
+  for(const y of [18,36,38])cyl(p,trim,0,y,0,6,1.17,6,20);
+  cyl(p,0xffde55,0,42,0,3.76,7,3.76,14,-1);
+  for(let j=0;j<8;j++)box(turn(p,j*PI/4),bronze,0,42,3.8,.43,7,.44);
+  cyl(p,bronze,0,47,0,5,3.1,.9,18);bead(p,gold,0,49,0,.81)
+ });
+ const light=group(faro,0,42*1.42*1.22,0);ball(light,0xfffcdc,0,0,0,6,6,6,-1,9);
+ batch(light);light.moving=true;city.events.push(t=>light.scale.setScalar(.96+.32*sin(t*5)));
+ L('Monumento a Garibaldi',41.89183,12.46178,48,23,p=>{
+  cyl(p,0x709347,0,9,0,50,21,21,12);
+  for(let i=0;i<4;i++)box(p,i%2?stone:trim,0,20+i*2,0,23-3*i,2.5,17-i*2);
+  box(p,plinth,0,31,0,11,11,8);
+  for(const k of sides)for(const x of [-4,3])rod(p,bronze,[x,42,k*1.5],[x+k,36,k*1.83],.97);
+  bead(p,bronze,0,42,0,7.3,3.04,2.92);bead(p,bronze,5,45,0,2.1,4,1.96).rotation.z=-.4;
+  bead(p,bronze,7.33,47.54,0,3.42,1.8,1.47).rotation.z=-.38;figure(p,-1,43,0,9.5,bronze)
+ });
+ const paola=L('Fontana dell’Acqua Paola',41.89198,12.46514,63,29,p=>{
+  box(p,stone,0,12,0,51,24,6);
+  for(let i=-2;i<=2;i++){
+   const x=10*i;
+   arch(p,0x88553f,x,2,3.1,8.92,Math.abs(i)===2?13:17);
+   rod(p,0x90f7f6,[x,6,3.3],[x,1,8.1],1.39);
+   bead(p,0xdbffff,x,1.68,8.2,2.32,.8,1.56)
+  }
+  for(let i=-2.5;i<=2.5;i++)pillar(p,i*10,0,4,.97,20);
+  box(p,trim,0,20,3,53,1.16,5);
+  box(p,cream,0,25,1,31,9,5);
+  for(let j=0;j<5;j++)slab(p,plinth,0,22.14+j*1.09,3.61,24-j%3,.44);
+  pediment(p,0,29.43,2,35,4.5);
+  const a=group(p,0,0,5);a.scale.set(24,1,10);
+  cyl(a,trim,0,.64,0,1,1.3,1,32);cyl(a,water,0,1.33,0,.94,.22,.94,32,-1.42)
+ });
+ spray(city,paola,1.42,5.56,1.69);
+ L('Santa Maria in Trastevere',41.88946,12.46982,70,34,p=>{
+  palace(p,32,19,38,0xcb7949,5,3);
+  pediment(p,0,19.61,19,34,6);
+  slab(p,0xdb9932,0,13.79,19.32,31,5.5);
+  for(let j=-5;j<=5;j++){
+   figure(p,j*2.7,14.34,19.55,4.23,j%2?bronze:trim);
+   if(j%2===0)pillar(p,j*2.73,0,24,1,8.7)
+  }
+  box(p,stone,0,9,22,33,1.17,7);
+  const a=group(p,14,0,9);palace(a,8,34,8,siena,2,6);
+  for(let j=0;j<4;j++){
+   const g=turn(a,j*PI/2);
+   for(let k=-1;k<=1;k++)arch(g,ink,k*2.26,28.7,4.29,1.78,4.37)
+  }
+  cyl(a,tile,0,37.3,0,7,4.9,0,4).rotation.y=PI/4
+ });
+ // https://www.turismoroma.it/en/places/monte-citorio-obelisk
+ L('Montecitorio',41.90111,12.47871,237,53,p=>{
+  for(let j=-2;j<=2;j++){
+   const g=turn(p,j*.091,j*19.5,0,Math.abs(j)*-2);
+   palace(g,19.7,j===0?26:22,18,0xe5a471,4,4);
+   if(!j){
+    box(g,trim,0,31,5,11,10,8);
+    cyl(g,ink,0,30,9.21,3.57,.36,3.57,14).rotation.x=PI/2;
+    cyl(g,0xfff1ca,0,30,9.56,3.11,.23,3.11,14).rotation.x=PI/2;
+    rod(g,ink,[0,30,9.77],[0,32.71,9.77],.21);rod(g,ink,[0,30,9.77],[1.7,29.4,9.77],.21);
+    pediment(g,0,36,8,13,3.73)
+   }
+  }
+  obelisk(group(p,0,0,28),32)
+ });
+ // https://turismoroma.it/en/places/church-santa-maria-della-pace
+ L('Santa Maria della Pace',41.89954,12.47102,338,18,p=>{
+  palace(p,28,19,17,cream,5,2);
+  drum(p,0,18,-1,9.12,tile,trim);pediment(p,0,20,9,21,4);
+  for(let i=-4;i<=4;i++){
+   const a=.35*i;
+   pillar(p,10*sin(a),0,8+10*cos(a),.64,8)
+  }
+  cyl(p,trim,0,8.67,8,10.81,1.53,10.81,20);
+  cyl(p,stone,0,9.76,8,11,.67,11,20)
+ });
+ // The raised Passetto parallels the avenue on the north side.
+ // https://www.turismoroma.it/en/places/passetto-di-borgo
+ L('Passetto di Borgo',41.90332,12.46178,173,113,p=>{
+  for(let i=-11;i<=11;i++){
+   const x=i*9.61;
+   box(p,0xb66a44,x,7.4,0,9.63,14.91,5);
+   box(p,stone,x,14.88,0,9.71,.73,5.76);
+   for(let k=-1;k<=1;k++)box(p,cream,x+3.21*k,16,0,1.95,2,5);
+   if(i%4===0){
+    arch(p,0xe19d67,x,0,2.53,7.4,11.56);
+    arch(p,0x563635,x,0,2.64,6.01,10.85)
+   }else slab(p,ink,x,10.63,2.62,.81,2.86)
+  }
+ });
+ // The island is tiny after compression. Use a narrow campanile and
+ // nave aligned with its long axis, keeping both banks visible.
+ city.landmark('San Bartolomeo all’Isola',41.89071,12.47579,196,18,p=>{
+  palace(p,27,16,11,0xf0c79b,5,2);
+  pediment(p,0,17,6,24,5);
+  const q=group(p,8,0,0);palace(q,7,34,7,0xb76134,2,6);
+  for(let k=0;k<4;k++)for(let j=-1;j<=1;j++)arch(turn(q,k*PI/2),ink,j*2,29,3.91,1.44,3.76)
+ });
+ flypast(city)
+}
+function spray(city,p,width,pitch,y){
+ const pool=group(p);pool.scale.set(width,1.22*width,width);
+ const droplets=[];
+ for(let i=0;i<3;i++){
+  const f=group(pool);
+  for(let j=-3;j<=3;j++)ball(f,i?0xdcffff:0x7ceeed,j*pitch,0,0,.36,.7,.38,-1,6);
+  batch(f);f.moving=true;f.range=130;droplets.push(f)
+ }
+ city.events.push(t=>droplets.forEach((f,i)=>{
+  const u=(t*1.34+i/3)%1;
+  f.position.set(0,y+u*(1-u)*18.72,2.42+4.69*u)
+ }))
+}
+// Tricolour flypast on the approach to Piazza Venezia. Tie its first
+// pass to the driver so both fast and slow players get the full display.
+function flypast(city){
+ const s=city.data.stops.find(v=>v.name==='Piazza Venezia').s;
+ const f=frame(s-125),wing=group(city.root);
+ wing.rotation.y=f.yaw;wing.name='Frecce Tricolori';
+ for(let j=-1;j<=1;j++){
+  const paint=[0x09bb52,0xfffffd,0xe52638][j+1];
+  const jet=group(wing,-Math.abs(j)*8,j*6.64,0);
+  ball(jet,0x133989,0,0,0,8.3,1.36,1.45,.3,10);
+  ball(jet,0x79c9f2,2,1,0,3.1,1.09,.95,.3,8);
+  for(const k of sides){
+   faces(jet,0x2446a3,[[4,0,0],[-4,0,8*k],[-6,0,8*k],[-4,0,0]],[0,1,2,0,2,3]);
+   rod(jet,paint,[-4,0,8*k],[-6,0,8*k],.37);
+   rod(jet,0x153578,[-5,0,0],[-7,0,k*3.81],.68)
+  }
+  faces(jet,0x214684,[[-4,0,0],[-8,0,0],[-8,3.5,0]],[0,1,2]);
+  cyl(jet,paint,-98,0,0,2.27,180,.91,8,-1).rotation.z=PI/2
+ }
+ batch(wing);wing.moving=true;wing.range=525;
+ city.events.push((t,q)=>{
+  const d=(q?.s??0)-(s-316);
+  wing.visible=d>-72&&d<268;
+  if(wing.visible)wing.position.copy(f.at((d-96)*1.53,39+.023*d)).addScaledVector(f.dir,103-.28*d)
  })
 }

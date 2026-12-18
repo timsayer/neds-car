@@ -32,7 +32,7 @@ async function scores(env,token,game){
 export default {
  async fetch(req,env){
   const url=new URL(req.url),origin=req.headers.get('Origin');
-  if(url.pathname==='/health')return Response.json({game:'Ned’s Car',version:15,seats:8,scores:!!env.MATCH_KEY});
+  if(url.pathname==='/health')return Response.json({game:'Ned’s Car',version:16,seats:8,scores:!!env.MATCH_KEY});
   if(!allowed(origin,url))return new Response('Origin unavailable',{status:403});
   const room=k=>env.ROOMS.get(env.ROOMS.idFromName(k));
   const json=x=>Response.json(x,{headers:{'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store','Vary':'Origin'}});
@@ -126,15 +126,16 @@ export class RaceRoom {
   const deny=reason=>{close(ws,reason);return null};
   if(m.t!=='join'||!this.owner)return deny('Room expired');
   const circuit=this.players.length?this.track:trackId(m.track,m.night);
-  if((circuit===21||circuit>=43)&&m.series!==14)return deny('Refresh to race Web City and the new coastal routes');
-  if(circuit>=32&&![13,14].includes(m.series))return deny('Refresh the game for the new tracks');
-  if((twoWay(circuit)||circuit===POZNAN)&&![12,13,14].includes(m.series))return deny('Refresh to race the updated Poznań and Australian routes');
-  if((circuit===10||circuit===11||circuit>=29||(this.players.length?this.level:m.level)===2)&&![10,11,12,13,14].includes(m.series))return deny('Refresh the game for city circuits and updated steering');
-  if((journeys[circuit]||circuit>=23)&&![9,10,11,12,13,14].includes(m.series))return deny('Refresh the game to load the shorter road trips');
-  if((journeys[circuit]||circuit===GREAT_OCEAN)&&![7,8,9,10,11,12,13,14].includes(m.series))return deny('Refresh to load the new road trips');
-  if(circuit>=19&&![6,7,8,9,10,11,12,13,14].includes(m.series))return deny('Refresh to load the family circuits');
-  if((circuit===MOON||circuit===RING)&&![5,6,7,8,9,10,11,12,13,14].includes(m.series))return deny('Refresh the game to load this circuit');
-  if(circuit===SUMMIT&&![4,5,6,7,8,9,10,11,12,13,14].includes(m.series))return deny('Refresh to race Summit Rush');
+  if((circuit>=45||[29,30,31,36,37,38].includes(circuit))&&m.series!==15)return deny('Refresh to race the new tracks and shorter city circuits');
+  if((circuit===21||circuit>=43)&&![14,15].includes(m.series))return deny('Refresh to race Web City and the new coastal routes');
+  if(circuit>=32&&![13,14,15].includes(m.series))return deny('Refresh the game for the new tracks');
+  if((twoWay(circuit)||circuit===POZNAN)&&![12,13,14,15].includes(m.series))return deny('Refresh to race the updated Poznań and Australian routes');
+  if((circuit===10||circuit===11||circuit>=29||(this.players.length?this.level:m.level)===2)&&![10,11,12,13,14,15].includes(m.series))return deny('Refresh the game for city circuits and updated steering');
+  if((journeys[circuit]||circuit>=23)&&![9,10,11,12,13,14,15].includes(m.series))return deny('Refresh the game to load the shorter road trips');
+  if((journeys[circuit]||circuit===GREAT_OCEAN)&&![7,8,9,10,11,12,13,14,15].includes(m.series))return deny('Refresh to load the new road trips');
+  if(circuit>=19&&![6,7,8,9,10,11,12,13,14,15].includes(m.series))return deny('Refresh to load the family circuits');
+  if((circuit===MOON||circuit===RING)&&![5,6,7,8,9,10,11,12,13,14,15].includes(m.series))return deny('Refresh the game to load this circuit');
+  if(circuit===SUMMIT&&![4,5,6,7,8,9,10,11,12,13,14,15].includes(m.series))return deny('Refresh to race Summit Rush');
   let p=this.players.find(a=>a.ticket===m.ticket);
   if(!p){
    if(this.race)return deny('The race has started');

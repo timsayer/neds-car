@@ -1,3 +1,6 @@
+import {EIGHT,eight} from './eight.js';
+import {SANTA} from './santa.js';
+import {PAMPLONA,bullLane} from './pamplona.js';
 import {JESSE} from './courses.js';
 import {assistX,webHazards} from './jessepath.js';
 import {northern} from './northern.js';
@@ -52,6 +55,7 @@ export function pitStop(q,ds){
  }
 }
 export function robotLane(q,lane,slot){
+ if(current===PAMPLONA)return bullLane(q,lane,slot);
  if(current===LAVA)return lavaLane(q,lane,slot);
  if(current===JESSE){
   const h=webHazards.find(h=>h.u*length-q.s<124&&h.u*length-q.s> -6);
@@ -96,6 +100,21 @@ function returnPad(s,region){
 export function roadPads(){
  const pads=[];
  const pad=(s,x=0,lanes=3)=>pads.push({s,x,type:'boost',lanes,span:1.35*lanes+.42});
+ if(current===EIGHT){
+  for(const s of eight.boosts)pad(s,0,4);
+  return pads
+ }
+ if(current===PAMPLONA){
+  [75,222,410,550,706,851,995,1134,1288,1445,1612,1785,1940,2082].forEach((s,i)=>pad(s,i%3?i%2?2.5:-2.5:0,2));
+  return pads
+ }
+ if(current===SANTA){
+  [68,215,368,516,674,832,981,1158,1316,1477,1652,1778,1934,2088,2260,2400,2558,2706,2870].forEach((s,i)=>{
+   const x=[0,3.4,3.4,0,-3.4,-3.4,0,3.4,0,-3.4,0,3.4,3.4,0,-3.4,0,3.4,0,-3.4][i];
+   pad(s,x,x?2:3)
+  });
+  return pads
+ }
  if(northern[current]){
   for(let s=91,i=0;s<length-63;s+=165+27*Math.sin(++i*18))
    pad(s,i%3?Math.abs(bend(s+30))>.007?Math.sign(bend(s+30))*2.75:i%2?-3.25:3.25:0,i%3?2:3);

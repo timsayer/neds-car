@@ -74,8 +74,8 @@ const budapest=[
  [47.50089,19.05060],[47.50069,19.04968]
 ];
 export const euroCities={
- 36:{name:'Rome',slug:'rome',feature:'Colosseum • Trevi • St Peter’s • Tiber bridges',line:rome,scale:.545,
+ 36:{name:'Rome',slug:'rome',feature:'Colosseum • Trevi • St Peter’s • Tiber bridges',line:rome,scale:.38,
  traffic:[['Foro Romano',-36,1],['Fontana di Trevi',-55,-1],['Via del Babuino',26,1],['Ara Pacis',-28,1],['Piazza Navona',-82,-1],['Gianicolo',20,1],['Trastevere',-61,-1],['Circo Massimo',43,1]]},
- 37:{name:'Budapest',slug:'budapest',feature:'Chain Bridge • Castle Hill • Danube • Parliament',line:budapest,scale:.385,
+ 37:{name:'Budapest',slug:'budapest',feature:'Chain Bridge • Castle Hill • Danube • Parliament',line:budapest,scale:.27,
  traffic:[['Batthyány tér',-52,1],['Dísz tér',-24,-1],['Tabán',-51,1],['Rudas',6,1],['Kálvin tér',-42,-1],['Operaház',-42,1],['Kodály körönd',-65,-1],['Széchenyi fürdő',-34,1],['Podmaniczky utca',-16,-1],['Kossuth tér',38,1]]}
 };

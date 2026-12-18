@@ -8,28 +8,36 @@ export const LONDON=29,PARIS=30,POZNAN=31;
 const london=[
  [51.50815,-.07422,'Tower Bridge'],
  [51.50554,-.07540,'Tower Bridge',292],
- [51.50295,-.07658],[51.50203,-.07705,'Tooley Street'],
- [51.50314,-.08019],[51.50437,-.08401],[51.50474,-.08546,'The Shard'],
+ [51.50295,-.07658],[51.50203,-.07749,'Tooley Street'],
+ [51.50275,-.07885],[51.50406,-.07924],[51.50464,-.08046,'HMS Belfast'],[51.50477,-.08401],[51.50474,-.08546,'The Shard'],
  [51.50562,-.08785],[51.50614,-.08920],[51.50564,-.09078,'Borough Market'],
- [51.50567,-.09256],[51.50587,-.09573],[51.50736,-.09502,'The Globe'],
+ [51.50587,-.09256],[51.50664,-.09588,'The Globe'],[51.50736,-.09502],
  [51.50881,-.09431,'Southwark Bridge',230],[51.51038,-.09354],
  [51.51090,-.09718,'Upper Thames Street'],[51.51115,-.10079],[51.51158,-.10370,'Blackfriars'],
- [51.51160,-.10588],[51.51125,-.10931],[51.51089,-.11195,'Victoria Embankment'],
- [51.51052,-.11435],[51.51065,-.11583],[51.51110,-.11720],[51.51101,-.11834],
+ [51.51160,-.10588],[51.51125,-.10931,'Temple'],[51.51089,-.11195,'Victoria Embankment'],
+ [51.51052,-.11435,'Somerset House'],[51.51065,-.11583],[51.51110,-.11720],[51.51101,-.11834],
  [51.50854,-.11698,'Waterloo Bridge',372],[51.50640,-.11573],
- [51.50520,-.11481],[51.50452,-.11522,'South Bank'],[51.50306,-.11752,'London Eye'],
+ [51.50553,-.11519,'National Theatre'],[51.50512,-.11563,'South Bank'],[51.50454,-.11641,'Festival Hall'],[51.50306,-.11752,'London Eye'],
  [51.50098,-.11833],[51.50087,-.11931],[51.50079,-.12191,'Westminster Bridge',264],
  [51.50072,-.12495,'Big Ben'],[51.50058,-.12617,'Parliament Square'],
- [51.50092,-.12685],[51.50155,-.12646],[51.50265,-.12609,'Whitehall'],
- [51.50401,-.12619],[51.50540,-.12672],[51.50734,-.12776,'Trafalgar Square'],
- [51.50790,-.12858],[51.50857,-.12805],[51.50869,-.12652],
- [51.50824,-.12621],[51.50825,-.12474,'Strand'],[51.51053,-.12054],
+ [51.50084,-.12759],[51.50125,-.12918,'Birdcage Walk'],
+ [51.50115,-.13245,'St James’s Park'],[51.50075,-.13532],[51.50020,-.13805,'Guards Chapel'],
+ [51.50039,-.13941,'Changing the Guard'],[51.50122,-.14087,'Buckingham Palace'],[51.50196,-.14133],
+ [51.50270,-.14043,'Victoria Memorial'],[51.50289,-.13879],
+ [51.50392,-.13615,'The Mall'],[51.50510,-.13345],
+ [51.50678,-.12967,'Admiralty Arch'],[51.50719,-.12888,'Whitehall'],
+ [51.50753,-.12860,'Trafalgar Square'],
+ [51.50798,-.12871],[51.50857,-.12805],[51.50869,-.12652],
+ [51.50824,-.12621],[51.50825,-.12474,'Strand'],[51.51053,-.12054,'The Savoy'],
  [51.51202,-.11757],[51.51261,-.11442,'Aldwych'],[51.51309,-.11161,'Royal Courts'],
  [51.51379,-.10922],[51.51418,-.10655,'Fleet Street'],
- [51.51411,-.10450],[51.51413,-.10383],[51.51395,-.10155,'Ludgate Hill'],
+ [51.51411,-.10450,'St Bride’s'],[51.51413,-.10383],[51.51395,-.10155,'Ludgate Hill'],
  [51.51364,-.09955,'St Paul’s Cathedral'],[51.51349,-.09847],
  [51.51292,-.09634],[51.51284,-.09449,'Cannon Street'],[51.51180,-.09097],
- [51.51089,-.08748,'Monument'],[51.51054,-.08573],[51.51030,-.08403],
+ [51.51089,-.08748,'Monument'],[51.51147,-.08653,'Gracechurch Street'],
+ [51.51241,-.08587,'Walkie Talkie'],[51.51322,-.08516,'Leadenhall Market'],
+ [51.51363,-.08273],[51.51372,-.08037,'The Gherkin'],[51.51351,-.07930],
+ [51.51237,-.07951,'Fenchurch Street'],[51.51103,-.08113],
  [51.51013,-.08124,'Tower Hill'],[51.50951,-.07905,'Tower of London'],
  [51.50961,-.07635],[51.50983,-.07443],[51.50943,-.07372]
 ];
@@ -94,9 +102,9 @@ function build(id,name,slug,feature,line,scale){
 const additions={...euroCities,38:newYork};
 export const capitals={
  ...Object.fromEntries(Object.entries(additions).map(([id,c])=>[id,build(+id,c.name,c.slug,c.feature,c.line,c.scale)])),
- 29:build(LONDON,'London','london','Tower Bridge • St Paul’s • Four Thames crossings • 2¼ min',london,.468),
- 30:build(PARIS,'Paris','paris','Champs-Élysées • Le Louvre • Five bridges • 2½ min',paris,.386),
- 31:build(POZNAN,'Poznań','poznan','Stary Rynek • Malta • Stadium • Strzeszyn • 2½–3 min',poznanLine,.366)
+ 29:build(LONDON,'London','london','Tower Bridge • The Globe • Buckingham Palace • The City',london,.341),
+ 30:build(PARIS,'Paris','paris','Champs-Élysées • Le Louvre • Five Seine crossings',paris,.296),
+ 31:build(POZNAN,'Poznań','poznan','Stary Rynek • Malta • Stadium • Strzeszyn',poznanLine,.366)
 };
 
 // Pedestrian islands and marshalled lanes. The visitor stays behind the rope.

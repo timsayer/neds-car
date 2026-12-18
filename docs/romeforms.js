@@ -1,5 +1,6 @@
 // Masonry details in original metres. The street-facing elevation is +Z.
-import {PI,TAU,group,cyl,rod,box,ball,faces} from './render.js';
+import {PI,TAU,group,cyl,rod,box,ball,faces,batch} from './render.js';
+import {frame} from './track.js';
 const {sin,cos}=Math;
 export const stone=0xdab791,trim=0xffefcb,plinth=0xb29476,bronze=0x38695d,ink=0x33283a,glass=0x355375,cream=0xf7dcae,
  gold=0xffc238,tile=0xb64a30,slate=0x52607c,sides=[-1,1];
@@ -94,4 +95,47 @@ export function palace(p,w,h,d,c,columns,floors,roof=tile){
    if(i)box(f,cream,0,b,.13,w,.4,.42)
   }
  }
+}
+
+// Historic gateways get a racing-width arch. Keep the voussoirs above
+// the verge, with actual open space between the abutments.
+export function cityGate(city,name,s,rome){
+ const f=frame(s),p=group(city.root,...f.pos.toArray());p.rotation.y=f.yaw;p.name=name;
+ const brick=rome?0xaf5941:0xd4af7f,edge=rome?stone:trim;
+ for(const k of sides){
+  box(p,brick,k*16,7,0,10,15,6);
+  box(p,edge,k*16,14.68,0,10.38,.82,6.4);
+  for(const h of sides){
+   const wing=turn(p,k>0?0:PI,h*15,0,k*3.01);
+   if(rome){
+    for(const dx of [-2,2])pillar(wing,dx,0,0,1,14);
+    arch(wing,ink,0,4,.1,2.6,7)
+   }else{
+    arch(wing,plinth,0,0,.1,5.7,9);
+    arch(wing,ink,0,0,.2,4.7,8.6);
+    box(wing,trim,0,10.4,.25,6.3,.48,.54);
+    for(const x of [-2.5,0,2.5])slab(wing,glass,x,11.81,.1,1.38,1.83)
+   }
+  }
+ }
+ // Elliptical intrados and both decorated elevations.
+ const v=(i,z,r=1)=>[11*r*cos(i*PI/24),6.8+r*6.4*sin(i*PI/24),z];
+ for(let i=0;i<24;i++){
+  faces(p,plinth,[v(i,-3),v(i,3),v(i+1,3),v(i+1,-3)],[0,1,2,0,2,3]);
+  for(const k of sides){
+   const a=v(i,k*3),b=v(i+1,k*3);
+   faces(p,brick,[a,b,[b[0],14.5,k*3],[a[0],14.5,k*3]],[0,1,2,0,2,3]);
+   const z=3.12*k;faces(p,i%2?cream:edge,[v(i,z),v(i+1,z),v(i+1,z,1.18),v(i,z,1.18)],[0,1,2,0,2,3])
+  }
+ }
+ box(p,edge,0,14.68,0,22,.82,6.4);
+ box(p,cream,0,16,0,12.3,2.19,6);
+ box(p,edge,0,17.1,0,13,.5,6.68);
+ if(!rome)pediment(p,0,17.13,2.59,13.5,3.71);
+ for(const k of sides){
+  box(p,edge,k*10.86,3.4,0,1.38,7,6.44);
+  box(p,cream,k*10.86,6.81,0,1.85,.89,6.8);
+  for(let j=0;j<3;j++)box(p,bronze,k*2.22,15.61+j*.38,0,3.45-.37*j,.15,6.1)
+ }
+ batch(p);p.range=385
 }

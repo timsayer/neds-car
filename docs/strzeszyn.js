@@ -156,7 +156,7 @@ function camus(city,tree){
   box(seat,wood,0,.76,0,3.19,.17,.93);
   box(seat,wood,0,1.27,-.42,3.19,.72,.15)
  }
- batch(p);p.range=290;p.scale.x=.57
+ batch(p);p.range=290;p.scale.x=.411;p.scale.z=.758
 }
 function nameplate(parent,title,width,h,y,colour=azure){
  const board=sign(parent,title,width,h,colour);

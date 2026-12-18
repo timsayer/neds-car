@@ -197,7 +197,7 @@ function parkFeatures(city){
  });
  // Bowling Green. A small original bronze bull, with a lowered head,
  // swept horns and raised tail on an oval plinth by the park railings.
- const bull=along(root,728,15.46,.07);bull.rotation.y-=.92;
+ const bull=along(root,city.data.stops.find(q=>q.name==='Bowling Green').s-10,15.46,.07);bull.rotation.y-=.92;
  const patina=0x865036;
  cyl(bull,0x87796c,0,.12,0,3.12,.51,3.08,16);
  ball(bull,patina,0,2.11,-.18,1.13,.93,1.97,.51,10);
@@ -216,9 +216,9 @@ function parkFeatures(city){
  }
  rod(bull,patina,[0,2.5,-1.66],[.44,3.39,-2.35],.13);
  rod(bull,patina,[.44,3.39,-2.35],[.15,3.82,-2.81],.12);
- batch(bull);bull.range=178;bull.scale.setScalar(1.25);
+ batch(bull);bull.range=178;bull.scale.setScalar(1.57);bull.name='Charging Bull';
  // Subway globes, wrought iron rails and route discs.
- for(const [s,k,name] of [[449,-1,'CITY HALL'],[697,1,'WALL ST'],[1380,1,'CHAMBERS'],[3062,1,'42 ST'],[3403,-1,'GRAND CENTRAL'],[3771,-1,'23 ST'],[4540,1,'SPRING ST'],[4722,-1,'CANAL ST']]){
+ for(const [s,k,name] of [[315,-1,'CITY HALL'],[489,1,'WALL ST'],[967,1,'CHAMBERS'],[2146,1,'42 ST'],[2386,-1,'GRAND CENTRAL'],[2643,-1,'23 ST'],[3183,1,'SPRING ST'],[3310,-1,'CANAL ST']]){
   const p=along(root,s,12.9*k,.244);
   box(p,dark,0,.012,0,2.21,.02,5.2);
   for(const a of both){

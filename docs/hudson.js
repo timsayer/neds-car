@@ -54,4 +54,4 @@ const traffic=[
  ['Park Avenue',19,1],['Flatiron Building',71,-1],['SoHo',31,1],
  ['Flatbush Avenue',17,-1]
 ];
-export const newYork={name:'New York',slug:'new-york',feature:'Brooklyn Bridge • Times Square • Fifth Avenue • 2½ min',line,scale:.28,traffic};
+export const newYork={name:'New York',slug:'new-york',feature:'Brooklyn Bridge • Times Square • Fifth Avenue • 1¼ min',line,scale:.1972,traffic};

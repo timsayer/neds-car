@@ -4,6 +4,7 @@
 import {PI,TAU,group,batch,faces,quad,box,cyl,ball,rod} from './render.js';
 import {lettering} from './londonstreet.js';
 import {frame,separation} from './track.js';
+import {poznanLife} from "./poznanlife.js";
 
 const {cos,sin,abs,sign}=Math;
 const sides=[-1,1],ink=0x17283d,blue=0x164aab,red=0xd32d38,steel=0x718596,
@@ -584,5 +585,5 @@ export function poznanOuter(city){
  add('Iglica MTP',52.40374,16.90916,91,37,iglica);
  add('Stadion Poznań',52.3975,16.85778,103,107,stadium);
  add('Św. Ojca Pio',52.44571,16.87223,135,17,g=>{const p=group(g);p.scale.setScalar(1.32);pio(p)});
- approach(city)
+ approach(city);poznanLife(city)
 }

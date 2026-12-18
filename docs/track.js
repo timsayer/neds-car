@@ -1,3 +1,4 @@
+import {EIGHT,indexEight} from './eight.js';
 import {NORTH,northern,coastSamples as northernSamples} from './northern.js';
 import {gpCourses} from './gptracks.js';
 import {prepareJunctions,POZNAN} from './capitals.js';
@@ -55,6 +56,7 @@ export function chooseTrack(id){
   path=current===NORTH?northernSamples(northern[current],count,T):trip?expeditionSamples(trip,T):openRoad?journeySamples(journeys[current],count,T):current===GREAT_OCEAN?coastSamples(count,T):
    Array.from({length:count},(_,i)=>curve.getPointAt(i/count));
   ramps=[];lip=Infinity;peak=null;
+  if(current===EIGHT)indexEight(path,length);
   if(current===NED){
    peak=nedMarkers(path,length);ramps=peak.jumps;lip=ramps[0];
    for(let i=0;i<count;i++){
@@ -94,7 +96,7 @@ export function chooseTrack(id){
    const data=courses[current];
    // Filter the close-spaced corner controls over a fixed world distance.
    // Redistribute samples by arc length to keep the speed and HUD honest.
-   const radius=current===POZNAN?20.5:12;
+   const radius=current===POZNAN?25.5:12;
    const windowSize=current===POZNAN?Math.ceil(3*radius*count/length):40;
    const smooth=path.map((_,i)=>{
     const p=V();let total=0;

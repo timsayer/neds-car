@@ -1,3 +1,6 @@
+import {EIGHT} from './eight.js';
+import {SANTA} from './santa.js';
+import {PAMPLONA} from './pamplona.js';
 import {NORTH,WILD} from './northern.js';
 import {LAVA} from './volcano.js';
 import {SPA,MONZA,SUZUKA} from './gptracks.js';
@@ -10,10 +13,10 @@ import {expeditions} from './expeditions.js';
 import {journeys,NULLARBOR} from './journeys.js';
 export const baseId=id=>expeditions[id]?.base??id;
 export const categories=[
- {key:'theme',label:'Themed',ids:[...tours.keys(),SUMMIT,MOON,LAVA]},
+ {key:'theme',label:'Themed',ids:[...tours.keys(),SUMMIT,MOON,LAVA,EIGHT,SANTA]},
  {key:'classic',label:'Classics',ids:menuIds.filter(isClassic)},
  {key:'circuit',label:'Race circuits',ids:[RING,SILVERSTONE,GOODWOOD,SPA,MONZA,SUZUKA]},
- {key:'city',label:'City races',ids:menuIds.filter(id=>courses[id].city)},
+ {key:'city',label:'City races',ids:menuIds.filter(id=>courses[id].city||id===PAMPLONA)},
  {key:'road',label:'Road trips',ids:menuIds.filter(id=>id===NORTH||journeys[id]&&id!==NULLARBOR)},
  {key:'australia',label:'Australia',ids:[GREAT_OCEAN,NULLARBOR,...menuIds.filter(id=>expeditions[id])]},
  {key:'family',label:'Family',ids:family}
@@ -50,6 +53,7 @@ function subtitle(id){
   0:'Mountain marina',1:'Rock arches',2:'Rainforest ford',3:'Cherry blossom',4:'Ice spires',
   [SUMMIT]:'Suspension bridge',[MOON]:'Low gravity',[RING]:'Germany',[SILVERSTONE]:'British GP',[GOODWOOD]:'West Sussex',
   [NED]:'Yeti ambush',[POLLY]:'Mermaids and unicorns',[JESSE]:'Team Spidey',
+  [EIGHT]:'Figure of eight',[PAMPLONA]:'Running of the bulls',[SANTA]:'Sleigh chase',
   [LONDON]:'England',[PARIS]:'France',[POZNAN]:'Poland',
   [LAVA]:'Escape the eruption',[SPA]:'Belgium',[MONZA]:'Italy',[SUZUKA]:'Japan',
   36:'Italy',37:'Hungary',38:'USA'

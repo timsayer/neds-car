@@ -42,13 +42,14 @@ function routeIndex(){
 }
 function deck(city){
  const {root,data,uk,pl}=city;
+ const stop=Object.fromEntries(data.stops.map(t=>[t.name,t.s]));
  const n=Math.ceil(length/2.2),step=length/n;
  let road,a=frame(0);
  for(let i=1;i<=n;i++){
   const s=(i-.5)*step,b=frame(step*i),bridge=city.bridgeAt(s);
   if(i%58===1)road=ribbonBatch(root,535);
   const band=road.between(a,b);
-  band(-8.5,8.5,0,0,pl?0x535967:uk?0x525667:0x625e63,-1.23);
+  band(-8.5,8.5,0,0,pl?0x535967:uk?s>=stop['Victoria Memorial']&&s<stop['Admiralty Arch']?0x994542:0x525667:0x625e63,-1.23);
   if(data.id===38){for(const k of [-1,1])band(k*.062,k*.187,.026,.026,gold)}
   else if(i%6<=2)band(-.095,.095,.021,.021,ivory);
   for(const k of [-1,1]){
@@ -168,12 +169,12 @@ export function cityWorld(root){
   let pan=0,tilt=0,broad=0;
   for(const sight of sights){
    if(sight.s==null)continue;
-   const d=separation(s,sight.s),tall=/Eiffel|Shard|One World|Empire State|Chrysler|Vanderbilt|St Peter|Parliament|Szent István/.test(sight.name);
+   const d=separation(s,sight.s),tall=/Eiffel|Shard|Gherkin|Fenchurch|Walkie|One World|Empire State|Chrysler|Vanderbilt|St Peter|Parliament|Szent István/.test(sight.name);
    if(d< -8||d>(tall?395:202))continue;
    const ease=v=>{const x=clamp(v);return x*x*(3-2*x)};
    const delta=sight.pos.clone().sub(f.pos),across=delta.dot(f.right),ahead=delta.dot(f.dir);
    const strength=ease((d+8)/48)*ease(((tall?395:202)-d)/(tall?90:83))*ease((ahead+15)/44);
-   const h=tall?1.38:/Colosseo|Basilica di San Pietro|Országház|St Paul|London Eye|Big Ben|Notre-Dame|Panthéon|Garnier|Ratusz|Katedra|Zamek|Stadion|Browar|Pi[o]|Monument|Westminster|Arc de Triomphe/.test(sight.name)?.79:.42;
+   const h=tall?1.38:/Colosseo|Basilica di San Pietro|Országház|St Paul|London Eye|Big Ben|Notre-Dame|Panthéon|Garnier|Ratusz|Katedra|Zamek|Stadion|Browar|Pi[o]|Buckingham|Globe|Monument|Westminster|Arc de Triomphe/.test(sight.name)?.79:.42;
    if(strength>broad){
     pan=strength*clamp(across/Math.max(22,ahead)*1.84,-1,1);
     broad=strength

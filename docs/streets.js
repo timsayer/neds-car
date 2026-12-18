@@ -87,21 +87,21 @@ function frontage(p,uk,k,far){
   }
  }
  if(far){
-  if(!uk||k%3===0){
+  if(!uk&&k%2||uk&&k%3===0){
    quad(p,k%2?tint:0xc14946,[-8.3,3.55,5.05],[-8.3,2.92,7.16],[8.3,2.92,7.16],[8.3,3.55,5.05]);
    panel(p,cream,0,2.88,7.18,16.61,.22)
   }
   if(!uk)for(const j of [0,floors-1])panel(p,iron,0,5.26+j*3.12,5.93,17.2,.33);
   return
  }
- if(!uk||k%3===0){
+ if(!uk&&k%2||uk&&k%3===0){
   for(let i=-7;i<=7;i++){
    const c=i%2?cream:k%2?tint:0xcd3b38;
    box(p,c,i*1.11,3.25,6.14,1.115,.14,2.13).rotation.x=.29;
    panel(p,c,i*1.11,2.84,7.13,1.112,.34)
   }
  }
- lettering(p,trades[k+(uk?0:8)],0,4.04,5.43,10.26,1.03,tint,cream);
+ if(k%2===0||k===3)lettering(p,trades[k+(uk?0:8)],0,4.04,5.43,10.26,1.03,tint,cream);
  if(uk&&k%3===0){
   box(p,iron,6.03,4.98,6.66,.1,.12,3.51);
   const blade=group(p,6.03,4,8.02);
@@ -168,7 +168,7 @@ function vista(city){
  const lines=[];
  for(const a of city.sights){
   if(a.s===undefined)continue;
-  for(const d of (a.name==='The Shard'||a.name==='Tour Eiffel'?[31,74,115,154,199,263,328]:[31,59,96,128,162])){
+  for(const d of (/Shard|Gherkin|Fenchurch|Tour Eiffel/.test(a.name)?[31,74,115,154,199,263,328]:[31,59,96,128,162])){
    const origin=frame(a.s-d).pos;
    const dx=a.pos.x-origin.x,dz=a.pos.z-origin.z,l=Math.hypot(dx,dz);
    lines.push({x:origin.x,z:origin.z,nx:dx/l,nz:dz/l,l,extent:Math.min(27,Math.max(9,a.x*.65))})
@@ -186,12 +186,16 @@ export function dressStreets(city,stand){
   const g=stamp(root,prototype(kind,build),p,a+yaw,k,range);g.name=kind;return g
  };
  const rome=data.id===36,budapest=data.id===37,central=rome||budapest;
+ const stop=Object.fromEntries(data.stops.map(t=>[t.name,t.s]));
+ const parade=(s,side)=>uk&&s>=(side>0?stop['Birdcage Walk']:stop['Guards Chapel']-95)&&s<stop['Admiralty Arch']+6;
  const style=central?data.slug:uk;
  const facade=(p,k,far)=>central?elevation(p,rome,k,far):frontage(p,uk,k,far);
- const avenue=(s,side)=>rome?s<770||s>5350||s>3740&&s<3940||s>4170&&s<4560:
-  budapest?s>1330&&s<1980||s>3680&&s<4260||s>5180&&s<5370:
-  uk?s<86||s>4990||s>2815&&s<3087&&side<0||s>2200&&s<2520&&side>0:
-  s>290&&s<714||s>2633&&s<2930&&side<0||s>3610&&s<4035&&side>0||s>4110&&s<4450||s>4630&&s<5220;
+ const avenue=(s,side)=>rome?s<520||s>3740||s>2550&&s<2770||s>2815&&s<3220||s>1500&&s<1632||s>1050&&s<1180&&side===1||s>3330&&s<3600&&side<0:
+  budapest?s>914&&s<1390||s>2500&&s<3100||s>3620&&s<3900||s>1850&&s<1990||s>2180&&s<2500||s>565&&s<682||s>3140&&s<3410&&side>0||s>3490&&s<3598&&side>0:
+  uk?s<86||s>length-173||s>stop['Trafalgar Square']-36&&s<stop.Strand&&side<0||s>stop['London Eye']-126&&s<stop['London Eye']+83:
+  s>228&&s<593||s>1490&&s<1573&&side<0||s>1963&&s<2170&&side<0||
+  s>2688&&s<3087&&side>0||s>3122&&s<3350||s>3595&&s<3910&&side>0||
+  s>3960&&s<4056||s>4390;
  // Garden patches, distant rooflines and street fronts. The broad view
  // cones to each landmark are kept clear even from the other riverbank.
  const used=[],fronts=[];
@@ -205,7 +209,7 @@ export function dressStreets(city,stand){
  }
  const distant=k=>prototype('terrace-'+style+'-'+k+'-true',p=>facade(p,k,true)).data;
  for(const far of [false,true])for(const side of sides)for(let i=0,s=6;s<length;i++,s+=far?26:18.48){
-  if(bridgeAt(s,far?26:10))continue;
+  if(parade(s,side)||bridgeAt(s,far?26:10))continue;
   const f=frame(s),park=avenue(s,side),x=(far?65+r()*21:park?43:21.75)*side,p=f.at(x,-.21);
   if(park&&!far){
    const lawn=f.at(26*side,-.195);
@@ -216,20 +220,28 @@ export function dressStreets(city,stand){
     batch(green);green.range=249
    }
   }
-  if(central&&park&&!far)continue;
+  if(!far&&(park||(i+(side>0?0:2))%4===0))continue;
   if(!free(p,far?12.66:10.45)||onBank(f,x,far?1.23:1)||clearView(p,9)||used.some(q=>(q.x-p.x)**2+(q.z-p.z)**2<16.23**2))continue;
   used.push(p);
-  const k=Math.floor(r()*8),size=far?1.23:1;
+  if(city.arcades&&!far&&side>0&&s>1000&&s<1270){
+   const o=inst(s,x,-.214,'rue-de-rivoli',city.arcades,0,1,304);o.facade=true;continue
+  }
+  const k=(i+(side>0?3:0)+Math.floor(s/210))%8,size=far?1.23:1;
   const o=inst(s,x,-.214,'terrace-'+style+'-'+k+'-'+far,g=>facade(g,k,far),0,size,far?376:304);
   o.facade=true;
+  o.scale.y*=central?.68:uk?.81:.71;
   if(!far)fronts.push({o,near:o.data,far:distant(k)});
-  if(far)o.scale.y*=uk&&s>4380&&s<4970?1.54+r()*1.26:.95+r()*.45
+  if(far)o.scale.y*=.92+r()*.36
  }
  for(const side of sides)for(let i=side>0?8:0,s=side>0?13.5:7;s<length;i++,s+=12.6){
-  if(bridgeAt(s,6))continue;
-  const f=frame(s),park=avenue(s,side),view=clearView(f.at(side*14),3.8)||(!central&&!uk&&side===-1&&s>2450&&s<2611);
+  if(parade(s,side)||bridgeAt(s,6))continue;
+  const f=frame(s),park=avenue(s,side),view=clearView(f.at(side*14),3.8)||(!central&&!uk&&side===-1&&s>1963&&s<2170);
   const prim=(kind,fn,x,h=.235,yaw=0,scale=1,range=157)=>inst(s,x*side,h,kind,fn,yaw,scale,range);
   if(city.wet(f.at(side*13.68),1.98))continue;
+  if(data.id===30&&(
+   side>0&&([122,191,979,3535,4229].some(a=>Math.abs(s-a)<6)||s>3435&&s<3484)||
+   side<0&&([634,896,1110,2050,2240,2320,4150].some(a=>Math.abs(s-a)<6)||Math.abs(s-3278)<16)
+  ))continue;
   if(i%3===0){
    prim('lamp-'+uk,p=>lamp(p,uk),9.17);
    continue
@@ -249,7 +261,7 @@ export function dressStreets(city,stand){
    if(i%7===1&&!view&&!park&&free(f.at(14.46*side),2.85)){
     prim('parasol',terrace,14.32,-.22);continue
    }
-  }else if(i%13===4||i%17===7){
+  }else if((i%13===4||i%17===7)&&!view&&free(f.at(side*13),2.5)){
    const baguette=i%13!==4;
    prim('food'+baguette,p=>{
     stand(p,baguette?1:0);
@@ -267,11 +279,11 @@ export function dressStreets(city,stand){
  // Champ de Mars and every approach to a monument clear.
  const seed=seeded(uk?311:845);
  for(const side of sides)for(let s=20;s<length;s+=21.6){
-  if(bridgeAt(s,35)||(central?avenue(s,side):!uk&&s>4510&&s<5300))continue;
+  if(parade(s,side)||bridgeAt(s,35)||(central?avenue(s,side):!uk&&s>3595&&s<4056))continue;
   const x=(121+16*Math.sin(s*.0071))*side,p=frame(s).at(x,-.2);
   if(!free(p,14)||onBank(frame(s),x,1.24)||clearView(p,12)||used.some(a=>(a.x-p.x)**2+(a.z-p.z)**2<18.7**2))continue;
   const k=Math.floor(seed()*8),o=inst(s,x,-.21,'terrace-'+style+'-'+k+'-true',g=>facade(g,k,true),0,1.24,418);
-  o.facade=true;o.scale.y*=.87+seed()*.44;used.push(p)
+  o.facade=true;o.scale.y*=(central?.66:.82)+seed()*.25;used.push(p)
  }
  // Outside reading distance reuse a facade with the same roof, awning
  // and window pattern. Hysteresis avoids toggling details near a bend.

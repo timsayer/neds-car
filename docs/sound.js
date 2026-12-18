@@ -1,3 +1,4 @@
+import {EIGHT,atCross,eight} from './eight.js';
 import {webHazards,assistX,assistLead,assistBit} from './jessepath.js';
 import {RING,JESSE} from './courses.js';
 import {expeditions,meetingAt} from './expeditions.js';
@@ -31,6 +32,9 @@ export function sound(){
  // Short original cues. The falling chirp comes from the side where
  // the web touches down. A two- or three-note reply confirms an assist.
  const notes={
+  bells:[[0,1318,1316,.36],[0,2755,2750,.13],[.148,1760,1757,.53],[.148,3524,3515,.15]],
+  alert:[[0,622,622,.18],[.18,466,466,.26]],
+  horn:[[0,220,246,.39],[.029,277,311,.38]],
   cast:[[0,1260,296,.129],[.037,575,151,.11]],
   cover:[[0,487,659,.135],[.084,807,988,.225]],
   save:[[0,415,523,.116],[.082,580,784,.14],[.155,806,1047,.25]],
@@ -41,7 +45,7 @@ export function sound(){
    const osc=ctx.createOscillator(),p=ctx.createStereoPanner(),mix=gain(0,bus),t=ctx.currentTime+delay;
    osc.type=n==='web'?'triangle':'sine';p.pan.value=pan;
    osc.frequency.setValueAtTime(start,t);osc.frequency.exponentialRampToValueAtTime(end,t+span*.61);
-   mix.gain.setValueAtTime(0,t);mix.gain.linearRampToValueAtTime(n==='cast'?.081:.127,t+.012);
+   mix.gain.setValueAtTime(0,t);mix.gain.linearRampToValueAtTime(n==='bells'?.036:n==='cast'?.081:.127,t+.012);
    mix.gain.exponentialRampToValueAtTime(.0001,t+span);
    osc.connect(p).connect(mix);osc.onended=()=>{osc.disconnect();p.disconnect();mix.disconnect()};
    osc.start(t);osc.stop(t+span+.001)
@@ -60,7 +64,7 @@ export function sound(){
    src.start();src.onended=()=>{src.disconnect();p.disconnect();mix.disconnect()};
   });
  }
- let lastCast;
+ let lastCast,lastBells=-5;
  function update(running,q,night,field,volume=1){
   alive=running;if(!ctx)return;
   const t=ctx.currentTime;
@@ -89,6 +93,20 @@ export function sound(){
   const mirror=meetingAt(current,q.s);
   if(field)for(let c of field){
    if(c===q||c.dnf||c.roll?.stopped)continue;
+   if(c.sleigh){
+    const gap=c.dist-q.dist;
+    if(!c.finish&&Math.abs(gap)<41&&t-lastBells>2.42){
+     lastBells=t;fx('bells',Math.sin(t)*.34)
+    }
+    continue
+   }
+   if(current===EIGHT&&atCross(q,c,38)){
+    const distance=Math.hypot(c.s-eight.cross[+(c.s>=length/2)],q.s-eight.cross[+(q.s>=length/2)]);
+    if(distance<near){
+     near=distance;pan=Math.sign(q.s-length/2)*.66;pitch=1.33+c.speed*.004
+    }
+    continue
+   }
    // For a car coming the other way, both its lane and its velocity
    // have the opposite sign. Let the engine drop in pitch as it passes.
    const meeting=mirror!=null&&meetingAt(current,c.s)!=null&&Math.abs(mirror-c.s)<38;

@@ -18,12 +18,12 @@ function axis(origin,k,segments){
 // river crossings and the two local blocks space for their detailed models.
 // Shorten the long approaches to Malta, the brewery and stadium the most.
 const lat=axis(52.40803,111195,[
- [52.396,.082],[52.406,.166],[52.4118,.372],[52.451,.098],
- [52.4535,.38],[52.4566,.72],[52.458,.411],[53,.1]
+ [52.396,.066],[52.406,.132],[52.4118,.372],[52.451,.083],
+ [52.4535,.285],[52.4566,.58],[52.458,.411],[53,.1]
 ]);
 const lon=axis(16.9275,111320*Math.cos(52.41*Math.PI/180),[
- [16.862,.105],[16.86336,.31],[16.8667,.72],[16.869,.43],
- [16.907,.086],[16.9305,.211],[16.953,.366],[18,.097]
+ [16.862,.083],[16.86336,.242],[16.8667,.57],[16.869,.334],
+ [16.907,.064],[16.9305,.183],[16.953,.366],[18,.079]
 ]);
 export const projectPoznan=(a,b)=>[lon.to(b),lat.to(a)];
 export const geographic=p=>[lat.from(-p.z),lon.from(p.x)];

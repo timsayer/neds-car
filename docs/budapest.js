@@ -4,9 +4,9 @@
 // https://www.budapestinfo.hu/en/parliament
 // https://www.budapestinfo.hu/en/matthias-church-1
 // https://ligetbudapest.hu/en/heroes-square
-import {PI,TAU,box,rod,cyl,group,faces} from './render.js';
+import {PI,TAU,box,rod,cyl,group,faces,batch,ring,ball} from './render.js';
 import {frame,point} from './track.js';
-import {stone,trim,plinth,bronze,ink,glass,cream,gold,tile,slate,sides,turn,slab,bead,arch,crown,pediment,pillar,figure,drum,palace} from './romeforms.js';
+import {stone,trim,plinth,bronze,ink,glass,cream,gold,tile,slate,sides,turn,slab,bead,arch,crown,pediment,pillar,figure,drum,palace,cityGate} from './romeforms.js';
 const {sin,cos}=Math,ivory=0xfff3dc,iron=0x20584d,verdigris=0x468c73,
  ruby=0x993240,patina=0x26786e,ochre=0xe8ad54,pearl=0xeddbbc,steel=0x3e5257;
 function lion(p){
@@ -315,11 +315,14 @@ export function budapest(city){
  // The street frontage stays in game scale. Preserve the visibility of
  // the skyline above the foreground houses in the compressed city.
  const L=(name,lat,lon,angle,r,build)=>{
-  const g=city.landmark(name,lat,lon,angle,r,build);
-  g.scale.y*=name==='Gellért-hegy'?1.15:name==='Országház'?1.17:1.35;
-  return g
+  const wide=name==='Millennium Monument'?1.11:name==='Rudas fürdő'?.97:name==='Gellért-hegy'||name==='Országház'?1.08:r>65?1.31:name==='Halászbástya'?1.13:1.58;
+  return city.landmark(name,lat,lon,angle,r,p=>{
+   const g=group(p);
+   g.scale.set(wide,wide*(r>65?1.41:1.28),wide);build(g)
+  })
  };
- bridges(city);
+ bridges(city); cityGate(city,'Bécsi kapu',city.data.stops.find(v=>v.name==='Bécsi kapu').s,false);
+ pestBoulevards(city,L);
  // https://budapestinfo.hu/en/gresham-palace
  L('Gresham-palota',47.49989,19.04862,255,37,p=>{
   palace(p,69,26,24,0xdbbc96,15,5,slate);
@@ -343,10 +346,10 @@ export function budapest(city){
   }
   pediment(p,0,24,15,13,6.4)
  });
- L('Halászbástya',47.50204,19.03469,76,45,bastion);
+ L('Halászbástya',47.50215,19.03498,76,45,bastion);
  L('Mátyás-templom',47.50189,19.03416,232,28,matthias);
  L('Budavári Palota',47.49616,19.03963,69,77,buda);
- L('Várkert Bazár',47.49432,19.04249,108,44,p=>{
+ L('Várkert Bazár',47.49432,19.04225,112,44,p=>{
   palace(p,84,14,12,0xc6814e,16,2,patina);
   for(const k of sides)palace(group(p,k*37,0,0),12,21,17,cream,3,3,patina)
  });
@@ -365,7 +368,7 @@ export function budapest(city){
   for(let j=-3;j<=3;j++)figure(p,j*4.6,21.42,27,3.19,bronze);
   for(const k of sides)for(const h of sides)box(p,cream,k*11+h*5.2,11,28.5,.82,22,2)
  });
- L('Millennium Monument',47.51516,19.07793,226,48,monument);
+ L('Millennium Monument',47.51525,19.07771,226,48,monument);
  L('Vajdahunyad vára',47.51479,19.08315,327,41,p=>{
   palace(p,51,19,27,0xd6a276,8,2,ruby);
   turret(p,-19,0,10,7.17,36,slate,stone);turret(p,23,0,10,4,28,ruby);
@@ -387,4 +390,290 @@ export function budapest(city){
  });
  L('Országház',47.50718,19.04588,279,113,parliament);
  L('Szent István-bazilika',47.50087,19.05398,275,37,cathedral)
+}
+
+// The funicular overlooks Clark Ádám tér. Two cars with three staggered
+// cabins counterbalance one another along the hillside above the square.
+// https://budapestinfo.hu/en/this-city-is-on-track
+function funicular(city){
+ const p=city.landmark('Budavári Sikló',47.49789,19.03838,78,58,q=>{
+  const g=group(q);g.scale.set(1.22,1.15,.84);
+  // The ramp and the earth below it slope towards the bridge.
+  for(let i=0;i<24;i++){
+   const y=53-2.18*i,z=4*i-46;
+   box(g,i%2?0x778d52:0x789754,0,y/2,z,37,y,4.23);
+   for(const k of sides)if(i%3===0)bead(g,i%2?0x507836:0x35603a,k*16,y+2,z,6,7.45,6.7)
+  }
+  const bed=group(g,0,29.1,0);bed.rotation.x=.498;
+  box(bed,0x905f46,0,0,0,24,1.84,108);
+  for(let i=-21;i<=21;i++)box(bed,0x67453a,0,.98,i*2.5,22,.41,.76);
+  for(const k of sides){
+   box(bed,stone,k*11.66,1,0,1.9,3.4,108);
+   for(const j of sides)box(bed,steel,k*5.15+j*2.31,1.47,0,.5,.67,108)
+  }
+  const upper=group(g,0,54,-51);
+  palace(upper,27,9,13,cream,5,1,patina);
+  for(const k of sides){
+   box(g,cream,k*12,6.3,48,1.74,12.6,6.73);
+   box(g,stone,k*12,13.3,48,2.36,1.56,7.42)
+  }
+  box(g,iron,0,14.1,48,28,1.45,6.73)
+ });
+ const g=group(p);g.scale.set(1.22,1.15,.84);
+ const cars=sides.map(k=>{
+  const trolley=group(g,k*5.15,0,0);
+  for(let i=-1;i<=1;i++){
+   const q=group(trolley,0,5.71-i*2.5,i*4.61);
+   box(q,0xa33025,0,0,0,8,5.38,4.5);
+   box(q,glass,0,2.51,0,7.52,3.77,4.56);
+   box(q,0xffcb62,0,.54,0,8.13,.51,4.79);
+   box(q,iron,0,4.62,0,8.64,.79,4.99);
+   for(let j=-2;j<=2;j++)box(q,0x923425,j*1.91,2.57,0,.33,3.82,4.7)
+  }
+  batch(trolley);trolley.moving=true;trolley.range=325;return trolley
+ });
+ city.events.push(t=>cars.forEach((c,i)=>{
+  const z=38*sin(t*.54)*sides[i];c.position.set(sides[i]*5.15,29-z*.543,z)
+ }))
+}
+// Independent pivots keep the gondolas horizontal on the Erzsébet tér wheel.
+// https://www.budapestinfo.hu/en/best-photo-spots-in-budapest
+function eye(city){
+ const p=city.landmark('Budapest Eye',47.49847,19.05269,123,55,q=>{
+  box(q,0x32778c,0,2.1,0,94,4.71,21);
+  box(q,trim,0,4.73,0,98,1.27,22);
+  for(const k of sides)for(const h of sides){
+   rod(q,ivory,[k*26,5,h*9],[0,57,h*6],1.87);
+   rod(q,patina,[k*15,5,h*8.8],[0,57,h*6],1.22)
+  }
+  cyl(q,0x2c8695,0,57,0,6,19,6,20).rotation.x=PI/2;
+  for(const h of sides)cyl(q,ivory,0,57,10*h,4.69,1.79,4.69,20).rotation.x=PI/2
+ });
+ const wheel=group(p,0,57,0);
+ for(const h of sides){
+  ring(wheel,ivory,0,0,h*3,47,.94,.09,48);ring(wheel,0xa4e6ff,0,0,h*3,43,.61,.12,48);
+  for(let j=0;j<24;j++){
+   const a=TAU*j/24,b=TAU*(j+.5)/24;
+   rod(wheel,ivory,[0,0,h*4.61],[47*sin(a),47*cos(a),h*3],.37,.05,4);
+   for(const k of sides)rod(wheel,ivory,[43*sin(b),43*cos(b),h*3],[47*sin(b+k*PI/24),47*cos(b+k*PI/24),h*3],.37,.05,4)
+  }
+ }
+ batch(wheel);wheel.range=400;wheel.moving=true;
+ const pod=group(null);
+ box(pod,0x2370a0,0,-2.7,0,7.7,5.21,5.98);
+ box(pod,ivory,0,-4.72,0,8.11,1.91,6.32);
+ box(pod,ivory,0,.26,0,8.26,.94,6.56);
+ for(const k of sides)box(pod,ivory,k*3.61,-2,0,.43,4.11,6.24);
+ box(pod,ivory,0,-2,0,.39,4.11,6.24);batch(pod);
+ const cabins=[];
+ for(let j=0;j<24;j++){
+  const a=TAU*j/24,g=group(wheel,47*sin(a),47*cos(a),0);
+  g.data=pod.data;g.moving=true;g.range=400;cabins.push(g)
+ }
+ city.events.push(t=>{
+  wheel.rotation.z=.21*t;
+  for(const q of cabins)q.rotation.z=-wheel.rotation.z
+ })
+}
+// City Park's red and white tethered balloon lifts and descends vertically.
+// https://ligetbudapest.hu/en/the-project/balloonfly
+function balloon(city){
+ const p=city.landmark('BalloonFly',47.51754,19.08568,224,27,q=>{
+  cyl(q,0x719b46,0,1,0,25,2,24,16);
+  cyl(q,stone,0,2,0,18,1.34,18,22);
+  for(let j=0;j<14;j++)cyl(turn(q,TAU*j/14),trim,0,3,16,.42,4,.42,6)
+ });
+ const g=group(p),wire=group(p);
+ cyl(wire,ink,0,.5,0,.31,1,.31,5);batch(wire);wire.moving=true;wire.range=445;
+ const a=(i,j)=>[25*sin(i*PI/10)*cos(j*PI/20),45+26*sin(j*PI/20),25*cos(i*PI/10)*cos(j*PI/20)];
+ for(let i=0;i<20;i++)for(let j=-10;j<10;j++){
+  faces(g,i%2?0xf33e28:ivory,[a(i,j),a(i+1,j),a(i+1,j+1),a(i,j+1)],[0,1,2,0,2,3],.11)
+ }
+ for(let i=0;i<10;i++){
+  const angle=i*PI/5;
+  rod(g,ink,[8*sin(angle),4,8*cos(angle)],a(i*2,-6),.27)
+ }
+ cyl(g,0xe53e29,0,2.5,0,7.9,5,8.6,16);cyl(g,trim,0,5.21,0,8.88,1.15,8.85,16);
+ batch(g);g.moving=true;g.range=445;
+ city.events.push(t=>{
+  g.position.y=57+47*sin(.277*t);wire.scale.y=g.position.y
+ })
+}
+// A blue suburban train moves beside Podmaniczky utca between the
+// overpass and the train shed at the Western station.
+function railway(city){
+ const station=city.data.stops.find(v=>v.name==='Nyugati pályaudvar').s;
+ const start=frame(station-291).at(23),end=frame(station-66).at(27);
+ const d=start.distanceTo(end),yaw=Math.atan2(end.x-start.x,end.z-start.z);
+ const base=group(city.root,...start.toArray());base.rotation.y=yaw;
+ const way=group(base);
+ box(way,0x827972,0,-.16,d*.5,11,.28,d);
+ for(let j=0;j<d;j+=1.6)box(way,0x5e4841,0,.034,j,5.65,.22,.49);
+ for(const k of sides)box(way,steel,k*1.79,.2,d*.5,.28,.22,d);
+ for(let i=0;i<d;i+=22){
+  box(way,steel,4.72,4.2,i,.27,8.64,.31);box(way,iron,2,8.43,i,6.84,.28,.41)
+ }
+ box(way,steel,0,8.28,d*.5,.14,.11,d);
+ for(const k of sides)box(way,plinth,k*7.65,4.51,8,2.65,9.51,14);
+ box(way,cream,0,10,8,19,2.6,14);
+ batch(way);way.name='Nyugati • tracks';way.range=395;
+ const train=group(base);
+ for(let i=-1;i<=1;i++){
+  const car=group(train,0,0,i*19.6);
+  box(car,0x1b5891,0,2.89,0,5.1,4.12,18.97);
+  box(car,0xf3f5e5,0,4.62,0,5.16,2.4,18.98);
+  box(car,0x233241,0,4.28,0,5.18,1.89,19.05);
+  box(car,0x1b5891,0,5.93,0,5.2,.55,19.17);
+  box(car,0x8dc9dc,0,2.47,0,5.19,.36,19);
+  for(let j=-3;j<=3;j++)box(car,ivory,0,4.31,j*2.59,5.22,2,.25);
+  for(const k of sides){
+   box(car,0xeeac21,0,2.11,k*9.45,5,2.13,.43);
+   box(car,0x20394b,0,.71,k*6,4.42,1.15,4.92);
+   for(const h of sides)box(car,ivory,1.83*h,2.24,k*9.68,.73,.66,.22,0,-1)
+  }
+ }
+ batch(train);train.moving=true;train.range=320;train.name='Nyugati • train';
+ city.events.push((t,q)=>{
+  const u=(q?.s??0)-(station-291);
+  // Pass the opposite way on each approach, then continue shuttling.
+  train.position.z=d*.5+(d*.5-30)*(u>=-120&&u<350?cos(PI*Math.max(0,Math.min(1,(u+34)/(d+27)))):sin(.39*t))
+ })
+}
+function pestBoulevards(city,L){
+ funicular(city);eye(city);balloon(city);railway(city);gardenSquares(city,L);
+ L('Szilágyi Dezső téri református templom',47.5034,19.03851,237,32,p=>{
+  palace(p,37,21,32,0xc27547,5,2);
+  roof(p,39,33,22,19);
+  turret(p,-13,0,9,6.5,43,0x368279,0xb35833);
+  arch(p,glass,4,6,16.22,11,15,.72);
+  for(let i=-1;i<=1;i++)box(p,stone,4+3*i,11,16.39,.5,12,.37);
+  for(const k of sides)turret(p,k*15,0,-14,3.26,21,patina,stone)
+ });
+ L('Mária Magdolna-torony',47.50356,19.02865,88,26,p=>{
+  palace(p,18,28,19,cream,3,3,slate);
+  turret(p,0,24,0,8.61,19,0x468580,ivory);
+  for(const k of sides){
+   box(p,stone,k*8,11,9,3,23,5);
+   arch(p,ink,k*4,16,9.92,5,11,.74)
+  }
+  arch(p,ink,0,0,9.84,7,13,.95);
+  for(let j=0;j<5;j++)pillar(p,13+j*4,0,4,1.2,3+j%3)
+ });
+ L('Rudas fürdő',47.48955,19.04731,230,32,p=>{
+  palace(p,52,15,18,0xead1a9,9,2,slate);
+  const a=group(p,6,0,1);
+  cyl(a,stone,0,15,0,12,6,12,8);
+  ball(a,0x758299,0,18,0,12,9,12,.18,16);
+  for(let j=0;j<8;j++)bead(turn(a,TAU*j/8),glass,0,24.32,8.29,.76,.55,.88);
+  cyl(p,ivory,-15,16,0,7,2.5,7.8,16);
+  cyl(p,0x62dedf,-15,17.37,0,7.14,.24,7.14,16)
+ });
+ // Four statues at the circular garden crossing on Andrássy út.
+ for(const k of sides)L(k>0?'Kodály körönd':'Körönd-palota',47.50972-.00066*k,19.07059+.00088*k,k>0?314:134,42,p=>{
+  for(let i=-2;i<=2;i++){
+   const a=i*.26,f=turn(p,-a,58*sin(a),0,58*(1-cos(a))-11);
+   palace(f,15.7,24,12,k===1?0xdba66f:0xe2cc99,3,4,patina);
+   if(!i)pediment(f,0,24,6.61,16,5.63)
+  }
+  for(const h of sides){
+   const g=group(p,21*h,0,12);
+   cyl(g,0x699d43,0,.37,0,11,.9,10.81,16);
+   box(g,cream,0,3,0,5.21,6,5.21);
+   box(g,trim,0,6.44,0,6.38,.86,6.38);
+   figure(g,0,6.92,0,8.3,bronze);
+   for(let j=0;j<5;j++)bead(g,j%2?0xc43331:0xffc136,3*j-6,1.24,6,1.43,.67,1.47)
+  }
+ });
+ L('Műcsarnok',47.51396,19.07894,313,50,p=>{
+  palace(p,72,17,33,0xd88742,11,2,patina);
+  for(let j=-2.5;j<=2.5;j++)pillar(p,j*6.1,0,24,1.34,17);
+  pediment(p,0,18,25,39,10);
+  for(let j=-3;j<=3;j++)figure(p,j*3.3,19.51,25.34,6-Math.abs(j)*1.33,j%2?gold:bronze)
+ });
+ L('Elefántház',47.51818,19.07704,160,36,p=>{
+  palace(p,46,14,21,0xe4b85f,7,2,patina);
+  drum(p,-6,14,0,10,0x439c97,ochre);
+  cyl(p,cream,19,19,0,3.1,38,2.7,12);
+  cyl(p,patina,19,33,0,4.81,3.1,4.81,12);
+  cyl(p,patina,19,45,0,3.4,14,.22,12);
+  for(const k of sides)drum(p,k*17,13,6,4.4,patina,ochre)
+ });
+ L('Vígszínház',47.51277,19.05178,206,32,p=>{
+  palace(p,48,19,21,0xf3cc83,9,3,patina);
+  drum(p,0,18,-2,12,0x546f7e,cream);
+  for(const k of sides){
+   const f=group(p,k*19,0,9);
+   palace(f,11,21,9,cream,3,3,slate);
+   cyl(f,slate,0,25,0,8.56,7.45,3.65,4).rotation.y=PI/4
+  }
+  for(let j=-1.5;j<=1.5;j++)pillar(p,j*6.8,5,12,1.03,15);
+  box(p,cream,0,6.18,13,26,1.14,5);
+  pediment(p,0,20.5,12,24,4.4)
+ })
+}
+
+// The jets around Liberty Square rise in a ripple just as the car passes.
+// https://www.budapestinfo.hu/en/best-places-for-a-picnic-in-budapest
+function gardenSquares(city,L){
+ const fountain=city.landmark('Szabadság tér',47.50321,19.05091,122,29,p=>{
+  box(p,0x608745,0,.37,0,57,1.11,42);
+  box(p,cream,0,1.24,0,47,1.43,35);
+  box(p,0x2e8493,0,2,0,43,.33,31);
+  box(p,stone,0,2.12,0,31,.35,19);
+  for(const k of sides){
+   for(let j=-3;j<=3;j++)bead(p,0x47733f,j*8,2.5,k*19,3.9,2.5,2.5);
+   for(const h of sides){
+    cyl(p,0x55352a,k*25,7,h*19,1,14,1,7);
+    bead(p,0x588739,k*25,16,h*19,6.7,8.74,6.7)
+   }
+  }
+ });
+ const jets=[];
+ for(let j=0;j<5;j++){
+  const wave=group(fountain,0,2.11,0);
+  for(let i=-1;i<=1;i++)for(const k of sides){
+   const x=i*13+(j-2)*2.61;
+   cyl(wave,0x78ecff,x,5,k*13,.73,10,.52,5,-1);
+   bead(wave,0xd5ffff,x,10,k*13,.93,1.42,.91)
+  }
+  batch(wave);wave.moving=true;wave.range=165;jets.push(wave)
+ }
+ city.events.push(t=>jets.forEach((wave,j)=>wave.scale.y=1.4+1.24*sin(t*4.7+j*1.24)));
+ L('Sándor-palota',47.4981,19.03668,240,34,p=>{
+  palace(p,56,17,24,ivory,11,2,patina);
+  for(let j=-2;j<=2;j++)pillar(p,j*5.72,0,12.74,.77,17,trim);
+  for(let j=-1;j<=1;j++)arch(p,ink,j*5.2,0,12.85,4.4,6.53);
+  box(p,stone,0,7.72,13.35,17,.63,3.44);
+  for(let i=-10;i<=10;i++)box(p,iron,i*.8,8.61,14.87,.24,1.32,.28);
+  box(p,iron,0,9.29,14.87,16.5,.26,.28);
+  pediment(p,0,18,12,24,5);
+  cyl(p,trim,0,29,10,.24,17,.23,6);
+  for(let j=0;j<3;j++)box(p,[iron,ivory,ruby][j],4.7,32+j*1.78,10,9.55,1.84,.2)
+ });
+ // A row of villas, trees and the paired gatehouses on Andrássy út.
+ L('Hopp Ferenc Múzeum',47.51344,19.07539,139,30,p=>{
+  palace(p,33,18,19,0xe0ac72,7,3,patina);
+  box(p,cream,0,18,11,22,1.33,5.7);
+  for(const k of sides)for(let i=0;i<2;i++)pillar(p,k*(9.36-i*6.23),0,13,.87,18);
+  pediment(p,0,18.56,13,23,5);
+  for(const k of sides){
+   box(p,0x557f34,k*14,.77,17,19,1.84,9);
+   for(const h of [10,20]){
+    cyl(p,stone,k*h,3,20,.68,6,.71,7);
+    cyl(p,slate,k*h,6.82,20,2.5,1.34,.5,4);
+    bead(p,glass,k*h,5.52,20,1.02,.66,1.03)
+   }
+   for(let j=0;j<3;j++)bead(p,0x527938,k*(19+3*j),6,5*j,3.8,7.73,3.8)
+  }
+ });
+ L('Pesti Vigadó',47.49543,19.04889,254,44,p=>{
+  palace(p,69,25,22,0xe4c493,11,3,slate);
+  for(let i=-2;i<=2;i++){
+   const x=10*i;
+   arch(p,trim,x,8,11.61,9.3,14.74);arch(p,glass,x,8.71,11.65,8,13);
+   for(const k of sides)box(p,cream,x+1.81*k,14,11.8,.37,11,.4);
+   figure(p,x,26.1,11,4.45,stone)
+  }
+  for(const k of sides)turret(p,k*31.6,0,10,3.45,25,patina,stone)
+ })
 }

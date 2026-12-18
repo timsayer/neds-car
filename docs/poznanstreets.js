@@ -656,6 +656,9 @@ export function poznanStreets(city){
    const f=frame(s),x=row===0?(transit(s,j)?28.25:22.24):row===1?51+7*Math.sin(s*.027):102+14*Math.sin(s*.019);
    const p=f.at(x*j,-.25),where=geo(p),kind=area(where),build=buildings[kind];
    if(!build||square(p))continue;
+   // Leave the riverside cycleway and the football grounds visible. Break
+   // the shop terraces into small blocks rather than an uninterrupted mall.
+   if(row===0&&((s>1540&&s<1718&&j<0)||(kind==='tenement'||kind==='town')&&i%5===2))continue;
    if(row===0&&((kind==='block'||kind==='villa')&&i%4===0||kind==='works'&&i%3===0))continue;
    const k=Math.floor(rng()*(kind==='block'||kind==='works'?4:8));
    const scale=row===0?1:row===1?1.11:1.25;
@@ -683,6 +686,13 @@ export function poznanStreets(city){
   strip(x*10.49,x*10.62,.252,.252,chalk);strips++
  }
  if(strips)path.finish();
+ const route=ribbonBatch(root,305);
+ for(let s=1554;s<1707;s+=3){
+  const strip=route.between(frame(s),frame(s+3));
+  strip(-14.43,-11.46,.242,.242,0xab523a);
+  strip(-11.56,-11.46,.252,.252,0xfff5de)
+ }
+ route.finish();
  // Forested lake shores and the western edge of Marcelin. A single
  // silhouette clusters distant trees, while the near canopy has branches.
  const tree=(s,j,x,k,h,scale,far)=>{
@@ -730,6 +740,7 @@ export function poznanStreets(city){
   }
  }
  for(const j of both)for(let i=j>0?5:0,s=j>0?8:22;s<length;i++,s+=12.54){
+  if(j<0&&s>1540&&s<1718)continue;
   if(bridgeAt(s,6)||transit(s,j)||j<0&&s<32||inView(s,j))continue;
   const f=frame(s),pos=f.at(j*12.23),location=geo(pos),kind=area(location);
   if(kind==='reserved'||square(pos)||wet(pos,2.93)||nearest(pos,10.37))continue;

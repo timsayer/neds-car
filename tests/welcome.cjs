@@ -22,7 +22,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright');
   });
   await page.route('**/grid.js*',async r=>{
    const body=await (await r.fetch()).text();
-   await r.fulfill({contentType:'text/javascript',body:body+'\nwindow.raceTime=()=>[run.elapsed,q.s,camera.position.z];'})
+   await r.fulfill({contentType:'text/javascript',body:body+'\nwindow.raceTime=()=>[run.elapsed,q.s,camera.position.x,camera.position.z];'})
   });
   await page.goto('http://127.0.0.1:8080/?track=poznan');
   await page.evaluate(()=>{
@@ -50,7 +50,9 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright');
   assert.deepEqual(result.states,[...Array(7).fill('ready'),'drive']);
   for(const [t,s] of result.times.slice(0,7))assert(t===0&&s===0);
   for(let i=0;i<3;i++)assert(result.diffs[i]>90,['Edd','Marta','Logan'][i]+' should move during the countdown');
-  assert(Math.abs(result.times[0][2]-result.times[6][2])>1,'Move from spectators to grid');
+  // The revised start points mostly east. Measure travel across the ground.
+  const from=result.times[0],to=result.times[6];
+  assert(Math.hypot(from[2]-to[2],from[3]-to[3])>20,'Move from spectators to grid');
   console.log('Poznań countdown, waving arms, Logan, camera and race start passed',result.diffs)
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)})

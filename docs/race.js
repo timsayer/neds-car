@@ -1,3 +1,6 @@
+import {SANTA} from './santa.js';
+import {sleigh} from './sleigh.js';
+import {EIGHT,atCross} from './eight.js';
 import {LAVA} from './volcano.js';
 import {gpCourses} from './gptracks.js';
 import {fresh,advance,limitAt,turnLoss,topSpeed,ringPace} from './drive.js';
@@ -40,7 +43,9 @@ export function timeString(ms){
 export function startRun(player,type,level,night,items,phase=0,count=LAPS,opponents=4){
  if(openRoad)count=1;
  const field=[player];
- if(type==='race'){
+ const santa=current===SANTA?sleigh(level,items.some(p=>p.type==='boost'),count,length,LINE):null;
+ if(type==='race'&&santa)field.push(santa);
+ else if(type==='race'){
   const n=Number.isInteger(opponents)?clamp(opponents,1,GRID.length):4;
   const random=seeded(Math.floor(phase*1e8)^0x611d3491),grid=GRID.slice();
   for(let i=grid.length-1;i>0;i--){
@@ -66,7 +71,7 @@ export function startRun(player,type,level,night,items,phase=0,count=LAPS,oppone
    ranked.slice(0,Math.round(n*.44)).forEach(([b],i)=>{b.caution=.31-.032*i+random()*.024})
   }
  }
- return {type,count,field,level,night,items,elapsed:0,carry:0,laps:[],lineTime:type==='trial'?null:0,
+ return {type,count,field,santa,level,night,items,elapsed:0,carry:0,laps:[],lineTime:type==='trial'?null:0,
   lastSplit:0,parked:[0,0],done:false,contacts:[],finishLine:LINE+count*length,place:field.length,planIn:0}
 }
 function plan(run,q){
@@ -81,7 +86,8 @@ function plan(run,q){
  pace+=(daring-.57)*clamp(turn*65)*.095;
  // Mild catch-up on assisted difficulties. Never change positions or teleport.
  const lead=q.dist-field[0].dist;
- if(level<2)pace-=clamp((lead-4)*.004,-.074,.078);
+ if(current===EIGHT)pace+=.062+(skill-.82)*.6+.041*Math.sin(elapsed*.21+phase);
+ else if(level<2)pace-=clamp((lead-4)*.004,-.074,.078);
  if(current===LAVA&&level===2)pace+=.105;
  if(level===2)pace-=(1-skill)*.08;
  if(!night&&level===2)pace-=.012;
@@ -145,6 +151,29 @@ function plan(run,q){
 // A closing bumper transfers forward speed. Side contact transmits the
 // sideways motion of the attacker. Resolve resting overlap without repeated kicks.
 export function contact(a,b,night,cool=false){
+ if(current===EIGHT){
+  // The branches overlap only in world space. Protect a recovering pair
+  // from a second impact until they can steer clear of the centre.
+  if(a.spin||b.spin)return false;
+  if(Math.abs(separation(a.s,b.s))>30){
+   if(cool||a.spinLock||b.spinLock||!atCross(a,b,16))return false;
+   const fa=frame(a.s),fb=frame(b.s);
+   const delta=fa.at(a.x).sub(fb.at(b.x));
+   if(delta.lengthSq()>3.04**2)return false;
+   // Equal and opposite impulses in world space. Project each onto its
+   // own road frame. A glancing impact sends the trailing car wider.
+   if(delta.lengthSq()<.0001)delta.copy(fb.dir).sub(fa.dir);
+   delta.normalize();
+   const spin=Math.sign(fb.dir.dot(fa.right))||1;
+   for(const [q,own,k] of [[a,fa,1],[b,fb,-1]]){
+    const side=delta.dot(own.right)*k;
+    q.spinDir=k*spin;q.spin=2.24;q.spinLock=3.25;q.bounce=.38;
+    q.boost=0;q.speed=10*delta.dot(own.dir)*k;
+    q.side=10*side;q.yaw=side*.28;q.jolt=k*spin;q.shock=.48;q.hit=.36
+   }
+   return true
+  }
+ }
  if(twoWay(current)){
   if(a.fall||b.fall||a.shield||b.shield)return false;
   if(Math.abs(separation(a.s,b.s))>30)return headOn(a,b,cool)
@@ -235,14 +264,14 @@ export function rollOut(car,time){
 }
 function raceStep(run,dt,controls,events){
  const {field,level,night,items}=run,player=field[0],from=run.elapsed;
- run.elapsed+=dt;
+ run.elapsed+=dt;run.santa?.advance(run.elapsed);
  if(run.planIn<=0){
-  for(let car of field)if(car.bot&&car.finish==null)plan(run,car);
+  for(let car of field)if(car.bot&&!car.sleigh&&car.finish==null)plan(run,car);
   run.planIn=.092
  }
  run.planIn-=dt;
  for(let car of field){
-  if(car.finish!=null)continue;
+  if(car.sleigh||car.finish!=null)continue;
   const ai=car.bot,prev=car.dist;
   const e=advance(car,ai?clamp((ai.lane-car.x)*.43,-1,1):controls.input,dt,level,night,
    ai?true:controls.gas,ai?false:controls.brake,items,!ai&&controls.reverse);
@@ -262,13 +291,13 @@ function raceStep(run,dt,controls,events){
    if(car===player)run.done=true;
   }
  }
- if(field.some(c=>c.finish!=null&&!c.roll)){
-  for(const c of field.filter(c=>c.finish!=null&&!c.roll).sort((a,b)=>a.finish-b.finish))park(run,c);
+ if(field.some(c=>!c.sleigh&&c.finish!=null&&!c.roll)){
+  for(const c of field.filter(c=>!c.sleigh&&c.finish!=null&&!c.roll).sort((a,b)=>a.finish-b.finish))park(run,c);
  }
  for(const car of field)if(car.roll)rollOut(car,run.elapsed);
  for(let i=0;i<field.length;i++)for(let j=i+1;j<field.length;j++){
   const a=field[i],b=field[j],key=i*field.length+j;
-  if(a.finish!=null||b.finish!=null)continue;
+  if(b.sleigh||a.finish!=null||b.finish!=null)continue;
   if(contact(a,b,night,run.contacts[key]>from)){
    run.contacts[key]=from+.54;
    if(!i){events.bump=b.x>a.x?1:-1;events.intensity=Math.abs(a.jolt)}
@@ -281,6 +310,7 @@ export function stepRun(run,seconds,input,gas,brake,reverse){
  if(run.done)return events;
  if(run.type==='practice'&&!openRoad){
   run.elapsed+=seconds;
+  if(run.santa){run.santa.finish=null;run.santa.advance(run.elapsed%run.santa.target)}
   return advance(run.field[0],input,seconds,run.level,run.night,gas,brake,run.items,reverse)
  }
  const controls={input,gas,brake,reverse};

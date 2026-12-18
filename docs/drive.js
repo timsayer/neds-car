@@ -1,3 +1,6 @@
+import {EIGHT} from './eight.js';
+import {SANTA} from './santa.js';
+import {PAMPLONA,bullStep} from './pamplona.js';
 import {NORTH,WILD} from './northern.js';
 import {LAVA,lavaStep,lavaPads} from './volcano.js';
 import {gpCourses} from './gptracks.js';
@@ -17,7 +20,7 @@ import {journeys,NULLARBOR,ARCTIC} from './journeys.js';
 import {bend,length,wrap,frame,along,depthAt,fordDistance,current,lip,altitude,grade,banking,ramps,nearestRamp,slime} from './track.js';
 import {clamp,PI,TAU,group,box,ball,ring,quad,batch} from './render.js';
 export function fresh(){
- return {railTime:0,railHit:0,charge:0,air:0,vy:0,landing:0,s:0,x:0,side:0,speed:0,steer:0,yaw:0,bounce:0,lap:1,dist:0,spin:0,slide:0,boost:0,oil:0,grit:0,throttle:0,hit:0,drag:0,jolt:0,shock:0,spinLock:0,slipTime:0,wall:0,fall:0,shield:0,webMask:0,fuel:100,checkpoint:0,used:new Set()};
+ return {bullId:-1,bullKick:0,spinDir:1,railTime:0,railHit:0,charge:0,air:0,vy:0,landing:0,s:0,x:0,side:0,speed:0,steer:0,yaw:0,bounce:0,lap:1,dist:0,spin:0,slide:0,boost:0,oil:0,grit:0,throttle:0,hit:0,drag:0,jolt:0,shock:0,spinLock:0,slipTime:0,wall:0,fall:0,shield:0,webMask:0,fuel:100,checkpoint:0,used:new Set()};
 }
 // Follow the actual pitch and bank across each strip. A single flat box can
 // disappear into the high side of a hairpin or float over the inside kerb.
@@ -162,7 +165,10 @@ export function topSpeed(mode,night){
  if(gpCourses[current])return gpCourses[current].speeds[mode];
  if(current===WILD||current===NORTH)return [40,45,49][mode];
  if(current>=39&&journeys[current])return [42,48,55][mode];
- if(capitals[current])return [39,45,51][mode];
+ if(current===EIGHT)return [34,38,43][mode];
+ if(current===PAMPLONA)return [28,32,37][mode];
+ if(current===SANTA)return [32,37,42][mode];
+ if(capitals[current])return [53,58,62][mode]*capitals[current].length/4250;
  if(current===NED)return [38,43,49][mode];
  if(current===POLLY)return [20,25,31][mode];
  if(current===JESSE)return [24,30,36][mode];
@@ -237,7 +243,7 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
   const ramp=moon?nearestRamp(q.s):lip;
   const laneAssist=loop||moon&&(ramp===lip||q.s>ramp-153)&&q.s<=ramp;
   const bay=nullarbor?bayWidth(q.s):0,ice=arctic&&icy(q.s),empty=nullarbor&&!q.fuel;
-  const scale=current===NORTH?2.06:current===LAVA?1.8:capitals[current]?2.12:trip?(openRoad?1.94:2.55):openRoad?2.06:ned?2.03:polly||current===JESSE?1.34:ring?2.85:((uk||aus)?2.35:1);
+  const scale=current===EIGHT?1.95:current===SANTA?1.76:current===PAMPLONA?1.55:current===NORTH?2.06:current===LAVA?1.8:capitals[current]?2.86*capitals[current].length/4250:trip?(openRoad?1.94:2.55):openRoad?2.06:ned?2.03:polly||current===JESSE?1.34:ring?2.85:((uk||aus)?2.35:1);
   const incline=ned?grade(q.s)*.68:summit||current===NORTH||current===LAVA||ring||uk||aus||trip||openRoad?grade(q.s):0,bank=banking(q.s);
   // Keep the downhill rush and the launch ramp's take-off speed.
   const slope=incline>0&&Math.abs(q.s-lip)>20?incline*.78:incline;
@@ -266,7 +272,7 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
   if(water>.1&&!q.wet)effect='splash';
   q.wet=water>.1;
   const beach=trip?.region==='west'&&strand(q.s),sand=beach?sandDrag(q.s,q.x):0;
-  const backing=reverse&&pro&&!q.bot;
+  const backing=reverse&&pro&&!q.bot&&!q.spin;
   const pedal=brake&&!easy&&!q.bot;
   q.throttle=pedal||q.spin?0:!easy&&!gas&&!q.boost&&!q.bot?0:1;
   if(airborne){
@@ -344,6 +350,7 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
   q.dist+=ds;q.s=station(q.s+ds);
   if(openRoad){q.dist=q.s;q.lap=1}
   else q.lap=1+Math.max(0,Math.floor((q.dist-14)/length));
+  if(current===PAMPLONA)effect=bullStep(q,h)||effect;
   if(current===LAVA)effect=lavaStep(q,h)||effect;
   if(capitals[current])effect=yieldLane(q,current,oldS,ds)||effect;
   if(nullarbor){

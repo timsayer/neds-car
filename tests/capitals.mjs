@@ -36,16 +36,16 @@ for(const id of [29,30,31,36,37,38]){
   for(const item of ['Start and finish crowd','Friends on the pavement','House sign','Logan 1','Logan 2']){
    assert.equal(root.children.filter(o=>o.name===item).length,1,item)
   }
-  assert(length>5800&&length<6600);
+  assert(length>5100&&length<5400);
   assert(data.greetingS>data.stops.find(o=>o.name==='Literacka').s);
   assert(data.greetingS<data.stops.find(o=>o.name==='Plac Bystrzyckiego').s);
   for(const name of ['Strzeszyn','Park Alberta Camusa','Brzoza'])assert(root.children.some(c=>c.name===name),name)
  }
- const expected=id===36?['Colosseo','Basilica di San Pietro','Fontana di Trevi','Pantheon','Castel Sant’Angelo']:
- id===37?['Országház','Mátyás-templom','Operaház','Budavári Palota','Széchenyi fürdő']:
- id===38?['One World Trade Center','Oculus','Empire State Building','Chrysler Building','Grand Central Terminal']:
- uk?['St Paul’s Cathedral','The Shard','Tower of London','Palace of Westminster']:
- pl?['Ratusz','Katedra Poznańska','Browar Lech','Stary Browar','Stadion Poznań','Św. Ojca Pio','Maltanka','Zamek Cesarski']:
+ const expected=id===36?['Colosseo','Basilica di San Pietro','Fontana di Trevi','Faro del Gianicolo','Pantheon','Castel Sant’Angelo']:
+ id===37?['Országház','Mátyás-templom','Budavári Sikló','Budapest Eye','Operaház','Budavári Palota','Széchenyi fürdő']:
+ id===38?['One World Trade Center','Oculus','Empire State Building','Chrysler Building','New York Public Library','Jane’s Carousel','Grand Central Terminal']:
+ uk?['St Paul’s Cathedral','The Shard','Buckingham Palace','The Gherkin','20 Fenchurch Street','HMS Belfast','National Theatre','Royal Festival Hall','Shakespeare’s Globe','Tower of London','Palace of Westminster']:
+ pl?['Ratusz','Katedra Poznańska','Browar Lech','Stary Browar','Stadion Poznań','Św. Ojca Pio','Maltanka','Palmiarnia Poznańska','Zamek Cesarski']:
  ['Le Louvre','Tour Eiffel','Arc de Triomphe','Palais Garnier','Les Invalides','Panthéon'];
  for(const name of expected)assert(world.sights.some(o=>o.name===name),name);
  for(const b of data.bridges){
@@ -86,7 +86,7 @@ for(const id of [29,30,31,36,37,38]){
   stepRun(r,pl?330:200,0,true,false,false);
   assert(r.done);
   const t=r.laps[0]/1000;times.push([data.name,boost,t]);
-  assert(t>=120&&t<=(uk?150:180),'Duration '+t)
+  assert(t>=60&&t<=90,'Duration '+t)
  }
  const race=startRun(fresh(),'race',0,false,pads(null),.5,1,9);
  stepRun(race,pl?420:215,0,true,false,false);stepFinish(race,210);

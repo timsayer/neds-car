@@ -5,7 +5,7 @@ import {along,frame,bend,length} from './track.js';
 import {seeded,stamp} from './ribbons.js';
 import {lettering} from './londonstreet.js';
 
-const both=[-1,1],white=0xfff7e3,ink=0x20273b,blue=0x23477e,yellow=0xffbc0b,green=0x16604c,
+const creamStone=0xe8d3bc,both=[-1,1],white=0xfff7e3,ink=0x20273b,blue=0x23477e,yellow=0xffbc0b,green=0x16604c,
  gold=0xffcd3b,metal=0xbcbdb7,red=0xdf2334,steel=0x384151;
 function rect(p,c,x,y,z,w,h){
  quad(p,c,[x-w/2,y-h/2,z],[x+w/2,y-h/2,z],[x+w/2,y+h/2,z],[x-w/2,y+h/2,z])
@@ -16,7 +16,8 @@ const shops=[
  ['STAGE DOOR',0x473172],['TICKETS',0xbd2353],['DUMPLINGS',0xbc241e],['TEA HOUSE',0x077671],
  ['NOODLES',0xed4624],['BAKERY',0x62402c],['BOOKS',0x133243],['SOHO',0x4b2d29]
 ];
-function building(i,far=false){
+function building(index,far=false){
+ const i=index%shops.length,residential=index>=shops.length;
  const p=group(null),glazed=i>=5&&i<=9,tall=i>=4&&i<10;
  const [title,accent]=shops[i],w=19.9,d=14,F=d/2;
  const n=[4,5,6,6,9,16,12,10,15,20,3,5,4,4,5,6][i];
@@ -24,7 +25,26 @@ function building(i,far=false){
   0x84767f,0xa5b6b8,0xbe6240,0xd79e6a,0x82463d,0xc39a72,0xe9d9bd,0xa3624f][i];
  const win=glazed?[0x47779a,0x5d8199,0x425b78][i%3]:0x344254;
  box(p,brown,0,h/2-.2,0,w,h+.55,d);
- // Cornices and storefronts.
+ // Brownstones and lofts have their own stoops and bay windows. Reserve
+ // shop awnings for the actual retail blocks and the theatre district.
+ if(residential){
+  box(p,steel,0,2.32,F+.07,2.53,4.64,.18);
+  box(p,0x80503a,0,2.4,F+.24,2.12,4.24,.21);
+  for(const x of [-5.7,-3.2,3.2,5.7]){
+   box(p,creamStone,x,2.96,F+.13,2.22,2.83,.25);
+   box(p,win,x,3.04,F+.31,1.81,2.17,.13)
+  }
+  if(!far){
+   for(let j=0;j<4;j++)box(p,creamStone,0,.16+j*.26,F+1.5-j*.36,3.67,.34,.4);
+   box(p,creamStone,0,4.7,F+.51,4.62,.49,1.45);
+   for(const k of both){
+    rod(p,ink,[k*1.68,1,F+1.71],[k*1.68,2.04,F+.39],.066);
+    for(let j=0;j<4;j++)box(p,ink,k*1.68,.6+j*.26,F+1.5-j*.36,.085,1,.084);
+    box(p,0x945c43,k*4.52,.51,F+1.12,4.84,1,1.12);
+    for(const j of [-1,0,1])ball(p,0x4b762a,k*4.52+j*1.56,1.41,F+1.12,1.11,.91,.77,.1,5)
+   }
+  }
+ }else{
  box(p,steel,0,2.11,F+.07,w-.76,4.86,.27);
  for(let j=-3;j<=3;j++){
   rect(p,j===0?ink:j%2?0x5393a4:0x2b5c7a,j*2.64,2,F+.24,2.41,3.73);
@@ -38,6 +58,7 @@ function building(i,far=false){
    rect(p,metal,0,1.94,F+.29,.089,3.66)
   }
   rect(p,j%2?0x95c1c3:0x829bac,j*2.64,3.09,F+.28,2.37,.16)
+ }
  }
  box(p,white,0,5,F-.04,w+.2,.44,1.21);
  for(let k=0;k<4;k++){
@@ -81,6 +102,7 @@ function building(i,far=false){
  }
  box(p,0xe4d3b7,0,h+.18,0,w+.69,.72,d+.67);box(p,steel,0,h+.64,0,w+.73,.23,d+.68);
  if(tall)box(p,brown,0,h+3,-1,w*.66,6.3,d*.65);
+ if(residential)return batch(p);
  if(far)box(p,accent,0,4.2,F+.88,17,.5,1.91);
  else for(let j=-7;j<=7;j++){
   const color=i%2||j%2?accent:white;
@@ -253,18 +275,18 @@ function skyline(city,random){
  for(const [lat,lon,dx,dz,count,k] of cores){
   const o=project(lat,lon);
   for(let i=0;i<count;i++){
-   const x=Math.floor((o.x+(random()-.5)*dx*2)/25),z=Math.floor((o.z+(random()-.5)*dz*2)/25);
+   const x=Math.floor((o.x+(random()-.5)*dx*1.53)/25),z=Math.floor((o.z+(random()-.5)*dz*1.53)/25);
    const pos=V(25*x,-.46,25*z),key=x+z*200;
    if(occupied.has(key)||!free(pos,18)||city.nearest(pos,43))continue;
    const i1=(random()*towers.length)|0;
    const t=stamp(root,towers[i1],pos,lat>40.729?-.506:-.342,1,520);
-   t.scale.y=k*(.62+random()*.62);
+   t.scale.y=k*(.37+random()*.42);
    if(onShore(city,t))occupied.add(key)
   }
  }
  // Distant New Jersey shore. Compress the far bank into the fog band.
  for(let i=0;i<74;i++){
-  const z=90-i*29,x=-820+Math.max(0,-z-680)*.224;
+  const z=90-i*29,x=-663+Math.max(0,-z-431)*.224;
   const b=group(root,x,city.sea*.5-.25,z);
   box(b,steel,-80,0,0,225,-city.sea,30);
   batch(b);b.range=592;
@@ -272,6 +294,7 @@ function skyline(city,random){
   g.scale.y=.45+.43*random()
  }
 }
+// Waterfront piers and avenues use metres along this shortened loop.
 function piers(city){
  const {root,sea}=city;
  const dock=(s,w,depth,name)=>{
@@ -301,8 +324,8 @@ function piers(city){
   }
   batch(p);p.range=353
  };
- dock(1665,16,57);dock(1746,16,58);dock(1868,46,76,'PIER 40');dock(2015,17,52);
- dock(2142,6,44);dock(2290,36,70,'CHELSEA PIERS');dock(2365,19,62);dock(2441,21,64);dock(2740,20,53)
+ dock(1167,16,57);dock(1224,16,58);dock(1309,46,76,'PIER 40');dock(1413,17,52);
+ dock(1605,36,70,'CHELSEA PIERS');
 }
 function riverside(city){
  const {root,free}=city;
@@ -328,7 +351,7 @@ function riverside(city){
   return batch(g)
  }
  const seat=bench(),light=globe();
- for(const [a,b,k] of [[329,421,-1],[713,802,-1],[781,940,1],[1408,2050,-1],[2060,2780,-1],[3450,3552,1],[4217,4334,-1]]){
+ for(const [a,b,k] of [[231,295,-1],[500,562,-1],[547,659,1],[987,1437,-1],[1444,1949,-1],[2418,2490,1],[2956,3038,-1]]){
   for(let s=a;s<b;s+=21.5){
    const f=frame(s);
    if(!free(f.at(k*15),3.52))continue;
@@ -337,8 +360,8 @@ function riverside(city){
   }
  }
  // Cast-iron rails at the Battery. Leave gaps for the ferry passengers.
- for(let s=813;s<958;s+=6){
-  if(s>835&&s<851)continue;
+ for(let s=570;s<672;s+=6){
+  if(s>585&&s<597)continue;
   const p=along(root,s,-13.18,.25);
   for(const h of [.24,1.08])box(p,ink,0,h,0,.091,.089,6.38);
   for(let k=0;k<7;k++)box(p,steel,0,.53,(k-3)*.86,.078,1.04,.079);
@@ -350,26 +373,26 @@ function riverside(city){
  box(curb,0x267046,0,.67,0,5.91,.52,1.42);
  for(let j=0;j<12;j++)ball(curb,[red,gold,white][j%3],(j-5.5)*.468,.98+j%2*.087,.29,.28,.25,.28,.03,5);
  batch(curb);
- for(const [a,b,k] of [[343,423,1],[780,807,1],[853,1000,1],[1132,1210,1],[1385,1595,-1],[2022,2080,-1],[2434,2528,1],[3204,3290,1],[3445,3521,1],[3770,3862,-1],[4201,4310,1]]){
+ for(const [a,b,k] of [[240,297,1],[547,566,1],[598,701,1],[794,848,1],[971,1118,-1],[1417,1458,-1],[1706,1772,1],[2246,2306,1],[2415,2468,1],[2643,2707,-1],[2945,3021,1]]){
   for(let s=a;s<b;s+=15.16){
    const f=frame(s),v=f.at(k*15.23,-.05);
-   if(free(v,4.6)&&!(Math.abs(4232-s)<10))stamp(root,curb,v,f.yaw-k*PI/2,1,160)
+   if(free(v,4.6)&&!(Math.abs(2967-s)<10))stamp(root,curb,v,f.yaw-k*PI/2,1,160)
   }
  }
 }
 export function avenues(city){
  const {root,free,sights}=city,random=seeded(7166);
  const choose=(a,b)=>a+Math.floor((b-a+1)*random());
- const lod=[],distant=shops.map((_,i)=>building(i,true)),blocks=shops.map((_,i)=>building(i)),trees=[0,1,2].map(tree),taxi=cab(),cart=hotdogs(),lamp=signal(),wire=lanterns();
+ const lod=[],distant=[],blocks=[],trees=[0,1,2].map(tree),taxi=cab(),cart=hotdogs(),lamp=signal(),wire=lanterns();
  skyline(city,random);piers(city);riverside(city);
  // Taxi ranks and moving cabs on short side streets. The available path
  // is sampled at construction so a taxi never enters the racing lane.
- const crossroads=[354,542,679,1082,1335,1438,1586,1811,1970,2220,2430,2650,
-  2891,3006,3108,3271,3445,3714,3920,4023,4146,4380,4480,4596,4750,5374,5469,5681,5768];
+ const crossroads=[248,380,476,758,936,1008,1112,1270,1381,1556,1703,1858,
+  2027,2107,2179,2293,2415,2604,2748,2820,2906,3070,3140,3222,3330,3767,3834,3982,4043];
  for(const s of crossroads){
   const f=frame(s);
   for(const k of both){
-   if([18,24,32,39].some(x=>!free(f.at(x*k),4)))continue;
+   if(k<0&&s>945&&s<1957||k>0&&s>3660&&s<3784||[18,24,32,39].some(x=>!free(f.at(x*k),4)))continue;
    const road=along(root,s,0,-.255),u=group(road);
    box(u,0x5b5861,k*26,0,0,25.11,.052,11);
    box(u,yellow,k*26,.052,0,25,.04,.12);
@@ -388,12 +411,12 @@ export function avenues(city){
    })
   }
  }
- const docks=[1665,1746,1868,2015,2142,2290,2365,2441,2740];
- const parks=(s,k)=>(s>=700&&s<1045)||(s>1410&&s<2792&&k===-1)||(s>3180&&s<3291&&k===1)||
-  (s>3750&&s<3862&&k===-1)||(s>4204&&s<4332)||(s>4050&&s<4092&&k===-1);
- const nearPortal=s=>Math.abs(s-4232)<10||Math.abs(s-4887)<13;
+ const docks=[1020,1167,1224,1309,1413,1502,1605,1696,1930];
+ const parks=(s,k)=>(s>=491&&s<733)||(s>945&&s<1957&&k===-1)||(s>2229&&s<2307&&k===1)||
+  (s>2629&&s<2707&&k===-1)||(s>2947&&s<3037)||(s>2839&&s<2868&&k===-1);
+ const nearPortal=s=>Math.abs(s-3722)<21||Math.abs(s-2967)<10||Math.abs(s-3426)<13;
  function corridor(s,k){
-  if(s>290&&s<440)return true;
+  if(s>203&&s<308||k>0&&s>3660&&s<3784)return true;
   return sights.some(a=>{
    const gap=a.s-s;
    if(gap<0||gap>(a.name==='Empire State Building'?199:a.name==='One World Trade Center'?152:92))return false;
@@ -402,34 +425,40 @@ export function avenues(city){
   })
  }
  let screen=0;
- const seen=[];
+ const seen=[];let lastShop=-200;
  for(const k of both){
-  for(let s=301;s<length-16;s+=20.75){
-   const f=frame(s),sq=s>3050&&s<3188,park=parks(s,k);
+  for(let s=211;s<length-16;s+=20.75){
+   const f=frame(s),sq=s>2122&&s<2240,park=parks(s,k);
    const off=22.01+(sq?3.26:0);
    const at=f.at(off*k);
    if(city.bridgeAt(s,10)||nearPortal(s)||Math.abs(bend(s))>.018)continue;
    if(park){
-    if(free(at,8.3)&&!(k<0&&docks.some(u=>Math.abs(u-s)<31))){
+    if(free(at,8.3)&&!corridor(s,k)&&!(k<0&&docks.some(u=>Math.abs(u-s)<31))){
      const patch=along(root,s,k*24.5,-.187);
      box(patch,0x6d9e48,0,0,0,21.35,.083,21.03);
      batch(patch);patch.range=310;
-     for(const d of both)if((s<1450||s>2790||d===1)&&!(k>0&&s>709&&s<748))stamp(root,trees[choose(0,2)],f.at(k*(d<0?17:28),-.11).addScaledVector(f.dir,d*4),random(),1.3)
+     for(const d of both)if((s<1016||s>1956||d===1)&&!(k>0&&s>497&&s<524))stamp(root,trees[choose(0,2)],f.at(k*(d<0?17:28),-.11).addScaledVector(f.dir,d*4),random(),1.3)
     }
     continue
    }
-   if(!free(at,10.9)||corridor(s,k)||crossroads.some(u=>Math.abs(u-s)<12))continue;
-   let index=s<720||s>1050&&s<1630?choose(4,7):
-    s<2260?choose(0,4):s<2820?choose(5,9):
-    s<3000?choose(0,5):sq?choose(8,9):s<3800?choose(4,9):
-    s<4270?choose(0,3):s<4670?choose(13,15):s<4940?choose(10,12):choose(0,4);
-   if(seen.some(a=>Math.abs(a.s-s)<50&&a.index===index)){
+   if(!free(at,10.9)||!sq&&(corridor(s,k)||crossroads.some(u=>Math.abs(u-s)<13)))continue;
+   let index=s<505||s>736&&s<1143?choose(4,7):
+    s<1584?choose(0,4):s<1977?choose(5,9):
+    s<2103?choose(0,5):sq?choose(8,9):s<2664?choose(4,9):
+    s<2993?choose(0,3):s<3274?choose(13,15):s<3463?choose(10,12):choose(0,4);
+   if(seen.some(a=>Math.abs(a.s-s)<238&&a.index===index)){
     const alt=index<4?[0,1,2,3,13,14,15]:index<8?[4,5,6,7]:index<10?[8,9]:index<13?[10,11,12]:[13,14,15,0,1,2,3];
-    const next=alt.find(id=>!seen.some(a=>Math.abs(a.s-s)<29&&a.index===id));
+    const next=alt.find(id=>!seen.some(a=>Math.abs(a.s-s)<135&&a.index===id));
     if(next!==undefined)index=next
    }
    if(!sq&&index>=8&&index<=9)index=choose(4,7);
+   if(!sq&&index<10&&(Math.abs(s-lastShop)<43||seen.some(a=>a.index===index&&Math.abs(s-a.s)<255)))index+=shops.length;
+   else lastShop=s;
    seen.push({s,index});
+   if(!blocks[index]){
+    blocks[index]=building(index);
+    distant[index]=building(index,true)
+   }
    const b=stamp(root,blocks[index],at,f.yaw-k*PI/2,1,313);
    if(!onShore(city,b))continue;
    lod.push([b,blocks[index].data,distant[index].data]);
@@ -439,7 +468,7 @@ export function avenues(city){
    }
   }
  }
- let last=-500;
+ let last=-350;
  city.events.push((t,q)=>{
   if(!q||Math.abs(q.s-last)<6)return;
   last=q.s;
@@ -450,17 +479,18 @@ export function avenues(city){
    else if(d>129*129)o.data=far
   }
  });
- let lastVendor=-500;
- for(let s=294;s<length-14;s+=13){
+ let lastVendor=-350;
+ for(let s=206;s<length-14;s+=15){
   if(city.bridgeAt(s,10)||nearPortal(s)||Math.abs(bend(s))>.018)continue;
   const f=frame(s);
   for(const k of both){
    if(crossroads.some(u=>Math.abs(u-s)<7))continue;
    const park=parks(s,k),p=f.at(12.65*k,.255);
-   if(s>1425&&s<2800&&k===-1&&docks.some(u=>Math.abs(u-s)<37))continue;
-   if(s>790&&s<905&&k<0||s>690&&s<740&&k>0)continue;
-   if([449,697,1380,3062,3403,3771,4540,4722].some(a=>Math.abs(a-s)<5.5))continue;
-   if((park||random()<.29)&&!(s>3040&&s<3188))stamp(root,trees[choose(0,2)],p,random(),.77+random()*.21,178);
+   if(corridor(s,k)||s>1450&&s<1502&&k<0)continue;
+   if(s>946&&s<1963&&k===-1&&docks.some(u=>Math.abs(u-s)<37))continue;
+   if(s>554&&s<634&&k<0||s>484&&s<519&&k>0)continue;
+   if([315,489,967,2146,2386,2643,3183,3310].some(a=>Math.abs(a-s)<5.5))continue;
+   if((park||random()<.29)&&!(s>2131&&s<2235))stamp(root,trees[choose(0,2)],p,random(),.77+random()*.21,178);
    else if(random()<.28&&s-lastVendor>95){stamp(root,cart,f.at(12.93*k,.25),f.yaw-k*1.18,.83,155);lastVendor=s}
   }
  }
@@ -469,11 +499,11 @@ export function avenues(city){
   stamp(root,lamp,f.at(-12.21,.245),f.yaw,1,215);
   const g=along(root,s,12.68,.24);
   cyl(g,steel,0,2.94,0,.091,6,.08,6);
-  const name=s<455?'PARK ROW':s<711?'BROADWAY':s<2180?'WEST ST':s<2800?'12 AV':s<3400?'42 ST':s<3540?'PARK AV':s<4290?'5 AV':s<4660?'SOHO':s<5310?'CANAL ST':'BROOKLYN';
+  const name=s<319?'PARK ROW':s<498?'BROADWAY':s<1528?'WEST ST':s<1963?'12 AV':s<2383?'42 ST':s<2482?'PARK AV':s<3007?'5 AV':s<3267?'SOHO':s<3722?'CANAL ST':'BROOKLYN';
   lettering(g,name,0,5.73,.17,4.36,1.08,green,white);
   batch(g);g.range=163
  }
- for(const s of [4700,4715,4730,4745,4760,4775,4790,4805,4820]){
+ for(const s of [3295,3312,3329,3346,3363,3380]){
   const f=frame(s);stamp(root,wire,f.pos,f.yaw,1,222)
  }
 }

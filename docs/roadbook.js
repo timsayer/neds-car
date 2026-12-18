@@ -1,3 +1,4 @@
+import {PAMPLONA,encierro} from './pamplona.js';
 import {northern,WILD} from './northern.js';
 import {capitals} from './capitals.js';
 import {townEntry} from './townentry.js';
@@ -79,7 +80,7 @@ export function roadbook(){
   pump=$('.rb-pump'),alert=$('.rb-alert');
  let previous=-1,lastCar,lastFuel=100,filledUntil=-1;
  return (id,q,run)=>{
-  const coast=id===GREAT_OCEAN,trip=expeditions[id],route=trip||northern[id]||journeys[id]||capitals[id];
+  const coast=id===GREAT_OCEAN,trip=expeditions[id],route=id===PAMPLONA?encierro:trip||northern[id]||journeys[id]||capitals[id];
   const d=route?.greetingS-q.s;
   const showHouse=!!(run&&route?.greeting&&d<186&&d>=-22);
   if(cue.hidden===showHouse)cue.hidden=!showHouse;
@@ -98,7 +99,7 @@ export function roadbook(){
     milestones.append(dot)
    }
   }
-  const s=q.dist<0?0:(coast||route?.coastline&&!route.journey||route?.city||trip&&!trip.journey)&&q.s<14&&q.dist>14?q.s+(route?.length??greatOcean.length):q.s;
+  const s=q.dist<0?0:(coast||id===PAMPLONA||route?.coastline&&!route.journey||route?.city||trip&&!trip.journey)&&q.s<14&&q.dist>14?q.s+(route?.length??greatOcean.length):q.s;
   const i=Math.max(0,stops.findLastIndex(t=>townEntry(id,t)<=s)),here=stops[i],to=stops[i+1];
   const welcome=!!(i&&here.border&&s>=here.s&&s-here.s<82);
   const heading=trip?(!trip.journey&&s>=HALF?'To '+trip.from:trip.region==='east'?'Port Douglas':'To '+trip.to):coast?(s>=greatOcean.checkpoint?'Return':'Outbound'):stops.findLast(t=>t.s<=here.s&&t.border)?.border;

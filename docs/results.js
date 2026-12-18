@@ -93,7 +93,7 @@ export function results({getRun,config,retry,home,share}){
   $('compare').onclick=run.online?()=>share(run):showScores;
   const {entry,lastBest,lapBest}=record(run);
   $('resultTrack').textContent=[course(run),word(run.type),difficulty[run.level]].join('   /   ');
-  $('resultTitle').textContent=run.type==='race'?(run.place===1?'YOU WIN!':placeNo(run.place).toUpperCase()+' PLACE'):
+  $('resultTitle').textContent=run.type==='race'&&run.santa&&!run.online?(run.place===1?'YOU BEAT SANTA!':'SANTA WINS!'):run.type==='race'?(run.place===1?'YOU WIN!':placeNo(run.place).toUpperCase()+' PLACE'):
    (lastBest==null?'TIME SET!':entry.total<lastBest?'NEW BEST!':'TRIAL COMPLETE');
   $('driver').value=entry.name;$('totalTime').textContent=format(entry.total);
   $('personal').textContent=lastBest==null?'First time':entry.total===lastBest?'Best matched':

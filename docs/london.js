@@ -2,6 +2,8 @@
 // Landmarks use metre-scale measurements. Bridge portals are widened for
 // racing, with extra headroom for the chase camera and oncoming sightlines.
 import {group,box,cyl,ball,faces,quad,rod,batch,PI,TAU,shade,V} from './render.js';
+import {riverLondon} from './londonriver.js';
+import {royalLondon} from './londonroyal.js';
 import {lettering} from './londonstreet.js';
 
 const sides=[-1,1],slate=0x34425b,deep=0x172b44,white=0xfff9e7,stone=0xe4d4b7,
@@ -668,7 +670,15 @@ function globe(p){
   box(q,0xd7ac5a,0,13.5,22.63,7.28,.99,.68)
  }
  box(p,white,0,18,-10,16,11,8);hip(p,0x98452e,0,23.46,-10,17.65,9,4.12,12,.63);
- flag(p,0,27.21,-10,11,false)
+ flag(p,0,27.21,-10,11,false);
+ // A gabled timber entrance towards the bend on New Globe Walk.
+ box(p,oak,0,5,22,15,10,6);
+ for(let i=-1;i<=1;i++)arch(p,deep,i*4.4,0,25.1,3.43,6.66);
+ lettering(p,'THE GLOBE',0,8.4,25.31,17,4.13,0xab1d2d,white);
+ for(let s of sides){
+  box(p,0x9c1c25,s*8,7.4,20.85,2,9,.31);
+  disk(p,gold,s*8,8,21.14,.88)
+ }
 }
 function tate(p){
  const brick=0x99563f;
@@ -691,7 +701,9 @@ export function london(city){
  city.bridge('Westminster Bridge',(p,s)=>lowBridge(p,s,'west'));
  city.landmark('The Shard',51.50450,-.08650,21,34,shard);
  city.landmark('Borough Market',51.50532,-.09098,356,16,market);
- city.landmark('Shakespeare’s Globe',51.50759,-.09722,15,23,globe);
+ city.landmark('Shakespeare’s Globe',51.50721,-.09698,120,23,p=>{
+  const q=group(p);q.scale.set(1.61,2.08,1.61);globe(q)
+ });
  city.landmark('Tate Modern',51.50764,-.09940,15,35,tate);
  city.landmark('London Eye',51.50330,-.11947,299,47,p=>eye(city,p));
  city.landmark('Palace of Westminster',51.49939,-.12455,103,46,palace);
@@ -707,13 +719,14 @@ export function london(city){
  city.landmark('Royal Courts of Justice',51.51372,-.11226,161,22,courts);
  city.landmark('St Paul’s Cathedral',51.51388,-.09834,259,43,pauls);
  city.landmark('Monument',51.5101,-.08594,160,6,monument);
- city.landmark('20 Fenchurch Street',51.51128,-.08353,167,35,walkie);
+ city.landmark('20 Fenchurch Street',51.51128,-.08353,208,35,walkie);
  city.landmark('The Gherkin',51.51444,-.08028,145,31,gherkin);
  city.landmark('Tower of London',51.50818,-.07627,342,73,whiteTower);
  // The closest point to the keep is on the bridge approach at the start.
  // Preserve the clear broadside view from Tower Hill on the return leg.
  const tower=city.sights.find(s=>s.name==='Tower of London');
  tower.s=city.data.stops.find(s=>s.name===tower.name).s;
+ royalLondon(city);riverLondon(city);
  forecourts(city)
 }
 

@@ -1,3 +1,5 @@
+import {EIGHT,atCross} from './eight.js';
+import {current} from './track.js';
 import {TAU,PI,group,box,ball,cyl,rod,shade,batch,clamp,ring} from './render.js';
 import {frame,wrap,length,bend} from './track.js';
 import {GRID} from './race.js';
@@ -107,17 +109,18 @@ export function paddock(scene){
  return (run,viewer,dt,clock,cockpit,rear,high)=>{
   if(run!==game){
    fleet.clear();game=run;
-   models=run?run.field.slice(1).map((car,i)=>makeKart(fleet,car.design||[[1,2,6,3][i],i%3,[2,5,1,3][i],i,i%3,i,i%3,i%3,i%3,i,i,1+i],true)):[]
+   models=run?run.field.slice(1).map((car,i)=>car.sleigh?null:makeKart(fleet,car.design||[[1,2,6,3][i],i%3,[2,5,1,3][i],i,i%3,i,i%3,i%3,i%3,i,i,1+i],true)):[]
   }
   models.forEach((m,i)=>{
+   if(!m)return;
    const car=run.field[i+1],gap=separation(viewer.s,car.s);
-   const across=peak?.cross.some((x,k)=>Math.abs(viewer.s-x)<115&&Math.abs(car.s-peak.cross[1-k])<115);
+   const across=current===EIGHT?atCross(viewer,car,145):peak?.cross.some((x,k)=>Math.abs(viewer.s-x)<115&&Math.abs(car.s-peak.cross[1-k])<115);
    m.root.visible=!car.dnf&&(oncoming(viewer,car,185)||across||viewer.finish!=null&&Math.abs(gap)<105||viewer.finish==null&&(
     rear?gap<1&&gap>-100:gap<100&&gap>(cockpit?-1.72:high?-15:-5.1)&&
       (high||gap>=-1.93||Math.abs(car.x-viewer.x)>=1.89)));
    if(!m.root.visible)return;
    const ground=frame(car.s);
-   pose(m.root,ground,car.x,.013,car.yaw+(car.spin?TAU*car.spin/1.12:0),car.shock*.13*car.jolt);
+   pose(m.root,ground,car.x,.013,car.yaw+(car.spin?TAU*car.spin/1.12*car.spinDir:0),car.shock*.13*car.jolt);
    m.ride(car,ground);
    m.animate(dt,car.speed,clamp(car.yaw*1.7+bend(car.s)*5,-1,1),clock,false,false)
   })

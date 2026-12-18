@@ -1,3 +1,6 @@
+import {EIGHT} from './eight.js';
+import {capitals} from './capitals.js';
+import {PAMPLONA} from './pamplona.js';
 import {clamp,PI} from './render.js';
 import {GREAT_OCEAN} from './australia.js';
 import {frame,length,openRoad} from './track.js';
@@ -70,7 +73,7 @@ export function startFinish(run){
  run.sceneTime=0;
  $('crossings').replaceChildren();$('crossings').hidden=run.type!=='race';
  $('victory').hidden=false;
- $('headline').textContent=run.type==='race'?(run.place===1?'YOU WIN!':placeNo(run.place).toUpperCase()+' PLACE'):
+ $('headline').textContent=run.type==='race'&&run.santa&&!run.online?(run.place===1?'YOU BEAT SANTA!':'SANTA WINS!'):run.type==='race'?(run.place===1?'YOU WIN!':placeNo(run.place).toUpperCase()+' PLACE'):
   (run.record?.lastBest&&run.record.entry.total<run.record.lastBest?'NEW BEST!':'FINISH!');
  $('flagTime').textContent=timeString(run.lastSplit);
  run.bits=reduce()?[]:pieces();
@@ -79,7 +82,13 @@ export function startFinish(run){
 }
 export function showFinish(run,dt){
  run.sceneTime+=dt;
- if(!run.online)stepFinish(run,dt);
+ // After the first finishers arrive, run the remaining computer drivers
+ // on a faster clock. Their real crossing times and the player's flag stand.
+ if(!run.online){
+  const sprint=run.track===EIGHT||run.track===PAMPLONA||capitals[run.track];
+  const speed=sprint&&run.sceneTime>4?1+19*smooth((run.sceneTime-4)/2):1;
+  stepFinish(run,dt*speed)
+ }
  if(run.type==='race')standings(run);
  spray($('confetti'),run.bits,run.sceneTime);
  const waiting=run.online?!run.final:run.field.some(c=>c.finish==null);

@@ -1,3 +1,6 @@
+import {EIGHT} from './eight.js';
+import {SANTA} from './santa.js';
+import {PAMPLONA} from './pamplona.js';
 import {showAtlas} from './atlas.js';
 import {northern,NORTH} from './northern.js';
 import {courses,tours,SUMMIT,MOON,RING,isClassic,nick,features,trimDesign} from './courses.js';
@@ -32,16 +35,21 @@ export function season(api){
  };
  const update=()=>{save('look.'+driver.secret,driver.design);api.remodel()};
  let savedLaps='3';
+ const sprint=i=>i===PAMPLONA||courses[i]?.city;
  const extended=i=>i===NORTH||i>=32&&i<=35;
  const opponents=$('opponents');
  for(let n=1;n<=9;n++)option(opponents,n+(n===1?' opponent':' opponents'),n);
  const query=new URLSearchParams(location.search);
  const saved=local('opponents',Number(query.get('opponents'))||4);
  opponents.value=Number.isInteger(saved)&&saved>=1&&saved<=9?saved:4;
- opponents.onchange=()=>save('opponents',+opponents.value);
+ let regularCount=opponents.value,eightCount=local('eightRivals',query.has('opponents')?regularCount:'9');
+ opponents.onchange=()=>{
+  if(api.track()===EIGHT)save('eightRivals',eightCount=opponents.value);
+  else save('opponents',+(regularCount=opponents.value))
+ };
  function choose(i){
   const laps=$('lapChoice'),journey=journeys[i],trip=expeditions[i],before=expeditions[api.track()];
-  if(!laps.disabled&&!before&&!extended(api.track())&&!courses[api.track()]?.city)savedLaps=laps.value;
+  if(!laps.disabled&&!before&&!extended(api.track())&&!sprint(api.track())&&![EIGHT,SANTA].includes(api.track()))savedLaps=laps.value;
   const format=$('format');
   $('formatChoice').hidden=!trip;
   if(trip){
@@ -50,10 +58,13 @@ export function season(api){
    option(format,'One way · 3½ min · To '+trip.to,trip.base+3);
    format.value=i
   }
-  laps.value=journey?'1':page==='story'?'3':trip?local('aussieLaps','1'):courses[i].city?local('cityLaps','1'):extended(i)?local('longLaps','1'):savedLaps;
+  laps.value=journey?'1':page==='story'?'3':trip?local('aussieLaps','1'):i===EIGHT?local('eightLaps','10'):i===SANTA?local('santaLaps','1'):sprint(i)?local('cityLaps','3'):extended(i)?local('longLaps','1'):savedLaps;
   laps.disabled=!!journey||page==='story';
   laps.options[0].textContent=journey?'One way':'1 lap';
   $('practice').textContent=journey?'Practice':'Practice ∞';
+  opponents.value=i===EIGHT?eightCount:regularCount;
+  opponents.hidden=i===SANTA;
+  $('drive').textContent=i===SANTA?'Race Santa':page==='story'?'Race for stars':'Race computer';
   api.choose(i);
   const map=listing(i);
   $('circuit').value=map.id;
@@ -107,7 +118,7 @@ export function season(api){
    picker.append(group)
   }
   choose(current);
-  $('drive').textContent=story?'Race for stars':'Race computer';
+  if(story)$('drive').textContent='Race for stars';
   api.mode()
  }
  const browse=trackBrowser(api.track,id=>{
@@ -115,7 +126,7 @@ export function season(api){
  });
  for(const id of ['mapName','mapsSolo','mapsFriends'])$(id).onclick=browse;
  $('format').onchange=e=>choose(+e.target.value);
- $('lapChoice').onchange=e=>{if(expeditions[api.track()])save('aussieLaps',e.target.value);else if(courses[api.track()]?.city)save('cityLaps',e.target.value);else if(extended(api.track()))save('longLaps',e.target.value)};
+ $('lapChoice').onchange=e=>{if(expeditions[api.track()])save('aussieLaps',e.target.value);else if(api.track()===EIGHT)save('eightLaps',e.target.value);else if(api.track()===SANTA)save('santaLaps',e.target.value);else if(sprint(api.track()))save('cityLaps',e.target.value);else if(extended(api.track()))save('longLaps',e.target.value)};
  $('circuit').onchange=e=>choose(+e.target.value);
  for(const [id,delta] of [['prev',-1],['next',1]])$(id).onclick=()=>choose(adjacentTrack(api.track(),delta));
  $('padsToggle').onclick=e=>{
@@ -248,6 +259,8 @@ export function season(api){
  const link=query.get('track');
  const routes=new Map([['sunny',5],['halloween',6],['summit',SUMMIT],['moon',MOON],['ring',RING],['silverstone',10],['goodwood',11],['great-ocean-road',12],['ned',19],['polly',20],['jesse',21],['jessie',21]]);
  courses.forEach((course,id)=>{if(course.slug)routes.set(course.slug,id)});
+ for(const slug of ['eight','figure-eight','figure-of-eight'])routes.set(slug,EIGHT);
+ routes.set('christmas',SANTA);routes.set('running-of-the-bulls',PAMPLONA);
  routes.set('nc500',NORTH);routes.set('waw',routes.get('wild-atlantic-way'));
  routes.set('poznań',routes.get('poznan'));
  routes.set('route66',13);routes.set('cape',22);routes.set('arctic-ice-road',14);

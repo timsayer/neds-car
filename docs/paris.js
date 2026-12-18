@@ -1,5 +1,7 @@
 // Original low-poly studies for the Paris race. Landmarks are authored in
 // metres before the common city compression. The outward face is local +Z.
+import {frame,along} from './track.js';
+import {lettering} from './londonstreet.js';
 import {PI,TAU,group,faces,box,cyl,ball,shade,batch} from './render.js';
 
 const {sin,cos,hypot,sqrt}=Math,two=[-1,1];
@@ -139,11 +141,16 @@ function arcTriomphe(p){
    statue(g,side*7,28.23,11.51,3.2,ivory,true)
   }
  }
+ // Ceremonial tricolour suspended inside the main arch.
+ for(let i=0;i<3;i++){
+  const x=(i-1)*4;
+  rect(p,[blue,white,red][i],[x-2,13,.76*sin(i)],[x+2,13,.76*sin(i+1)],[x+2,26,.76*sin(i+1)],[x-2,26,.76*sin(i)],-1)
+ }
  // Tomb of the Unknown Soldier and small eternal flame.
  box(p,bronze,0,.43,7,3.08,.5,4.5);cyl(p,brass,0,.84,7,.91,.4,.61,9);
  cyl(p,0xff8425,0,1.45,7,.43,1.2,.01,6,-1)
 }
-function eiffel(p){
+function eiffel(p,city){
  const rust=0x955539,warm=0xbf7747,dark=0x663928;
  // Height, half outer and half inner extents of a pier. The four
  // independent tapered box trusses converge at the second observation deck.
@@ -177,8 +184,7 @@ function eiffel(p){
   // Inclined lift with a red cabin inside one pier.
   if(i===-1&&j===1){
    beam(p,dark,[-50,0,50],[-26,57,26],1.32);
-   box(p,red,-37,32,37,6,6,6);
-   box(p,glass,-37,33,37,6.1,2.54,6.1)
+
   }
  }
  for(let j=0;j<4;j++){
@@ -210,7 +216,18 @@ function eiffel(p){
  cyl(p,dark,0,290,0,7.45,4.9,3.14,16);
  cyl(p,stone,0,311,0,1.7,38,.53,7);
  for(let i=0;i<5;i++)cyl(p,white,0,294+i*3,0,5-i*.55,1.2,5-i*.55,12);
- globe(p,red,0,330,0,.81)
+ globe(p,red,0,330,0,.81);
+ if(city.animate)batch(p);
+ const lift=group(p);
+ box(lift,red,0,0,0,7,6,7);
+ box(lift,glass,0,.8,0,7.16,2.74,7.16);
+ for(const side of two)for(const end of two)box(lift,gold,side*3.43,.8,end*3.43,.43,3,.43);
+ const incline=t=>{
+  const y=28+22*sin(t*.91),x=50-y*24/57;
+  lift.position.set(-x,y,x)
+ };
+ incline(0);
+ if(city.animate){batch(lift);city.animate(p,incline)}
 }
 function dome(p,c,trim,x,y,z,r,h,n=16){
  const a=group(p,x,y,z);
@@ -1039,28 +1056,602 @@ function bouquinistes(p){
   }
  }
 }
+// The Champs-Élysées, Opéra and Palais-Royal. Model the landmarks as
+// volumes so their backs also read from the second pass along the Seine.
+function petitPalais(p){
+ const jade=0x427b76;
+ box(p,stone,0,9,-2,116,18,35);
+ box(p,ivory,0,18,-2,118,1.4,37);
+ hip(p,slate,0,18.5,-2,116,4,35);
+ for(const d of two){
+  const g=turn(p,d<0?PI:0,0,0,d<0?-19.6:15.6);
+  for(const side of two){
+   const x=48*side;
+   box(g,cream,x,11,-8,20,22,26);
+   box(g,ivory,x,21,-8,22,1.8,28);
+   hip(g,jade,x,22,-8,22,8,27,12,12);
+   arch(g,glass,x,4,5.1,12,14);
+   for(const j of two)col(g,x+7.8*j,2,5.4,1,17);
+   for(let j=0;j<5;j++){
+    const u=side*(16+4.95*j);
+    arch(g,glass,u,4,.04,4.5,12);
+    col(g,u-2.3*side,3,1.4,.71,13.8)
+   }
+  }
+  box(g,cream,0,13,-3,26,26,12);
+  arch(g,carve,0,2,3.2,21,22);
+  arch(g,ink,0,2,3.5,19,21);
+  for(let j=-5;j<=5;j++){
+   const x=j*1.6;
+   panel(g,gold,x,11,3.8,.4,17.2-Math.abs(j)*1.2)
+  }
+  for(let j=0;j<8;j++)beam(g,gold,[0,12,3.9],[9*cos(j*PI/7),12+9*sin(j*PI/7),3.9],.22);
+  box(g,gold,0,12,3.91,19,.66,.35);
+  for(const side of two){
+   col(g,side*11.7,1,4,1.29,23);
+   statue(g,side*10,26,3,5.3,ivory,true)
+  }
+  for(let i=0;i<5;i++)box(g,ivory,0,i*.52,6-i*.57,26-i,.56,6-i*.72);
+  tri(g,stone,[-14,26,3.6],[14,26,3.6],[0,32,3.6]);
+  for(const k of two)beam(g,ivory,[k*14,26,4],[0,32,4],.72)
+ }
+ cyl(p,ivory,0,25,-2,16,6,16,16);dome(p,jade,verdigris,0,28,-2,16,13);
+ cyl(p,gold,0,43,-2,2,5,.35,8)
+}
+function vendome(p){
+ const patina=0x377979;
+ for(let i=0;i<4;i++)box(p,i===2?bronze:stone,0,[.55,1.66,4.65,7.34][i],0,12-i,[1.1,1.16,5,.8][i],12-i);
+ cyl(p,patina,0,22.7,0,2.45,30.6,2,14);
+ const knot=i=>{const a=i*PI/6,r=2.55-i*.003;return [sin(a)*r,8+i*.206,cos(a)*r]};
+ for(let i=0;i<144;i++)beam(p,0x8abf9a,knot(i),knot(i+1),.12);
+ cyl(p,bronze,0,38.6,0,3.54,1.9,3.69,16);
+ cyl(p,verdigris,0,40,0,2.36,1.5,1.12,12);
+ statue(p,0,40.7,0,4,bronze)
+}
+function olympia(p){
+ box(p,0xe8c09d,0,11,0,34,22,14);
+ hip(p,lead,0,22,0,35,6,15);
+ for(let y=12;y<22;y+=4)parade(p,y,7.11,7,32,glass,2.96);
+ box(p,ink,0,4.8,7.4,34,9.9,2);
+ for(let j=-3;j<=3;j++){
+  box(p,j%2?0x8e2831:0xa4363d,j*4.6,2.3,8.48,4.15,4.7,.26);
+  box(p,gold,j*4.6,2,8.68,4,.27,.24)
+ }
+ box(p,0xf62032,0,5.1,9,36,1,7);
+ lettering(p,'OLYMPIA',0,8.14,8.59,30,4.66,0x130f1e,0xff2737);
+ for(let j=-12;j<=12;j++)globe(p,lemon,1.36*j,5.2,12.52,.31);
+ for(const d of two){
+  const g=turn(p,d*PI/2,17.09,0,0);
+  for(let y=4;y<22;y+=4)parade(g,y,.07,3,13,glass,3)
+ }
+}
+function palaisRoyal(p){
+ // Cour d’honneur with the black and white cylinders of Les Deux Plateaux.
+ box(p,0xeee6d6,0,.12,0,84,.37,54);
+ for(const side of [-1,0,1]){
+  const g=side?turn(p,-side*PI/2,side*35,0,4):group(p,0,0,-20);
+  const n=side?9:15,w=n*5.3;
+  box(g,stone,0,9,-1,w,18,11);hip(g,zinc,0,18,-1,w,5.1,12);
+  box(g,ivory,0,9,5,w+1,.7,3);
+  for(const end of two){
+   const face=turn(g,end*PI/2,end*(w*.5+.06),0,-1);
+   parade(face,13,0,3,10,glass,5.1);
+   for(const x of [-3,0,3])arch(face,slate,x,0,.12,2.61,7)
+  }
+  const back=turn(g,PI,0,0,-6.61);
+  for(const y of [5,13])parade(back,y,0,n,w,glass,5.5);
+  parade(g,13.41,4.63,n,w,ink,5.8);
+  for(let i=0;i<n;i++){
+   const x=(i+.5-n/2)*5.3;
+   arch(g,slate,x,.29,4.65,4.52,7.96);
+   col(g,x-2.5,0,5.1,.62,8.8)
+  }
+ }
+ for(let j=0;j<4;j++)for(let i=-5;i<=5;i++){
+  const h=3+2.2*cos(i*1.04+j);
+  cyl(p,white,i*5.4,h/2,-5+8*j,1.49,h,1.49,10);
+  for(let k=0;k<5;k++){
+   const a=k*TAU/5;
+   panel(turn(p,a,i*5.4,0,-5+8*j),ink,0,h/2,1.52,.88,h)
+  }
+ }
+}
+// Festival wheel above the Jardin des Tuileries. Every gondola hangs on
+// its own pivot. The axle turns, but the floors stay horizontal.
+function grandeRoue(p,city){
+ const r=39,h=44,n=20;
+ box(p,blue,0,1,0,35,2,15);
+ for(const side of two)for(const k of two){
+  const a=[side*14,2,k*6],b=[0,h,k*3.62];
+  beam(p,white,a,b,.86);beam(p,red,[side*7,2,k*6],b,.4)
+ }
+ cyl(p,ink,0,h,0,1,9,1,8).rotation.x=PI/2;
+ if(city.animate)batch(p);
+ const wheel=group(p,0,h,0),pods=[];
+ for(const z of [-2.1,2.1]){
+  disc(wheel,red,0,0,z,4);
+  disc(wheel,white,0,0,z*1.02,3);
+  disc(wheel,blue,0,0,z*1.04,2);
+  for(let j=0;j<n;j++){
+   const pt=(i,a)=>[a*cos(i*TAU/n),a*sin(i*TAU/n),z];
+   beam(wheel,white,pt(0,0),pt(j,r),.17);
+   beam(wheel,white,pt(j,r),pt(j+1,r),.45);
+   beam(wheel,j%2?blue:red,pt(j,r-3),pt(j+1,r-3),.26);
+   beam(wheel,gold,pt(j,r-3),pt(j+1,r),.22)
+  }
+ }
+ for(let i=0;i<n;i++){
+  const cabin=group(wheel,r*cos(i*TAU/n),r*sin(i*TAU/n),0);
+  const c=[red,blue,gold,verdigris][i%4];
+  box(cabin,c,0,-3,0,3.7,1.35,3.65);
+  box(cabin,glass,0,-1.48,0,3.41,1.72,3.46);
+  box(cabin,white,0,-.49,0,3.94,.38,3.82);
+  box(cabin,c,0,-.21,0,1.16,.58,5);
+  pods.push(cabin)
+ }
+ if(city.animate){
+  // Batch only the rigid trusses into the outer wheel.
+  for(const cab of pods){wheel.remove(cab);batch(cab)}
+  batch(wheel);wheel.add(...pods);
+  city.animate(p,t=>{wheel.rotation.z=t*.208;for(const cab of pods)cab.rotation.z=-wheel.rotation.z})
+ }
+}
+// Opposite the quays: the paired towers of the Conciergerie, western
+// turret and tall square clock tower. The Sainte-Chapelle rises behind.
+function conciergerie(p){
+ box(p,stone,0,11,0,108,22,20);hip(p,slate,0,22,0,109,11,21,100,2);
+ parade(p,14,10.1,15,105,glass,8,true);
+ for(let i=-5;i<=5;i++){
+  const x=i*8.22;
+  arch(p,carve,x,.1,10.12,5.75,8,true);
+  arch(p,ink,x,.06,10.31,4.3,7.23,true)
+ }
+ for(const x of [46,-4,-22]){
+  cyl(p,stone,x,15,10,6.4,30,6.4,12);
+  for(const h of [22,28,30])cyl(p,ivory,x,h,10,7,.7,7,12);
+  cyl(p,slate,x,37,10,7.1,14,.48,12);
+  cyl(p,gold,x,45,10,.46,3,.21,5);
+  for(let j=0;j<5;j++){
+   const g=turn(p,(j-2)*.68,x,0,10);
+   for(const y of [9,18,25])arch(g,ink,0,y-2,6.43,1.9,3.64,true)
+  }
+ }
+ box(p,cream,-50,18,9,13,36,14);
+ box(p,ivory,-50,36,9,15,2,16);
+ hip(p,slate,-50,37,9,15,9,16,4,4);
+ clock(p,-50,24,16.05,4.3);cyl(p,gold,-50,47,9,1,3,.24,5)
+}
+function steChapelle(p){
+ box(p,stone,0,15,0,40,30,17);
+ hip(p,slate,0,30,0,42,12,18,38,1);
+ for(const k of two){
+  const g=turn(p,k<0?0:PI);
+  for(let i=-3;i<=3;i++){
+   const x=i*5.45;
+   arch(g,ink,x,6,8.61,5.1,22,true);
+   for(const side of two){
+    arch(g,side>0?0x387ead:0xb2477c,x+side,7,8.72,1.65,17,true);
+    box(g,cream,x+side*2.69,16,9,.58,32,2)
+   }
+   for(let j=0;j<5;j++)panel(g,stone,x,9+3.4*j,8.81,3.8,.34);
+   cyl(g,cream,x+2.69,34,9,1,6,.03,4)
+  }
+  const end=turn(p,k*PI/2,20*k,0,0);
+  rose(end,0,20,.08,6.53);
+  arch(end,slate,0,0,.08,7,10,true)
+ }
+ cyl(p,ink,0,42,0,3.2,12,2.1,8);
+ cyl(p,slate,0,60,0,2.9,25,.09,8);
+ for(let i=0;i<6;i++)cyl(p,i%2?gold:lead,0,48+i*3,0,3.26-.47*i,1.12,2-.2*i,8);
+ for(const k of two)cyl(p,slate,k*3.4,44,0,1,14,.1,6);
+ cyl(p,gold,0,72,0,.31,4,.21,6);box(p,gold,0,72,0,2.9,.53,.47)
+}
+function stJacques(p){
+ box(p,stone,0,25,0,14,50,14);
+ for(let j=0;j<4;j++){
+  const g=turn(p,j*PI/2);
+  for(const x of [-3,3])for(const y of [6,25]){
+   arch(g,carve,x,y,7.1,5.6,17,true);
+   arch(g,ink,x,y+.53,7.2,4.7,15,true);
+   for(const k of two)arch(g,glass,x+k,y+1,7.33,1.55,12,true);
+   panel(g,cream,x,y+6,7.5,.43,13);
+   rose(g,x,y+13,7.53,1.41)
+  }
+  for(const x of [-6.8,6.8]){
+   box(g,ivory,x,25,7.6,1.8,50,2);
+   for(const y of [8,24,40])statue(g,x,y,8.6,3.6,stone)
+  }
+  for(let i=-3;i<=3;i++){
+   arch(g,ink,i*1.85,46,7.15,1.41,3,true);
+   cyl(g,ivory,i*1.94,50.6,7.15,.46,3,.11,4)
+  }
+  statue(g,7,51,7,j?4:7,cream,j!==0)
+ }
+ for(const y of [5,23,43,45,50])box(p,ivory,0,y,0,17.2,1,17.2)
+}
+function sorbonne(p){
+ box(p,stone,0,13,-4,23,26,44);
+ for(const k of two){
+  const g=turn(p,k<0?PI:0,0,0,k>0?18:-26);
+  for(let i=-2;i<=2;i++){
+   const x=i*5.3;
+   arch(g,lead,x,.25,.14,4,10);
+   col(g,x,0,2,.82,13.1);
+   if(Math.abs(i)<2)col(g,x,14,2,.68,11.5)
+  }
+  box(g,ivory,0,13.2,1,25,1.5,4);
+  rose(g,0,20,.25,3.81);
+  tri(g,cream,[-9,26,3],[9,26,3],[0,31,3]);
+  for(const d of two){
+   statue(g,d*10,14,2,5.1,ivory);
+   beam(g,ivory,[d*9,26,3.11],[0,31,3.11],.53)
+  }
+ }
+ cyl(p,ivory,0,30,0,10,9,10,12);
+ for(let i=0;i<12;i++)arch(turn(p,i*PI/6),slate,0,27,10,3.5,6);
+ dome(p,lead,slate,0,34,0,11,11);
+ domeCrown(p,0,45,0,false)
+}
+function institut(p){
+ // Le Vau's two curved wings face the Pont des Arts.
+ box(p,cream,0,12,-6,33,24,27);
+ for(const k of two){
+  for(let i=0;i<3;i++){
+   const g=turn(p,-k*(.12+.36*i),k*(24+15*i),0,i*i*3.2);
+   box(g,stone,0,9,0,19,18,14);hip(g,lead,0,18,0,20,6,15);
+   parade(g,12,7.2,4,18,glass,6);
+   for(let j=-1;j<=1;j++)arch(g,ink,j*5.17,.22,7.23,4,6.81)
+  }
+  pavilion(p,k*61,30,22,24)
+ }
+ const chapel=group(p,0,0,16);chapel.scale.setScalar(.75);portico(chapel,32,6,19);
+ cyl(p,ivory,0,30,-3,12.5,12,12.5,16);
+ for(let j=0;j<12;j++)arch(turn(p,j*PI/6,0,0,-3),ink,0,26,12.61,4,8);
+ dome(p,lead,zinc,0,36,-3,13,16);domeCrown(p,0,52,-3,true)
+}
+function guimet(p){
+ for(const k of two){
+  const g=turn(p,.88*k,k*24,0,-13);
+  box(g,stone,0,13,0,39,26,21);box(g,cream,0,26,0,40,1.54,22);
+  hip(g,lead,0,27,0,40,5,21);
+  for(let j=-3;j<=3;j++)arch(g,glass,j*5,10,10.62,3.63,12)
+ }
+ cyl(p,cream,0,14,0,16,28,16,16);
+ for(const h of [2,9,25,28])cyl(p,ivory,0,h,0,17,1.02,17,16);
+ for(let j=0;j<16;j++){
+  const f=turn(p,j*PI/8);
+  arch(f,glass,0,10,16.04,4.2,13);
+  col(f,3,9,16.16,.59,15)
+ }
+ arch(p,ink,0,0,16.08,6,8);
+ dome(p,zinc,slate,0,28,0,16,6)
+}
+function manege(p,city){
+ cyl(p,stone,0,.48,0,9.4,.96,9.4,24);
+ cyl(p,red,0,5,0,2.66,9,2.66,12);
+ if(city.animate)batch(p);
+ const g=group(p);
+ cyl(g,brass,0,1,0,9,.51,9,24);
+ cyl(g,red,0,9.32,0,10,1.85,10,24);
+ for(let i=0;i<24;i++){
+  const a=i*PI/12,b=(i+1)*PI/12;
+  tri(g,i%2?red:cream,[10.6*sin(a),10,10.6*cos(a)],[10.6*sin(b),10,10.6*cos(b)],[0,15,0]);
+  globe(g,lemon,10*sin(a),9.34,10*cos(a),.42);
+  if(i%3)continue;
+  const h=turn(g,a);
+  cyl(h,gold,0,5,6.64,.14,8,.14,7);
+  const horse=turn(h,PI/2,0,0,6.64),y=1.74+sin(a*3)*.48;
+  cheval(horse,i%2?white:cream,0,y,0,1.32,false);
+  box(horse,i%2?blue:red,0,y+2.7,.1,1.61,.6,1.31)
+ }
+ flag(g,0,14,0,1.22);
+ if(city.animate){batch(g);city.animate(p,t=>{g.rotation.y=t*.72})}
+}
+function varsovie(p,city){
+ box(p,ivory,0,.47,0,22,.95,68);
+ box(p,0x2daec7,0,1.03,0,20,.19,66,0,-.85);
+ if(city.animate)batch(p);
+ const sets=[];
+ for(let j=0;j<2;j++){
+  const jets=group(p);sets.push(jets);
+  for(let i=0;i<5;i++)for(const k of two){
+   const z=i*12-27+j*5;
+   const point=t=>[k*(9-t*9),1+4*t*(1-t)*(j?9:14),z+t*5];
+   for(let n=0;n<9;n++)beam(jets,j?0xadf6f8:white,point(n/9),point((n+1)/9),.28);
+   globe(jets,white,0,1.35,z+5,1.6,.69,1.5)
+  }
+  if(city.animate)batch(jets)
+ }
+ if(city.animate)city.animate(p,t=>sets.forEach((g,i)=>{g.scale.y=.85+.32*sin(3.6*t+i*PI);g.position.y=1-g.scale.y}))
+}
+function metro(p,jewels){
+ const green=0x287966;
+ box(p,ink,0,.05,0,6.72,.1,2.7);
+ for(let i=-3;i<=3;i++)box(p,slate,i*.87,.135,0,.62,.1,2.46);
+ for(const k of two){
+  for(let i=-4;i<=4;i++)cyl(p,green,i*.84,.72,1.35*k,.061,1.44,.054,6);
+  box(p,green,0,1.44,1.35*k,6.94,.12,.12);
+  const x=k*3.41;
+  if(jewels)continue;
+  beam(p,green,[x,0,1.35],[x*1.06,4,1.35],.132);
+  beam(p,green,[x*1.06,4,1.35],[x*.87,4.6,1.35],.128);
+  globe(p,0xff5126,x*.88,4.15,1.35,.31,.48,.31);
+  beam(p,green,[x,2.51,1.35],[x*.63,3.35,1.35],.118);
+  for(let i=-2;i<=2;i++){
+   const x=i*1.18;
+   beam(p,green,[x-.45,.1,1.42*k],[x+.45,1.4,1.42*k],.053);
+   beam(p,green,[x+.45,.1,1.42*k],[x-.45,1.4,1.42*k],.053)
+  }
+ }
+ if(!jewels){
+  lettering(p,'METROPOLITAIN',0,3.3,1.47,6.27,.84,cream,iron);
+  return
+ }
+ // Place Colette, two crowns of coloured glass beads: day and night.
+ for(const k of two){
+  const c=k<0?[gold,red,0xff9046,0xff67aa]:[blue,0x279dce,0x8832c3,0x99d6ff];
+  for(let i=0;i<8;i++){
+   const g=turn(p,i*PI/4,k*1.93,0,0);
+   if(i%2)box(g,zinc,0,1.68,1.68,.14,3.36,.14);
+   for(let j=0;j<=6;j++){
+    const a=j*PI/12;
+    globe(g,c[(j*3+i)%4],0,3.14+2*sin(a),1.94*cos(a),.267)
+   }
+  }
+  globe(p,c[2],1.93*k,5.73,0,.42,.55,.42)
+ }
+ lettering(p,'METRO',0,2.36,1.86,3.46,.91,blue,white)
+}
+function foodMarket(g,k){
+ const c=[0xa92e36,0x156254,0x2869ab,0xdf8331][k];
+ for(const side of two)for(const end of two)box(g,carve,3.35*side,1.7,end*1.6,.13,3.5,.13);
+ for(let i=-5;i<=5;i++){
+  const col=i%2?white:c;
+  for(let k of two)box(g,col,i*.73,3.62,k*1.07,.74,.17,2.45).rotation.x=.39*k;
+  box(g,col,i*.73,3.03,2.23,.736,.39,.13)
+ }
+ box(g,carve,0,.75,.95,7,1.5,1.7);
+ for(let j=-2;j<=2;j++){
+  const x=j*1.28;
+  box(g,cream,x,1.51,1.12,1.23,.27,1.48);
+  for(let m=0;m<7;m++){
+   const dx=x+m%3*.34-.34,z=.7+.38*Math.floor(m/3),y=1.76+.19*(m%2);
+   globe(g,[0xe34332,0x81c738,0xf49b22,0xfff2ae,0x7d619c][(j+2+k)%5],dx,y,z,.19,.22,.21)
+  }
+ }
+ lettering(g,['FLEURS','MARCHE','FRUITS','EPICERIE'][k],0,2.71,2.13,5.46,.78,c,white)
+}
+function colonnade(p){
+ // Rue de Rivoli: a continuous stone arcade below a slate roof.
+ box(p,stone,0,7,-1.6,18.4,14,7);
+ hip(p,lead,0,14,-1,18.6,3.8,9.54,17,4);
+ for(let i=-2;i<=2;i++){
+  const x=i*3.57;
+  for(const y of [6.8,9.6,12.4]){
+   panel(p,cream,x,y,2.02,2.11,2.45);panel(p,glass,x,y,2.07,1.72,2.15);
+   panel(p,ivory,x,y,2.11,.098,2.16)
+  }
+ }
+ for(let i=-1;i<=1;i++){
+  const g=turn(p,0,6.12*i,0,3.6);
+  panel(g,slate,0,2.08,-1.49,5.48,4.16);
+  for(let k of two)box(g,cream,k*2.74,1.51,0,.65,3,3.15);
+  const archway=group(g,0,0,0);cutout(archway,cream,5.03,3.14,5.22,2.25,.41);
+  // The cornice sits just above the stone archivolt.
+  box(g,cream,0,5.71,0,6.15,.47,3.13)
+ }
+ for(const k of two){
+  const face=turn(p,k*PI/2,k*9.23,0,-1.6);
+  for(const y of [2.56,6.8,9.6,12.4])parade(face,y,0,2,6.8,glass,2.18);
+  box(face,ivory,0,5.67,.06,7.11,.34,.31);
+  box(p,stone,k*8.89,4.18,3.6,.53,2.44,3.1)
+ }
+ const back=turn(p,PI,0,0,-5.16);
+ for(const y of [2.56,6.8,9.6,12.4])parade(back,y,0,5,17.8,glass,2.2);
+ box(p,ivory,0,14,0,18.56,.4,10.3)
+}
+function cannons(p){
+ for(let i=-2;i<=2;i++){
+  const g=turn(p,i*.18,5*i);
+  for(let side of two){
+   const x=1.12*side;
+   cyl(g,0x464132,x,1.05,0,1.04,.22,1.04,12).rotation.z=PI/2;
+   for(let j=0;j<6;j++)beam(g,gold,[x*1.1,1.05,0],[x*1.1,1.05+.93*sin(j*PI/3),.93*cos(j*PI/3)],.08)
+  }
+  box(g,0x546138,0,1.04,-.86,1.63,.51,3.54).rotation.x=-.27;
+  cyl(g,bronze,0,1.68,.77,.29,4,.46,8).rotation.x=PI/2+.22;
+  cyl(g,gold,0,2.08,2.67,.38,.17,.38,9).rotation.x=PI/2+.22;
+  cyl(g,ink,0,2.12,2.8,.23,.1,.23,9).rotation.x=PI/2+.22
+ }
+}
+// A small peloton rides in its own lane on the Champs-Élysées. The
+// riders follow the actual curve. Thighs and shins pivot at the knees.
+function peloton(city){
+ const riders=[];
+ for(let i=0;i<8;i++){
+  const body=group(city.root),c=[gold,blue,white,red,verdigris,0xff644b,0x5b33bd,0x38b9df][i];
+  body.name='Peloton '+(i+1);
+  const skin=[0xf2af7e,0x8b5031,0xbc7153,0xe39b61][i%4];
+  for(const k of two){
+   const wheel=group(body,0,.42,k*.71);
+   for(let j=0;j<12;j++){
+    const pt=i=>[0,.39*cos(i*PI/6),.39*sin(i*PI/6)];
+    beam(wheel,ink,pt(j),pt(j+1),.046);
+    if(j%2===0)beam(wheel,zinc,[0,0,0],pt(j),.018)
+   }
+   const arm=[k*.21,1.45,-.32],elbow=[k*.26,1.12,-.32],hand=[k*.24,1,-.69];
+   beam(body,c,arm,elbow,.102);beam(body,skin,elbow,hand,.072)
+  }
+  for(const [a,b] of [[[.42,-.71],[.97,-.69]],[[.9,-.69],[.51,.08]],[[.86,-.68],[1.09,.21]],[[.51,.08],[1.12,.2]],[[.51,.08],[.42,.71]],[[.42,.71],[.98,.16]]])
+   beam(body,c,[0,...a],[0,...b],.039);
+  box(body,ink,0,1,-.69,.63,.073,.076);
+  globe(body,slate,0,1.11,.19,.23,.21,.19);
+  beam(body,c,[0,1.16,.19],[0,1.51,-.32],.222);
+  globe(body,skin,0,1.7,-.46,.227,.27,.23);
+  globe(body,c,0,1.86,-.49,.27,.159,.338);
+  box(body,ink,0,1.72,-.596,.45,.091,.18);
+  box(body,white,0,1.51,.013,.25,.227,.081).rotation.x=-.63;
+  batch(body);body.range=240;body.scale.setScalar(1.28);
+  const legs=two.map(k=>{
+   const thigh=group(body,k*.15,1.07,.16);
+   box(thigh,ink,0,-.235,0,.179,.47,.17);batch(thigh);
+   const shin=group(thigh,0,-.47,0);
+   box(shin,skin,0,-.214,0,.117,.427,.12);
+   box(shin,white,0,-.415,-.076,.155,.111,.283);batch(shin);
+   return {thigh,shin,k}
+  });
+  riders.push({body,legs})
+ }
+ city.events.push((t,q)=>{
+  const dist=q?.s??0;
+  if(dist>480&&dist<city.data.stops.at(-1).s-180)return;
+  const start=dist<480?dist:dist-city.data.stops.at(-1).s+14;
+  riders.forEach(({body,legs},i)=>{
+   const s=136+.35*start-i*4.6,f=frame(s);
+   body.position.copy(f.at(-10.66+.24*sin(i*3+t),.24));
+   body.rotation.y=f.yaw;body.rotation.z=.073*sin(i+9*t);
+   for(const {thigh,shin,k} of legs){
+    const a=t*8.4+i,dx=-.08+.21*k*sin(a),dy=.57+.21*k*cos(a);
+    const bend=Math.acos((dx*dx+dy*dy-.47**2-.43**2)/(2*.47*.43));
+    thigh.rotation.x=-Math.atan2(dx,dy)+Math.atan2(.43*sin(bend),.47+.43*cos(bend));
+    shin.rotation.x=-bend
+   }
+  })
+ })
+}
+// Paris's dark green street furniture. Each Morris advertising column
+// has different playbills, with the venue facing the oncoming traffic.
+function morris(p,play){
+ const yellow=0xffdd76,plum=0xa32e4c,forest=0x125953;
+ cyl(p,iron,0,2.32,0,1.21,4.64,1.21,12);
+ for(const y of [.17,.72,4.17,4.73])cyl(p,forest,0,y,0,1.34,.24,1.34,12);
+ cyl(p,brass,0,4.91,0,1.56,.17,1.56,12);
+ dome(p,forest,iron,0,5.02,0,1.46,.86,12);
+ globe(p,gold,0,6.1,0,.18);
+ for(let j=0;j<6;j++){
+  const g=turn(p,j*PI/3),c=[plum,blue,0x7d4d9e,0xe9692c][(j+play)%4];
+  panel(g,c,0,2.49,1.223,1.42,3.11);
+  disc(g,yellow,0,2.8,1.243,.57,12);
+  tri(g,ink,[-.63,1.52,1.269],[.55,1.52,1.269],[.21,3.13,1.269]);
+  lettering(g,['PARIS','JAZZ','OPÉRA','BAL'][play],0,3.69,1.26,1.38,.51,c,white);
+  panel(g,cream,0,1.23,1.31,1,.137)
+ }
+}
+function parterre(p,n){
+ // Playing-card topiary, clipped box borders and ribbons of red tulips.
+ box(p,0x98b45e,0,.024,0,15.8,.12,7.7);
+ for(const side of two){
+  box(p,0x427434,0,.38,3.35*side,15,.74,.6);
+  box(p,0x427434,7.35*side,.38,0,.48,.74,7);
+  if(n%3===0){
+   cyl(p,carve,5.92*side,1.18,0,.13,2.36,.13,6);
+   cyl(p,0x317539,5.92*side,2.52,0,1.29,3.8,.29,8)
+  }
+ }
+ for(let i=0;i<3;i++){
+  const g=turn(p,PI/4,(i-1)*3.64,0,0);
+  box(g,0x527332,0,.38,0,2.64,.71,2.64);
+  box(g,[0xed4545,0xffe9c6,0xffab38,0xe74684][(i+n)%4],0,.77,0,2.12,.25,2.12)
+ }
+}
+function parisPromenade(city){
+ const metres=Object.fromEntries(city.data.stops.map(a=>[a.name,a.s]));
+ // All kerbside pieces are in kart-world units so road clearance and
+ // readability are independent of the compressed geographic distances.
+ function side(s,x,build,name,scale=1,angle=0,base=.23){
+  const p=along(city.root,s,x,base);
+  p.rotation.y+=(x>0?-1:1)*PI/2+angle;
+  p.scale.setScalar(scale);p.name=name;
+  build(p);batch(p);p.range=193;return p
+ }
+ const champs=metres['Rond-Point'];
+ const beds=[
+  ['Rond-Point',-1,0,9],['Rond-Point',1,38,7],
+  ['La Madeleine',-1,-78,3],['Les Capucines',-1,-70,2],
+  ['Jardin du Luxembourg',-1,-35,8],['Jardin du Luxembourg',1,42,3],
+  ['Les Tuileries',1,-17,8],['Les Invalides',1,-80,7],
+  ['Champ de Mars',1,-64,12],['Avenue Kléber',1,8,4]
+ ];
+ for(const [at,k,d,n] of beds)for(let i=0;i<n;i++){
+  const s=metres[at]+d+17*i;
+  if(city.free(frame(s).at(19.8*k),8.5)&&!city.wet(frame(s).at(19.8*k),9))
+   side(s,k*19.8,p=>parterre(p,i),'Parterre',1,0,-.165)
+ }
+ for(const [s,k,id] of [[122,1,0],[634,-1,2],[896,-1,1],[979,1,2],[2050,-1,3],[2320,-1,1],[3535,1,0],[4150,-1,3]]){
+  if(city.free(frame(s).at(13.01*k),1.65))side(s,k*13.01,p=>morris(p,id),'Colonne Morris',1.03,.51*k)
+ }
+ for(const k of two){
+  for(let j=0;j<11;j++){
+   const s=33+22*j;
+   side(s,k*9.83,p=>{
+    cyl(p,iron,0,4.63,0,.118,9.26,.088,6);
+    globe(p,gold,0,9.42,0,.21);
+    const g=turn(p,k*PI/2);
+    for(let i=0;i<3;i++){
+     const x=k*(.48+.88*i);
+     panel(g,[blue,white,red][i],x,6.82,0,.9,4.57,-1)
+    }
+   },'Champs-Élysées • tricolore')
+  }
+ }
+ peloton(city);
+ const m=(s,x,j=false)=>side(s,x,p=>metro(p,j),j?'Kiosque des Noctambules':'Métropolitain',1.19,x>0?.53:-.53);
+ m(champs-72,13.1);m(metres['Palais Royal']-16,-13.1,true);
+ m(metres['Saint-Michel']-26,-13);m(metres['Avenue Kléber']+112,13.16);
+ for(let i=0;i<4;i++)side(metres['La Tour-Maubourg']+19+i*11,13.23,p=>foodMarket(p,i),'Étal du marché',1.14);
+ side(metres['Les Invalides']+17,-15.5,cannons,'Batterie des Invalides',1.02,-.18,0);
+ for(const k of two)for(let i=0;i<4;i++){
+  const s=metres['Arc de Triomphe']-99+15*i;
+  side(s,k*10.8,p=>{
+   box(p,iron,0,3.87,0,.16,7.82,.16);
+   const g=turn(p,k*PI*.5);
+   for(let i=0;i<3;i++)panel(g,[blue,white,red][i],k*(.48+i*.86),6.61,0,.89,2.38,-1)
+  },'Étoile • drapeaux')
+ }
+}
 export function paris(city){
  const {landmark,bridge}=city;
- landmark('Arc de Triomphe',48.873778,2.295028,114,30,arcTriomphe);
- landmark('Place de la Concorde',48.865633,2.321236,205,5,obelisk);
- landmark('Fontaine des Mers',48.865078,2.320865,205,10.5,fontaine);
- landmark('Fontaine des Fleuves',48.866208,2.32158,205,10.5,fontaine);
- landmark('La Madeleine',48.86999,2.32442,205,58,madeleine);
- landmark('Palais Garnier',48.87194,2.33167,188,70,palaisGarnier);
- landmark('Le Louvre',48.861,2.335861,308,94,louvre);
- landmark('Hôtel de Ville',48.85643,2.35246,248,66,municipal);
- landmark('Notre-Dame',48.85301,2.34994,308,64,notreDame);
- landmark('Panthéon',48.84619,2.34598,296,61,pantheon);
- landmark('Palais du Luxembourg',48.84833,2.33722,346,57,luxembourg);
- landmark('Fontaine Saint-Michel',48.853144,2.34370,110,16,fontaineSaintMichel);
- landmark('Grand Bassin octogonal',48.864524,2.32410,202,46,p=>tuileries(p,city));
- landmark('École Militaire',48.8525,2.30361,314,96,ecoleMilitaire);
- landmark('Bouquinistes',48.85203,2.34706,322,17,bouquinistes);
- landmark('Quai Voltaire',48.85885,2.33043,195,17,bouquinistes);
- landmark('Musée d’Orsay',48.85928,2.32607,24,69,orsay);
- landmark('Grand Palais',48.8661,2.3125,112,69,grandPalais);
- landmark('Les Invalides',48.85603,2.31251,5,93,invalides);
- landmark('Tour Eiffel',48.858222,2.2945,314,89,eiffel);
- for(const k of two)landmark(k<0?'Musée de l’Homme':'Palais de Chaillot',48.86234+k*.00068,2.28807+k*.00101,134,80,g=>chaillot(g,k));
+ if(city.root&&city.free&&city.data){parisPromenade(city);city.arcades=colonnade}
+ // Slight vertical exaggeration restores the skyline when the city is
+ // compressed for short laps. Ground footprints still use the map scale.
+ function sight(name,lat,lon,heading,radius,model,k=1.32){
+  const g=landmark(name,lat,lon,heading,radius,model);
+  if(g)g.scale.y*=k
+ }
+ sight('Petit Palais',48.86604,2.31453,293,63,petitPalais);
+ sight('L’Olympia',48.87028,2.32823,302,20,olympia);
+ sight('Colonne Vendôme',48.86747,2.32945,18,7,vendome,1.56);
+ sight('Palais-Royal',48.86359,2.33706,199,43,palaisRoyal);
+ sight('Conciergerie',48.85591,2.34522,344,58,conciergerie,1.22);
+ sight('Sainte-Chapelle',48.8554,2.34498,336,21,steChapelle);
+ sight('Tour Saint-Jacques',48.858,2.34882,160,11,stJacques,1.47);
+ sight('Chapelle de la Sorbonne',48.84825,2.34324,258,27,sorbonne);
+ sight('Institut de France',48.85549,2.33682,24,72,institut,1.18);
+ sight('Grande roue des Tuileries',48.86511,2.32303,296,44,p=>grandeRoue(p,city),1);
+ sight('Carrousel du quai Branly',48.85774,2.29132,303,18,p=>manege(p,city),1.52);
+ sight('Fontaines de Varsovie',48.86179,2.28984,135,36,p=>varsovie(p,city),1);
+ sight('Musée Guimet',48.86512,2.29372,194,44,guimet);
+
+ sight('Arc de Triomphe',48.873778,2.295028,145,30,arcTriomphe);
+ sight('Place de la Concorde',48.865633,2.321236,205,5,obelisk);
+ sight('Fontaine des Mers',48.865078,2.320865,205,10.5,fontaine);
+ sight('Fontaine des Fleuves',48.86638,2.32081,205,10.5,fontaine);
+ sight('La Madeleine',48.86999,2.32442,205,58,madeleine);
+ sight('Palais Garnier',48.87194,2.33167,188,70,palaisGarnier);
+ sight('Le Louvre',48.861,2.335861,308,94,louvre);
+ sight('Hôtel de Ville',48.85643,2.35246,248,66,municipal);
+ sight('Notre-Dame',48.85301,2.34994,308,64,notreDame);
+ sight('Panthéon',48.84619,2.34598,296,61,pantheon);
+ sight('Palais du Luxembourg',48.84833,2.33722,346,57,luxembourg);
+ sight('Fontaine Saint-Michel',48.853144,2.34370,110,16,fontaineSaintMichel);
+ sight('Grand Bassin octogonal',48.864524,2.32410,202,46,p=>tuileries(p,city),1);
+ sight('École Militaire',48.8525,2.30361,314,96,ecoleMilitaire);
+ sight('Bouquinistes',48.85203,2.34706,322,17,bouquinistes);
+ sight('Quai Voltaire',48.85766,2.33119,23,17,bouquinistes);
+ sight('Musée d’Orsay',48.85928,2.32607,24,69,orsay);
+ sight('Grand Palais',48.8661,2.3125,112,69,grandPalais);
+ sight('Les Invalides',48.85603,2.31251,5,93,invalides);
+ sight('Tour Eiffel',48.858222,2.2945,314,89,p=>eiffel(p,city),1);
+ for(const k of two)sight(k<0?'Musée de l’Homme':'Palais de Chaillot',48.86234+k*.00068,2.28807+k*.00101,134,80,g=>chaillot(g,k));
  for(const [name,type] of [['Pont d’Arcole','arcole'],['Petit Pont','petit'],['Pont Royal','royal'],['Pont Alexandre III','alexandre'],['Pont d’Iéna','iena']])bridge(name,(p,d)=>seineBridge(p,d,type))
 }

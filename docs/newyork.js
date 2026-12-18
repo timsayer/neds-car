@@ -9,6 +9,7 @@ import {polygon} from './quays.js';
 import {ribbonBatch} from './ribbons.js';
 import {monuments} from './nyart.js';
 import {avenues} from './nystreets.js';
+import {cityLife} from "./newyorklife.js";
 
 const both=[-1,1],cream=0xfff2d8,iron=0x253c51,orange=0xf86d12,gold=0xffbe25;
 const cityBank=[
@@ -180,5 +181,5 @@ function harbor(city){
 }
 export function nyCity(city){
  bridge(city,true);bridge(city,false);
- harbor(city);monuments(city);avenues(city);visitors(city)
+ harbor(city);monuments(city);cityLife(city);avenues(city);visitors(city)
 }

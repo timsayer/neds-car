@@ -7,8 +7,8 @@ const {resolve}=require('node:path');
 const viewpoints=[
  .69,.31,.53,.39,.17,.31,.72,.95,24,.76,28,130,
  1272,.69,.58,52,2935,5525,.478,2755,.74,.1945,.963,
- 5600,1910,547,null,null,null,50,4835,162,
- 3274,1005,1220,5470,183,79,119,855,6390,745,3400,1220,12373
+ 5600,1910,547,null,null,null,2371,3680,162,
+ 3274,1005,1220,5470,86,145,2120,855,6390,745,3400,1220,12373,914,197,0
 ];
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
@@ -29,6 +29,7 @@ const viewpoints=[
       run=startRun(q,'practice',0,false,items,0,1);
       q.dist=q.s=s<1?s*metres:s;
       q.speed=36;nowTime=3.1;q.railTime=q.s/37;flash=night?.32:0;
+      if(id===47){state="ready";startTime=performance.now()-990;count=2}
       render(0)
      };`})
    }

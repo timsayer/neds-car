@@ -129,7 +129,7 @@ export function euroWater(city){
 export function euroCity(city){
  const it=city.data.id===36;
  if(it)rome(city);else {budapest(city);riversideTram(city)}
- skyline(city,it);promenade(city,it)
+ skyline(city,it);promenade(city,it);plazaFlocks(city,it)
 }
 
 // Yellow No. 2 cars running on the Pest side of the Danube.
@@ -207,7 +207,7 @@ function skyline(city,it){
   }
   cache.push(batch(p))
  }
- const zones=it?[[0,717],[3080,4560],[5000,5940]]:[[0,1870],[1950,2240],[3590,4270],[4900,5680]];
+ const zones=it?[[0,498],[2137,3165],[3470,4128]]:[[0,1306],[1361,1564],[2507,2980],[3421,3967]];
  for(const [a,b] of zones)for(const k of sides)for(let s=a;s<b;s+=31.3){
   const f=frame(s),v=f.at((164+9*Math.sin(s*.017))*k,-.29);
   if(!free(v,22)||nearest(v,144)||city.wet(v,26)||used.some(p=>p.distanceToSquared(v)<27*27))continue;
@@ -221,7 +221,7 @@ function skyline(city,it){
  for(let i=0;i<36;i++){
   const a=i*PI/18;
   if(!it&&Math.sin(a)>-.42)continue;
-  const r=it?1490:1580;
+  const r=it?1000:1110;
   ball(ridge,i%2?0x758772:0x768d79,centre.x+r*Math.sin(a),-102,centre.z+r*Math.cos(a),
    283,(it?165:242)+39*Math.cos(34*i),275,.02,12)
  }
@@ -245,6 +245,17 @@ function promenade(city,it){
   }
   variants.push(batch(p))
  }
+ // Groves in the open ground beyond the roadside. Keep the river and
+ // the first 40 m of each sight line open.
+ const groves=it?[[68,190,1],[1081,1196,1],[2682,2812,-1],[2848,3236,1],[3718,3960,1]]:
+ [[780,966,1],[1043,1316,1],[2345,2522,-1],[2644,2860,1],[2933,3157,1],[3490,3620,1]];
+ for(const [a,b,side] of groves)for(let i=0,s=a;s<b;i++,s+=10.21){
+  const f=frame(s),p=f.at(side*(57+16*Math.cos(9*i)));
+  if(!city.free(p,7)||city.nearest(p,35))continue;
+  const g=group(city.root,p.x,-.27,p.z);
+  g.range=320;g.name=it?'Pineta':'Liget';g.data=variants[i%3].data;
+  g.scale.setScalar(.94+(i%4)*.24)
+ }
  const pairs=city.riverPairs;
  for(let j=2;j<pairs.length-1;j++)for(const s of [0,1]){
   const a=pairs[j-1][s],b=pairs[j][s],length=a.distanceTo(b);
@@ -256,5 +267,43 @@ function promenade(city,it){
    const g=group(city.root,p.x,-.31,p.z);
    g.name='Promenade';g.range=350;g.scale.setScalar(.91+((j+i)%5)*.115);g.data=variants[(j+i)%3].data
   }
+ }
+}
+
+// Small flocks lift off the pavement as the kart enters each square.
+// Reuse the same three meshes. Each wing hinges independently of the body.
+function plazaFlocks(city,it){
+ const stops=it?['Piazza di Spagna','Piazza Navona','Trastevere']:['Batthyány tér','Hősök tere','Olimpia park'];
+ const body=group(null),wing=group(null);
+ ball(body,0x9095ab,0,0,0,.25,.26,.48,.04,7);
+ ball(body,0x3a6178,0,.26,.29,.21,.25,.19,.06,7);
+ cyl(body,0xffac39,0,.25,.52,.078,.26,0,5).rotation.x=1.57;
+ box(body,0x354157,0,.09,-.42,.35,.063,.5);
+ ball(wing,0xdee1ee,.44,0,0,.54,.081,.26,.04,7);
+ ball(wing,0x526282,.81,0,-.11,.35,.069,.19,.04,6);
+ batch(body);batch(wing);
+ for(const [n,name] of stops.entries()){
+  const s=city.data.stops.find(a=>a.name===name).s-21,side=n===1?1:-1;
+  const birds=[];
+  for(let j=0;j<7;j++){
+   const f=frame(s-j*1.51),p=group(city.root);
+   p.name='Pigeon';p.moving=true;p.visible=false;
+   const add=d=>{const g=group(p);g.data=d.data;g.range=103;g.moving=true;return g};
+   add(body);
+   const wings=sides.map(k=>{const g=add(wing);g.scale.x=k;return g});
+   p.rotation.y=f.yaw-side*1.31;
+   birds.push({p,wings,f,j})
+  }
+  city.events.push((t,q)=>{
+   for(const {p,wings,f,j} of birds){
+    const d=s-(q?.s??0)-j*1.51;
+    p.visible=d<88&&d>-21;if(!p.visible)continue;
+    const u=Math.max(0,(63-d)/82),flap=Math.sin(t*16+j);
+    p.position.copy(f.at(side*(9.61+j%3*.73-31*u*u),.55+.18*u*flap+u*(9+.7*j)));
+    p.position.addScaledVector(f.dir,4*u);
+    p.rotation.x=-.26*u;
+    wings.forEach((g,i)=>g.rotation.z=sides[i]*(u>0?flap*.92:-1.1))
+   }
+  })
  }
 }
