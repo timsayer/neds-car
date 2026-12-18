@@ -38,7 +38,7 @@
 #mapsClose{margin-inline-start:auto;width:2.8em;height:2.8em;border-width:2px;flex-shrink:0}
 #mapLibrary button:focus-visible{outline:.17em solid white;outline-offset:-.21em}
 #mapList,#mapGroups{display:grid;gap:var(--space);min-height:0}
-#mapGroups{grid-template-rows:repeat(6,minmax(0,1fr))}
+#mapGroups{grid-auto-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr);gap:clamp(3px,1.15vh,9px)}
 #mapGroups button{
  --tint:#6cedbf;
  text-align:left;justify-content:flex-start;gap:.55em;padding:0 .72em;
@@ -48,6 +48,8 @@
 #mapGroups [data-group=circuit]{--tint:#ff876d}
 #mapGroups [data-group=city]{--tint:#58cbff}
 #mapGroups [data-group=road]{--tint:#c7a7ff}
+#mapGroups [data-group=australia]{--tint:#ffda67}
+#mapGroups [data-group=australia]:not([aria-pressed=true]){background:linear-gradient(115deg,#105a54,#063335);border-color:#fbd4687a}
 #mapGroups [data-group=family]{--tint:#fb9fcd}
 #mapGroups svg{color:var(--tint);width:1.7em;height:1.7em;flex-shrink:0;stroke-width:2.4}
 #mapGroups small{margin-inline-start:auto;font-size:.96em;color:var(--tint);opacity:.9}
@@ -70,7 +72,7 @@
 }
 #mapList i{
  display:block;width:min(40%,17vh);aspect-ratio:224/116;flex-shrink:0;
- background:#0a2643 url(tracks.webp?v=17) no-repeat;
+ background:#0a2643 url(tracks.webp?v=18) no-repeat;
  border-radius:.36em;overflow:hidden;margin-inline-start:.25em;
 }
 #mapList b{
@@ -81,8 +83,25 @@
 #mapList button[aria-pressed=true] b{background:var(--mint);color:#0c2143}
 #mapList span{line-height:1.19;font-size:1.08em;text-wrap:balance}
 #mapList small{display:block;margin-top:.35em;color:#b8d9f0;font-size:.82em}
-#mapList[data-section=road] i{width:min(31%,10.5vh)}
-#mapList[data-section=road] span{font-size:.97em}
+#mapList[data-section=australia] button{
+ background:linear-gradient(115deg,#146460,#0a383b);border-color:#8cebd055
+}
+#mapList[data-section=australia] button[aria-pressed=true]{border-color:var(--mint)}
+#mapList[data-section=australia] em{display:block;color:#d5fff6;font-size:.81em;font-style:normal;margin-top:.24em}
+#mapList[data-section=australia] small{color:#ffdf80;font-size:.8em}
+#mapList[data-section=australia] span{font-size:1.05em}
+@media(orientation:landscape){
+ /* A wide Great Ocean Road card with an illustrated sunset over the sea stacks. */
+ #mapList[data-section=australia] i,#mapList[data-section=road] i{width:38%}
+ #mapList[data-section=australia] button:first-child{grid-column:1/-1;gap:.9em;padding-right:30%}
+ #mapList[data-section=australia] button:first-child i{width:27%}
+ #mapList[data-section=australia] button:first-child span{font-size:1.22em}
+ #mapList[data-section=australia] button:first-child:before{
+  content:"";position:absolute;inset:0 0 0 auto;width:30%;
+  background:linear-gradient(90deg,#0d4244,transparent 56%),
+   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='90' viewBox='0 0 160 90'%3E%3Cpath fill='%23f79550' d='M0 0h160v60H0z'/%3E%3Ccircle cx='87' cy='46' r='28' fill='%23ffe790'/%3E%3Cpath fill='%23158283' d='M0 55h160v35H0z'/%3E%3Cpath fill='%23ffe39c' d='M54 56h64v3H54zm12 6h40v2H66zm11 5h17v2H77z'/%3E%3Cpath fill='%230d4244' d='M37 63l5-15 1-10 6-4 10 2 2 22 5 5zm62 8 4-6 2-23 5-1 2-8 9-2 2 7 6 3 2 22 5 8zm39 12 3-12 7-4-1-32 3-14 10-3v72h-26z'/%3E%3Cpath fill='%23e77636' d='M103 65l2-23 5-1 2-8 9-2-6 6-3 21zM42 48l1-10 6-4 10 2-9 3-5 19zM141 71l7-4-1-32 3-14 10-3-7 9 2 30z'/%3E%3Cpath fill='none' stroke='%230d4244' stroke-width='1.7' d='M58 21q5 0 8 4 3-4 8-4m-4-8q4 0 6 3 2-3 6-3'/%3E%3Cpath fill='none' stroke='%239fe7ce' stroke-width='2' d='M67 75h15m8 0h25m-86-9h25m28 15h13'/%3E%3C/svg%3E") center/cover
+ }
+}
 #mapList.postcards{
  grid-template-columns:repeat(3,minmax(0,1fr));align-content:center;grid-auto-rows:auto
 }
@@ -103,9 +122,7 @@
 }
 @media(orientation:landscape) and (max-height:415px){
  #mapLibrary{height:93vh}
- #mapList[data-section=road] button{gap:.45em}
- #mapList[data-section=road] small{display:none}
- #mapList[data-section=road] span{font-size:1em}
+ #mapList[data-section=australia] button{gap:.5em}
  #mapGroups button{padding-inline:.49em;gap:.38em}
  #social #connect{grid-template-columns:minmax(0,1fr) 8.1em auto}
  #pit:has(#workshop[hidden]){padding-bottom:.25em}
@@ -123,12 +140,22 @@
  #social .onlineCols>div{padding-block:.24em}
  #social #connect small{font-size:11px;line-height:1.2}
 }
+@media(orientation:landscape) and (max-width:455px){
+ #mapGroups button{padding-inline:.24em;gap:.27em}
+ #mapGroups small{display:none}
+ #mapList.postcards span{font-size:.96em;padding:0}
+ #mapList[data-section=australia] button:first-child span{font-size:1.07em}
+ #mapList[data-section=australia] span{font-size:.98em}
+}
 @media(orientation:portrait){
  #pick{font-size:min(4vw,2.32vh)}
  #mapLibrary{height:min(88vh,155vw);width:94vw;font-size:clamp(11px,3.15vw,18px);grid-template-columns:1fr;grid-template-rows:auto auto 1fr}
- #mapGroups{grid-template-columns:repeat(3,1fr);grid-template-rows:auto auto}
- #mapGroups button{padding:.8em .29em;flex-direction:column}
+ #mapGroups{grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:auto;gap:.4em}
+ #mapGroups button{grid-column:span 3;justify-content:center;gap:.3em;text-align:center;padding:.53em .12em;flex-direction:column}
+ #mapGroups button:nth-child(n+5){grid-column:span 4}
  #mapGroups small{display:none}
+ #mapsTitle{font-size:1.79em}
+ #mapTotal{white-space:nowrap}
  #mapList{grid-template-columns:1fr;grid-auto-rows:minmax(5em,1fr);align-content:start}
  #mapList.postcards{
   grid-template-columns:1fr;grid-auto-rows:minmax(3.5em,1fr)
@@ -146,4 +173,8 @@
  #pit #raceOptions p{margin-block:.29em}
  #pit #single #drive{margin:.25em auto}
  #pit #single .rules{margin-block:.25em}
+}
+@media(orientation:portrait) and (max-width:355px){
+ #mapsTitle{font-size:1.58em}
+ #mapLibrary{--space:6px}
 }

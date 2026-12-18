@@ -14,8 +14,17 @@ function axis(origin,k,segments){
   return p.start+(d-p.base)/p.scale
  }}
 }
-const lat=axis(52.40803,111195,[[52.396,.19],[52.413,.44],[52.451,.19],[52.458,.72],[53,.19]]);
-const lon=axis(16.9275,111320*Math.cos(52.41*Math.PI/180),[[16.862,.21],[16.869,.72],[16.91,.19],[16.955,.44],[18,.19]]);
+// Keep the original sequence of survey points. Give the Old Market Square,
+// river crossings and the two local blocks space for their detailed models.
+// Shorten the long approaches to Malta, the brewery and stadium the most.
+const lat=axis(52.40803,111195,[
+ [52.396,.082],[52.406,.166],[52.4118,.372],[52.451,.098],
+ [52.4535,.38],[52.4566,.72],[52.458,.411],[53,.1]
+]);
+const lon=axis(16.9275,111320*Math.cos(52.41*Math.PI/180),[
+ [16.862,.105],[16.86336,.31],[16.8667,.72],[16.869,.43],
+ [16.907,.086],[16.9305,.211],[16.953,.366],[18,.097]
+]);
 export const projectPoznan=(a,b)=>[lon.to(b),lat.to(a)];
 export const geographic=p=>[lat.from(-p.z),lon.from(p.x)];
 export const poznanLine=[
@@ -69,8 +78,8 @@ export const poznanLine=[
 ];
 export const poznanTraffic=[
  ['Garbary',-34,1],['Śródka',81,-1],['Tor regatowy',-41,1],
- ['Browar Lech',-96,-1],['Żegrze',36,1],['Rondo Rataje',-94,-1],
+ ['Browar Lech',-96,-1],['Żegrze',3,1],['Rondo Rataje',-38,-1],
  ['Stary Browar',-41,1],['Most Uniwersytecki',-28,-1],['Śniadeckich',72,1],
  ['Rondo Jeziorańskiego',10,-1],['Bułgarska',67,1],['Polska',41,-1],
- ['Koszalińska',-42,1],['Podolany',40,-1],['Jeżyce',23,1],['Most Teatralny',-11,-1]
+ ['Koszalińska',-42,1],['Podolany',40,-1],['Jeżyce',-16,1],['Most Teatralny',20,-1]
 ];

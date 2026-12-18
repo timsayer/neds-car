@@ -32,7 +32,11 @@ for(const id of [29,30,31]){
  assert.equal(new Set(data.bridges.map(b=>b.name)).size,data.bridges.length);
  const root=group(null),world=cityWorld(root);
  if(pl){
-  assert(!data.greeting);
+  assert.equal(data.greeting,'Edd & Marta’s House');
+  for(const item of ['Start and finish crowd','Friends on the pavement','House sign','Logan 1','Logan 2']){
+   assert.equal(root.children.filter(o=>o.name===item).length,1,item)
+  }
+  assert(length>5800&&length<6600);
   assert(data.greetingS>data.stops.find(o=>o.name==='Literacka').s);
   assert(data.greetingS<data.stops.find(o=>o.name==='Plac Bystrzyckiego').s);
   for(const name of ['Strzeszyn','Park Alberta Camusa','Brzoza'])assert(root.children.some(c=>c.name===name),name)
@@ -79,7 +83,7 @@ for(const id of [29,30,31]){
   stepRun(r,pl?330:200,0,true,false,false);
   assert(r.done);
   const t=r.laps[0]/1000;times.push([data.name,boost,t]);
-  assert(t>=120&&t<=(uk?150:pl?300:180),'Duration '+t)
+  assert(t>=120&&t<=(uk?150:180),'Duration '+t)
  }
  const race=startRun(fresh(),'race',0,false,pads(null),.5,1,9);
  stepRun(race,pl?420:215,0,true,false,false);stepFinish(race,210);

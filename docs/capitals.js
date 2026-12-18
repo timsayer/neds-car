@@ -92,7 +92,7 @@ function build(id,name,slug,feature,line,scale){
 export const capitals={
  29:build(LONDON,'London','london','Tower Bridge • St Paul’s • Four Thames crossings • 2¼ min',london,.468),
  30:build(PARIS,'Paris','paris','Champs-Élysées • Le Louvre • Five bridges • 2½ min',paris,.386),
- 31:build(POZNAN,'Poznań','poznan','Stary Rynek • Malta • Stadium • Strzeszyn • 4½ min',poznanLine,.44)
+ 31:build(POZNAN,'Poznań','poznan','Stary Rynek • Malta • Stadium • Strzeszyn • 2½–3 min',poznanLine,.366)
 };
 
 // Pedestrian islands and marshalled lanes. The visitor stays behind the rope.

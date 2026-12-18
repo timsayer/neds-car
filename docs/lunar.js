@@ -1,4 +1,5 @@
-import {group,box,cyl,rod,ball,ring,faces,PI,TAU,batch,V,clamp} from './render.js';
+import {flights} from './lunarflights.js';
+import {group,box,cyl,rod,ball,faces,PI,TAU,batch,V,clamp} from './render.js';
 import {frame,along,gantry,length,ramps,nearestRamp,pools,d2,bend} from './track.js';
 import {landingDust} from './summit.js';
 import {ribbonBatch,seeded,stamp} from './ribbons.js';
@@ -13,7 +14,7 @@ function raceway(root){
   if(i%36===0)mesh=ribbonBatch(root,380);
   const s=i*h,a=frame(s),b=frame(s+h),strip=mesh.between(a,b),d=s-nearestRamp(s),jump=d>0&&d<232;
   const base=cave(s)?0x313052:station(s)?0x435477:jump?0x292948:0x424461;
-  strip(-6.26,6.26,0,0,base,-1.25);
+  strip(-6.26,6.26,0,0,base,-1.23);
   const energy=station(s)?gold:cave(s)?violet:s<1100?cyan:pink;
   for(const k of sides){
    if(i%7<4)strip(k*2.05,k*2.17,.018,.018,d< -12&&d> -135?white:0x9999b7);
@@ -66,6 +67,10 @@ function runway(root){
    }
    if(dist===-111){
     box(g,navy,0,7.95,0,18,3.3,1.61);
+    for(const k of sides){
+     box(g,steel,0,7.95+1.65*k,0,18.2,.19,1.72);
+     for(let i=0;i<5;i++)box(g,white,k*8.51,2.56+i*.63,.62,.63,.34,.2,0,-1)
+    }
     for(let k of sides)box(g,steel,k*8.51,5.42,0,.87,5,1.2);
     for(let lane=0;lane<3;lane++){
      const x=(lane-1)*4.24,tint=lanes[lane];
@@ -142,9 +147,23 @@ function passage(root,start,end,hangar){
    rod(g,navy,[x,7.35,0],[5*k,11.48,0],.54,0,6);
    rod(g,tint,[x,7.35,.56],[5*k,11.48,.56],.19,-1,6);
    if(hangar){
-    for(let j=0;j<4;j++)box(g,j%2?0x1f3363:0x88dffc,x*1.11,4.75,2+j*2.54,.38,4.83,2.43,0,-1);
+    for(let j=0;j<4;j++){
+     const panel=group(g,k*9.98,4.65,2+j*2.54);
+     box(panel,navy,0,0,0,.38,5.12,2.51);
+     box(panel,j%2?0x2466a9:0x419adb,-k*.22,0,0,.16,4.56,2.27,0,-1);
+     box(panel,0x8ddfff,-k*.32,1.8,0,.09,1.01,2.27,0,-1);
+     for(let h of [-1,1])box(panel,0x28446c,-k*.39,1.04*h,0,.06,.09,2.32)
+    }
     for(let j=0;j<4;j++)box(g,j%2?gold:navy,x,1.11+j*.49,.68,1.07,.42,.11,0,-1).rotation.z=k*.39
-   }else for(let j=0;j<3;j++)cyl(g,j%2?pink:violet,x,2.3,2+j*1.6,.62,3.9-j*.61,.014,5,-1).rotation.z=k*.27
+   }else{
+    for(let j=0;j<3;j++){
+     const p=group(g,x,1.7,2+j*1.72);p.rotation.z=k*.29;
+     const h=3.97-.61*j;
+     cyl(p,j%2?0xff4899:0x8864d0,0,.26,0,.73,h,.5,5,.42);
+     cyl(p,j%2?0xff8eda:0x55dfff,0,h*.5+.79,0,.51,1.08,.01,5,.58);
+     box(p,white,.19,.21,.58,.06,h*.59,.054,0,-1)
+    }
+   }
   }
   box(g,navy,0,11.52,0,11,.91,.85);
   for(let k of [-1,0,1])box(g,hangar?white:violet,k*3.39,11.14,.4,2.96,.27,.6,0,-1);
@@ -159,7 +178,11 @@ function regolith(root,r){
   let last;
   for(const [radius,level,col] of [[1.42,-.74,0x4b4667],[1,.16,0x706e90],[.87,.19,0x9b9cb4],[.67,-.2,0x55516f],[.36,-.48,0x3e3b60],[0,-.48,0x353458]]){
    const row=amount.map((v,i)=>V(x+w*v*radius*cos(i*TAU/n),y+h*(level+(r()-.6)*radius*.097),z+w*v*radius*sin(i*TAU/n)));
-   if(last)for(let i=0;i<n;i++){const j=(i+1)%n;field.face(row[i],row[j],last[j],last[i],col,-.94)}
+   if(last)for(let i=0;i<n;i++){
+    const j=(i+1)%n;
+    const shade=radius===0?0:Math.round((14*cos(i*TAU/n-.6)+42*(amount[i]-1))*(radius>.8?1:.66));
+    field.face(row[i],row[j],last[j],last[i],col+shade*0x10101,-.94)
+   }
    last=row
   }
  };
@@ -170,22 +193,69 @@ function regolith(root,r){
   if(d2(x,z)<(w+10)**2)continue;
   rim(x,-19,z,w,32)
  }
+ // Broken, layered ridges instead of a line of identical cones. The
+ // sunlit edges and the shadow facets share every vertex, including at 0°.
+ const geology=seeded(10713);
+ for(let j=0;j<2;j++){
+  const n=j?136:174,rows=[[],[],[]];
+  for(let i=0;i<n;i++){
+   const a=i*TAU/n;
+   const y=15+29*geology()+27*j+12*sin(11*a)+12*cos(26*a);
+   const radius=489+97*j+39*geology();
+   for(let k=0;k<3;k++){
+    const d=radius-(2-k)*(38+geology()*25),phi=a+.021*k;
+    rows[k].push(V(192+d*cos(phi),k===2?y:k===1?y*.54-11:-42,-210+(d+71)*sin(phi)))
+   }
+  }
+  for(let i=0;i<n;i++){
+   const t=(i+1)%n;
+   const shade=Math.round(9*cos(i*TAU/n+.61)+geology()*14);
+   field.face(rows[0][i],rows[0][t],rows[1][t],rows[1][i],0x3c3554+shade*0x10101);
+   const upper=(j?0x775799:0x514775)+shade*0x10101;
+   field.face(rows[1][i],rows[1][t],rows[2][t],rows[2][t],upper);
+   field.face(rows[1][i],rows[2][t],rows[2][i],rows[2][i],upper+0x302b37)
+  }
+ }
  field.finish();
- for(let i=0;i<75;i++){
-  const a=i*2.4,g=group(root,192+530*cos(a),-39,-208+554*sin(a)),h=48+r()*82;
-  cyl(g,0x46426d,0,h*.5,0,94+r()*58,h,6+r()*31,7);batch(g)
+ // Fluorescent crystal clusters mark the inner shelves of the craters.
+ // Use the same three prototypes on both shelves, at varied heights.
+ const crystals=[0x57deef,0xbd86ff,0xfe80bd].map((tint,i)=>{
+  const g=group(null);
+  for(const k of [-1,0,1]){
+   const spire=group(g,k*1.74,0,1.06*k);spire.rotation.z=-.31*k;
+   const h=9.1-.87*i+1.1*k-(k?3:0);
+   cyl(spire,tint,0,h*.5,0,1.61,h,1.14,5,.16);
+   cyl(spire,0xceeeff,0,h+.96,0,1.14,1.93,.01,5,.23);
+   box(spire,white,0,h*.5,1.38,.17,h*.72,.13,0,-1)
+  }
+  return batch(g)
+ });
+ for(const [x,z,w] of [[0,-309,108],[404,-173,122]]){
+  for(let j=0;j<14;j++){
+   const a=j*TAU/14;
+   if(abs(cos(a))<.47)continue;
+   const p=V(x+cos(a)*w*.586,-26,z+sin(a)*w*.586);
+   stamp(root,crystals[j%3],p,a,1.24+.46*cos(a*3.7),305)
+  }
  }
  const stones=[0x585673,0x9595b8,0x777699].map(c=>{
   const g=group(null);
   for(let j=0;j<5;j++)cyl(g,c,r()*3-1.5,.37,r()*3-1.5,1.34,1.17+r()*2,.33+r()*.6,6).rotation.z=r()-.5;
-  return batch(g)
+  // Bake sunlight on the tumbling facets once. Instance scale can then
+  // vary from small pebbles to outcrops without overexposing them.
+  const v=batch(g).data.v;
+  for(let i=0;i<v.length;i+=11){
+   const l=.82+.16*v[i+4]+.24*Math.max(0,v[i+3]*.46+v[i+4]*.81-v[i+5]*.36);
+   v[i+6]*=l;v[i+7]*=l;v[i+8]*=l;v[i+9]=-1
+  }
+  return g
  });
  for(let s=1;s<length;s+=3+r()*6){
   const d=s-nearestRamp(s);
   if(d>0&&d<225)continue;
   for(const k of sides){
    const p=frame(s).at(k*(13+r()*17),-1.8);
-   if(d2(p.x,p.z)>168)stamp(root,stones[s%3|0],p,r()*6,.4+r()*1.76);
+   if(d2(p.x,p.z)>168)stamp(root,stones[s%3|0],p,r()*6,.59+r()*1.54);
    if(cave(s)||station(s))continue;
    if(r()>.73){
     const q=frame(s).at(k*(44+r()*40),-19);
@@ -216,7 +286,7 @@ function alien(tint){
  return batch(g)
 }
 function colony(root){
- const spectators=[lime,pink,cyan].map(alien),crowd=[],craft=[];
+ const spectators=[lime,pink,cyan].map(alien),crowd=[];
  for(const [s,k] of [[50,-1],[97,1],[179,-1],[401,1],[491,-1],[565,1],[668,-1],[879,1],[963,-1],[1098,1],[1192,1],[1445,-1],[1616,1],[1660,-1],[1868,1],[1978,-1]]){
   const f=frame(s),p=f.at(k*10.41,-.44);
   const pod=group(root,...p.toArray());
@@ -227,26 +297,31 @@ function colony(root){
    crowd.push({a,y:position.y,phase:s+j})
   }
  }
- for(const [s,k] of [[58,1],[294,-1],[474,1],[868,-1],[1060,1],[1310,1],[1590,-1],[1877,1]]){
-  const f=frame(s),p=f.at(k*27,15),g=group(root,...p.toArray());
-  ball(g,steel,0,0,0,8.6,1.34,8.6,.36,23);
-  cyl(g,navy,0,-.53,0,6.75,.92,8.49,24);
-  ring(g,cyan,0,.13,0,8.56,.22,-1,32).rotation.x=PI/2;
-  ball(g,0x64dbf9,0,1.06,0,4.32,3.12,4.32,.59,19);
-  for(let j=0;j<12;j++)ball(g,j%2?gold:pink,7.71*cos(j*PI/6),-.82,7.71*sin(j*PI/6),.4,.4,.4,-1,6);
-  craft.push({g:batch(g),p,phase:s})
- }
  for(const [s,k] of [[118,-1],[533,1],[936,-1],[1084,-1],[1143,1],[1560,1],[1660,1],[1836,-1],[1916,1]]){
   const f=frame(s),p=f.at(k*28,-.5),g=group(root,...p.toArray());g.rotation.y=f.yaw;
-  cyl(g,steel,0,-4,0,12,18,10,12);
+  cyl(g,steel,0,-13,0,12,36,10,12);
+  cyl(g,navy,0,3.62,0,11.12,1.35,11.12,12);
+  cyl(g,k<0?gold:cyan,0,4.31,0,11.21,.23,11.21,12,-1);
   cyl(g,white,0,5,0,11,3.69,11,12);
   cyl(g,navy,0,6.9,0,10.81,2.91,10.81,12);
   for(let j=0;j<12;j++){
    const a=group(g);a.rotation.y=j*PI/6;
-   box(a,cyan,0,7.23,10.93,4.6,1.39,.3,0,-1);
+   box(a,0x247db5,0,7.23,10.93,4.6,1.39,.3,0,-1);
+   box(a,cyan,0,7.64,11.11,4.6,.54,.17,0,-1);
+   box(a,steel,1.33,7.23,11.24,.09,1.45,.15);
    box(a,white,0,6.26,10.93,.33,3,.43)
   }
-  ball(g,0xc5d9ff,0,8,0,10.63,6.21,10.63,.32,16);
+  ball(g,0x9eb5e9,0,8,0,10.63,6.21,10.63,.32,16);
+  for(let j=0;j<4;j++){
+   const a=group(g),points=[],tri=[];a.rotation.y=j*PI/4;
+   for(let n=0;n<=16;n++){
+    const t=PI*n/16;
+    for(const k of sides)points.push([10.72*cos(t),8+6.29*sin(t),k*.19]);
+    const i=2*n;
+    if(n)tri.push(i-2,i-1,i,i,i-1,i+1)
+   }
+   faces(a,0x59648c,points,tri)
+  }
   if(k<0){
    const dish=group(g,0,15,0);dish.rotation.z=-.81;
    cyl(dish,white,0,2,0,1.1,4,7.8,18);rod(dish,gold,[0,2,0],[0,8,0],.34);
@@ -260,13 +335,12 @@ function colony(root){
   batch(g).range=344
  }
  return t=>{
-  crowd.forEach(({a,y,phase})=>{a.position.y=y+.85*abs(sin(t*1.8+phase));a.rotation.z=.14*cos(t*3.6+phase)});
-  craft.forEach(({g,p,phase})=>{g.position.y=p.y+3*sin(t*.62+phase);g.rotation.y=t*.49;g.rotation.z=.12*cos(t+phase)})
+  crowd.forEach(({a,y,phase})=>{a.position.y=y+.85*abs(sin(t*1.8+phase));a.rotation.z=.14*cos(t*3.6+phase)})
  }
 }
 export function moonWorld(root){
  const r=seeded(59123);
  raceway(root);regolith(root,r);runway(root);passage(root,676,824,false);passage(root,1680,1844,true);
- const move=colony(root),foam=goo(root,r),dust=landingDust(root,r);
- return {update(t,q){move(t);foam(t);dust(q)}}
+ const fly=flights(root),move=colony(root),foam=goo(root,r),dust=landingDust(root,r);
+ return {update(t,q){move(t);fly(t,q);foam(t);dust(q)}}
 }

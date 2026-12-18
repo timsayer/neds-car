@@ -242,47 +242,73 @@ export function renderer(canvas,forceSoftware=false){
     p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);
   }
   vec3 starscape(vec3 ray,float t){
+    // The dust lane and stars are anchored to the same unit sphere.
     vec2 uv=ray.xy*.32+ray.z*vec2(.27,.49);
-    vec3 space=vec3(.009,.013,.066)+vec3(.125,.078,.24)*exp(-abs(ray.y)*7.);
-    float dust=texture(grit,uv).g*.67+texture(grit,uv*3.4).g*.33;
-    space+=vec3(.28,.06,.48)*smoothstep(.2,.8,dust)*exp(-abs(ray.y+ray.x*.46-.25)*4.6);
+    vec3 space=vec3(.008,.012,.062)+vec3(.135,.083,.257)*exp(-abs(ray.y)*7.);
+    float dust=texture(grit,uv).g*.62+texture(grit,uv*3.4).g*.29+texture(grit,uv*9.).g*.09;
+    float lane=ray.y+ray.x*.32-.199+.24*(dust-.5);
+    float core=exp(-abs(lane)*6.);
+    vec3 nebula=mix(vec3(.47,.08,.52),vec3(.04,.32,.64),smoothstep(-.16,.16,lane));
+    space+=core*(nebula*smoothstep(.19,.76,dust)+vec3(.27,.24,.4)*smoothstep(.55,.84,dust));
     for(int k=0;k<2;k++){
-     vec3 grid=ray*(k==0?111.:248.);
+     vec3 grid=ray*(k==0?83.:205.);
      float n=cells(floor(grid));
-     float core=length(fract(grid)-.5);
-     float star=smoothstep(.925,1.,n)*(1.-smoothstep(.018,.28,core));
-     space+=vec3(.79+.25*n,.89,1.)*star*(1.25+.3*sin(t*2.+n*408.));
+     float d=length(fract(grid)-.5);
+     float star=smoothstep(.91,1.,n)*(1.-smoothstep(.025,.25,d));
+     star+=smoothstep(.99,1.,n)*.32*(1.-smoothstep(.09,.49,d));
+     space+=mix(vec3(.71,.9,1.),vec3(1.,.79,.62),step(.993,n))*star*(1.36+.22*sin(t*2.+n*408.));
+    }
+    // Meteor shower. Each streak crosses the sky once, then fades out.
+    for(int i=0;i<2;i++){
+      float k=float(i),a=fract(t*.125+.41*k);
+      vec2 head=vec2(cos(6.283*a),sin(6.283*a));
+      float tail=dot(ray.xz,vec2(head.y,-head.x));
+      if(tail>-.016&&tail<.24&&dot(ray.xz,head)>0.){
+       float width=abs(ray.y-.41+.31*a-.22*tail);
+       float light=(1.-smoothstep(.001,.006,width+max(0.,-tail)))*(1.-smoothstep(.0,.24,tail));
+       float coreGlow=exp(-length(vec2(width,tail))*158.);
+       float fade=smoothstep(.0,.04,a)*(1.-smoothstep(.945,1.,a));
+       space+=fade*(mix(vec3(.31,.78,1.),vec3(1.,.62,.34),k)*light+.81*coreGlow);
+      }
     }
     // A blue world, cloud swirls and a backlit atmosphere on the first straight.
-    vec3 centre=normalize(vec3(-.53,.32,-1.));
+    vec3 centre=normalize(vec3(-.64,.269,-1.));
     vec3 u=normalize(cross(centre,vec3(0.,1.,0.))),v=cross(u,centre);
-    vec2 disc=vec2(dot(ray,u),dot(ray,v))/.199;
+    vec2 disc=vec2(dot(ray,u),dot(ray,v))/.159;
     float r=length(disc);
     if(dot(ray,centre)>0.){
-     space+=vec3(.035,.32,.73)*exp(-abs(r-1.)*17.);
+     space+=vec3(.04,.34,.84)*exp(-abs(r-1.)*18.);
      if(r<1.){
       float z=sqrt(1.-r*r);
       vec3 norm=vec3(disc,z);
-      vec2 tex=vec2(atan(disc.x,z),asin(disc.y))*.27+.26;
+      vec2 tex=vec2(atan(disc.x,z),asin(disc.y))*.188+vec2(.284+t*.0016,.45);
       float terrain=texture(grit,tex).g*.65+texture(grit,tex*3.).g*.25+texture(grit,tex*9.).g*.1;
-      vec3 ocean=mix(vec3(.015,.14,.55),vec3(.05,.67,.96),smoothstep(.4,.56,terrain));
-      vec3 surface=mix(ocean,vec3(.21,.57,.34),smoothstep(.526,.54,terrain));
-      float clouds=texture(grit,tex*1.24+vec2(.2+t*.001,.15*sin(tex.x*13.))).g*.58+texture(grit,tex*2.3).b*.42;
-      surface=mix(surface,vec3(.98,1.,1.),smoothstep(.45,.69,clouds));
-      float sun=smoothstep(-.16,.65,dot(norm,normalize(vec3(.78,.54,.45))));
-      space=surface*(.12+.94*sun)+vec3(.23,.63,1.)*pow(1.-z,2.)*(.56+sun);
+      vec3 sea=mix(vec3(.019,.14,.53),vec3(.03,.65,.85),smoothstep(.32,.52,terrain));
+      vec3 land=mix(vec3(.056,.32,.21),vec3(.68,.72,.44),smoothstep(.54,.77,terrain));
+      vec3 surface=mix(sea,land,smoothstep(.52,.548,terrain));
+      vec2 flow=tex+vec2(.2+t*.00072,.039*sin(tex.x*33.));
+      vec2 p=flow-vec2(.73,.39);
+      flow+=vec2(-p.y,p.x)*2.*exp(-length(p)*22.);
+      float clouds=texture(grit,flow*1.3).g*.56+texture(grit,flow*2.8).g*.28+texture(grit,flow*1.77).b*.16;
+      surface=mix(surface,vec3(.95,1.,1.),smoothstep(.458,.676,clouds));
+      float sun=smoothstep(-.22,.73,dot(norm,normalize(vec3(.8,.47,.33))));
+      vec3 edge=vec3(.32,.7,1.)*pow(1.-z,2.)*(.42+sun);
+      space=surface*(.14+.93*sun)+edge+vec3(.074,.19,.6)*(1.-z);
      }
     }
     // On the return run a ringed planet marks the direction of travel.
-    centre=normalize(vec3(-.5,.31,1.));u=normalize(cross(centre,vec3(0.,1.,0.)));v=cross(u,centre);
-    disc=vec2(dot(ray,u),dot(ray,v))/.14;
+    centre=normalize(vec3(-.585,.269,1.));u=normalize(cross(centre,vec3(0.,1.,0.)));v=cross(u,centre);
+    disc=vec2(dot(ray,u),dot(ray,v))/.134;
     disc=mat2(.93,-.367,.367,.93)*disc;
     r=length(disc);float ring=length(disc*vec2(1.,4.2));
     if(dot(ray,centre)>0.){
      if(r<1.){
       float z=sqrt(1.-r*r),a=disc.y+.074*z;
+      a+=.015*texture(grit,disc*.24+vec2(.004*t,0.)).b;
       float bands=.48+.24*sin(a*29.)+.13*sin(a*61.)+.15*cos(a*18.);
-      space=mix(vec3(.88,.22,.23),vec3(1.,.81,.54),bands)*(.27+.82*max(0.,z*.72-disc.x*.66));
+      float shade=.55*smoothstep(.15,.235,disc.y)*(1.-smoothstep(.34,.42,disc.y));
+      space=mix(vec3(.88,.22,.23),vec3(1.,.81,.54),bands)*(.27+.9*max(0.,z*.72-disc.x*.66))*(1.-shade);
+      space+=vec3(.62,.28,.3)*pow(1.-z,2.);
      }
      if((r>1.||disc.y<0.)&&ring>1.27&&ring<2.4&&abs(ring-1.95)>.045)
       space=mix(space,vec3(1.,.78,.54),.58+.2*cos(26.*ring)+.16*sin(68.*ring));
@@ -541,8 +567,10 @@ export function renderer(canvas,forceSoftware=false){
         float goo=texture(grit,uv*.13+time*.012).g;
         c=mix(c,vec3(.79,1.,.29),smoothstep(.42,.68,goo)*distanceFade);
       }else if(road>2.5){
-        float cracks=texture(grit,uv*.014).g;
-        c+=(cracks-.5)*vec3(.36,.35,.47)+distanceFade*(texture(grit,uv*.095).r-.5)*.09;
+        // Soft layers of regolith. The low-frequency detail survives
+        // the wide view from a jump without turning into sparkling noise.
+        float dust=texture(grit,uv*.0035).g,rock=texture(grit,uv*.037).g;
+        c+=(dust-.5)*vec3(.17,.145,.19)+distanceFade*((rock-.5)*.089+(texture(grit,uv*.14).r-.5)*.059);
       }else if(road>1.5){
         // Wind roughens the river at two angles. Ripples catch the sky and
         // a tight band of highlights tracks the sun across the water.
@@ -571,6 +599,10 @@ export function renderer(canvas,forceSoftware=false){
         float grazing=1.-abs(along.y)/max(dist,.001);
         c+=detail*(flecks-.024*wear-.048*edge);
         c+=vec3(.057,.085,.11)*pow(grazing,5.)*(.61+.49*b.g)*detail;
+        if(mountain>1.5&&mountain<2.5){
+          float glow=smoothstep(3.49,6.22,abs(lane));
+          c+=mix(vec3(.017,.153,.261),vec3(.241,.045,.165),smoothstep(240.,320.,wp.x))*glow*detail;
+        }
       }
       if(mountain>3.5&&mountain<4.5&&realm.x>.0){
         float sun=texture(grit,wp.xz*.035+time*.017).g;
@@ -933,6 +965,45 @@ export function renderer(canvas,forceSoftware=false){
      let r=mix(mix(mist[0],middle[0],t),high[0],knee);
      let g=mix(mix(mist[1],middle[1],t),high[1],knee);
      let b=mix(mix(mist[2],middle[2],t),high[2],knee);
+     if(moon&&h>0){
+       // The lightweight renderer uses the same world-space directions as
+       // the shader, keeping the planets fixed in the sky as the kart turns.
+       const rx=x*inv,rz=z*inv,a=rx*82+rz*69,f=h*82+rz*125;
+       const density=noise(a,f)*.7+noise(a*3.4,f*3.4)*.3;
+       const band=h+rx*.32-.199+.24*(density-.5);
+       const dust=Math.exp(-Math.abs(band)*6)*clamp((density-.19)*1.7);
+       const stellar=Math.max(0,(noise(a*2.9,f*3.9)-.773)*530);
+       const blue=clamp(.5+band*3);
+       r+=(110-95*blue)*dust+stellar;g+=(18+59*blue)*dust+stellar;b+=153*dust+stellar;
+       const earth=rz<0;
+       const ex=earth?(rx*.842-rz*.539)/.159:(-rx*.863-rz*.505)/.134;
+       const ey=earth?(h*.975+rx*.119+rz*.186)/.159:(h*.974+rx*.115-rz*.195)/.134;
+       if(Math.abs(ex)<2.6&&Math.abs(ey)<2&&Math.abs(rz)>.39){
+        const dist=Math.sqrt(ex*ex+ey*ey);
+        if(earth&&dist<1.32){
+         const rim=clamp(1-Math.abs(dist-1)*4);
+         if(dist<1){
+          const lit=.31+.66*clamp(.68+.72*ex+.32*ey),p=noise(ex*34+clock*.22,ey*24);
+          const cloud=clamp((noise(ex*50,ey*42+17)-.47)*5),land=clamp((p-.49)*9);
+          r=mix(8+47*land,238,cloud)*lit;
+          g=mix(94+47*land,248,cloud)*lit;
+          b=mix(210-105*land,255,cloud)*lit
+         }
+         r+=23*rim;g+=91*rim;b+=182*rim
+        }else if(!earth){
+         const sx=.93*ex+.367*ey,sy=.93*ey-.367*ex;
+         const ring=Math.sqrt(sx*sx+sy*sy*17.64);
+         if(dist<1){
+          const light=.3+.55*clamp(.69-.95*sx),stripe=.52+.3*Math.sin(sy*19);
+          r=251*light;g=(91+121*stripe)*light;b=(72+63*stripe)*light
+         }
+         if((dist>=1||sy<0)&&ring>1.24&&ring<2.38){
+          const glow=.64+.15*Math.cos(21*ring);
+          r=mix(r,255,glow);g=mix(g,193,glow);b=mix(b,131,glow)
+         }
+        }
+       }
+     }
      if(h>0&&!moon){
        const scale=inv*8.8/(h+.103),a=x*scale+clock*.343,f=z*scale-clock*.098;
        const bank=noise(a,f),fluff=noise(3.34*a-clock*.26,3.34*f+clock*.12);

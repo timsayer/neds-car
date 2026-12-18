@@ -1,10 +1,17 @@
 import assert from 'node:assert/strict';
-import {courses,menuIds,tours,family,isClassic} from '../docs/courses.js';
+import {courses,menuIds,tours,family,isClassic,GREAT_OCEAN,NULLARBOR} from '../docs/courses.js';
 import {expeditions} from '../docs/expeditions.js';
 import {categories,trackOrder,listing,baseId,description,adjacentTrack} from '../docs/catalogue.js';
 
-assert.deepEqual(categories.map(x=>x.label),['Themed','Classics','Race circuits','City races','Road trips','Family']);
-assert.deepEqual(categories.map(x=>x.ids.length),[7,2,3,3,11,3]);
+assert.deepEqual(categories.map(x=>x.label),['Themed','Classics','Race circuits','City races','Road trips','Australia','Family']);
+assert.deepEqual(categories.map(x=>x.ids.length),[7,2,3,3,6,5,3]);
+const au=categories.find(x=>x.key==='australia');
+assert.deepEqual(au.ids,[GREAT_OCEAN,NULLARBOR,23,24,25]);
+assert.deepEqual(au.ids.map(id=>listing(id).number),['22','23','24','25','26']);
+for(const trip of Object.values(expeditions)){
+ assert.equal(listing(trip.id).category,au);
+ assert.equal(listing(trip.id),listing(trip.base))
+}
 assert.deepEqual(categories.find(x=>x.key==='family').ids,family);
 assert.deepEqual(categories.find(x=>x.key==='classic').ids,menuIds.filter(isClassic));
 assert.deepEqual(categories.find(x=>x.key==='city').ids,menuIds.filter(id=>courses[id].city));

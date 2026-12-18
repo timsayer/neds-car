@@ -1,7 +1,6 @@
 // Short residential detour. Use a street grid for the paths and side roads,
 // and model the staggered low-rise buildings as variations on paired homes.
-// The sign is an optional local decoration supplied by the player. There
-// is no address lookup, persistence, online packet or scoreboard field.
+// This is a game scene. The greeting does not identify an actual house.
 import {V,PI,group,box,ball,cyl,rod,batch,quad,shade} from './render.js';
 import {frame,along} from './track.js';
 import {stamp,seeded,ribbonBatch} from './ribbons.js';
@@ -157,7 +156,7 @@ function camus(city,tree){
   box(seat,wood,0,.76,0,3.19,.17,.93);
   box(seat,wood,0,1.27,-.42,3.19,.72,.15)
  }
- batch(p);p.range=290
+ batch(p);p.range=290;p.scale.x=.57
 }
 function nameplate(parent,title,width,h,y,colour=azure){
  const board=sign(parent,title,width,h,colour);
@@ -169,17 +168,16 @@ function nameplate(parent,title,width,h,y,colour=azure){
  }
  board.range=140
 }
-// Only the supplied link includes a greeting. Read the fragment on this
-// device, never write it to the race settings, and drop it from the address bar.
+// Continue to honour older personalised links on this device only.
 export function localGreeting(value){
  const label=new URLSearchParams(value).get('sign')||'';
  return label.trim().replace(/[^a-zA-Z0-9 .’'&!-]/g,'').replace(/\s+/g,' ').slice(0,24)
 }
-let greeting='';
+let greeting='Edd & Marta’s House';
 if(typeof window!=='undefined'){
  const hash=location.hash.slice(1);
  if(hash.startsWith('sign=')){
-  greeting=localGreeting(hash);
+  greeting=localGreeting(hash)||greeting;
   history.replaceState(history.state,'',location.pathname+location.search)
  }
 }
@@ -289,13 +287,13 @@ export function suburb(city){
  }
  track.finish();
  const greetingS=first+32;
- for(const j of [-1,1])for(const s of [greetingS-12,greetingS+9,corner-46,corner+32]){
+ for(const j of [-1,1])for(const s of [greetingS-22,greetingS+19,corner-46,corner+32]){
   const p=frame(s).at(j*14.44,-.21);
   if(city.free(p,1)&&!street(p,1.1))tree(p,.83+rand()*.19)
  }
  for(const side of sides)for(let s=start,i=0;s<exit;i++,s+=10+rand()*6){
   const f=frame(s),t=f.at(side*14.66,-.215);
-  if(street(t,2)||Math.abs(s-greetingS)<12||Math.abs(s-corner)<11)continue;
+  if(street(t,2)||Math.abs(s-greetingS)<21||Math.abs(s-corner)<11)continue;
   if(i%4===0){
    const m=along(root,s,side*9.45,.23);
    cyl(m,steel,0,2.79,0,.084,5.58,.07,6);box(m,steel,0,5.61,0,.61,.18,1.31);
@@ -312,9 +310,7 @@ export function suburb(city){
  }
  const plaza=along(root,corner-9,-10.97,.231);
  nameplate(plaza,'PL. BYSTRZYCKIEGO',4.87,.82,2.56);
- const birches=along(root,greetingS,-11.28,.231);birches.rotation.y-=.27;
  data.greeting=greeting;data.greetingS=greetingS;
- nameplate(birches,greeting||'NOWY STRZESZYN',5.48,1.37,2.14,greeting?0x0a5344:azure);
  const parkSign=along(root,at('Park Alberta Camusa')-49,11.13,.23);parkSign.rotation.y+=.21;
  nameplate(parkSign,'PARK ALBERTA CAMUSA',5.51,.96,1.88,0x175237);
  city.events.push((t,q)=>{

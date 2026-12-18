@@ -5,9 +5,9 @@ const {chromium}=require('playwright');
 const {readFileSync,writeFileSync}=require('node:fs');
 const {resolve}=require('node:path');
 const viewpoints=[
- .69,.31,.53,.39,.17,.31,.72,.95,.97,.76,28,130,
+ .69,.31,.53,.39,.17,.31,.72,.95,24,.76,28,130,
  1272,.69,.58,52,2935,5525,.478,2755,.74,.236,.963,
- 5600,1910,547,null,null,null,50,4835,239
+ 5600,1910,547,null,null,null,50,4835,162
 ];
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});

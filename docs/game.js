@@ -16,7 +16,8 @@ import {australianWorld} from './austrip.js';
 import {expeditions,HALF,outward} from './expeditions.js';
 import {greatOceanWorld} from './ausworld.js';
 import {roadbook} from './roadbook.js';
-import {capitals} from './capitals.js';
+import {welcomeShot} from './cheers.js';
+import {capitals,POZNAN} from './capitals.js';
 import {cityWorld} from './cityworld.js';
 import {journeyWorld,journeySky} from './journeyworld.js';
 import {journeys} from './journeys.js';
@@ -67,7 +68,7 @@ function setBoosts(on){
 }
 function selectTrack(id){
  if(track===id)return;
- track=id;night=id===6;chooseTrack(id);profile.setup(id);
+ track=id;night=id===6;document.body.classList.toggle('poznan',id===POZNAN);chooseTrack(id);profile.setup(id);
  document.body.classList.toggle('on-tour',!!capitals[id]||!!journeys[id]||!!expeditions[id]||id===GREAT_OCEAN);
  if(world)scene.remove(world.root);
  const root=group(scene);root.terrain=true;
@@ -97,7 +98,7 @@ const screens=results({getRun:()=>run,config:()=>({type:eventType,night,level,tr
  retry:()=>{if(run?.online){goHome();net.open()}else{initAudio();begin()}},home:goHome,share:r=>net.share(r)});
 const net=friends({
  host:()=>menu.host(),
- settings:()=>({series:11,night,track,level,count:menu.count,boosts,secret:driver.secret,design:driver.design}),
+ settings:()=>({series:12,night,track,level,count:menu.count,boosts,secret:driver.secret,design:driver.design}),
  prepare:async()=>{initAudio();if(useTilt)useTilt=await tilt.start()},
  preload:id=>selectTrack(id),
  select:(id,n,power)=>{
@@ -219,7 +220,11 @@ function render(dt){
    // architecture. Lower the overhead boom to clear the start gantry.
    camera.position.copy(back.at(q.x*.85-1.62*pan,high?5.24+6.16*highBoom:4.1+tilt*.31+rise));
    const gaze=frame(q.s+5.6).at(q.x*.86+2.31*pan,high?.5:1.63+tilt*2.46+rise*.49);
-   camera.lookAt(gaze)
+   camera.lookAt(gaze);
+   if(track===POZNAN&&state==='ready'&&!reduce.matches&&!high&&!run.elapsed){
+    const elapsed=run.online?3-(run.waitingUntil-performance.now())/1000:(performance.now()-startTime)/1000;
+    welcomeShot(camera,elapsed,!count,gaze)
+   }
   }
  }else if(family.includes(track)||journeys[track]||expeditions[track]||track===GREAT_OCEAN){
   familyCamera(camera,q,f,track,cockpit,lookBack,view===2);
@@ -337,6 +342,7 @@ function render(dt){
  else if(world.update)world.update(nowTime,q,home,cockpit,state==='drive',fx);
  const forward=V(0,0,-1).applyAxisAngle(V(0,1,0),kart.root.rotation.y);
  road(track,q,run);
+ world.pads.showLeg?.(q.s);
  r.draw(scene,camera,{track,backdrop:world.citySky|| (expeditions[track]?{trip:true,sunset:clamp((outward(q.s)-6850)/1100),red:expeditions[track].region==='red',sky:[[26,97,194],[63,166,231],[194,231,250],[250,237,203]]}:journeys[track]||track===GREAT_OCEAN?journeySky(track,q.s):backdrop(track,q.s)),time:nowTime,night,flash,beam:[kart.root.position.x,kart.root.position.z,forward.x,forward.z]});
  labels();
  if(night)paint(camera,world.lights,nowTime,flash,home,q.boost,q.hit,!home&&q.s>430&&q.s<494);

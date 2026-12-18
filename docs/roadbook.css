@@ -69,3 +69,18 @@ body:not([data-state=drive]) #roadbook{display:none}
  #roadbook .rb-track{margin-block:.45em}
  #roadbook .rb-petrol{margin-top:.32em;padding-top:.32em}
 }
+
+/* Leave the faces visible while lining up on the grid. */
+body.poznan[data-state=ready] #notice{top:90%;max-width:62vw;font-size:clamp(14px,5.2vmin,34px)}
+#houseCue{display:none}
+body.poznan[data-state=drive] #houseCue:not([hidden]){
+ position:absolute;z-index:2;pointer-events:none;left:50%;transform:translateX(-50%);
+ bottom:calc(10% + var(--safe));max-width:49vw;
+ display:flex;align-items:center;justify-content:center;gap:.42em;
+ padding:.36em .64em .38em;color:#fffde5;background:#064d49f7;
+ border:.115em solid #fffde5;box-shadow:0 .2em 0 #072c3e,0 .26em .55em #07142565;border-radius:.62em;
+ font:400 clamp(13px,min(5.1vmin,3.1vw),28px)/1.04 Lilita,Russo,sans-serif;
+ text-align:center
+}
+#houseCue svg{flex:none;width:1.21em;height:1.21em;fill:#ffd153}
+#houseCue svg:first-child{fill:none;stroke:#ffd153;stroke-linecap:round;stroke-linejoin:round;stroke-width:5}

@@ -1,5 +1,5 @@
 import {yieldLane,capitals} from './capitals.js';
-import {expeditions,twoWay,checkpoint,sandDrag,strand,tideLine,outward,HALF} from './expeditions.js';
+import {expeditions,twoWay,meetingAt,checkpoint,sandDrag,strand,tideLine,outward,HALF} from './expeditions.js';
 import {ghanStep} from './ghan.js';
 import {monsterStrike} from './haunts.js';
 import {SUMMIT,MOON,RING,GREAT_OCEAN,NED,POLLY,JESSE} from './courses.js';
@@ -20,6 +20,8 @@ export function fresh(){
 // disappear into the high side of a hairpin or float over the inside kerb.
 function boostStrip(scene,{s,x,lanes}){
  const p=group(scene),width=lanes*1.35;
+ // A changing strip cannot cast a permanent shadow on the other leg.
+ if(scene.moving)p.moving=true;
  const at=(u,v,h)=>frame(s+v).at(x+u,h).toArray();
  function band(c,l,r,a,b,h){
   quad(p,c,at(l,a,h),at(r,a,h),at(r,b,h),at(l,b,h)).gloss=-1
@@ -93,12 +95,29 @@ function regularPads(){
  }
  return list
 }
+// A driver should never see a bright boost that belongs to oncoming
+// traffic. Change the visible set halfway around each turning loop, out
+// of sight of the shared road. The two loop pads stay lit throughout.
+// Online clients can be on different legs, so only switch the local view.
+function directionalStrips(scene,id){
+ const out=group(scene),back=group(scene);
+ const turn=checkpoint(id),home=(length+meetingAt(id,0))/2;
+ out.moving=back.moving=true;
+ scene.showLeg=s=>{
+  back.visible=s>=turn&&s<home;
+  out.visible=!back.visible
+ };
+ scene.showLeg(0);
+ return s=>meetingAt(id,s)==null?scene:s<turn?out:back
+}
 export function pads(scene,boosts=true){
  const layout=roadPads()??familyPads(current)??(current===MOON?lunarPads():current===RING?ringPads():current===SUMMIT?summitPads():regularPads());
  const list=boosts?layout:layout.filter(p=>p.type!=='boost');
  if(!scene)return list;
+ delete scene.showLeg;
+ const strips=boosts&&twoWay(current)?directionalStrips(scene,current):null;
  for(const item of list){
-  if(item.lanes){boostStrip(scene,item);continue}
+  if(item.lanes){boostStrip(strips?strips(item.s):scene,item);continue}
   const {s,x,type}=item;
   let p=along(scene,s,x,.058);
   if(type==='boost'){

@@ -4,14 +4,15 @@
 import {LONDON,PARIS,POZNAN} from './capitals.js';
 import {NED,POLLY,JESSE,courses, menuIds, tours, family, isClassic, SUMMIT, MOON, RING, SILVERSTONE, GOODWOOD, GREAT_OCEAN} from './courses.js';
 import {expeditions} from './expeditions.js';
-import {journeys} from './journeys.js';
+import {journeys,NULLARBOR} from './journeys.js';
 export const baseId=id=>expeditions[id]?.base??id;
 export const categories=[
  {key:'theme',label:'Themed',ids:[...tours.keys(),SUMMIT,MOON]},
  {key:'classic',label:'Classics',ids:menuIds.filter(isClassic)},
  {key:'circuit',label:'Race circuits',ids:[RING,SILVERSTONE,GOODWOOD]},
  {key:'city',label:'City races',ids:menuIds.filter(id=>courses[id].city)},
- {key:'road',label:'Road trips',ids:[GREAT_OCEAN,...menuIds.filter(id=>journeys[id]||expeditions[id])]},
+ {key:'road',label:'Road trips',ids:menuIds.filter(id=>journeys[id]&&id!==NULLARBOR)},
+ {key:'australia',label:'Australia',ids:[GREAT_OCEAN,NULLARBOR,...menuIds.filter(id=>expeditions[id])]},
  {key:'family',label:'Family',ids:family}
 ];
 export const trackOrder=categories.flatMap(category=>category.ids);
@@ -79,6 +80,10 @@ export function trackBrowser(current,choose){
    const rows=Math.ceil(previews.length/5);
    image.style.backgroundSize='500% '+rows*100+'%';
    image.style.backgroundPosition=preview%5*25+'% '+Math.floor(preview/5)*100/(rows-1)+'%';
+   if(group.key==='australia'){
+    const trip=expeditions[id];
+    title.append(tag('em',trip?trip.from+' to '+trip.to:id===NULLARBOR?'Ceduna to Norseman':'Aireys Inlet to the Twelve Apostles'))
+   }
    title.append(tag('small',subtitle(id)));
    card.append(image,tag('b',number),title);
    card.onclick=()=>{dialog.close();choose(id===active?current():id)};

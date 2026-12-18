@@ -1,4 +1,4 @@
-import {prepareJunctions} from './capitals.js';
+import {prepareJunctions,POZNAN} from './capitals.js';
 import {expeditions,expeditionSamples,LEG,TURN,REFLECT} from './expeditions.js';
 import {courses,SUMMIT,MOON,RING,NED} from './courses.js';
 import {nedMarkers} from './nedpath.js';
@@ -91,10 +91,12 @@ export function chooseTrack(id){
    const data=courses[current];
    // Filter the close-spaced corner controls over a fixed world distance.
    // Redistribute samples by arc length to keep the speed and HUD honest.
+   const radius=current===POZNAN?20.5:12;
+   const windowSize=current===POZNAN?Math.ceil(3*radius*count/length):40;
    const smooth=path.map((_,i)=>{
     const p=V();let total=0;
-    for(let j=-40;j<=40;j++){
-     const w=Math.exp(-.5*(j*length/count/12)**2);
+    for(let j=-windowSize;j<=windowSize;j++){
+     const w=Math.exp(-.5*(j*length/count/radius)**2);
      p.addScaledVector(path[(i+j+count)%count],w);total+=w
     }
     return p.divideScalar(total)

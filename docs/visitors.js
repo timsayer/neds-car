@@ -130,6 +130,7 @@ export function visitors(city){
  const promenades=[];
  for(let s=45,i=0;s<city.data.length-24;s+=39,i++){
   const side=i%2?1:-1;
+  if(city.pl&&Math.abs(s-city.data.greetingS)<30)continue;
   if(city.pl&&city.tram&&s>=city.tram.from-8&&s<=city.tram.to+8&&side===city.tram.side)continue;
   if(city.bridgeAt(s,12)||city.pl&&city.wet(frame(s).pos,13))continue;
   const home=along(city.root,s,10.68*side,.236);

@@ -1,7 +1,7 @@
 import {junctions,capitals} from './capitals.js';
 import {expeditions,meetingAt,twoWay,HALF,REFLECT,ROUND,tideLine,strand,outward} from './expeditions.js';
 import {railSections} from './ghan.js';
-import {GREAT_OCEAN,greatOcean,opposite} from './australia.js';
+import {GREAT_OCEAN,greatOcean,opposite,coastBoosts,coastOffset} from './australia.js';
 import {NULLARBOR,ARCTIC,journeys} from './journeys.js';
 import {current,altitude,bend,length} from './track.js';
 import {clamp} from './render.js';
@@ -72,12 +72,24 @@ export function robotLane(q,lane,slot){
  }
  return lane
 }
+const crossings=railSections.flatMap(r=>r.crossings);
+const nearRail=s=>crossings.find(c=>Math.abs(c-s)<55);
+// Offset in road space before converting to the return leg's distance.
+// For the Ghan, move the pad outside the crossing approach while leaving
+// at least 48 m to the opposite boost, including on the closest bends.
+function returnPad(s,region){
+ const target=s+80;
+ const crossing=region==='red'?nearRail(target):undefined;
+ if(crossing===undefined)return REFLECT-target;
+ const before=crossing-55;
+ return REFLECT-(before-s>=48?before:crossing+55)
+}
 export function roadPads(){
  const pads=[];
  const pad=(s,x=0,lanes=3)=>pads.push({s,x,type:'boost',lanes,span:1.35*lanes+.42});
  if(current===GREAT_OCEAN){
-  for(const s of [65,228,407,553,706,907,1102,1198,1405,1582,1751,1911,2014,2197,2418,2620]){
-   pad(s,-3.6,2);pad(opposite(s),-3.6,2)
+  for(const s of coastBoosts){
+   pad(s,-3.6,2);pad(opposite(s+coastOffset),-3.6,2)
   }
   pad(2978);pad(6030);
   return pads
@@ -89,11 +101,11 @@ export function roadPads(){
  const trip=expeditions[current];
  if(trip){
   for(let s=80,i=0;s<7950;s+=i%3===1?176:232,i++){
-   if(trip.region==='red'&&railSections.some(r=>r.crossings.some(c=>Math.abs(c-s)<55)))continue;
+   if(trip.region==='red'&&nearRail(s)!==undefined)continue;
    if(trip.region==='west'&&strand(s))continue;
    const x=trip.journey?(i%3===1?(i%2?3:-3):0):-3.5;
    pad(s,x,x?2:3);
-   if(!trip.journey)pad(REFLECT-s,-3.5,2)
+   if(!trip.journey)pad(returnPad(s,trip.region),-3.5,2)
   }
   if(!trip.journey){pad(HALF+83);pad(ROUND-80)}
   return pads

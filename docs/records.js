@@ -3,7 +3,7 @@ import {tourIds,GREAT_OCEAN} from './courses.js';
 // Keep the original three-lap classic keys for existing family records.
 const fallback=new Map();
 // The shorter layouts use their own times. Keep earlier saved records intact.
-const version=track=>journeys[track]||track>=23?3:track===10||track===11||track===GREAT_OCEAN?2:1;
+const version=track=>track===31?4:journeys[track]||track>=23?3:track===10||track===11||track===GREAT_OCEAN?2:1;
 const keyFor=({type,night,level,track,count=3})=>'nedsCar.records.v'+version(track)+'.'+[type,tourIds.includes(track)?'tour'+track:night?'night':'day',level].join('.')+(count===3?'':'.'+count);
 function read(key){
  if(fallback.has(key))return fallback.get(key);

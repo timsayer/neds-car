@@ -614,7 +614,10 @@ function area([a,b]){
  return 'tenement'
 }
 
+import {posterSites} from './cheers.js';
 export function poznanStreets(city){
+ const signs=posterSites(city.data);
+ const inView=(s,j)=>signs.some(o=>j===o.side&&s>o.s-57&&s<o.s+9);
  const {root,geo,project,wet,free,bridgeAt,nearest,data}=city;
  const hall=project(52.40861,16.93417),square=p=>p.distanceToSquared(hall)<68*68;
  const rng=seeded(171041),used=[],fronts=[];
@@ -683,6 +686,7 @@ export function poznanStreets(city){
  // Forested lake shores and the western edge of Marcelin. A single
  // silhouette clusters distant trees, while the near canopy has branches.
  const tree=(s,j,x,k,h,scale,far)=>{
+  if(x<28&&inView(s,j))return;
   const f=frame(s),p=f.at(j*x,h);
   const r=(k===2?1.89:3.22)*scale;
   if(wet(p,1.27)||square(p)||!free(p,r)||lightCone(p,r)||inUse(p,r)||geo(p)[0]>=52.451)return;
@@ -726,7 +730,7 @@ export function poznanStreets(city){
   }
  }
  for(const j of both)for(let i=j>0?5:0,s=j>0?8:22;s<length;i++,s+=12.54){
-  if(bridgeAt(s,6)||transit(s,j))continue;
+  if(bridgeAt(s,6)||transit(s,j)||j<0&&s<32||inView(s,j))continue;
   const f=frame(s),pos=f.at(j*12.23),location=geo(pos),kind=area(location);
   if(kind==='reserved'||square(pos)||wet(pos,2.93)||nearest(pos,10.37))continue;
   const central=kind==='town'||kind==='tenement',vista=lightCone(pos,2.9);

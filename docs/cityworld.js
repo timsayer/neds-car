@@ -2,6 +2,7 @@ import {capitals,POZNAN} from './capitals.js';
 import {geographic} from './poznanroute.js';
 import {visitors} from './visitors.js';
 import {poznanWater} from './poznanwater.js';
+import {supporters} from './cheers.js';
 import {suburb} from './strzeszyn.js';
 import * as pozCentre from './poznancentre.js';
 import * as pozOuter from './poznanouter.js';
@@ -149,11 +150,12 @@ export function cityWorld(root){
   pozCentre.poznanCentre(city);
   pozOuter.poznanOuter(city);
   pozStreets.poznanStreets(city);
-  suburb(city);visitors(city)
+  suburb(city);supporters(city);visitors(city)
  }else{
   if(uk)londonArt.london(city);else parisArt.paris(city);
   dressStreets(city,parisArt.parisStand)
  }
+ const markers=pl?Object.fromEntries(data.stops.map(a=>[a.name,a.s])):{};
  const citySky={tour:true,city:true,sky:pl?[[22,92,161],[93,176,230],[225,239,240],[255,225,175]]:uk?[[31,96,173],[122,180,221],[206,222,234],[249,226,191]]:
   [[28,86,178],[106,166,232],[255,223,194],[255,213,155]]};
  function preview(s,f){
@@ -178,15 +180,15 @@ export function cityWorld(root){
     const v=clamp(Math.min((s-start)/ramp,(end-s)/out));
     return v*v*(3-2*v)
    };
-   const market=easeZone(190,33,278,22);
-   const water=easeZone(1070,88,1580,93);
-   const park=easeZone(8727,68,8926,55);
-   const garden=easeZone(data.greetingS-90,38,data.greetingS+5,25);
-   const left=Math.max(market,garden);
+   const market=easeZone(markers['Stary Rynek']+5,29,markers.Ratusz,24);
+   const water=easeZone(markers.Maltanka,68,markers['Tor regatowy']+7,67);
+   const park=easeZone(markers.Jastruna-44,61,markers['Park Alberta Camusa']+18,49);
+   const garden=easeZone(data.greetingS-77,52,data.greetingS+24,23);
+   const left=Math.max(market,garden*1.36);
    const right=Math.max(water,park);
-   pan=pan*(1-left-right)-1.06*left+right*1.08;
+   pan=pan*clamp(1-left-right)-1.06*left+right*1.08;
    tilt=Math.max(tilt,.95*market,.23*garden,.12*water);
-   broad=Math.max(broad,left,right);rise=water*3.84+park*1.46
+   broad=Math.max(broad,clamp(left),right);rise=water*3.84+park*1.46-1.17*garden
   }
   const tower=uk?clamp((95-Math.abs(s-58))/53):0;
   return {rise,pan:pan*(1-tower),tilt:Math.max(tilt,tower*.64),broad:Math.max(broad,tower)}

@@ -17,6 +17,10 @@ export const greatOceanPath=[
 export const greatOcean={name:'Great Ocean Road',feature:'Ocean cliffs • glass bridge • two-way traffic • Twelve Apostles',
  path:greatOceanPath,length:6144,banks:6.8,theme:'greatOcean',glass:[1266,1324],checkpoint:2912};
 
+// Both lanes share one strip of tarmac. Measure the return pads from
+// Aireys Inlet too, so the road markings can leave both sets clear.
+export const coastBoosts=[65,228,407,553,706,907,1102,1198,1405,1582,1751,1911,2014,2197,2418,2620];
+export const coastOffset=48;
 export function opposite(s){
  return s>=0&&s<=2752||s>=3072&&s<=5824?5824-s:null
 }

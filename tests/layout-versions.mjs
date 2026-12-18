@@ -1,0 +1,32 @@
+// An old client on the longer Poznań course or the old shared-road pads
+// cannot mix with this server, even when joining an existing host by code.
+import assert from 'node:assert/strict';
+import {RaceRoom} from '../multiplayer/worker.js';
+import {courses} from '../docs/courses.js';
+import {POZNAN} from '../docs/capitals.js';
+import {twoWay} from '../docs/expeditions.js';
+let revised=0;
+for(const track of courses.keys()){
+ const changed=track===POZNAN||twoWay(track);
+ if(changed)revised++;
+ const room=new RaceRoom({},{});
+ room.owner='host';
+ function join(series,host){
+  let issue;
+  const ws={send(){},close(code,reason){issue=reason}};
+  const player=room.join(ws,{t:'join',ticket:host?room.owner:'new',track:host?track:0,
+   name:host?'RED':series===11?'BLUE':'GOLD',level:0,night:track===6,count:1,boosts:true,series});
+  return {player,issue}
+ }
+ try{
+  if(changed)assert.match(join(11,true).issue,/Refresh/);
+  assert(join(12,true).player,'current client can host '+track);
+  assert.equal(room.track,track);
+  const old=join(11,false);
+  if(changed)assert.match(old.issue,/Refresh/);
+  else assert(old.player,'existing client can join '+track);
+  assert(join(12,false).player,'current client can join '+track)
+ }finally{clearInterval(room.timer)}
+}
+assert.equal(revised,5);
+console.log('Checked host and guest compatibility for',courses.length,'layouts')

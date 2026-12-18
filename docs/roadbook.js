@@ -56,6 +56,8 @@ function tripAlert(trip,s,q,run){
  return ''
 }
 export function roadbook(){
+ const cue=document.getElementById('houseCue');
+ const title=cue.querySelector('span');
  const box=document.createElement('aside');
  box.id='roadbook';box.hidden=true;box.setAttribute('aria-label','Route progress');
  box.innerHTML=`
@@ -77,6 +79,10 @@ export function roadbook(){
  let previous=-1,lastCar,lastFuel=100,filledUntil=-1;
  return (id,q,run)=>{
   const coast=id===GREAT_OCEAN,trip=expeditions[id],route=trip||journeys[id]||capitals[id];
+  const d=route?.greetingS-q.s;
+  const showHouse=!!(run&&route?.greeting&&d<186&&d>=-22);
+  if(cue.hidden===showHouse)cue.hidden=!showHouse;
+  if(showHouse)set(title,route.greeting);
   if(!run||!coast&&!route){if(!box.hidden)box.hidden=true;return}
   const stops=coast?coastStops:route.stops,finish=stops.at(-1).s;
   if(box.hidden||previous!==id||lastCar!==q){
@@ -105,7 +111,7 @@ export function roadbook(){
   next.classList.toggle('rb-long',next.textContent.length>16);
   let warning=trip?tripAlert(trip,s,q,run):coast?coastAlert(s,q,run):id===ARCTIC&&icy(s)?'Ice • Steer gently':'';
   if(route?.city){
-   if(route.greeting&&s>=route.greetingS-125&&s<=route.greetingS+20)warning="← "+route.greeting;
+   if(showHouse)warning=d>45?'On the left in '+distance(d):'← Wave to Logan!'
    const obstacle=route.junctions.find(h=>h.s-s>0&&h.s-s<113);
    if(obstacle)warning=(obstacle.police?'Police':'Tourists')+(obstacle.side>0?' · Keep left':' · Keep right')
   }

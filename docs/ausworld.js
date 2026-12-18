@@ -1,6 +1,6 @@
 import {V,group,box,ball,cyl,rod,quad,faces,batch,PI,TAU,clamp} from './render.js';
 import {frame,along} from './track.js';
-import {greatOcean} from './australia.js';
+import {greatOcean,coastBoosts,coastOffset} from './australia.js';
 import {ribbonBatch,stamp,seeded} from './ribbons.js';
 import {sign} from './coastsign.js';
 import {coastFauna} from './coastfauna.js';
@@ -63,18 +63,25 @@ function deck(root){
      if(s%8===0)stamp(root,post,a.at(k*7.97),a.yaw,1,165)
     }
    }
-   if(!loop&&s%180===50&&!glass){
-    // Large white keep-left arrows orient both directions.
-    for(const k of both){
-     const f=along(root,s,k*3.6,.07);
-     if(k===1)f.rotateY(PI);
-     box(f,chalk,0,0,.8,.46,.03,4.2,0,-1);
-     for(const d of both)box(f,chalk,d*.57,0,-1.84,.46,.04,2.9,0,-1).rotation.y=d*.45;
-     batch(f).range=180
-    }
-   }
    a=b;
    if((s+2-start)%80===0||s+2===end)mesh.finish()
+  }
+ }
+ // Keep the white traffic arrows staggered as well. Use only the longer
+ // gaps between boosts, with room for both markings outside the glass.
+ for(let i=0;i<coastBoosts.length;i++){
+  const a=coastBoosts[i]+coastOffset,b=coastBoosts[i+1]??2752;
+  if(b-a<96||a<beyond&&b>inlet)continue;
+  for(const k of both){
+   // Follow the banking so neither end of the arrow clips into the road.
+   const f=group(root),s=(a+b)/2+k*24;
+   const at=(x,v)=>frame(s-k*v).at(k*3.6+x,.06).toArray();
+   function paint(a,b,w,r){
+    quad(f,chalk,at(-w,a),at(w,a),at(r,b),at(-r,b)).gloss=-1
+   }
+   for(let v=-3;v<1;v++)paint(v,v+1,.22,.22);
+   for(let j=0;j<4;j++)paint(1+.55*j,1.55+.55*j,(4-j)*.32,(3-j)*.32);
+   batch(f).range=180
   }
  }
  batch(panes).range=360;
