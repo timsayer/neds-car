@@ -1,3 +1,5 @@
+import {pacificRoutes} from './pacificroutes.js';
+import {andesRoutes} from './andesroutes.js';
 import {minePath} from './kimberley.js';
 // Compressed point-to-point stages. Each leg is measured in metres of road.
 // No line from the finish back to the start is added to the racing surface.
@@ -8,16 +10,17 @@ import {caravanStops} from './caravanstops.js';
 import {arcticStops} from './arcticstops.js';
 export const ROUTE66=13,ARCTIC=14,VENICE_DOLOMITES=15,LANDS_END=16,NULLARBOR=17,SILK_ROAD=18,CAPE_CAIRO=22;
 const stages={...westStops,...europeStops,...caravanStops,...arcticStops};
-function route(id,name,slug,feature,length,heights,turns){
+function route(id,name,slug,feature,length,heights,turns,locations=stages[id]){
  // Shorter stages need shallower grades so the next bend remains visible.
- const relief=id===VENICE_DOLOMITES?.80:id===NULLARBOR?.86:id===ARCTIC||id===ROUTE66?.68:.50;
- const stops=stages[id].map(([u,name,biome,border,fuel],i)=>({
+ const relief=id>=39||id===VENICE_DOLOMITES?.80:id===NULLARBOR?.86:id===ARCTIC||id===ROUTE66?.68:.50;
+ const stops=locations.map(([u,name,biome,border,fuel],i)=>({
   u,s:14+u*length,name,biome,border,fuel:!!fuel,height:(heights[i]||0)*relief,heading:turns[i]||0
  }));
  return {id,name,slug,feature,length,journey:true,banks:9,stops,pumps:stops.filter(p=>p.fuel)}
 }
 export const journeys={
  ...sprintRoutes,
+ ...Object.fromEntries([...pacificRoutes,...andesRoutes].map(args=>[args[0],route(...args)])),
  [ROUTE66]:route(13,'Route 66','route-66','Chicago to Santa Monica • 8 states • 5 min',12500,
  [0,4,17,11,0,54,31,43,24,9,4,30,46,68,96,139,100,86,154,69,10,61,3,0],
  [0,22,6,28,9,-30,-10,24,32,12,36,2,-17,8,48,6,-23,14,49,-18,-34,21,-6,0]),
@@ -65,7 +68,7 @@ export function journeySamples(data,count,T){
   const turn=steep?79:wild?59:a.biome==='city'?17:id===NULLARBOR?7:22+12*Math.cos(k*5+id);
   // A run of linked bends alternates with straights, with a deliberately
   // unbroken stretch between Caiguna and Balladonia.
-  const straight=id===NULLARBOR&&s>=stops[12].s&&s<=stops[14].s;
+  const straight=id===41&&k===11||id===NULLARBOR&&s>=stops[12].s&&s<=stops[14].s;
   const wave=straight?0:steep?Math.tanh(1.45*Math.sin(4*Math.PI*t))*.97:Math.sin(Math.PI*(k%3===0?4:2)*t);
   const h=(a.heading+(b.heading-a.heading)*smooth(t)+dir*turn*wave*Math.min(1,Math.sin(Math.PI*t)*2.2))*Math.PI/180;
   const from=out.at(-1),y=a.height+(b.height-a.height)*smooth(t)+(straight||a.biome==='ice'||a.biome==='coast'?0:Math.sin(t*Math.PI*2)**2*(wild?8:id===NULLARBOR?1:3));

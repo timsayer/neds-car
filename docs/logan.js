@@ -169,11 +169,11 @@ export function bulldog(parent){
   return q
  });
  return t=>{
-  const bounce=sin(t*7.2)*.0025;
+  const bounce=sin(t*7.2)*.009;
   head.position.y=.428+bounce;
-  head.rotation.set(-.08+.036*sin(3.7*t),.31*sin(1.85*t),.14*sin(2.3*t));
-  for(let i=0;i<ears.length;i++)ears[i].rotation.x=.08+.24*pow(max(0,sin(t*4.7+2*i)),18);
-  pant.rotation.x=-.20+.14*sin(t*10.4);
+  head.rotation.set(-.08+.074*sin(5.7*t),.43*sin(2.66*t),.23*sin(3.21*t));
+  for(let i=0;i<ears.length;i++)ears[i].rotation.x=.08+.46*pow(max(0,sin(t*4.7+2*i)),18);
+  pant.rotation.x=-.20+.29*sin(t*10.4);
   gaze.scale.y=1-.94*pow(max(0,cos(t*2.3+1.6)),190)
  }
 }

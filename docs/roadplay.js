@@ -1,3 +1,4 @@
+import {LAVA,lavaLane} from './volcano.js';
 import {junctions,capitals} from './capitals.js';
 import {expeditions,meetingAt,twoWay,HALF,REFLECT,ROUND,tideLine,strand,outward} from './expeditions.js';
 import {railSections} from './ghan.js';
@@ -48,6 +49,7 @@ export function pitStop(q,ds){
  }
 }
 export function robotLane(q,lane,slot){
+ if(current===LAVA)return lavaLane(q,lane,slot);
  if(capitals[current]){
   const blocked=junctions(current).find(h=>h.s-q.s> -12&&h.s-q.s<85);
   if(blocked)return -blocked.side*(.62+slot%4*1.24)

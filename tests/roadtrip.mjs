@@ -82,7 +82,7 @@ assert(ice.steer<dry.steer&&ice.side<dry.side);
 
 // Complete every route using driving inputs, including the detours to the
 // pumps. A stale ten-lap selection must never force another trip.
-assert.equal(journeyList.length,7);
+assert.equal(journeyList.length,11);
 for(const route of journeyList){
  const {id,name,stops,pumps}=route;
  chooseTrack(id);
@@ -102,7 +102,7 @@ for(const route of journeyList){
  }else stepRun(run,720,0,true,false,false);
  assert(run.done&&q.lap===1&&q.dist>=length+LINE,name);
  assert.deepEqual(run.laps,[Math.round(1000*(q.finish-run.lineTime))]);
- const [min,max]=id===16?[200,275]:id===22?[300,360]:id===NULLARBOR?[250,375]:[260,345];
+ const [min,max]=id>=39?[150,205]:id===16?[200,275]:id===22?[300,360]:id===NULLARBOR?[250,375]:[260,345];
  assert(run.laps[0]>min*1000&&run.laps[0]<=max*1000,name+' '+run.laps[0]);
  stepFinish(run,3);
  assert(q.s>length+LINE&&q.roll.stopped);
@@ -112,7 +112,7 @@ for(const route of journeyList){
 // Different maps can tick interleaved in the same Worker. Include rear
 // starting rows at negative distances and a hands-free driver in each room.
 const rooms=journeyList.map(({id},i)=>{
- const room=grid(Array.from({length:i+2},(_,n)=>'D'+n),false,0,id,5);
+ const room=grid(Array.from({length:Math.min(i+2,8)},(_,n)=>'D'+n),false,0,id,5);
  assert.equal(room.count,1);
  assert(room.field.every(q=>q.s===q.dist));
  const inputs=room.field.map((_,k)=>({...neutral(),auto:k===0}));

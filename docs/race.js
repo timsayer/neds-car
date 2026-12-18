@@ -1,3 +1,5 @@
+import {LAVA} from './volcano.js';
+import {gpCourses} from './gptracks.js';
 import {fresh,advance,limitAt,turnLoss,topSpeed,ringPace} from './drive.js';
 import {robotLane,headOn} from './roadplay.js';
 import {openRoad,separation} from './track.js';
@@ -72,14 +74,15 @@ function plan(run,q){
  const {id,phase,skill,daring}=b;
  let corner=bend(q.s+10),turn=Math.max(Math.abs(corner),Math.abs(bend(q.s+21)));
  const cap=topSpeed(level,night);
- const preview=current===RING||expeditions[current]||current===GREAT_OCEAN&&level===2;
- const curveSpeed=preview?ringPace(q.s,cap):level===2?Math.min(cap,Math.sqrt(14/Math.max(.001,turn))):
+ const preview=gpCourses[current]||current===RING||expeditions[current]||current===GREAT_OCEAN&&level===2;
+ const curveSpeed=preview?ringPace(q.s,cap):current===LAVA&&level===2?cap:level===2?Math.min(cap,Math.sqrt(14/Math.max(.001,turn))):
    cap-turnLoss(Math.min(level===0?8:5,turn*164));
  let pace=b.pace+[-.069,-.081,-.18][level]+(expeditions[current]?.029:0)+Math.sin(elapsed*.52+id*2.2+phase)*.048;
  pace+=(daring-.57)*clamp(turn*65)*.095;
  // Mild catch-up on assisted difficulties. Never change positions or teleport.
  const lead=q.dist-field[0].dist;
  if(level<2)pace-=clamp((lead-4)*.004,-.074,.078);
+ if(current===LAVA&&level===2)pace+=.105;
  if(level===2)pace-=(1-skill)*.08;
  if(!night&&level===2)pace-=.012;
  // Drivers vary their lines and look ahead for a clear lane and useful pads.

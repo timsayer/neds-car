@@ -1,3 +1,5 @@
+import {LAVA,lavaStep,lavaPads} from './volcano.js';
+import {gpCourses} from './gptracks.js';
 import {yieldLane,capitals} from './capitals.js';
 import {expeditions,twoWay,meetingAt,checkpoint,sandDrag,strand,tideLine,outward,HALF} from './expeditions.js';
 import {ghanStep} from './ghan.js';
@@ -111,7 +113,7 @@ function directionalStrips(scene,id){
  return s=>meetingAt(id,s)==null?scene:s<turn?out:back
 }
 export function pads(scene,boosts=true){
- const layout=roadPads()??familyPads(current)??(current===MOON?lunarPads():current===RING?ringPads():current===SUMMIT?summitPads():regularPads());
+ const layout=current===LAVA?lavaPads():roadPads()??familyPads(current)??(current===MOON?lunarPads():current===RING?ringPads():current===SUMMIT?summitPads():regularPads());
  const list=boosts?layout:layout.filter(p=>p.type!=='boost');
  if(!scene)return list;
  delete scene.showLeg;
@@ -155,6 +157,9 @@ export function limitAt(s,night,side=-1){
 // assisted karts and their rivals without changing the driver's brakes.
 export function turnLoss(loss){return current===SUMMIT||current===MOON?loss*.75:loss}
 export function topSpeed(mode,night){
+ if(current===LAVA)return [34,40,47][mode];
+ if(gpCourses[current])return gpCourses[current].speeds[mode];
+ if(current>=39&&journeys[current])return [42,48,55][mode];
  if(capitals[current])return [39,45,51][mode];
  if(current===NED)return [38,43,49][mode];
  if(current===POLLY)return [20,25,31][mode];
@@ -225,13 +230,13 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
   if(ned&&q.fall){recover(q,h,items);continue}
   if(aus&&q.fall){coastRecovery(q,h);continue}
   if(ned||aus)q.shield=Math.max(0,q.shield-h);
-  const summit=current===SUMMIT,moon=current===MOON,ring=current===RING,uk=current===SILVERSTONE||current===GOODWOOD,airborne=!polly&&q.air!==0;
+  const summit=current===SUMMIT,moon=current===MOON,ring=current===RING,uk=!!gpCourses[current]||current===SILVERSTONE||current===GOODWOOD,airborne=!polly&&q.air!==0;
   const loop=onLoop(q.s,6),under=polly&&q.s>=length*realm.dive&&q.s<length*realm.surface;
   const ramp=moon?nearestRamp(q.s):lip;
   const laneAssist=loop||moon&&(ramp===lip||q.s>ramp-153)&&q.s<=ramp;
   const bay=nullarbor?bayWidth(q.s):0,ice=arctic&&icy(q.s),empty=nullarbor&&!q.fuel;
-  const scale=capitals[current]?2.12:trip?(openRoad?1.94:2.55):openRoad?2.06:ned?2.03:polly||current===JESSE?1.34:ring?2.85:((uk||aus)?2.35:1);
-  const incline=ned?grade(q.s)*.68:summit||ring||uk||aus||trip||openRoad?grade(q.s):0,bank=banking(q.s);
+  const scale=current===LAVA?1.8:capitals[current]?2.12:trip?(openRoad?1.94:2.55):openRoad?2.06:ned?2.03:polly||current===JESSE?1.34:ring?2.85:((uk||aus)?2.35:1);
+  const incline=ned?grade(q.s)*.68:summit||current===LAVA||ring||uk||aus||trip||openRoad?grade(q.s):0,bank=banking(q.s);
   // Keep the downhill rush and the launch ramp's take-off speed.
   const slope=incline>0&&Math.abs(q.s-lip)>20?incline*.78:incline;
   const support=Math.max(0,-Math.sign(curve)*Math.sin(bank));
@@ -279,7 +284,7 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
    const decel=ring||uk?35:goo?32:summit&&!q.grit&&!q.drag?9:15;
    q.speed+=clamp((cruise-q.speed)*1.42,-decel,scale*(q.boost?21:q.bot?q.bot.accel:pro?9:7.5))*h
   }
-  if(!airborne&&!empty&&(summit||ring||uk||ned||openRoad||aus||trip)&&!pedal&&!backing&&!q.spin&&q.speed>=0)
+  if(!airborne&&!empty&&(summit||current===LAVA||ring||uk||ned||openRoad||aus||trip)&&!pedal&&!backing&&!q.spin&&q.speed>=0)
    q.speed=Math.max(0,q.speed-9.81*slope*h);
   if(loop)q.speed=Math.max(27,q.speed);
   if(goo)q.speed*=Math.exp(-.52*goo*h);
@@ -337,6 +342,7 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
   q.dist+=ds;q.s=station(q.s+ds);
   if(openRoad){q.dist=q.s;q.lap=1}
   else q.lap=1+Math.max(0,Math.floor((q.dist-14)/length));
+  if(current===LAVA)effect=lavaStep(q,h)||effect;
   if(capitals[current])effect=yieldLane(q,current,oldS,ds)||effect;
   if(nullarbor){
    q.railTime+=h;

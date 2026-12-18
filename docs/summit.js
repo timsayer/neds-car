@@ -1,3 +1,5 @@
+import {LAVA,lavaAhead,vents,escapes} from './volcano.js';
+import {gpCourses} from './gptracks.js';
 // Summit Rush. All of the ribbons, kerbs and scenery use the exact same
 // centreline and banked frame as the tyres and server-side simulation.
 import {V,group,quad,box,ball,cyl,rod,faces,batch,PI,TAU} from './render.js';
@@ -326,17 +328,23 @@ export function terrainDisplay(){
  const hud=document.getElementById('terrain'),canvas=document.getElementById('profile'),ctx=canvas.getContext('2d');
  const text=document.getElementById('sector'),value=document.getElementById('reading');
  const chart=document.createElement('canvas');chart.width=canvas.width;chart.height=canvas.height;
- let course;
- const x=s=>9+344*s/length,y=h=>course===NED?59-h*.33:course===RING?10-h*.175:course===MOON?45-h*1.63:53-h*.44;
+ let course,lo,span;
+ const x=s=>9+344*s/length,y=h=>course===LAVA||gpCourses[course]?60-50*(h-lo)/span:course===NED?59-h*.33:course===RING?10-h*.175:course===MOON?45-h*1.63:53-h*.44;
  function setup(id){
-  course=id;hud.hidden=![SUMMIT,MOON,RING,NED].includes(id);
-  hud.classList.toggle('long',id===RING);
+  hud.classList.remove('danger');
+  course=id;hud.hidden=!gpCourses[id]&&![SUMMIT,MOON,RING,NED,LAVA].includes(id);
+  hud.classList.toggle('long',id===RING||!!gpCourses[id]);
   if(hud.hidden)return;
+  if(id===LAVA||gpCourses[id]){
+   const heights=Array.from({length:345},(_,j)=>altitude(length*j/344));
+   lo=Math.min(...heights);span=Math.max(16,Math.max(...heights)-lo)
+  }
   const c=chart.getContext('2d');c.clearRect(0,0,362,70);
   const fill=c.createLinearGradient(0,9,0,62);fill.addColorStop(0,'#36fcdaac');fill.addColorStop(1,'#45a8ff22');
   c.beginPath();for(let j=0;j<=344;j++){const s=length*j/344;c.lineTo(x(s),y(altitude(s)))}
   c.strokeStyle='#86edff';c.lineWidth=3;c.stroke();
   c.lineTo(353,68);c.lineTo(9,68);c.closePath();c.fillStyle=fill;c.fill();
+  if(id===LAVA)for(const [s] of [...vents,...escapes]){c.fillStyle='#ff8867';c.fillRect(x(s)-1,58,3,9)}
   for(const ramp of ramps){
   const a=x(ramp),b=y(altitude(ramp));
   c.fillStyle='#ffc736';c.beginPath();c.moveTo(a-7,b-6);c.lineTo(a,b-17);c.lineTo(a+7,b-6);c.fill()
@@ -347,6 +355,19 @@ export function terrainDisplay(){
   ctx.beginPath();ctx.arc(x(q.s),y(f.pos.y+q.air),7.5,0,TAU);ctx.lineWidth=3;ctx.strokeStyle='#151431';ctx.stroke();ctx.fillStyle='#ffe947';ctx.fill();
   const bank=Math.round(abs(f.bank)*180/PI),s=q.s;
   const height=Math.round(f.pos.y),lip=nearestRamp(s);
+  if(course===LAVA){
+   const a=lavaAhead(q,Math.max(102,q.speed*3.1));
+   hud.classList.toggle('danger',!!a);
+   text.textContent=a?a.type:f.pitch>.06?'Climb':f.pitch<-.06?'Descent':'Height';
+   value.textContent=a?(a.side===1?'← Left':'Right →'):height+' m';
+   return
+  }
+  if(gpCourses[course]){
+   const next=gpCourses[course].corners.find(([at])=>at>=s-23);
+   text.textContent=next?next[1]:'Finish';
+   value.textContent=Math.max(0,Math.ceil((next?.[0]??length)-s))+' m';
+   return
+  }
   if(course===NED){
    const hand=peak.hands.find(h=>h.s>s&&h.s-s<78);
    const jump=lip>s&&lip-s<120;

@@ -1,3 +1,7 @@
+import {gpWorld} from './gpworld.js';
+import {gpCourses} from './gptracks.js';
+import {LAVA} from './volcano.js';
+import {lavaWorld,lavaSky} from './lavaworld.js';
 import {season,driver,reward} from './season.js';
 import {landscape} from './landscape.js';
 import {pose,nearestRamp,wrap} from './track.js';
@@ -72,7 +76,8 @@ function selectTrack(id){
  document.body.classList.toggle('on-tour',!!capitals[id]||!!journeys[id]||!!expeditions[id]||id===GREAT_OCEAN);
  if(world)scene.remove(world.root);
  const root=group(scene);root.terrain=true;
- const detail=!!capitals[id]?cityWorld(root):familyWorlds[id]?familyWorlds[id](root):night?darkWorld(root):id===5?{mills:buildTrack(root)}:id===SUMMIT?summitWorld(root):id===MOON?moonWorld(root):id===RING?ringWorld(root):(id===SILVERSTONE||id===GOODWOOD?ukWorld(root):id===GREAT_OCEAN?greatOceanWorld(root):expeditions[id]?australianWorld(root):journeys[id]?journeyWorld(root):landscape(root,id));
+ camera.far=id===LAVA?1200:700;
+ const detail=id===LAVA?lavaWorld(root):gpCourses[id]?gpWorld(root):capitals[id]?cityWorld(root):familyWorlds[id]?familyWorlds[id](root):night?darkWorld(root):id===5?{mills:buildTrack(root)}:id===SUMMIT?summitWorld(root):id===MOON?moonWorld(root):id===RING?ringWorld(root):(id===SILVERSTONE||id===GOODWOOD?ukWorld(root):id===GREAT_OCEAN?greatOceanWorld(root):expeditions[id]?australianWorld(root):journeys[id]?journeyWorld(root):landscape(root,id));
  world={root,...detail,pads:group(root)};
  if(!customKart)remodel();customKart.root.visible=!isClassic(id);
  kart=!isClassic(id)?customKart:night?reaperKart(root):makeKart(root);
@@ -98,7 +103,7 @@ const screens=results({getRun:()=>run,config:()=>({type:eventType,night,level,tr
  retry:()=>{if(run?.online){goHome();net.open()}else{initAudio();begin()}},home:goHome,share:r=>net.share(r)});
 const net=friends({
  host:()=>menu.host(),
- settings:()=>({series:12,night,track,level,count:menu.count,boosts,secret:driver.secret,design:driver.design}),
+ settings:()=>({series:13,night,track,level,count:menu.count,boosts,secret:driver.secret,design:driver.design}),
  prepare:async()=>{initAudio();if(useTilt)useTilt=await tilt.start()},
  preload:id=>selectTrack(id),
  select:(id,n,power)=>{
@@ -256,7 +261,7 @@ function render(dt){
   camera.position.y=Math.max(camera.position.y,back.pos.y+2.54);
   camera.lookAt(f.at(q.x,.91).addScaledVector(dir,2.75));camera.rotateZ(.22*f.bank);
  }
- if((track===SUMMIT||track===MOON)&&!home&&!ceremony){
+ if((track===SUMMIT||track===MOON||track===LAVA)&&!home&&!ceremony){
   const moon=track===MOON,lip=nearestRamp(q.s);
   // Retain a world horizon through the hairpins. Look beyond the crest
   // instead of swinging the camera with the brief pitch of the launch lip.
@@ -270,7 +275,7 @@ function render(dt){
    const under=(s,w)=>{const t=clamp((w-Math.min(wrap(q.s-s),wrap(s-q.s)))/(w-4));return t*t*(3-2*t)};
    const tunnel=clamp((q.s-642)/29)*clamp((872-q.s)/29);
    const station=clamp((q.s-1646)/29)*clamp((1893-q.s)/29);
-   const portal=moon?Math.max(tunnel,station,1.65*under(100.6,39),1.65*under(1117.35,39)):
+   const portal=track===LAVA?Math.max(...[1050,1132,3338,3427,3740,3803].map(s=>under(s,26)))*1.32:moon?Math.max(tunnel,station,1.65*under(100.6,39),1.65*under(1117.35,39)):
     Math.max(under(588,28),under(682,28),under(859,28),under(931,28));
    const height=13.2-5.25*portal-9.6*under(24,38);
    // Keep the high view over the tarmac even at full steering lock.
@@ -294,7 +299,7 @@ function render(dt){
    const ahead=frame(q.s+8),far=frame(q.s+21);
    let focus=ahead.at(q.x*.92,.47).lerp(far.at(q.x*.74,.36),.155);
    const pitch=clamp((far.pos.y-f.pos.y)/21,-.42,.42);
-   focus.y=base.y+.13+(focus.y-base.y)*.63+pitch*.73+q.air*.32;
+   focus.y=base.y+(track===LAVA?1.22:.13)+(focus.y-base.y)*.63+pitch*.73+q.air*.32;
    if(jumpZone){
     camera.position.y=Math.max(camera.position.y,base.y+3.76+q.air*.78);
     focus.y=focus.y*(1-u)+(base.y-.2+q.air*.16)*u;
@@ -308,7 +313,7 @@ function render(dt){
   }
   profile.update(q,f)
  }
- if(track===RING&&!home&&!ceremony){
+ if((track===RING||gpCourses[track])&&!home&&!ceremony){
   // Keep both the kart and the road in view when the concrete bowls turn
   // into walls. Use the surface normal for clearance, with partial roll.
   const fast=clamp(q.speed/80);
@@ -320,7 +325,8 @@ function render(dt){
     camera.up.copy(f.up);
     camera.lookAt(camera.position.clone().addScaledVector(f.dir,8).addScaledVector(f.up,-1.66).addScaledVector(f.right,q.yaw*4));
    }else{
-    const duck=high?clamp((42-Math.min(wrap(q.s-24),wrap(24-q.s)))/32):0;
+    const clearance=s=>clamp((42-Math.min(wrap(q.s-s),wrap(s-q.s)))/32);
+    const duck=high?Math.max(clearance(24),...(world.underpasses||[]).map(clearance)):0;
     const back=frame(q.s-(high?11:7.6));
     const h=high?12.3-8.7*duck-4.1*wall:3.79+.6*fast;
     camera.position.copy(back.at(q.x*(high?.52:.84),h));
@@ -343,7 +349,7 @@ function render(dt){
  const forward=V(0,0,-1).applyAxisAngle(V(0,1,0),kart.root.rotation.y);
  road(track,q,run);
  world.pads.showLeg?.(q.s);
- r.draw(scene,camera,{track,backdrop:world.citySky|| (expeditions[track]?{trip:true,sunset:clamp((outward(q.s)-6850)/1100),red:expeditions[track].region==='red',sky:[[26,97,194],[63,166,231],[194,231,250],[250,237,203]]}:journeys[track]||track===GREAT_OCEAN?journeySky(track,q.s):backdrop(track,q.s)),time:nowTime,night,flash,beam:[kart.root.position.x,kart.root.position.z,forward.x,forward.z]});
+ r.draw(scene,camera,{track,backdrop:world.backdrop||world.citySky||(track===LAVA?lavaSky(q.s):gpCourses[track]?journeySky(12,0):expeditions[track]?{trip:true,sunset:clamp((outward(q.s)-6850)/1100),red:expeditions[track].region==='red',sky:[[26,97,194],[63,166,231],[194,231,250],[250,237,203]]}:journeys[track]||track===GREAT_OCEAN?journeySky(track,q.s):backdrop(track,q.s)),time:nowTime,night,flash,beam:[kart.root.position.x,kart.root.position.z,forward.x,forward.z]});
  labels();
  if(night)paint(camera,world.lights,nowTime,flash,home,q.boost,q.hit,!home&&q.s>430&&q.s<494);
  dirty=false;
@@ -580,7 +586,7 @@ function tick(time){
   }
   if(effect&&effect!=='touchdown'&&effect!=='checkpoint'&&effect!=='ocean'){ 
    fx(effect==='boost'||effect==='fuel'?'boost':'skid',0,.68,effect==='gravel'?.49:.93);
-   tell({marshal:'Police · Slow down',yield:'Give way to tourists',truck:'Road train!',train:'Train hit!',fuel:'Full tank!',boost:q.charge>1?'BOOST ×'+q.charge:'BOOST!',goo:'Sticky goo!',gravel:'Gravel',oil:'Oil slick',splash:'Water crossing',plunge:'Splash! Hit the boosts!',yeti:'Yeti smash! Try again',web:'Caught in a web!'}[effect],850);
+   tell({rescue:'Give runners space!',magma:'Lava! Cool the tyres',marshal:'Police · Slow down',yield:'Give way to tourists',truck:'Road train!',train:'Train hit!',fuel:'Full tank!',boost:q.charge>1?'BOOST ×'+q.charge:'BOOST!',goo:'Sticky goo!',gravel:'Gravel',oil:'Oil slick',splash:'Water crossing',plunge:'Splash! Hit the boosts!',yeti:'Yeti smash! Try again',web:'Caught in a web!'}[effect],850);
   }
   if(crash)tell('Spin out!',820);
   document.body.classList.toggle('boost',q.boost>0);
@@ -594,7 +600,11 @@ function tick(time){
   const mph=Math.round(Math.abs(q.speed)*2.237);if(mph!==actual){actual=mph;$('mph').textContent=mph}
   audio();dirty=true;
  }else dt=0;
- if(state==='home'&&r.hardware&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&time-nowTime*1000>40){
+ // Keep the welcome animation and camera running during the countdown.
+ // The race clock and kart physics still wait for GO.
+ if(state==='ready'&&track===POZNAN&&!reduce.matches&&!portrait()&&!document.hidden){
+  nowTime=time*.001;dirty=true
+ }else if(state==='home'&&r.hardware&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&time-nowTime*1000>40){
   nowTime=time*.001;dirty=true;
  }else if(state==='drive')nowTime+=dt;
  if(dirty)render(dt);

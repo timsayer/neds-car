@@ -72,7 +72,7 @@
 }
 #mapList i{
  display:block;width:min(40%,17vh);aspect-ratio:224/116;flex-shrink:0;
- background:#0a2643 url(tracks.webp?v=18) no-repeat;
+ background:#0a2643 url(tracks.webp?v=19) no-repeat;
  border-radius:.36em;overflow:hidden;margin-inline-start:.25em;
 }
 #mapList b{
@@ -177,4 +177,22 @@
 @media(orientation:portrait) and (max-width:355px){
  #mapsTitle{font-size:1.58em}
  #mapLibrary{--space:6px}
+}
+/* Narrow landscape screens still need room for the fifth row of drives. */
+@media(orientation:landscape) and (max-width:650px){
+ #mapList[data-section=road] span{font-size:1em;line-height:1.12}
+ #mapList[data-section=road] small{margin-top:.15em}
+ #mapList:is([data-section=road],[data-section=circuit]) button{gap:.42em}
+ #mapList:is([data-section=road],[data-section=circuit]) i{width:min(32%,15vh)}
+}
+@media(orientation:landscape) and (max-width:480px){
+ #mapList[data-section=road] small{display:none}
+ #mapList:is([data-section=road],[data-section=circuit]) span{font-size:.95em;overflow-wrap:anywhere}
+}
+@media(orientation:landscape) and (max-height:315px){
+ #mapList[data-section=road] small{display:none}
+}
+@media(orientation:landscape) and (min-width:650px){
+ #mapList:is([data-section=city],[data-section=circuit]) i{width:min(45%,29vh)}
+ #mapList:is([data-section=city],[data-section=circuit]) span{min-width:0;overflow-wrap:break-word}
 }

@@ -1,3 +1,5 @@
+import {euroCities} from './danube.js';
+import {newYork} from './hudson.js';
 // Closed demonstration circuits. Survey anchors in WGS84, then a uniform
 // local scale on each city. Curves cut the sharp corners of the closed streets.
 // The same projection positions the river, road and buildings on both clients.
@@ -89,7 +91,9 @@ function build(id,name,slug,feature,line,scale){
  }
  return {id,name,slug,feature,path,project,scale,bridges,stops,banks:0,city:true}
 }
+const additions={...euroCities,38:newYork};
 export const capitals={
+ ...Object.fromEntries(Object.entries(additions).map(([id,c])=>[id,build(+id,c.name,c.slug,c.feature,c.line,c.scale)])),
  29:build(LONDON,'London','london','Tower Bridge • St Paul’s • Four Thames crossings • 2¼ min',london,.468),
  30:build(PARIS,'Paris','paris','Champs-Élysées • Le Louvre • Five bridges • 2½ min',paris,.386),
  31:build(POZNAN,'Poznań','poznan','Stary Rynek • Malta • Stadium • Strzeszyn • 2½–3 min',poznanLine,.366)
@@ -101,7 +105,7 @@ export function junctions(id){
  return capitals[id]?.junctions||[]
 }
 export function prepareJunctions(data){
- const itinerary=data.id===POZNAN?poznanTraffic:data.id===LONDON?[
+ const itinerary=additions[data.id]?additions[data.id].traffic:data.id===POZNAN?poznanTraffic:data.id===LONDON?[
   ['Tooley Street',123,-1],['Borough Market',77,1],['Blackfriars',88,-1],
   ['London Eye',-39,1],['Whitehall',102,-1],['Strand',209,1],['St Paul’s Cathedral',135,-1],['Monument',-121,1]
  ]:[

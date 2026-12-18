@@ -1,3 +1,5 @@
+import {euroWater,euroCity} from './eurocity.js';
+import {nyWater,nyCity} from './newyork.js';
 import {capitals,POZNAN} from './capitals.js';
 import {geographic} from './poznanroute.js';
 import {visitors} from './visitors.js';
@@ -47,7 +49,8 @@ function deck(city){
   if(i%58===1)road=ribbonBatch(root,535);
   const band=road.between(a,b);
   band(-8.5,8.5,0,0,pl?0x535967:uk?0x525667:0x625e63,-1.23);
-  if(i%6<=2)band(-.095,.095,.021,.021,ivory);
+  if(data.id===38){for(const k of [-1,1])band(k*.062,k*.187,.026,.026,gold)}
+  else if(i%6<=2)band(-.095,.095,.021,.021,ivory);
   for(const k of [-1,1]){
    const strip=(x,w,h,c,spec=-1)=>band(k*x,k*(x+w),h,h,c,spec);
    const edge=bridge?10.6:13.75;
@@ -81,7 +84,7 @@ function deck(city){
  for(let j=0;j<5;j++)cyl(p,0x48ff89,(j-2)*1.05,7.77,0,.33,1,.33,8,-1).rotation.x=PI/2;
  batch(p);
  for(const k of [-1,1]){
-  const title=sign(grid,pl?'POZNAŃ':uk?'LONDON':'PARIS',19,3.08,uk?0x14294b:0x164b7c,ivory);
+  const title=sign(grid,data.name.toUpperCase(),19,3.08,uk?0x14294b:0x164b7c,ivory);
   title.position.set(0,9.95,k*.55);title.rotation.y=k<0?PI:0
  }
 }
@@ -144,9 +147,12 @@ export function cityWorld(root){
   return p
  }
  const city={uk,pl,geo:pl?geographic:undefined,root,project,events,animate,data,nearest,free,landmark,bridge,bridgeAt,sights};
- if(pl)poznanWater(city);else waterfront(city);
+ const ny=data.id===38,central=data.id===36||data.id===37;
+ if(ny)nyWater(city);else if(central)euroWater(city);else if(pl)poznanWater(city);else waterfront(city);
  deck(city);
- if(pl){
+ if(ny)nyCity(city);
+ else if(central){euroCity(city);dressStreets(city,parisArt.parisStand)}
+ else if(pl){
   pozCentre.poznanCentre(city);
   pozOuter.poznanOuter(city);
   pozStreets.poznanStreets(city);
@@ -162,12 +168,12 @@ export function cityWorld(root){
   let pan=0,tilt=0,broad=0;
   for(const sight of sights){
    if(sight.s==null)continue;
-   const d=separation(s,sight.s),tall=/Eiffel|Shard/.test(sight.name);
+   const d=separation(s,sight.s),tall=/Eiffel|Shard|One World|Empire State|Chrysler|Vanderbilt|St Peter|Parliament|Szent István/.test(sight.name);
    if(d< -8||d>(tall?395:202))continue;
    const ease=v=>{const x=clamp(v);return x*x*(3-2*x)};
    const delta=sight.pos.clone().sub(f.pos),across=delta.dot(f.right),ahead=delta.dot(f.dir);
    const strength=ease((d+8)/48)*ease(((tall?395:202)-d)/(tall?90:83))*ease((ahead+15)/44);
-   const h=tall?1.38:/St Paul|London Eye|Big Ben|Notre-Dame|Panthéon|Garnier|Ratusz|Katedra|Zamek|Stadion|Browar|Pi[o]|Monument|Westminster|Arc de Triomphe/.test(sight.name)?.79:.42;
+   const h=tall?1.38:/Colosseo|Basilica di San Pietro|Országház|St Paul|London Eye|Big Ben|Notre-Dame|Panthéon|Garnier|Ratusz|Katedra|Zamek|Stadion|Browar|Pi[o]|Monument|Westminster|Arc de Triomphe/.test(sight.name)?.79:.42;
    if(strength>broad){
     pan=strength*clamp(across/Math.max(22,ahead)*1.84,-1,1);
     broad=strength

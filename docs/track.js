@@ -1,3 +1,4 @@
+import {gpCourses} from './gptracks.js';
 import {prepareJunctions,POZNAN} from './capitals.js';
 import {expeditions,expeditionSamples,LEG,TURN,REFLECT} from './expeditions.js';
 import {courses,SUMMIT,MOON,RING,NED} from './courses.js';
@@ -39,15 +40,15 @@ export function grade(s){return sample(s,slopes)}
 export function banking(s){return sample(s,banks)}
 export function chooseTrack(id){
  current=typeof id==='boolean'?(id?6:5):id;
- count=current===RING?8192:(current===MOON?3072:((current===SILVERSTONE||current===GOODWOOD||current===GREAT_OCEAN||journeys[current])?3072:2048));
+ count=current===RING||gpCourses[current]?8192:(current===MOON?3072:((current===SILVERSTONE||current===GOODWOOD||current===GREAT_OCEAN||journeys[current])?3072:2048));
  openRoad=!!journeys[current];
  if(openRoad)count=Math.ceil(journeys[current].length/2);
  const trip=expeditions[current];
  if(trip)count=trip.length/2;
  if(current===NED)count=8192;
  if(courses[current].city)count=6144;
- const curve=curves[current];curve.arcLengthDivisions=courses[current].city?12000:current===RING||current===NED?8192:2000;
- length=trip?trip.length:current===RING?20832:(ukCourses[current]?.length||(current===GREAT_OCEAN?greatOcean.length:(journeys[current]?.length||curve.getLength())));
+ const curve=curves[current];curve.arcLengthDivisions=courses[current].city?12000:current===RING||gpCourses[current]||current===NED?8192:2000;
+ length=trip?trip.length:current===RING?20832:(gpCourses[current]?.length||ukCourses[current]?.length||(current===GREAT_OCEAN?greatOcean.length:(journeys[current]?.length||curve.getLength())));
  if(!paths.has(curve)){
   path=trip?expeditionSamples(trip,T):openRoad?journeySamples(journeys[current],count,T):current===GREAT_OCEAN?coastSamples(count,T):
    Array.from({length:count},(_,i)=>curve.getPointAt(i/count));
@@ -83,9 +84,9 @@ export function chooseTrack(id){
     path[launch+i].y+=2.8*(d<=0?u*u:u*u*(3-2*u))
    }
   }
-  if(current===SILVERSTONE||current===GOODWOOD){
-   const scale=ukCourses[current].length/curve.getLength();
-   path.forEach(p=>{p.x*=scale;p.z*=scale;p.y*=scale*.18})
+  if(ukCourses[current]||gpCourses[current]){
+   const scale=courses[current].length/curve.getLength();
+   path.forEach(p=>{p.x*=scale;p.z*=scale;p.y*=scale*(gpCourses[current]?1:.18)})
   }
   if(courses[current].city){
    const data=courses[current];
@@ -143,8 +144,8 @@ export function chooseTrack(id){
     const maxAngle=bowl?.52:.32;
     return -clamp(roll*(bowl?15.8:9),-maxAngle,maxAngle)*clamp((d-43)/24)
    }
-   if(current===SILVERSTONE||current===GOODWOOD)
-    return -clamp(roll*(ukCourses[current].banks||3),-.20,.20)*clamp((d-30)/24);
+   if(ukCourses[current]||gpCourses[current])
+    return -clamp(roll*(courses[current].banks||3),-.20,.20)*clamp((d-30)/24);
    if(trip){
     const s=2*i,near=Math.min(d,Math.abs(s-LEG),Math.abs(s-LEG-TURN),Math.abs(s-REFLECT));
     const loop=s>LEG&&s<LEG+TURN||s>=REFLECT;
@@ -238,7 +239,7 @@ function course(scene){
  batch(base);
  gantry(scene);
 }
-export function gantry(scene){
+export function gantry(scene,signs=true){
  // Starting grid
  let start=along(scene,14);
  for(let i=0;i<20;i++)for(let j=0;j<3;j++)box(start,(i+j)%2?white:0x202540,-5.51+i*.58,.016,(j-1)*.58,.582,.008,.582,0,-1);
@@ -268,6 +269,7 @@ export function gantry(scene){
  }
  }
  batch(start);
+ if(!signs)return;
  // Direction signs face the approaching driver on the outside of each corner.
  for(let s=28;s<length;s+=10){
   let turn=bend(s);if(Math.abs(turn)<.016)continue;

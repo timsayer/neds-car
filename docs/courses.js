@@ -1,3 +1,5 @@
+import {lava} from './volcano.js';
+import {gpCourses} from './gptracks.js';
 import {expeditions} from './expeditions.js';
 import {nordPath} from './nordschleife.js';
 import {ned} from './nedpath.js';
@@ -42,8 +44,9 @@ const lunar={name:'Lunar Leap',feature:'Low gravity • Left ×1 / Centre ×2 / 
  [404,171,-4],[404,93,-7],[404,24,-7],[382,-33,-4],[331,-66,1],[285,-71,3],
  [247,-56,5],[201,-46,4],[145,-55,2],[98,-98,0],[53,-107,0],[13,-82,0],[0,-43,0]]};
 const ring={name:'Nürburgring',feature:'Nordschleife • 20.832 km • Extreme banking • High speed',path:nordPath};
-export const courses=tours.concat(classics,summit,lunar,ring,ukCourses[SILVERSTONE],ukCourses[GOODWOOD],greatOcean,...Object.values(journeys).filter(r=>r.id<19),ned,polly,jesse,journeys[CAPE_CAIRO],...Object.values(expeditions),...Object.values(capitals));
-export const tourIds=[...tours.keys(),SUMMIT,MOON,RING,SILVERSTONE,GOODWOOD,GREAT_OCEAN,ROUTE66,ARCTIC,VENICE_DOLOMITES,LANDS_END,NULLARBOR,SILK_ROAD,...family,CAPE_CAIRO,...Object.values(expeditions).map(e=>e.id),...Object.values(capitals).map(e=>e.id)];
+export const courses=tours.concat(classics,summit,lunar,ring,ukCourses[SILVERSTONE],ukCourses[GOODWOOD],greatOcean,...Object.values(journeys).filter(r=>r.id<19),ned,polly,jesse,journeys[CAPE_CAIRO],...Object.values(expeditions),...Object.values(capitals).filter(c=>c.id<=31),
+ lava,...Object.values(gpCourses),...Object.values(capitals).filter(c=>c.id>31),...Object.values(journeys).filter(c=>c.id>=39));
+export const tourIds=courses.map((_,i)=>i).filter(i=>i!==5&&i!==6);
 export const menuIds=[...tourIds.filter(i=>!expeditions[i]?.journey),5,6];
 export const isClassic=id=>id===5||id===6;
 export const trackId=(track,night)=>Number.isInteger(track)&&courses[track]?track:night?6:5;

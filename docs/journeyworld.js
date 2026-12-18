@@ -1,3 +1,5 @@
+import {pacific,pacificSide} from './pacificjourney.js';
+import {andes,andesSide} from './andes.js';
 import {townEntry} from './townentry.js';
 import {bight} from './highwayland.js';
 import {roadTrains} from './roadtrains.js';
@@ -26,6 +28,10 @@ const palettes={
  hot:[[22,91,170],[65,175,226],[255,229,173],[254,218,131]]
 };
 const weather={
+ 39:['morning','day','day','hot','sunset'],
+ 40:['morning','day','day','frost','day'],
+ 41:['morning','day','day','frost','sunset'],
+ 42:['morning','hot','frost','day','sunset'],
  13:['morning','day','hot','sunset','evening'],
  14:['frost','frost','evening','polar','polar'],
  15:['morning','day','day','frost','frost'],
@@ -134,9 +140,9 @@ function cartridge(root,data,start,clear){
   if(gb&&Math.abs(a.pitch*bend(s))>.002){
    for(let x=-8;x<8;x+=2)band(x,x+2,0,0,pavement,-1.23)
   }else band(-8,8,0,0,pavement,ice?-.84:-1.23);
-  if(usa){
+  if(usa||id===39){
    // Red brick section south of Springfield, Illinois.
-   if(s>data.stops[3].s+116&&s<data.stops[4].s-164){
+   if(usa&&s>data.stops[3].s+116&&s<data.stops[4].s-164){
     band(-7.84,7.84,.015,.015,0x974132);
     for(let j=0;j<8;j++){
      const off=(j%2)*.39;
@@ -157,6 +163,7 @@ function cartridge(root,data,start,clear){
    const verge=ice?0x8be8ff:arctic?0xe1f8ff:isTown?0xabb2ae:edge;
    if(!wide||i%2===0)band(k*7.45,k*7.66,.029,.029,wide?gold:ivory);
    band(k*7.91,k*8.4,.008,.01,i%2===1&&peak&&!arctic?0xc14b33:verge);
+   if(id>=39){(id<41?pacificSide:andesSide)({g,id,s,stop,a,b,m,band,k,i,street,r,clear});continue}
    if(wide){
     // The turn-off tapers between samples. Join neighbouring road and
     // verge sections on exactly the same two outside vertices.
@@ -232,7 +239,7 @@ function cartridge(root,data,start,clear){
     }
    }
   }
-  if(i%3===0&&!inTunnel&&!bridge){
+  if(id<39&&i%3===0&&!inTunnel&&!bridge){
    if((gb||id===15)&&isTown)terraces(g,s,stop,clear);
    else if(id!==22&&id!==18||!caravanScatter(g,id,stop,s,r,clear))scatter(g,id,stop,s,r,abs>92&&Math.abs(at+150)>22&&!bay,clear)
   }
@@ -243,7 +250,7 @@ function cartridge(root,data,start,clear){
 }
 export function journeyWorld(root){
  const id=current,data=journeys[id],local=group(root);
- const custom=id===14?arctic:id===13||id===17?west:id===15||id===16?europe:caravan;
+ const custom=id>=41?andes:id>=39?pacific:id===14?arctic:id===13||id===17?west:id===15||id===16?europe:caravan;
  const tick=custom(local,id,data.stops);
  const traffic=id===NULLARBOR?roadTrains(local):null;
  panels(root,data);

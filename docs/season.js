@@ -30,6 +30,7 @@ export function season(api){
  };
  const update=()=>{save('look.'+driver.secret,driver.design);api.remodel()};
  let savedLaps='3';
+ const extended=i=>i>=32&&i<=35;
  const opponents=$('opponents');
  for(let n=1;n<=9;n++)option(opponents,n+(n===1?' opponent':' opponents'),n);
  const query=new URLSearchParams(location.search);
@@ -38,7 +39,7 @@ export function season(api){
  opponents.onchange=()=>save('opponents',+opponents.value);
  function choose(i){
   const laps=$('lapChoice'),journey=journeys[i],trip=expeditions[i],before=expeditions[api.track()];
-  if(!laps.disabled&&!before&&!courses[api.track()]?.city)savedLaps=laps.value;
+  if(!laps.disabled&&!before&&!extended(api.track())&&!courses[api.track()]?.city)savedLaps=laps.value;
   const format=$('format');
   $('formatChoice').hidden=!trip;
   if(trip){
@@ -47,7 +48,7 @@ export function season(api){
    option(format,'One way · 3½ min · To '+trip.to,trip.base+3);
    format.value=i
   }
-  laps.value=journey?'1':page==='story'?'3':trip?local('aussieLaps','1'):courses[i].city?local('cityLaps','1'):savedLaps;
+  laps.value=journey?'1':page==='story'?'3':trip?local('aussieLaps','1'):courses[i].city?local('cityLaps','1'):extended(i)?local('longLaps','1'):savedLaps;
   laps.disabled=!!journey||page==='story';
   laps.options[0].textContent=journey?'One way':'1 lap';
   $('practice').textContent=journey?'Practice':'Practice ∞';
@@ -106,7 +107,7 @@ export function season(api){
  });
  for(const id of ['mapName','mapsSolo','mapsFriends'])$(id).onclick=browse;
  $('format').onchange=e=>choose(+e.target.value);
- $('lapChoice').onchange=e=>{if(expeditions[api.track()])save('aussieLaps',e.target.value);else if(courses[api.track()]?.city)save('cityLaps',e.target.value)};
+ $('lapChoice').onchange=e=>{if(expeditions[api.track()])save('aussieLaps',e.target.value);else if(courses[api.track()]?.city)save('cityLaps',e.target.value);else if(extended(api.track()))save('longLaps',e.target.value)};
  $('circuit').onchange=e=>choose(+e.target.value);
  for(const [id,delta] of [['prev',-1],['next',1]])$(id).onclick=()=>choose(adjacentTrack(api.track(),delta));
  $('padsToggle').onclick=e=>{

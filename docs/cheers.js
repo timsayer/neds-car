@@ -110,7 +110,7 @@ export function supporters(city){
 // A short close-up during the existing countdown. The normal driving
 // camera is back before the lights change. This never adds race time.
 export function welcomeShot(camera,time,practice,look){
- const n=clamp((time-(practice?.41:1.29))/(practice?.63:.99));
+ const n=clamp((time-(practice?.49:1.45))/(practice?.57:.86));
  if(n>=1)return;
  const blend=n*n*(3-2*n);
  const f=frame(gridStop),stage=f.at(-10.91,1.79);

@@ -245,17 +245,17 @@ function spectator(parent,m){
  const body=limb(p,'jacket',0,.866),head=limb(body,'head',0,.64,.012);
  const arm=limb(body,'upper',s*(m?.19:.21),.501),elbow=limb(arm,'lower',0,.297),wrist=limb(elbow,'hand',0,.282);
  return t=>{
-  const beat=t*(m?5.53:6.32)+(m?.42:2.09),turn=sin(beat),sway=sin(.49*beat);
-  body.rotation.z=s*(.03+.054*sway);
+  const beat=t*(m?6.52:7.44)+(m?.42:2.09),turn=sin(beat),sway=sin(.49*beat);
+  body.rotation.z=s*(.03+.073*sway);
   body.rotation.y=.062*cos(beat*.32);
   head.rotation.z=s*(.073-.04*sway);
-  head.rotation.y=.13*sin(beat*.37);
-  head.rotation.x=.035*sin(.94*beat)-.061;
-  arm.rotation.z=-s*(1.155+.085*sway);
+  head.rotation.y=.17*sin(beat*.37);
+  head.rotation.x=.066*sin(.94*beat)-.061;
+  arm.rotation.z=-s*(1.06+.115*sway-.085*turn);
   arm.rotation.x=.21;
-  elbow.rotation.z=s*(1.20+.37*turn);
+  elbow.rotation.z=s*(1.02+.59*turn);
   elbow.rotation.x=.14;
-  wrist.rotation.z=s*(.37*sin(beat-.65));
+  wrist.rotation.z=s*(.47*sin(beat-.65));
   wrist.rotation.y=s*.17*cos(beat)
  }
 }

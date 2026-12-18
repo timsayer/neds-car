@@ -15,17 +15,19 @@ for(const track of courses.keys()){
   let issue;
   const ws={send(){},close(code,reason){issue=reason}};
   const player=room.join(ws,{t:'join',ticket:host?room.owner:'new',track:host?track:0,
-   name:host?'RED':series===11?'BLUE':'GOLD',level:0,night:track===6,count:1,boosts:true,series});
+   name:host?'RED':series===11?'BLUE':series===12?'LIME':'GOLD',level:0,night:track===6,count:1,boosts:true,series});
   return {player,issue}
  }
  try{
-  if(changed)assert.match(join(11,true).issue,/Refresh/);
-  assert(join(12,true).player,'current client can host '+track);
+  if(changed||track>=32)assert.match(join(11,true).issue,/Refresh/);
+  assert(join(13,true).player,'current client can host '+track);
   assert.equal(room.track,track);
+  if(track>=32)assert.match(join(12,false).issue,/Refresh/);
+  else assert(join(12,false).player,'previous client can still join '+track);
   const old=join(11,false);
-  if(changed)assert.match(old.issue,/Refresh/);
+  if(changed||track>=32)assert.match(old.issue,/Refresh/);
   else assert(old.player,'existing client can join '+track);
-  assert(join(12,false).player,'current client can join '+track)
+  assert(join(13,false).player,'current client can join '+track)
  }finally{clearInterval(room.timer)}
 }
 assert.equal(revised,5);

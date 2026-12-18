@@ -1,3 +1,4 @@
+import {elevation,umbrellaPine,kiosk} from './europeanfronts.js';
 // Modular street elevations. Each type is built once and re-used in the
 // streets that share its architectural character. The foreground has more
 // layers than the distant roofline, including dormers and shop canopies.
@@ -184,7 +185,12 @@ export function dressStreets(city,stand){
   const f=frame(s),p=f.at(x,y),a=f.yaw+(x>0?-PI/2:PI/2);
   const g=stamp(root,prototype(kind,build),p,a+yaw,k,range);g.name=kind;return g
  };
- const avenue=(s,side)=>uk?s<86||s>4990||s>2815&&s<3087&&side<0||s>2200&&s<2520&&side>0:
+ const rome=data.id===36,budapest=data.id===37,central=rome||budapest;
+ const style=central?data.slug:uk;
+ const facade=(p,k,far)=>central?elevation(p,rome,k,far):frontage(p,uk,k,far);
+ const avenue=(s,side)=>rome?s<770||s>5350||s>3740&&s<3940||s>4170&&s<4560:
+  budapest?s>1330&&s<1980||s>3680&&s<4260||s>5180&&s<5370:
+  uk?s<86||s>4990||s>2815&&s<3087&&side<0||s>2200&&s<2520&&side>0:
   s>290&&s<714||s>2633&&s<2930&&side<0||s>3610&&s<4035&&side>0||s>4110&&s<4450||s>4630&&s<5220;
  // Garden patches, distant rooflines and street fronts. The broad view
  // cones to each landmark are kept clear even from the other riverbank.
@@ -197,7 +203,7 @@ export function dressStreets(city,stand){
   }
   return false
  }
- const distant=k=>prototype('terrace-'+uk+'-'+k+'-true',p=>frontage(p,uk,k,true)).data;
+ const distant=k=>prototype('terrace-'+style+'-'+k+'-true',p=>facade(p,k,true)).data;
  for(const far of [false,true])for(const side of sides)for(let i=0,s=6;s<length;i++,s+=far?26:18.48){
   if(bridgeAt(s,far?26:10))continue;
   const f=frame(s),park=avenue(s,side),x=(far?65+r()*21:park?43:21.75)*side,p=f.at(x,-.21);
@@ -210,17 +216,18 @@ export function dressStreets(city,stand){
     batch(green);green.range=249
    }
   }
+  if(central&&park&&!far)continue;
   if(!free(p,far?12.66:10.45)||onBank(f,x,far?1.23:1)||clearView(p,9)||used.some(q=>(q.x-p.x)**2+(q.z-p.z)**2<16.23**2))continue;
   used.push(p);
   const k=Math.floor(r()*8),size=far?1.23:1;
-  const o=inst(s,x,-.214,'terrace-'+uk+'-'+k+'-'+far,g=>frontage(g,uk,k,far),0,size,far?376:304);
+  const o=inst(s,x,-.214,'terrace-'+style+'-'+k+'-'+far,g=>facade(g,k,far),0,size,far?376:304);
   o.facade=true;
   if(!far)fronts.push({o,near:o.data,far:distant(k)});
   if(far)o.scale.y*=uk&&s>4380&&s<4970?1.54+r()*1.26:.95+r()*.45
  }
  for(const side of sides)for(let i=side>0?8:0,s=side>0?13.5:7;s<length;i++,s+=12.6){
   if(bridgeAt(s,6))continue;
-  const f=frame(s),park=avenue(s,side),view=clearView(f.at(side*14),3.8)||(!uk&&side===-1&&s>2450&&s<2611);
+  const f=frame(s),park=avenue(s,side),view=clearView(f.at(side*14),3.8)||(!central&&!uk&&side===-1&&s>2450&&s<2611);
   const prim=(kind,fn,x,h=.235,yaw=0,scale=1,range=157)=>inst(s,x*side,h,kind,fn,yaw,scale,range);
   if(city.wet(f.at(side*13.68),1.98))continue;
   if(i%3===0){
@@ -235,6 +242,13 @@ export function dressStreets(city,stand){
      prim(kind,p=>londonProp(p,kind),vehicle?13.64:shop?18.94:12.46,shop?-.23:.237,vehicle?-PI/2:0,1,vehicle?205:138);continue
     }
    }
+  }else if(central){
+   if(i%15===4&&!view&&free(f.at(side*12.3),2.1)){
+    prim('kiosk-'+style,p=>kiosk(p,rome),12.31);continue
+   }
+   if(i%7===1&&!view&&!park&&free(f.at(14.46*side),2.85)){
+    prim('parasol',terrace,14.32,-.22);continue
+   }
   }else if(i%13===4||i%17===7){
    const baguette=i%13!==4;
    prim('food'+baguette,p=>{
@@ -245,7 +259,7 @@ export function dressStreets(city,stand){
    prim('parasol',terrace,14.32,-.22);continue
   }
   if(!view&&(park||!uk&&s<520||i%4===2)&&free(f.at(side*13.18),2.46))
-   prim('plane'+i%3,p=>tree(p,i%3),13.06,.23,0,.89+r()*.25,230);
+   prim((rome?'pinus':'plane')+i%3,p=>rome?umbrellaPine(p,i%3):tree(p,i%3),13.06,.23,0,.89+r()*.25,230);
   else if(i%5===1)prim('bench',parkFurniture,12.26);
   else if(i%4===2)prim('blooms',flowers,12.3,.23,0,1,107)
  }
@@ -253,10 +267,10 @@ export function dressStreets(city,stand){
  // Champ de Mars and every approach to a monument clear.
  const seed=seeded(uk?311:845);
  for(const side of sides)for(let s=20;s<length;s+=21.6){
-  if(bridgeAt(s,35)||(!uk&&s>4510&&s<5300))continue;
+  if(bridgeAt(s,35)||(central?avenue(s,side):!uk&&s>4510&&s<5300))continue;
   const x=(121+16*Math.sin(s*.0071))*side,p=frame(s).at(x,-.2);
   if(!free(p,14)||onBank(frame(s),x,1.24)||clearView(p,12)||used.some(a=>(a.x-p.x)**2+(a.z-p.z)**2<18.7**2))continue;
-  const k=Math.floor(seed()*8),o=inst(s,x,-.21,'terrace-'+uk+'-'+k+'-true',g=>frontage(g,uk,k,true),0,1.24,418);
+  const k=Math.floor(seed()*8),o=inst(s,x,-.21,'terrace-'+style+'-'+k+'-true',g=>facade(g,k,true),0,1.24,418);
   o.facade=true;o.scale.y*=.87+seed()*.44;used.push(p)
  }
  // Outside reading distance reuse a facade with the same roof, awning

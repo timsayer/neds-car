@@ -24,7 +24,7 @@ export function sign(parent,text,w,h,bg=0x0c5c54,ink=0xfff9e5){
   rect(ink,-a,j*b,a,j*(b-inset),.069);
   rect(ink,j*a,-b,j*(a-inset),b,.069)
  }
- const lines=String(text).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/’/g,"'").split('\n');
+ const lines=String(text).toUpperCase().replace(/Ø/g,'O').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/’/g,"'").split('\n');
  const verts=[],idx=[];
  lines.forEach((line,j)=>{
   const x=Math.min(w*.91/(line.length*6-1),h*.113/lines.length),y=Math.min(h*.1/lines.length,x*1.43);

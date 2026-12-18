@@ -45,7 +45,7 @@ async function test(){
   await click('friends');await click('mapsFriends');
   assert.equal(await p.locator('#mapGroups button').count(),7);
   await click('mapGroups [data-group=australia]');
-  assert.deepEqual(await p.locator('#mapList b').allTextContents(),['22','23','24','25','26']);
+  assert.deepEqual(await p.locator('#mapList b').allTextContents(),['33','34','35','36','37']);
   await shot('australia');
   await click('mapList [data-track="25"]');
   await p.selectOption('#format','28');

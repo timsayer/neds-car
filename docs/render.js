@@ -632,6 +632,7 @@ export function renderer(canvas,forceSoftware=false){
       }
       if(mountain>4.5){
         float fog=city?smoothstep(42.,555.,dist):smoothstep(22.,471.,dist);
+        if(mountain>5.3&&mountain<5.5)fog=.8*smoothstep(75.,840.,dist);
         // Preserve the far silhouettes but keep the road easy to read.
         c=mix(c,hazeColour/255.,.92*fog);
       }
@@ -864,7 +865,7 @@ export function renderer(canvas,forceSoftware=false){
   night=!!options.night;flash=options.flash||0;beam=options.beam||beam;
   scene.updateMatrixWorld();camera.updateMatrixWorld();
   cam.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(cam);
-  mountain=backdrop?.trip?7:options.track===GREAT_OCEAN?6:(backdrop?.tour||options.track===SILVERSTONE||options.track===GOODWOOD)?5:options.track===SUMMIT?1:options.track===MOON?2:options.track===RING||options.track===NED?3:options.track===POLLY||options.track===JESSE?4:0;
+  mountain=backdrop?.lava?5.4:backdrop?.trip?7:options.track===GREAT_OCEAN?6:(backdrop?.tour||options.track===SILVERSTONE||options.track===GOODWOOD)?5:options.track===SUMMIT?1:options.track===MOON?2:options.track===RING||options.track===NED?3:options.track===POLLY||options.track===JESSE?4:0;
   climate(options.track);
   rays.copy(camera.matrixWorld).setPosition(0,0,0).multiply(camera.projectionMatrixInverse);
   if(gpu){
@@ -929,6 +930,7 @@ export function renderer(canvas,forceSoftware=false){
     let fog=night?0:clamp((d-20)/210);fog*=1.28-.38*fog;
     if(mountain)fog=Math.min(.92,1-Math.exp(-Math.max(0,d-24)*.0045));
     if(backdrop?.city)fog=(spec>-.97&&spec<-.92||spec>-.9&&spec<-.86||spec< -1.37&&spec> -1.5)?0:Math.min(.91,Math.max(0,d-43)*.0022);
+    if(backdrop?.lava)fog=Math.min(.78,Math.max(0,d-55)*.00103);
     out[k+3]=clamp(r+(mist[0]-r)*fog,0,255);out[k+4]=clamp(g+(mist[1]-g)*fog,0,255);out[k+5]=clamp(b+(mist[2]-b)*fog,0,255);
     let alpha=v[i+10];
     if(!night&&alpha===1){

@@ -18,7 +18,7 @@ for(const [lat,lon] of [[52.4086,16.934], [52.45610,16.86661], [52.38478,16.9974
  assert(Math.abs(a-lat)<1e-8&&Math.abs(b-lon)<1e-8)
 }
 const times=[];
-for(const id of [29,30,31]){
+for(const id of [29,30,31,36,37,38]){
  chooseTrack(id);
  const data=capitals[id],uk=id===29,pl=id===31;
  const metres=length;
@@ -28,7 +28,7 @@ for(const id of [29,30,31]){
  assert.equal(data.stops.at(-1).s,length+14);
  assert(frame(0).pos.distanceTo(frame(length).pos)<.01);
  for(let s=0;s<length;s+=.5)assert(Math.abs(bend(s))<.09,'turn radius at '+s);
- assert.equal(data.bridges.length,uk?4:pl?3:5);
+ assert.equal(data.bridges.length,id>=36?2:uk?4:pl?3:5);
  assert.equal(new Set(data.bridges.map(b=>b.name)).size,data.bridges.length);
  const root=group(null),world=cityWorld(root);
  if(pl){
@@ -41,7 +41,10 @@ for(const id of [29,30,31]){
   assert(data.greetingS<data.stops.find(o=>o.name==='Plac Bystrzyckiego').s);
   for(const name of ['Strzeszyn','Park Alberta Camusa','Brzoza'])assert(root.children.some(c=>c.name===name),name)
  }
- const expected=uk?['St Paul’s Cathedral','The Shard','Tower of London','Palace of Westminster']:
+ const expected=id===36?['Colosseo','Basilica di San Pietro','Fontana di Trevi','Pantheon','Castel Sant’Angelo']:
+ id===37?['Országház','Mátyás-templom','Operaház','Budavári Palota','Széchenyi fürdő']:
+ id===38?['One World Trade Center','Oculus','Empire State Building','Chrysler Building','Grand Central Terminal']:
+ uk?['St Paul’s Cathedral','The Shard','Tower of London','Palace of Westminster']:
  pl?['Ratusz','Katedra Poznańska','Browar Lech','Stary Browar','Stadion Poznań','Św. Ojca Pio','Maltanka','Zamek Cesarski']:
  ['Le Louvre','Tour Eiffel','Arc de Triomphe','Palais Garnier','Les Invalides','Panthéon'];
  for(const name of expected)assert(world.sights.some(o=>o.name===name),name);
@@ -49,7 +52,7 @@ for(const id of [29,30,31]){
   assert(root.children.some(n=>n.name===b.name));
   assert(world.isWater(frame(b.s).pos),b.name+' must cross water')
  }
- assert.equal(data.mapWater.length,uk?1:pl?4:3);
+ assert.equal(data.mapWater.length,id>=36?(id===36?2:1):uk?1:pl?4:3);
  // Check the actual walls, including the far bank and building corners.
  world.update(0,{s:0,speed:40});root.updateWorldMatrix(true,true);
  const sample=V();

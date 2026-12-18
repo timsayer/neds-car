@@ -188,3 +188,7 @@ body:not([data-mode="2"]) #reverse{display:none}
  #pit #raceOptions p{margin:.2em 0 .3em}
  #pit #single #drive{margin:.19em auto}
 }
+#terrain.danger{border-color:#ffd758}
+#terrain.danger div{background:#ffde5b;border-radius:.38em;padding:.2em .43em;margin:.2em -.32em -.16em}
+#terrain.danger #sector,#terrain.danger #reading{color:#162648;text-shadow:none}
+#terrain.danger #reading{font-size:1.27em}
