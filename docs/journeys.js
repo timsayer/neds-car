@@ -1,3 +1,4 @@
+import {WILD,atlantic,coastSamples} from './northern.js';
 import {pacificRoutes} from './pacificroutes.js';
 import {andesRoutes} from './andesroutes.js';
 import {minePath} from './kimberley.js';
@@ -20,6 +21,7 @@ function route(id,name,slug,feature,length,heights,turns,locations=stages[id]){
 }
 export const journeys={
  ...sprintRoutes,
+ [WILD]:atlantic,
  ...Object.fromEntries([...pacificRoutes,...andesRoutes].map(args=>[args[0],route(...args)])),
  [ROUTE66]:route(13,'Route 66','route-66','Chicago to Santa Monica • 8 states • 5 min',12500,
  [0,4,17,11,0,54,31,43,24,9,4,30,46,68,96,139,100,86,154,69,10,61,3,0],
@@ -56,6 +58,7 @@ const smooth=x=>x<0?0:x>1?1:x*x*(3-2*x);
 // level tarmac. Integrate every 2 m so a metre of race distance is a metre
 // of centre line even through the climbing switchbacks.
 export function journeySamples(data,count,T){
+ if(data.id===WILD)return coastSamples(data,count,T);
  const ds=data.length/count,out=[new T.Vector3()],{stops,id}=data;
  let k=0;
  for(let i=1;i<=count;i++){

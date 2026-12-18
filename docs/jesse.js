@@ -1,11 +1,13 @@
 // Web City. Two rooftop districts, a double span over the harbour and a
-// monorail sprint. The Web Crew are original animal rescue robots.
-import {V,group,box,cyl,ball,rod,ring,faces,quad,batch,shade,PI,TAU} from './render.js';
+// monorail sprint. Team Spidey swings into action on the elevated roads.
+import {V,group,box,cyl,ball,rod,ring,faces,quad,batch,PI,TAU} from './render.js';
 import {frame,length,bend,along,d2} from './track.js';
 import {ribbonBatch,seeded,stamp} from './ribbons.js';
-import {webHazards} from './jessepath.js';
+import {webOpponents} from './webfoes.js';
+import {crew} from './spideycrew.js';
+import {crest,relayMask} from './spidey.js';
 const ink=0x15163c,steel=0x373469,ice=0xb5f8ff,lit=0xfff8da;
-const gold=0xffbd26,aqua=0x30eff7,pink=0xff4187,red=0xf14230,lime=0xbbfb31;
+const gold=0xffbd26,aqua=0x30eff7,pink=0xff4187,red=0xf92741,white=0xfffeff;
 const sides=[-1,1],{sin,cos,abs}=Math;
 const railAxes=[418,516];
 const isBridge=u=>u>.147&&u<.246||u>.555&&u<.644;
@@ -54,10 +56,13 @@ function road(root){
 // A lightweight, reusable skyline. Window strips are painted on each side
 // of the towers so a whole building (including its crown) is one draw.
 function tower(i,rand){
- const p=group(null),tints=[aqua,pink,gold,0x9fbaff,0x5bfff1,0xf289c1],t=tints[i%6];
- const a=[0x2c2665,0x452562,0x302751,0x223165][i%4],b=i%2?0x2c1f4d:0x171c4c;
+ const p=group(null);
+ const t=[aqua,pink,gold,0x9fbaff,0x5ffff1,0xf681a3][i%6];
+ const a=[0x4882bd,0x484584,0x5b72bc,0x5276b0,0x7ebbe4,0x7e5982][i%6];
+ const b=[0x9dd8f3,0xe68b74,0x75c5d5,0x7c85bd,0xe0cdf9,0xecaa72][i%6];
  const w=i%2?18:21,half=w*.5;
- box(p,b,0,-69,0,w,138,w,0,0);
+ const loft=i%4===1;
+ box(p,b,0,-69,0,w,138,w,0,.01);
  for(let side=0;side<4;side++){
   const face=group(p);face.rotation.y=PI*.5*side;
   function rect(x,y,sx,sy,c,z=.05){
@@ -65,20 +70,36 @@ function tower(i,rand){
   }
   for(let j=0;j<15;j++){
    const v=-3.5-j*3.8;
+   const shine=(10-j+side*2+i)%9;
    if(i%3===0){
-    rect(-half+.65,v,w-1.3,2.45,j%4?a:0x655c96);
-    if(rand()<.5)rect(rand()*9-7,v+.11,4.8,2.2,rand()<.5?t:lit,.1)
+    rect(-half+.65,v,w-1.3,2.91,j%4?a:0x6296cf);
+    rect(-half+.65,v+2.83,w-1.3,.17,0xc2eeff,.083);
+    if(shine>=0){
+     const x=shine*1.4-half+1.2,z=half+.14;
+     quad(face,0x90cbff,[x,v,z],[x+2.47,v,z],[x+3.4,v+2.791,z],[x+1.01,v+2.791,z])
+    }
    }else{
     for(let k=0;k<4;k++){
-     const col=rand()<.22?(rand()<.6?t:0xffcd84):a;
-     rect(-half+.77+k*w/4,v,w/4-1.18,i%2?2.25:2.95,col)
+     const x=-half+.7+k*w/4,sx=w/4-1.11,col=rand()<.16?(rand()<.43?t:0xffdf93):a;
+     rect(x,v,sx,loft?2.66:3.22,col);
+     if(loft){
+      rect(x-.12,v-.19,sx+.24,.26,lit,.105);
+      rect(x+.03,v+1.72,sx-.06,.14,0xbd856b,.115);
+     }else if(shine===k||shine===k+3)rect(x,v+.34,sx,.61,0x95cce4,.128)
     }
    }
+   if(loft&&j%4===0){
+    // Small fire escape landings and the diagonals of their stairs.
+    rect(-3,v-.5,6,.3,ink,.186);rect(-3,v+.75,6,.145,ink,.18);
+    for(let h=-3;h<=3;h++)rect(h,v-.27,.14,1.06,ink,.173);
+    const z=half+.2;
+    quad(face,ink,[-3,v-.45,z],[-2.42,v-.45,z],[3,v-4.07,z],[2.42,v-4.07,z])
+   }
   }
-  for(const k of sides)rect(k*(half-.57),-36,.24,36,i%2?t:0x716096,.16);
+  for(const k of sides)rect(k*(half-.57),-54,.24,54,loft?lit:0xcaf7ff,.16);
  }
- box(p,a,0,-.12,0,w+.46,.83,w+.46);
- box(p,t,0,-.61,0,w+.53,.31,w+.53,0,-1);
+ box(p,loft?0xffc698:a,0,-.12,0,w+.46,.83,w+.46);
+ box(p,loft?white:t,0,-.61,0,w+.53,.31,w+.53,0,-1);
  if(i%4===0){
   for(let j=0;j<3;j++){
    box(p,a,0,2+j*3.2,0,w-3-j*4,3.2,w-3-j*4);
@@ -89,9 +110,9 @@ function tower(i,rand){
   // Old quarter water drums and air-conditioning housings.
   box(p,steel,-3,1.2,3,8,2.8,5);
   for(const k of sides)for(const j of sides)box(p,b,3+k*2.25,1,-3+j*2.25,.38,4,.38);
-  cyl(p,0x995045,3,6,-3,3.87,6.4,3.87,10);
+  cyl(p,0xad5835,3,6,-3,3.87,6.4,3.87,10);
   for(let j=0;j<3;j++)cyl(p,ink,3,3.5+j*2.5,-3,3.96,.32,3.96,10);
-  cyl(p,0x633860,3,10,-3,4.2,2,.17,10)
+  cyl(p,0x904b4d,3,10,-3,4.2,2,.17,10)
  }else{
   box(p,a,2,2.5,1,11,5,10);
   for(let j=0;j<3;j++)box(p,steel,2,1+j*1.3,6.08,10,.64,.2);
@@ -100,18 +121,18 @@ function tower(i,rand){
  return batch(p)
 }
 function skyline(root,rand){
- const shapes=Array.from({length:12},(_,i)=>tower(i,rand));
+ const shapes=Array.from({length:12},(_,i)=>tower(i,seeded(681+137*i)));
  for(let x=-153;x<670;x+=27)for(let z=-772;z<262;z+=27){
   if(z< -242&&z> -450)continue;
   const d=d2(x,z);
   if(d<25**2||d>166**2)continue;
-  const high=z< -450?27:0;
+  const high=z< -450?26:-3;
   const y=high-15+rand()*(d<50**2?49:82);
   const shape=shapes[Math.floor(rand()*12)],scale=.89+rand()*.19;
   if(z>=-544&&z<=-152&&railAxes.some(axis=>abs(x-axis)<21))continue;
   stamp(root,shape,V(x,y,z),0,scale,262)
  }
- // Dark recessed streets, with a lit chain of yellow city cabs down below.
+ // Recessed streets, with a lit chain of yellow city cabs down below.
  const ground=group(root);
  for(const z of [-613,19]){
   box(ground,0x242247,250,-57,z,1050,4,489,0,-1);
@@ -179,48 +200,76 @@ function harbour(root,rand){
  }
 }
 
-const font={
- A:['010','101','111','101','101'],B:['110','101','110','101','110'],
- C:['111','100','100','100','111'],E:['111','100','110','100','111'],
- I:['111','010','010','010','111'],J:['111','001','001','101','111'],
- O:['111','101','101','101','111'],P:['111','101','111','100','100'],
- S:['111','100','111','001','111'],T:['111','010','010','010','010'],
- W:['10001','10001','10101','10101','01010'],Y:['101','101','010','010','010'],
- Z:['111','001','010','100','111'],'!':['1','1','1','0','1'],' ':['0','0','0','0','0']
+// Chunky, slanted comic lettering. Endpoints are on a 6 x 8 grid. Layers
+// of strokes form the deep drop shadow and the highlight on each letter.
+const glyphs={
+ A:['0802306068','0464'],B:['08004061524303','4364675808'],
+ C:['601001071868'],E:['60000868','0454'],G:['601001071858676434'],
+ H:['0008','6068','0464'],I:['1050','3038','1858'],J:['6067581807'],
+ O:['105061675818070110'],P:['08005061635404'],S:['60100103145466675808'],
+ T:['0060','3038'],W:['0018345860'],Y:['003460','3438'],
+ Z:['00600868'],'!':['2025','2728'],' ':[]
 };
-function lettering(g,msg,x,y,z,scale,tint){
- const width=[...msg].reduce((w,c)=>w+font[c][0].length+1,-1);
- let offset=x-width*scale*.5;
- for(const c of msg){
-  font[c].forEach((row,j)=>{
-   for(const m of row.matchAll(/1+/g)){
-    const a=offset+m.index*scale,b=a+scale*m[0].length,h=y+(2.5-j)*scale;
-    quad(g,tint,[a,h,z],[b,h,z],[b,h-1.01*scale,z],[a,h-1.01*scale,z])
+function lettering(p,msg,y,z,size,tint,shadow=ink){
+ function stroke(tint,width,offset,depth){
+  for(let i=0;i<msg.length;i++)for(const seq of glyphs[msg[i]]){
+   let prev;
+   const pts=[],tri=[];
+   for(let j=0;j<seq.length;j+=2){
+    const v=4-Number(seq[j+1]);
+    const x=i*9+Number(seq[j])-3-(msg.length-1)*4.5+v*.159;
+    const at=(x,h)=>pts.push([size*x,y+size*(h+offset),z+depth]);
+    // Bevel the stroke corners with small regular octagons.
+    let n=pts.length;
+    for(let k=0;k<8;k++){
+     at(x+width*cos(k*PI/4),v+width*sin(k*PI/4));
+     if(k>1)tri.push(n,n+k-1,n+k)
+    }
+    if(prev){
+     const [a,b]=prev,l=Math.hypot(x-a,v-b)||1;
+     const dx=width*(b-v)/l,dy=width*(x-a)/l;
+     n=pts.length;
+     at(a+dx,b+dy);at(a-dx,b-dy);at(x-dx,v-dy);at(x+dx,v+dy);
+     tri.push(n,n+1,n+2,n,n+2,n+3)
+    }
+    prev=[x,v]
    }
-  });
-  offset+=(font[c][0].length+1)*scale
+   faces(p,tint,pts,tri)
+  }
  }
+ stroke(shadow,1.46,-.72,0);stroke(tint,1.112,0,.046)
 }
+
 function banner(root){
  const line=along(root,14);
  for(let j=0;j<3;j++)for(let i=0;i<24;i++)
   box(line,(i+j)%2?lit:ink,(i-11.5)*.5,.02,(j-1)*.5,.501,.014,.501,0,-1);
  batch(line).range=126;
- const g=along(root,14,0,-1.18);
+ const g=along(root,14);
  for(const k of sides){
-  box(g,ink,k*7.69,3.45,0,.83,6.9,1.1);
-  box(g,pink,k*7.69,3.45,.58,.41,6.9,.12,0,-1);
-  for(let j=0;j<3;j++)box(g,gold,k*7.69,1.47+.58*j,.67,.7,.26,.1,0,-1);
+  box(g,ink,k*7.69,3.35,0,1.04,6.89,1.1);
+  box(g,red,k*7.69,3.35,.58,.77,6.9,.12,0,-1);
+  box(g,ice,k*7.42,3.35,.62,.11,6.9,.19,0,-1);
+  for(let j=0;j<4;j++)box(g,white,k*7.69,1.07+.64*j,.69,.68,.18,.1,0,-1).rotation.z=k*.36
  }
- box(g,ink,0,7.43,0,16.5,3.3,1.15);
- box(g,aqua,0,5.88,0,16.74,.23,1.22,0,-1);
- box(g,pink,0,9.04,0,16.74,.23,1.22,0,-1);
- lettering(g,'WEB CITY',0,7.46,.63,.44,gold);
- batch(g).range=240;
+ box(g,ink,0,7.12,0,16.5,3.4,1.15);
+ box(g,0x2047aa,0,7.12,.62,16.16,3.11,.23,0,-1);
+ box(g,aqua,0,5.5,0,16.74,.23,1.22,0,-1);
+ box(g,red,0,8.84,0,16.74,.31,1.22,0,-1);
+ for(const k of sides){
+  const p=group(g,6.91*k,7.12,.82);
+  cyl(p,ink,0,0,0,1.87,.53,1.87,23).rotation.x=PI/2;
+  cyl(p,red,0,0,.29,1.64,.11,1.64,23,-1).rotation.x=PI/2;
+  ring(p,white,0,0,.38,1.58,.083,-1,24);
+  crest(p,white,5.45).position.z=.61
+ }
+ lettering(g,'WEB CITY',7.24,.797,.144,white);
+ batch(g).range=240
 }
+
 function comic(root,u,k,label,tint){
- const q=along(root,u*length,k*12.1,5.15);
- q.rotation.y-=k*.55;q.rotation.z-=k*.18;
+ const q=along(root,u*length,k*12.67,5.91);
+ q.rotation.y-=k*.61;q.rotation.z-=k*.15;
  const star=(w,h,z,col)=>{
   const points=[[0,0,z]],idx=[];
   for(let i=0;i<28;i++){
@@ -230,128 +279,70 @@ function comic(root,u,k,label,tint){
   }
   faces(q,col,points,idx)
  };
- star(6,4,0,ink);star(5.5,3.65,.09,tint);
- lettering(q,label,0,0,.14,label.length>4?.31:.41,ink);
+ star(6.73,4.47,0,ink);star(6.35,4.23,.09,white);star(5.91,3.95,.16,tint);
+ if(label==='WEBS'){
+  lettering(q,'GO WEBS',.88,.23,.114,ink,white);
+  lettering(q,'GO!',-.95,.23,.18,ink,white)
+ }else lettering(q,label,.12,.23,label.length>4?.152:.215,ink,white);
  batch(q).range=160
 }
 
-// Oversized ceramic shells, little articulated metal boots and a scarf.
-// Fox, rabbit and owl use different ears, muzzles and illuminated faceplates.
-function hero(id){
- const g=group(null),colour=[0xff761b,0x9d50ed,0x07b6ac][id],accent=[aqua,gold,pink][id];
- const sphere=(c,x,y,z,r,h,d)=>ball(g,c,x,y,z,r,h,d,.22,10);
- for(const k of sides){
-  quad(g,accent,[0,.3,-.52],[k*.35,.61,-.48],[k*1.54,.15,-2.53],[k*.26,.21,-2.15]);
-  rod(g,ink,[.31*k,-.37,0],[.66*k,-1.03,.43*k],.21);
-  sphere(colour,k*.68,-1.12,.52*k,.34,.36,.51);
-  sphere(lit,k*.67,-1.24,.52*k+.11,.31,.19,.52)
- }
- sphere(ink,0,0,0,.87,.86,.63);
- sphere(colour,0,.04,.09,.79,.79,.63);
- box(g,accent,0,.05,.735,.49,.49,.09,0,-1).rotation.z=PI*.25;
- cyl(g,accent,0,.54,0,.85,.27,.87,12);
- rod(g,ink,[-.51,.25,0],[-1.31,-.11,.21],.21);
- sphere(accent,-1.31,-.12,.2,.37,.32,.34);
- rod(g,ink,[.52,.27,0],[1.38,1.72,.09],.21);
- sphere(accent,1.36,1.72,.09,.35,.36,.39);
- sphere(colour,0,1.51,0,1.23,1.04,.99);
- sphere(ink,0,1.48,.47,1.14,.81,.63);
- for(const k of sides){
-  if(id===1){
-   sphere(colour,k*.62,2.79,.06,.35,.96,.29).rotation.z=-k*.23;
-   sphere(0xff9ebf,k*.64,2.85,.21,.2,.71,.19).rotation.z=-k*.23
-  }else{
-   const h=id===0?1.03:.52;
-   cyl(g,colour,k*.82,2.11+h*.31,0,.51,h,.04,6).rotation.z=-k*.41;
-   faces(g,id?gold:ink,[[k*1.12,2.13+h*.66,.14],[k*.63,2.02,.45],[k*1.01,2,.34]],[0,1,2])
+// Three rooftop relays lean out over corners. The team badges are built
+// from the same curved masks and eye surfaces used by the animated cast.
+function relays(root){
+ for(const [id,u,k,col,tint] of [[0,.085,-1,red,0x2063ce],[2,.322,1,pink,0x6445a3],[1,.74,-1,red,ink]]){
+  const p=along(root,u*length,k*14.83,8.74);
+  p.rotation.set(0,frame(u*length).yaw-k*.658,0,'YXZ');
+  const g=group(p);
+  cyl(g,tint,0,-41,0,5.92,74,5.92,12);
+  for(const y of [-5,-7,-9,-12,-15])cyl(g,col,0,y,0,6.09,.8,6.09,12);
+  cyl(g,ink,0,0,0,6.53,2.79,6.53,20).rotation.x=PI/2;
+  cyl(g,tint,0,0,1.47,6.12,.36,6.12,20,-1).rotation.x=PI/2;
+  ring(g,col,0,0,1.49,5.89,.409,-1,30);
+  ring(g,white,0,0,1.69,5.49,.165,-1,30);
+  web(g,0,0,1.9,5.47,ice,12);
+  for(const v of sides){
+   rod(g,steel,[v*2.33,4,0],[v*4.97,8.8,0],.19);
+   ball(g,col,v*4.97,8.8,0,.6,.6,.6,-1,10)
   }
-  if(id===2)ring(g,gold,k*.48,1.54,1.02,.432,.074,-1,12);
-  sphere(accent,k*.45,1.58,1.012,.205,.31,.115);
-  sphere(lit,k*.45-.053,1.71,1.113,.079,.089,.047);
-  if(id!==2)sphere(lit,k*.21,1.09,1.01,.32,.216,.155);
- }
- if(id===2)cyl(g,gold,0,1.23,1.1,.04,.42,.25,5);
- else sphere(ink,0,1.23,1.17,.15,.11,.1);
- return batch(g)
-}
-function rescue(root,u,id,k,model){
- const g=along(root,u*length);
- const frame=group(g),tint=[0xff761b,0x9d50ed,0x07b6ac][id];
- // The low point of the arc clears even the tallest avatar.
- const cable=15.6,anchor=22.8;
- box(frame,ink,k*10,9,0,1.1,28,1);
- box(frame,tint,k*10,11,.54,.46,22,.12,0,-1);
- box(frame,steel,k*8.5,anchor,0,4.1,1.22,1.2);
- rod(frame,ink,[k*10,anchor-3,0],[k*6.8,anchor,0],.23);
- web(frame,k*12,11,.55,3.71,ice,8);
- batch(frame).range=205;
- const swing=group(g,k*6.8,anchor,0);
- rod(swing,lit,[0,0,0],[0,-cable,0],.064,-1,5);
- for(let i=0;i<3;i++)rod(swing,ice,[k*(1+i),i-2,0],[0,-4.1,0],.032,-1,4);
- batch(swing).range=178;
- const arm=group(swing,0,-cable,0),scale=1.09;
- const unit=stamp(arm,model,V(-k*1.36*scale,-1.72*scale,-.09*scale),0,scale,152);
- unit.scale.x*=k;
- return (s,t)=>{
-  swing.visible=clearOfCamera(s,u*length);
-  const theta=t*1.75+u*18;
-  swing.rotation.z=-k*(.185+.221*sin(theta));
-  swing.rotation.x=.12*cos(theta);
-  arm.rotation.z=-swing.rotation.z*.49;
-  arm.rotation.y=-k*(.21+.17*sin(theta+.32))
+  batch(g).range=179;
+  const badge=relayMask(p,id);
+  badge.position.set(0,-id*.28,2.2);
+  badge.rotation.set(.073,k*.093,-k*.16);badge.scale.setScalar(id===2?3.42:4.12);
+  badge.range=172
  }
 }
 
-// Malfunctioning harbour robots. Warning marks line up with each kart's
-// simulated lane, regardless of render speed or a player's connection.
-function rogue(root,h,i){
- const g=along(root,h.u*length,h.x),warning=group(g),id=i%3;
- const armour=[0x9f2fd2,0xff6f18,0xed3062][id],core=[lime,0xff3744,0xffdc44][id];
- shade(warning,0,.095,0,1.89,1.54,.69);
- for(const k of sides){
-  box(warning,pink,k*1.65,.085,0,.14,.045,3.51,0,-1);
-  for(let j=0;j<3;j++)box(warning,gold,k*.77,.11,2.17+j*.81,1.47,.05,.36,0,-1).rotation.y=k*.32;
- }
- batch(warning).range=130;
- const bot=group(g);
- const bulb=(c,x,y,z,r,rh,d)=>ball(bot,c,x,y,z,r,rh,d,.19,10);
- bulb(ink,0,0,0,1.37,1.05,.96);
- bulb(armour,0,.16,0,1.34,.99,.95);
- bulb(ink,0,.135,.43,1.21,.73,.66);
- for(const k of sides){
-  box(bot,core,k*.41,.27,1.05,.65,.23,.14,0,-1).rotation.z=k*.46;
-  if(id===0){
-   // A construction claw with double pincers.
-   rod(bot,ink,[.68*k,.09,0],[1.61*k,-.21,.16],.22);
-   bulb(armour,k*1.64,-.2,.18,.39,.46,.42);
-   for(const j of sides)rod(bot,lime,[k*1.64,-.1,.25],[k*(1.64+j*.33),-.68,.61],.103);
-   cyl(bot,armour,k*.81,1,0,.32,1,.01,6).rotation.z=-k*.36
-  }else if(id===1){
-   cyl(bot,ink,k*1.44,.04,0,.56,.61,.56,9);
-   cyl(bot,gold,k*1.44,.36,0,.59,.14,.59,9,-1);
-   rod(bot,steel,[k*.47,.6,0],[k*1.57,1.07,0],.11);
-   bulb(red,k*1.57,1.07,0,.19,.21,.19)
-  }else{
-   for(let j=0;j<3;j++){
-    const a=[k*(.7+j*.5),-.84+j*.36,.4-j*.23];
-    rod(bot,ink,[k*.54,-.18,0],a,.19);
-    bulb(core,...a,.25,.25,.23)
+// The high ridge is a web tunnel. Every bay follows the road's elevation,
+// including the crest and the beginning of the descent. The centre of the
+// curved silk roof stays clear of both the cockpit and high chase cameras.
+function tunnel(root){
+ const bays=9,span=[.363,.415];
+ const at=(i,x,y)=>frame(length*(span[0]+(span[1]-span[0])*i/bays)).at(x,y).toArray();
+ const profile=[[-10.76,-1],[-10.76,4],[-10.76,9],[-9,13],[-5,15],[0,16.5],[5,15],[9,13],[10.76,9],[10.76,4],[10.76,-1]];
+ for(let i=0;i<bays;i++){
+  const g=group(root);
+  const hue=i<3?0xff3355:i<6?0xff56a8:0x09e3ec;
+  const wire=(a,b,c,r)=>rod(g,c,a,b,r,-1,5);
+  for(let j=0;j<profile.length-1;j++){
+   const a=at(i,...profile[j]),b=at(i,...profile[j+1]);
+   const d=at(i+1,...profile[j]),c=at(i+1,...profile[j+1]);
+   const mid=at(i+.5,profile[j][0]*.941,profile[j][1]*.938);
+   // Partial glass panes leave glimpses into the skyline.
+   if((i+j)%3||j===0||j===9)quad(g,(i+j)%2?0x443181:0x251b59,a,b,c,d);
+   wire(a,b,hue,.169);wire(a,mid,ice,.069);wire(mid,d,ice,.069);
+   if(i===bays-1)wire(d,c,hue,.24);
+   if(j%3===0||j===2){
+    const centre=at(i+.5,(profile[j][0]+profile[j+1][0])*.46,(profile[j][1]+profile[j+1][1])*.46);
+    for(const point of [a,b,c,d])wire(point,centre,white,.047)
    }
-   if(k===1)ring(bot,core,0,.94,0,.65,.115,-1,14).rotation.x=PI/2
   }
- }
- for(let j=-1;j<=1;j++)box(bot,lit,j*.23,-.34,1.01,.17,.15,.09,0,-1);
- batch(bot).range=174;
- let hit=-Infinity,spent=false;
- return (t,q)=>{
-  const used=!!(q?.webMask&(1<<i));
-  if(used&&!spent)hit=t;
-  spent=used;
-  const phase=t*3.54+i*2,age=t-hit;
-  const kick=age>=0&&age<.86?sin(PI*age/.86):0;
-  bot.position.y=1.53+.16*sin(phase)+kick*5.5;
-  bot.rotation.z=.14*cos(phase*.77)+(kick?TAU*age/.86:0);
-  bot.rotation.y=.27*sin(phase*.43)
+  for(const k of sides){
+   wire(at(i,k*9.7,-1),at(i,k*9.7,12),ink,.42);
+   wire(at(i,k*9.27,-1),at(i,k*9.27,12),hue,.139);
+   wire(at(i,k*9.65,1.46),at(i+1,k*9.65,1.46),ice,.137)
+  }
+  batch(g).range=162
  }
 }
 
@@ -367,7 +358,7 @@ function streetNets(root){
  box(unit,ink,0,15.52,0,14,.76,.54);
  web(unit,0,10.81,.4,5.44,lit);
  batch(unit);
- const nets=[.039,.109,.26,.363,.39,.415,.49,.528,.683,.761,.878,.946].map(u=>{
+ const nets=[.039,.109,.26,.49,.528,.683,.761,.878,.946].map(u=>{
   const mark=u*length,g=along(root,mark);
   g.data=unit.data;g.range=178;
   return {mark,g}
@@ -432,18 +423,15 @@ function planetarium(root){
 export function jesseWorld(root){
  const rand=seeded(2817);
  road(root);skyline(root,rand);harbour(root,rand);planetarium(root);banner(root);
+ relays(root);tunnel(root);
  const nets=streetNets(root);
- const trains=monorail(root),models=[0,1,2].map(hero);
- const swings=[.029,.084,.13,.196,.277,.35,.446,.512,.601,.704,.804,.91,.987]
-  .map((u,i)=>rescue(root,u,i%3,i%2?1:-1,models[i%3]));
- for(const [u,k,msg,col] of [[.024,1,'JESSE',gold],[.116,-1,'ZIP!',aqua],[.297,1,'ZAP!',gold],
-  [.429,-1,'ZIP!',pink],[.541,1,'JESSE',gold],[.728,-1,'ZAP!',pink],[.85,-1,'ZIP!',aqua],[.972,1,'JESSE',gold]]){
+ const trains=monorail(root),team=crew(root);
+ for(const [u,k,msg,col] of [[.024,1,'JESSE',gold],[.102,-1,'WEBS',aqua],[.266,1,'THWIP!',gold],
+  [.423,-1,'WEBS',pink],[.541,1,'JESSE',gold],[.723,-1,'THWIP!',pink],[.85,-1,'WEBS',aqua],[.972,1,'JESSE',gold]]){
   comic(root,u,k,msg,col)
  }
- const drones=webHazards.map((h,i)=>rogue(root,h,i));
- return {update(s,t,kart,home,cockpit,q){
-  trains(t);nets(s);
-  for(const swing of swings)swing(s,t);
-  for(const drone of drones)drone(t,q)
+ const hazards=webOpponents(root);
+ return {intro:team.intro,backdrop:team.backdrop,update(s,t,kart,home,cockpit,q,high,boosts){
+  trains(t);nets(s);team.update(s,t,high,q);hazards(t,q,high,boosts)
  }}
 }

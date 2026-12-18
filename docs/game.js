@@ -1,3 +1,6 @@
+import {webHazards,assistX} from './jessepath.js';
+import {coastalWorld} from './coastalworld.js';
+import {NORTH,northern} from './northern.js';
 import {gpWorld} from './gpworld.js';
 import {gpCourses} from './gptracks.js';
 import {LAVA} from './volcano.js';
@@ -33,7 +36,7 @@ import {weather} from './weather.js';
 import {sound} from './sound.js';
 import {T,group,renderer,clamp,V} from './render.js';
 import {makeKart} from './kart.js';
-import {buildTrack,frame,bend,chooseTrack} from './track.js';
+import {buildTrack,frame,bend,chooseTrack,length as raceLength} from './track.js';
 import {fresh,newMotion,pads} from './drive.js';
 import {startRun,stepRun,timeString,liveLap,placeNo,LAPS,CELEBRATION} from './race.js';
 import {finishCamera,startFinish,showFinish} from './finish.js';
@@ -73,11 +76,12 @@ function setBoosts(on){
 function selectTrack(id){
  if(track===id)return;
  track=id;night=id===6;document.body.classList.toggle('poznan',id===POZNAN);chooseTrack(id);profile.setup(id);
- document.body.classList.toggle('on-tour',!!capitals[id]||!!journeys[id]||!!expeditions[id]||id===GREAT_OCEAN);
+ document.body.classList.toggle('coastal-drive',!!northern[id]);
+ document.body.classList.toggle('on-tour',!!capitals[id]||!!northern[id]||!!journeys[id]||!!expeditions[id]||id===GREAT_OCEAN);
  if(world)scene.remove(world.root);
  const root=group(scene);root.terrain=true;
  camera.far=id===LAVA?1200:700;
- const detail=id===LAVA?lavaWorld(root):gpCourses[id]?gpWorld(root):capitals[id]?cityWorld(root):familyWorlds[id]?familyWorlds[id](root):night?darkWorld(root):id===5?{mills:buildTrack(root)}:id===SUMMIT?summitWorld(root):id===MOON?moonWorld(root):id===RING?ringWorld(root):(id===SILVERSTONE||id===GOODWOOD?ukWorld(root):id===GREAT_OCEAN?greatOceanWorld(root):expeditions[id]?australianWorld(root):journeys[id]?journeyWorld(root):landscape(root,id));
+ const detail=northern[id]?coastalWorld(root):id===LAVA?lavaWorld(root):gpCourses[id]?gpWorld(root):capitals[id]?cityWorld(root):familyWorlds[id]?familyWorlds[id](root):night?darkWorld(root):id===5?{mills:buildTrack(root)}:id===SUMMIT?summitWorld(root):id===MOON?moonWorld(root):id===RING?ringWorld(root):(id===SILVERSTONE||id===GOODWOOD?ukWorld(root):id===GREAT_OCEAN?greatOceanWorld(root):expeditions[id]?australianWorld(root):journeys[id]?journeyWorld(root):landscape(root,id));
  world={root,...detail,pads:group(root)};
  if(!customKart)remodel();customKart.root.visible=!isClassic(id);
  kart=!isClassic(id)?customKart:night?reaperKart(root):makeKart(root);
@@ -103,7 +107,7 @@ const screens=results({getRun:()=>run,config:()=>({type:eventType,night,level,tr
  retry:()=>{if(run?.online){goHome();net.open()}else{initAudio();begin()}},home:goHome,share:r=>net.share(r)});
 const net=friends({
  host:()=>menu.host(),
- settings:()=>({series:13,night,track,level,count:menu.count,boosts,secret:driver.secret,design:driver.design}),
+ settings:()=>({series:14,night,track,level,count:menu.count,boosts,secret:driver.secret,design:driver.design}),
  prepare:async()=>{initAudio();if(useTilt)useTilt=await tilt.start()},
  preload:id=>selectTrack(id),
  select:(id,n,power)=>{
@@ -173,6 +177,17 @@ function labels(){
   if(el.textContent!==label)el.textContent=label
  })
 }
+// With a shield the badge turns blue. Otherwise point to an open lane.
+const alertBadge=$('villainCue');
+function webCue(q){
+ const h=webHazards.find(h=>{const d=h.u*raceLength-q.s;return d<57&&d>1.9});
+ if(!h){if(!alertBadge.hidden)alertBadge.hidden=true;return}
+ const covered=q.shield>0,side=h.x===0&&q.x>1?1:Math.sign(assistX(h));
+ const text=covered?'✓ '+h.name:side<0?'❮❮  '+h.name:h.name+'  ❯❯';
+ if(alertBadge.textContent!==text)alertBadge.textContent=text;
+ alertBadge.classList.toggle('safe',covered);
+ if(alertBadge.hidden)alertBadge.hidden=false
+}
 function render(dt){
  let home=state==='home',ceremony=state==='coast'||state==='finish',
   cockpit=!lookBack&&first&&!home&&(!ceremony||run.sceneTime<.24);
@@ -197,6 +212,7 @@ function render(dt){
  drawRivals?.(home?null:run,q,dt,nowTime,cockpit,lookBack,view===2);
  mills.forEach((m,i)=>m.rotation.z=.5+i+nowTime*.34);
  camera.aspect=a;
+ let teamIntro=false;
  let offset=0,vertical=0;
  if(home){
   camera.fov=32;
@@ -231,8 +247,12 @@ function render(dt){
     welcomeShot(camera,elapsed,!count,gaze)
    }
   }
- }else if(family.includes(track)||journeys[track]||expeditions[track]||track===GREAT_OCEAN){
+ }else if(family.includes(track)||track===NORTH||journeys[track]||expeditions[track]||track===GREAT_OCEAN){
   familyCamera(camera,q,f,track,cockpit,lookBack,view===2);
+  if(track===JESSE&&state==='ready'&&!reduce.matches&&!cockpit&&!lookBack&&view!==2&&!run.elapsed){
+   const elapsed=run.online?3-(run.waitingUntil-performance.now())/1000:(performance.now()-startTime)/1000;
+   teamIntro=world.intro?.(camera,elapsed,!count)
+  }
   if(track===GREAT_OCEAN&&q.fall){
    const drop=clamp((3-q.fall)*.65);
    camera.position.copy(f.at(q.x+Math.sign(q.x)*4.4,4.4)).addScaledVector(f.dir,-9);
@@ -344,12 +364,15 @@ function render(dt){
  if(!home&&q.grit)camera.position.y+=.034*Math.sin(clock*84);
  camera.updateProjectionMatrix();
  camera.projectionMatrix.elements[8]=-offset;camera.projectionMatrix.elements[9]=-vertical;
- if(family.includes(track))world.update(q.s,nowTime,kart,home,cockpit,q);
+ if(teamIntro||document.body.classList.contains('teamIntro'))document.body.classList.toggle('teamIntro',!!teamIntro);
+ if(family.includes(track))world.update(q.s,nowTime,kart,home,cockpit,q,view===2,boosts);
  else if(world.update)world.update(nowTime,q,home,cockpit,state==='drive',fx);
  const forward=V(0,0,-1).applyAxisAngle(V(0,1,0),kart.root.rotation.y);
  road(track,q,run);
+ if(track===JESSE&&state==='drive'&&!lookBack)webCue(q);
+ else if(!alertBadge.hidden)alertBadge.hidden=true;
  world.pads.showLeg?.(q.s);
- r.draw(scene,camera,{track,backdrop:world.backdrop||world.citySky||(track===LAVA?lavaSky(q.s):gpCourses[track]?journeySky(12,0):expeditions[track]?{trip:true,sunset:clamp((outward(q.s)-6850)/1100),red:expeditions[track].region==='red',sky:[[26,97,194],[63,166,231],[194,231,250],[250,237,203]]}:journeys[track]||track===GREAT_OCEAN?journeySky(track,q.s):backdrop(track,q.s)),time:nowTime,night,flash,beam:[kart.root.position.x,kart.root.position.z,forward.x,forward.z]});
+ r.draw(scene,camera,{track,backdrop:world.backdrop||world.citySky||(track===LAVA?lavaSky(q.s):gpCourses[track]?journeySky(12,0):expeditions[track]?{trip:true,sunset:clamp((outward(q.s)-6850)/1100),red:expeditions[track].region==='red',sky:[[26,97,194],[63,166,231],[194,231,250],[250,237,203]]}:track===NORTH||journeys[track]||track===GREAT_OCEAN?journeySky(track,q.s):backdrop(track,q.s)),time:nowTime,night,flash,beam:[kart.root.position.x,kart.root.position.z,forward.x,forward.z]});
  labels();
  if(night)paint(camera,world.lights,nowTime,flash,home,q.boost,q.hit,!home&&q.s>430&&q.s<494);
  dirty=false;
@@ -585,8 +608,9 @@ function tick(time){
    tell(eventType==='practice'?'Lap '+q.lap:next+'  ·  Last '+timeString(run.laps.at(-1)),1850);
   }
   if(effect&&effect!=='touchdown'&&effect!=='checkpoint'&&effect!=='ocean'){ 
-   fx(effect==='boost'||effect==='fuel'?'boost':'skid',0,.68,effect==='gravel'?.49:.93);
-   tell({rescue:'Give runners space!',magma:'Lava! Cool the tyres',marshal:'Police · Slow down',yield:'Give way to tourists',truck:'Road train!',train:'Train hit!',fuel:'Full tank!',boost:q.charge>1?'BOOST ×'+q.charge:'BOOST!',goo:'Sticky goo!',gravel:'Gravel',oil:'Oil slick',splash:'Water crossing',plunge:'Splash! Hit the boosts!',yeti:'Yeti smash! Try again',web:'Caught in a web!'}[effect],850);
+   if(['cover','save','web'].includes(effect))fx(effect);
+   else fx(effect==='boost'||effect==='fuel'?'boost':'skid',0,.68,effect==='gravel'?.49:.93);
+   tell({cover:'Web shield!',save:'Team save!',rescue:'Give runners space!',magma:'Lava! Cool the tyres',marshal:'Police · Slow down',yield:'Give way to tourists',truck:'Road train!',train:'Train hit!',fuel:'Full tank!',boost:q.charge>1?'BOOST ×'+q.charge:'BOOST!',goo:'Sticky goo!',gravel:'Gravel',oil:'Oil slick',splash:'Water crossing',plunge:'Splash! Hit the boosts!',yeti:'Yeti smash! Try again',web:'Watch out!'}[effect],850);
   }
   if(crash)tell('Spin out!',820);
   document.body.classList.toggle('boost',q.boost>0);
@@ -602,7 +626,7 @@ function tick(time){
  }else dt=0;
  // Keep the welcome animation and camera running during the countdown.
  // The race clock and kart physics still wait for GO.
- if(state==='ready'&&track===POZNAN&&!reduce.matches&&!portrait()&&!document.hidden){
+ if(state==='ready'&&(track===POZNAN||track===JESSE)&&!reduce.matches&&!portrait()&&!document.hidden){
   nowTime=time*.001;dirty=true
  }else if(state==='home'&&r.hardware&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&time-nowTime*1000>40){
   nowTime=time*.001;dirty=true;

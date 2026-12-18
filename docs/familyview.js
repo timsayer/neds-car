@@ -1,3 +1,4 @@
+import {northern} from './northern.js';
 import {NED,POLLY,JESSE,GREAT_OCEAN} from './courses.js';
 import {V,clamp} from './render.js';
 import {length,frame,wrap,onLoop,openRoad} from './track.js';
@@ -53,13 +54,22 @@ export function familyCamera(camera,q,f,track,cockpit,rear,high){
   const distance=pit*1.4+reveal*4+(high?10.5:6.75)+speed*.7+fly*2.25;
   const from=frame(q.s-distance);
   const arch=openRoad?1:clamp((43-Math.min(wrap(q.s-20),wrap(20-q.s)))/22);
-  const boom=pit*2.5+reveal*(high?6.6:5.2)+(high?(expeditions[track]?5.64:openRoad?6.12:10.5-arch*6):3.55+speed*.54+fly*1.12);
+  const boom=pit*2.5+reveal*(high?6.6:5.2)+(high?((expeditions[track]||northern[track])?5.64:openRoad?6.12:10.5-arch*6):3.55+speed*.54+fly*1.12);
   const bay=track===NULLARBOR?clamp((-q.x-7)/6):0;
   const offset=high?.56:.91;
   camera.position.copy(from.at(q.x*(offset+(1-offset)*bay*bay*(3-2*bay)),boom)).add(lift);
   camera.fov=(high?62:53)+speed*9+fly*5+pit*5+bazaar*7;
   const clearSign=(openRoad||expeditions[track]||track===GREAT_OCEAN)&&q.s>=0?clamp((50-q.s)/43):0;
   const aim=eye.clone().addScaledVector(up,(high?.17:.92)+clearSign*.82).addScaledVector(forward,high?4.4:2.82);
+  if(track===JESSE&&!high)aim.y+=1.05;
+  if(northern[track]&&!high){
+   camera.position.addScaledVector(forward,-1.13);camera.position.y+=.61;aim.y+=1.24;
+   const d=northern[track].bridges.find(b=>Math.abs(q.s-b.s)<b.span/2+60);
+   if(d){
+    const t=clamp((d.span/2+60-Math.abs(q.s-d.s))/54);
+    camera.position.y+=1.5*t;aim.y+=.38*t
+   }
+  }
   if(bazaar)aim.y+=bazaar*.73;
   if(pit)aim.addScaledVector(f.right,1.7*pit);
   if(!full){

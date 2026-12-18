@@ -72,6 +72,9 @@ body:not([data-state=drive]) #roadbook{display:none}
 
 /* Leave the faces visible while lining up on the grid. */
 body.poznan[data-state=ready] #notice{top:90%;max-width:62vw;font-size:clamp(14px,5.2vmin,34px)}
+body.teamIntro[data-state=ready] #notice{top:91%;max-width:62vw;font-size:clamp(14px,4.65vmin,32px)}
+body.teamIntro[data-state=ready] #hud :is(#rear,.metrics,#timing,#raceMap,#labels){visibility:hidden}
+body.teamIntro[data-state=ready] #inputs{opacity:.38}
 #houseCue{display:none}
 body.poznan[data-state=drive] #houseCue:not([hidden]){
  position:absolute;z-index:2;pointer-events:none;left:50%;transform:translateX(-50%);
@@ -84,3 +87,39 @@ body.poznan[data-state=drive] #houseCue:not([hidden]){
 }
 #houseCue svg{flex:none;width:1.21em;height:1.21em;fill:#ffd153}
 #houseCue svg:first-child{fill:none;stroke:#ffd153;stroke-linecap:round;stroke-linejoin:round;stroke-width:5}
+/* The brown tourist plates sit to the left. Leave the distant roadside
+   visible by moving this small display below the horizon on wide phones. */
+@media (min-aspect-ratio:1.52) and (min-height:345px){
+ body.coastal-drive[data-state=drive] #roadbook{
+  top:auto;bottom:calc(var(--safe) + 20vmin);width:min(18em,26vw);
+  font-size:clamp(10px,2.5vmin,16px);
+  padding:.42em .65em .52em
+ }
+ body.coastal-drive .rb-track{margin-block:.45em}
+ body.coastal-drive .rb-place{font-size:1.38em}
+ body.coastal-drive .rb-place.rb-long{font-size:1.21em}
+}
+/* A small comic caption below the kart so a young driver can follow the
+   chevrons through a gap without looking up to read a message. */
+#villainCue{display:none}
+body[data-state=drive] #villainCue:not([hidden]){
+ display:block;pointer-events:none;position:fixed;bottom:max(4vmin,env(safe-area-inset-bottom));left:50%;
+ transform:translateX(-50%) skew(-8deg) rotate(-2deg);
+ padding:.37em 1em .35em;white-space:pre;
+ color:#190e35;background:radial-gradient(#f97827 13%,transparent 14%) 0 0/.28em .28em,#ffcc33;
+ box-shadow:.14em .2em #15132f;outline:2px solid #161532;border:2px solid white;
+ font:400 clamp(14px,min(4.3vmin,3.13vw),31px)/1.06 Russo,system-ui;
+ letter-spacing:-.01em;text-transform:uppercase;
+}
+body[data-state=drive] #villainCue.safe:not([hidden]){background:#35f1ff}
+@media (prefers-reduced-motion:no-preference) {
+ #villainCue:not([hidden]){animation:cueIn .19s ease-out}
+ @keyframes cueIn{0%{scale:.6;opacity:.1}75%{scale:1.05}}
+}
+@media(max-aspect-ratio:1.63),(max-width:664px){
+ body:not([data-mode="0"])[data-state=drive] #villainCue:not([hidden]){
+  bottom:calc(max(4.5vmin,env(safe-area-inset-bottom)) + clamp(85px,20.5vmin,150px));
+  left:calc(var(--left) + .5em);transform:skew(-6deg) rotate(-2deg);
+  font-size:clamp(10px,2.45vw,16px);padding-inline:.5em
+ }
+}

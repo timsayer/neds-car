@@ -2,7 +2,7 @@ import {NED,POLLY,JESSE} from './courses.js';
 import {peak,length,altitude,wrap,grade} from './track.js';
 import {lakeGap} from './nedpath.js';
 import {realm} from './pollypath.js';
-import {webHazards} from './jessepath.js';
+import {webHazards,webX,assistX,assistLead,assistBit} from './jessepath.js';
 import {clamp} from './render.js';
 
 export function familyPads(track){
@@ -30,9 +30,17 @@ export function fly(q){
 export function webHit(q){
  for(let i=0;i<webHazards.length;i++){
   const h=webHazards[i];
-  if(Math.abs(q.s-h.u*length)>1.9||Math.abs(q.x-h.x)>h.radius||q.webMask&(1<<i))continue;
-  q.webMask|=1<<i;q.boost=0;q.speed*=.62;q.drag=.67;q.hit=.28;q.shock=.28;
-  q.jolt=Math.sign(q.x-h.x||1);q.side=q.jolt*3.1;q.bounce=.18;
+  const d=h.u*length-q.s,token=assistBit(i);
+  if(Math.abs(d-assistLead)<2.1&&Math.abs(q.x-assistX(h))<1.95&&!(q.webMask&token)){
+   q.webMask|=token;q.shield=5.6;return 'cover'
+  }
+  if(Math.abs(d)>1.9||q.webMask&(1<<i))continue;
+  const x=webX(h,i,q.railTime);
+  if(Math.abs(q.x-x)>h.radius)continue;
+  q.webMask|=1<<i;
+  if(q.shield>0){q.shield=0;return 'save'}
+  q.boost=0;q.speed*=.62;q.drag=.67;q.hit=.28;q.shock=.28;
+  q.jolt=Math.sign(q.x-x||1);q.side=q.jolt*3.1;q.bounce=.18;
   return 'web'
  }
 }

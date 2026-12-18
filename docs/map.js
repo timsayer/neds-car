@@ -1,3 +1,4 @@
+import {northern,chart} from './northern.js';
 import {capitals} from './capitals.js';
 import {RING} from './courses.js';
 import {expeditions,twoWay,meetingAt,checkpoint} from './expeditions.js';
@@ -13,12 +14,13 @@ function ink({paint}){
  return .213*r*r+.715*g*g+.072*b*b<14000?'white':'#08102c'
 }
 function path(s){
+ if(northern[current])return chart(northern[current],s);
  const f=frame(s),a=current===RING?northOffset:twoWay(current)||expeditions[current]?Math.PI/2:0;
  return {x:f.pos.x*Math.cos(a)-f.pos.z*Math.sin(a),y:f.pos.x*Math.sin(a)+f.pos.z*Math.cos(a),angle:Math.atan2(f.dir.x,-f.dir.z)+a}
 }
 function geometry(){
  const coast=twoWay(current)||!!expeditions[current],H=coast?128:174;
- const count=current===RING?1500:360;
+ const count=northern[current]||current===RING?1500:360;
  const points=Array.from({length:count},(_,i)=>path(i*length/count));
  const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
  const left=Math.min(...xs),top=Math.min(...ys);
@@ -40,7 +42,7 @@ function geometry(){
  c.beginPath();c.lineJoin='round';
  for(let p of points){const {x,y}=project(p);c.lineTo(x,y)}
  if(!openRoad)c.closePath();
- for(let [width,col] of water?[[8,'#061329'],[5,'#f7f5dc'],[2.3,'#647383']]:current===RING?[[6,'#050921'],[4,'#dce6ff'],[1.8,'#545680']]:[[16,'#050921'],[12,'#dce6ff'],[7,'#545680']]){
+ for(let [width,col] of northern[current]?[[5,"#071732"],[2.6,"#89fff3"]]:water?[[8,'#061329'],[5,'#f7f5dc'],[2.3,'#647383']]:current===RING?[[6,'#050921'],[4,'#dce6ff'],[1.8,'#545680']]:[[16,'#050921'],[12,'#dce6ff'],[7,'#545680']]){
   c.lineWidth=width;c.strokeStyle=col;c.stroke()
  }
  const flag=project(path((openRoad?length:0)+LINE));

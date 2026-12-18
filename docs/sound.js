@@ -1,4 +1,5 @@
-import {RING} from './courses.js';
+import {webHazards,assistX,assistLead,assistBit} from './jessepath.js';
+import {RING,JESSE} from './courses.js';
 import {expeditions,meetingAt} from './expeditions.js';
 import {wrap,length,current} from './track.js';
 const clips=['motor','start','thunder','groan','howl','air','boost','cave','skid','snarl'];
@@ -27,8 +28,28 @@ export function sound(){
   }
   ctx.resume().catch(()=>{});
  }
+ // Short original cues. The falling chirp comes from the side where
+ // the web touches down. A two- or three-note reply confirms an assist.
+ const notes={
+  cast:[[0,1260,296,.129],[.037,575,151,.11]],
+  cover:[[0,487,659,.135],[.084,807,988,.225]],
+  save:[[0,415,523,.116],[.082,580,784,.14],[.155,806,1047,.25]],
+  web:[[0,257,123,.19],[.084,188,69,.19]]
+ };
+ function chirp(n,pan){
+  for(const [delay,start,end,span] of notes[n]){
+   const osc=ctx.createOscillator(),p=ctx.createStereoPanner(),mix=gain(0,bus),t=ctx.currentTime+delay;
+   osc.type=n==='web'?'triangle':'sine';p.pan.value=pan;
+   osc.frequency.setValueAtTime(start,t);osc.frequency.exponentialRampToValueAtTime(end,t+span*.61);
+   mix.gain.setValueAtTime(0,t);mix.gain.linearRampToValueAtTime(n==='cast'?.081:.127,t+.012);
+   mix.gain.exponentialRampToValueAtTime(.0001,t+span);
+   osc.connect(p).connect(mix);osc.onended=()=>{osc.disconnect();p.disconnect();mix.disconnect()};
+   osc.start(t);osc.stop(t+span+.001)
+  }
+ }
  function fx(n,pan=0,volume=.7,rate=1){
   if(!ctx||!on)return;
+  if(notes[n]&&alive)return chirp(n,pan);
   loading.then(()=>{
    if(!buf[n]||!on||!alive)return;
    let src=ctx.createBufferSource(),p=ctx.createStereoPanner(),mix=gain(volume,bus);
@@ -39,11 +60,19 @@ export function sound(){
    src.start();src.onended=()=>{src.disconnect();p.disconnect();mix.disconnect()};
   });
  }
+ let lastCast;
  function update(running,q,night,field,volume=1){
   alive=running;if(!ctx)return;
   const t=ctx.currentTime;
   bus.gain.setTargetAtTime(running?volume:0,t,.046);
   if(!running)return;
+  if(current===JESSE){
+   const i=webHazards.findIndex(h=>{const d=h.u*length-assistLead-q.s;return d>18&&d<52});
+   if(i>=0&&lastCast!==i&&q.speed>2&&!(q.webMask&assistBit(i))){
+    lastCast=i;fx('cast',assistX(webHazards[i])*.22)
+   }
+   if(i<0)lastCast=undefined
+  }
   const gearing=current===RING?2.5:expeditions[current]?(expeditions[current].journey?1.65:2.8):1;
   let v=Math.abs(q.speed)/gearing,gear=Math.min(4,Math.floor(v/10)),rpm=(v-gear*6.5)/15;
   function set(id,value,rate,pan){

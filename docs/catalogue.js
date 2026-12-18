@@ -1,3 +1,4 @@
+import {NORTH,WILD} from './northern.js';
 import {LAVA} from './volcano.js';
 import {SPA,MONZA,SUZUKA} from './gptracks.js';
 // The printed numbers and the order of browsing belong to the catalogue.
@@ -13,7 +14,7 @@ export const categories=[
  {key:'classic',label:'Classics',ids:menuIds.filter(isClassic)},
  {key:'circuit',label:'Race circuits',ids:[RING,SILVERSTONE,GOODWOOD,SPA,MONZA,SUZUKA]},
  {key:'city',label:'City races',ids:menuIds.filter(id=>courses[id].city)},
- {key:'road',label:'Road trips',ids:menuIds.filter(id=>journeys[id]&&id!==NULLARBOR)},
+ {key:'road',label:'Road trips',ids:menuIds.filter(id=>id===NORTH||journeys[id]&&id!==NULLARBOR)},
  {key:'australia',label:'Australia',ids:[GREAT_OCEAN,NULLARBOR,...menuIds.filter(id=>expeditions[id])]},
  {key:'family',label:'Family',ids:family}
 ];
@@ -38,6 +39,8 @@ export function description(id){
 function subtitle(id){
  if(isClassic(id))return id===5?'Original kart':'Original Reaper kart';
  if(expeditions[id])return 'Loop or one way';
+ if(id===NORTH)return 'Scotland • Loop';
+ if(id===WILD)return 'Ireland • One way';
  if(journeys[id]){
   const region={39:'California',40:'New Zealand',41:'Norway',42:'Argentina to Chile'}[id];
   return region?region+' • One way':'One way'
@@ -46,7 +49,7 @@ function subtitle(id){
  return {
   0:'Mountain marina',1:'Rock arches',2:'Rainforest ford',3:'Cherry blossom',4:'Ice spires',
   [SUMMIT]:'Suspension bridge',[MOON]:'Low gravity',[RING]:'Germany',[SILVERSTONE]:'British GP',[GOODWOOD]:'West Sussex',
-  [NED]:'Yeti ambush',[POLLY]:'Mermaids and unicorns',[JESSE]:'Rooftop chase',
+  [NED]:'Yeti ambush',[POLLY]:'Mermaids and unicorns',[JESSE]:'Team Spidey',
   [LONDON]:'England',[PARIS]:'France',[POZNAN]:'Poland',
   [LAVA]:'Escape the eruption',[SPA]:'Belgium',[MONZA]:'Italy',[SUZUKA]:'Japan',
   36:'Italy',37:'Hungary',38:'USA'

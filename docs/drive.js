@@ -1,3 +1,4 @@
+import {NORTH,WILD} from './northern.js';
 import {LAVA,lavaStep,lavaPads} from './volcano.js';
 import {gpCourses} from './gptracks.js';
 import {yieldLane,capitals} from './capitals.js';
@@ -159,6 +160,7 @@ export function turnLoss(loss){return current===SUMMIT||current===MOON?loss*.75:
 export function topSpeed(mode,night){
  if(current===LAVA)return [34,40,47][mode];
  if(gpCourses[current])return gpCourses[current].speeds[mode];
+ if(current===WILD||current===NORTH)return [40,45,49][mode];
  if(current>=39&&journeys[current])return [42,48,55][mode];
  if(capitals[current])return [39,45,51][mode];
  if(current===NED)return [38,43,49][mode];
@@ -235,8 +237,8 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
   const ramp=moon?nearestRamp(q.s):lip;
   const laneAssist=loop||moon&&(ramp===lip||q.s>ramp-153)&&q.s<=ramp;
   const bay=nullarbor?bayWidth(q.s):0,ice=arctic&&icy(q.s),empty=nullarbor&&!q.fuel;
-  const scale=current===LAVA?1.8:capitals[current]?2.12:trip?(openRoad?1.94:2.55):openRoad?2.06:ned?2.03:polly||current===JESSE?1.34:ring?2.85:((uk||aus)?2.35:1);
-  const incline=ned?grade(q.s)*.68:summit||current===LAVA||ring||uk||aus||trip||openRoad?grade(q.s):0,bank=banking(q.s);
+  const scale=current===NORTH?2.06:current===LAVA?1.8:capitals[current]?2.12:trip?(openRoad?1.94:2.55):openRoad?2.06:ned?2.03:polly||current===JESSE?1.34:ring?2.85:((uk||aus)?2.35:1);
+  const incline=ned?grade(q.s)*.68:summit||current===NORTH||current===LAVA||ring||uk||aus||trip||openRoad?grade(q.s):0,bank=banking(q.s);
   // Keep the downhill rush and the launch ramp's take-off speed.
   const slope=incline>0&&Math.abs(q.s-lip)>20?incline*.78:incline;
   const support=Math.max(0,-Math.sign(curve)*Math.sin(bank));
@@ -284,7 +286,7 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
    const decel=ring||uk?35:goo?32:summit&&!q.grit&&!q.drag?9:15;
    q.speed+=clamp((cruise-q.speed)*1.42,-decel,scale*(q.boost?21:q.bot?q.bot.accel:pro?9:7.5))*h
   }
-  if(!airborne&&!empty&&(summit||current===LAVA||ring||uk||ned||openRoad||aus||trip)&&!pedal&&!backing&&!q.spin&&q.speed>=0)
+  if(!airborne&&!empty&&(summit||current===NORTH||current===LAVA||ring||uk||ned||openRoad||aus||trip)&&!pedal&&!backing&&!q.spin&&q.speed>=0)
    q.speed=Math.max(0,q.speed-9.81*slope*h);
   if(loop)q.speed=Math.max(27,q.speed);
   if(goo)q.speed*=Math.exp(-.52*goo*h);
@@ -358,7 +360,7 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
   }
   if(ned)effect=peakStep(q,oldS,ds,h,airborne)||effect;
   if(polly)fly(q);
-  if(current===JESSE)effect=webHit(q)||effect;
+  if(current===JESSE){q.railTime+=h;q.shield=Math.max(0,q.shield-h);effect=webHit(q)||effect}
   if(summit||moon){
    const gravity=moon?4.65:13.5;
    const takeoff=oldS<ramp&&q.s>=ramp&&ds>0&&q.speed>7&&!q.spin;

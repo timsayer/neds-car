@@ -72,7 +72,7 @@
 }
 #mapList i{
  display:block;width:min(40%,17vh);aspect-ratio:224/116;flex-shrink:0;
- background:#0a2643 url(tracks.webp?v=19) no-repeat;
+ background:#0a2643 url(tracks.webp?v=20) no-repeat;
  border-radius:.36em;overflow:hidden;margin-inline-start:.25em;
 }
 #mapList b{
@@ -195,4 +195,15 @@
 @media(orientation:landscape) and (min-width:650px){
  #mapList:is([data-section=city],[data-section=circuit]) i{width:min(45%,29vh)}
  #mapList:is([data-section=city],[data-section=circuit]) span{min-width:0;overflow-wrap:break-word}
+}
+#raceOptions .browseRoute,#trackInfo .browseRoute{
+ display:inline-flex;align-items:center;min-height:1.85em;white-space:nowrap;
+ background:#103563;color:var(--mint);border:1px solid currentColor;
+ border-radius:1em;font-size:.96em;padding:.16em .68em;vertical-align:middle
+}
+@media(orientation:landscape){
+ #mapList[data-section=road]{grid-auto-rows:minmax(0,1fr)}
+ #mapList[data-section=road] span{line-height:1.07;font-size:1em}
+ #mapList[data-section=road] button{gap:.58em}
+ #mapList[data-section=road] small{margin-top:.17em}
 }

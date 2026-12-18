@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {frame,chooseTrack} from '../docs/track.js';
+import {coastalWorld} from '../docs/coastalworld.js';
+import {north} from '../docs/northern.js';
 import {journeyWorld} from '../docs/journeyworld.js';
 import {group,V} from '../docs/render.js';
 import {journeys,CAPE_CAIRO,journeyList} from '../docs/journeys.js';
@@ -52,9 +54,9 @@ function checkBatch(q,grid,middle,name){
   }
  }
 }
-for(const {id} of journeyList){
+for(const {id,length,name} of [...journeyList,north]){
  chooseTrack(id);
- const root=group(null),world=journeyWorld(root),{length,name}=journeys[id];
+ const root=group(null),world=id===north.id?coastalWorld(root):journeyWorld(root);
  for(let start=0;start<length;start+=240){
   const middle=start+120,grid=new Map();
   world.update(2,{s:middle,railTime:10000});

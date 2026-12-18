@@ -1,3 +1,4 @@
+import {coastalWorld} from './coastalworld.js';
 import {pacific,pacificSide} from './pacificjourney.js';
 import {andes,andesSide} from './andes.js';
 import {townEntry} from './townentry.js';
@@ -28,6 +29,8 @@ const palettes={
  hot:[[22,91,170],[65,175,226],[255,229,173],[254,218,131]]
 };
 const weather={
+ 43:['morning','day','frost','day','sunset'],
+ 44:['day','morning','frost','sunset','day'],
  39:['morning','day','day','hot','sunset'],
  40:['morning','day','day','frost','day'],
  41:['morning','day','day','frost','sunset'],
@@ -249,6 +252,7 @@ function cartridge(root,data,start,clear){
  return g
 }
 export function journeyWorld(root){
+ if(journeys[current]?.coastline)return coastalWorld(root);
  const id=current,data=journeys[id],local=group(root);
  const custom=id>=41?andes:id>=39?pacific:id===14?arctic:id===13||id===17?west:id===15||id===16?europe:caravan;
  const tick=custom(local,id,data.stops);

@@ -6,13 +6,14 @@
 <meta name="theme-color" content="#062457">
 <title>Ned’s Car</title>
 <link rel="preload" as="font" href="lilita-one.woff2" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=19">
-<link rel="stylesheet" href="race.css?v=19">
-<link rel="stylesheet" href="finish.css?v=19">
-<link rel="stylesheet" href="online.css?v=19">
-<link rel="stylesheet" href="tour.css?v=19">
-<link rel="stylesheet" href="roadbook.css?v=19">
-<link rel="stylesheet" href="catalogue.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="race.css?v=20">
+<link rel="stylesheet" href="finish.css?v=20">
+<link rel="stylesheet" href="online.css?v=20">
+<link rel="stylesheet" href="tour.css?v=20">
+<link rel="stylesheet" href="roadbook.css?v=20">
+<link rel="stylesheet" href="catalogue.css?v=20">
+<link rel="stylesheet" href="atlas.css?v=20">
 </head>
 <body data-state="home" class="night" data-mode="0">
 <canvas id="sky" aria-hidden="true"></canvas>
@@ -137,6 +138,7 @@
 <button class="round" id="brake" aria-label="Brake">BRAKE</button>
 <button class="round" id="gas" aria-label="Accelerate">GO</button>
 </div>
+<div id="villainCue" hidden></div>
 <div id="houseCue" hidden>
 <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M13 4 3 14l10 10M4 14h20"/></svg>
 <span></span><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 13c4 0 11 7 10 12-1 4-6 3-10 2s-9 2-10-2c-1-5 6-12 10-12Z"/><ellipse cx="11" cy="7" rx="3" ry="5"/><ellipse cx="21" cy="7" rx="3" ry="5"/><ellipse cx="4" cy="14" rx="3" ry="4"/><ellipse cx="28" cy="14" rx="3" ry="4"/></svg>
@@ -232,5 +234,5 @@
 </dialog>
 <div id="rotate"><svg><use href="#phoneIcon"/></svg>Turn your screen sideways</div>
 <div id="loading">Starting the engine…</div>
-<script type="module" src="grid.js?v=19"></script>
+<script type="module" src="grid.js?v=20"></script>
 </body></html>

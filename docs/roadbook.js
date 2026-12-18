@@ -1,3 +1,4 @@
+import {northern,WILD} from './northern.js';
 import {capitals} from './capitals.js';
 import {townEntry} from './townentry.js';
 import {journeys,NULLARBOR,ARCTIC} from './journeys.js';
@@ -78,7 +79,7 @@ export function roadbook(){
   pump=$('.rb-pump'),alert=$('.rb-alert');
  let previous=-1,lastCar,lastFuel=100,filledUntil=-1;
  return (id,q,run)=>{
-  const coast=id===GREAT_OCEAN,trip=expeditions[id],route=trip||journeys[id]||capitals[id];
+  const coast=id===GREAT_OCEAN,trip=expeditions[id],route=trip||northern[id]||journeys[id]||capitals[id];
   const d=route?.greetingS-q.s;
   const showHouse=!!(run&&route?.greeting&&d<186&&d>=-22);
   if(cue.hidden===showHouse)cue.hidden=!showHouse;
@@ -90,19 +91,21 @@ export function roadbook(){
    box.hidden=false;petrol.hidden=id!==NULLARBOR;
    milestones.replaceChildren();
    for(const stop of stops.slice(1,-1)){
+    if(northern[id]&&stop.kind!=="signature"&&stop.kind!=="bridge")continue;
     const dot=document.createElement('i');
     dot.style.left=100*townEntry(id,stop)/finish+'%';
-    if(stop.border||stop.fuel||coast&&stop.s===greatOcean.checkpoint||trip&&stop.s===HALF)dot.className='gate';
+    if(northern[id]||stop.border||stop.fuel||coast&&stop.s===greatOcean.checkpoint||trip&&stop.s===HALF)dot.className='gate';
     milestones.append(dot)
    }
   }
-  const s=q.dist<0?0:(coast||route?.city||trip&&!trip.journey)&&q.s<14&&q.dist>14?q.s+(route?.length??greatOcean.length):q.s;
+  const s=q.dist<0?0:(coast||route?.coastline&&!route.journey||route?.city||trip&&!trip.journey)&&q.s<14&&q.dist>14?q.s+(route?.length??greatOcean.length):q.s;
   const i=Math.max(0,stops.findLastIndex(t=>townEntry(id,t)<=s)),here=stops[i],to=stops[i+1];
   const welcome=!!(i&&here.border&&s>=here.s&&s-here.s<82);
   const heading=trip?(!trip.journey&&s>=HALF?'To '+trip.from:trip.region==='east'?'Port Douglas':'To '+trip.to):coast?(s>=greatOcean.checkpoint?'Return':'Outbound'):stops.findLast(t=>t.s<=here.s&&t.border)?.border;
   const country=heading==='Northwest Territories'?'N.W.T.':heading==='South Australia'?'S. Australia':heading==='Western Australia'?'W. Australia':heading;
   box.classList.toggle('rb-welcome',welcome);
-  set(region,welcome?'Welcome to':country||route.name);
+  const trail=northern[id]?here.county+(id===WILD?' · '+here.index+'/188':''):'';
+  set(region,trail?trail:welcome?'Welcome to':country||route.name);
   set(remaining,distance(finish-s));
   set(place,welcome?here.border:here.name);
   place.classList.toggle('rb-long',place.textContent.length>16);
@@ -110,6 +113,8 @@ export function roadbook(){
   set(next,to?.name||'Finish line');set(away,to?distance(townEntry(id,to)-s):'');
   next.classList.toggle('rb-long',next.textContent.length>16);
   let warning=trip?tripAlert(trip,s,q,run):coast?coastAlert(s,q,run):id===ARCTIC&&icy(s)?'Ice • Steer gently':'';
+  if(here.kind==='signature')warning='★ Signature Point';
+  if(here.kind==='detour')warning='Viewpoint or side trip';
   if(route?.city){
    if(showHouse)warning=d>45?'On the left in '+distance(d):'← Wave to Logan!'
    const obstacle=route.junctions.find(h=>h.s-s>0&&h.s-s<113);

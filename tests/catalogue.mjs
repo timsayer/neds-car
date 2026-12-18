@@ -4,10 +4,10 @@ import {expeditions} from '../docs/expeditions.js';
 import {categories,trackOrder,listing,baseId,description,adjacentTrack} from '../docs/catalogue.js';
 
 assert.deepEqual(categories.map(x=>x.label),['Themed','Classics','Race circuits','City races','Road trips','Australia','Family']);
-assert.deepEqual(categories.map(x=>x.ids.length),[8,2,6,6,10,5,3]);
+assert.deepEqual(categories.map(x=>x.ids.length),[8,2,6,6,12,5,3]);
 const au=categories.find(x=>x.key==='australia');
 assert.deepEqual(au.ids,[GREAT_OCEAN,NULLARBOR,23,24,25]);
-assert.deepEqual(au.ids.map(id=>listing(id).number),['33','34','35','36','37']);
+assert.deepEqual(au.ids.map(id=>listing(id).number),['35','36','37','38','39']);
 for(const trip of Object.values(expeditions)){
  assert.equal(listing(trip.id).category,au);
  assert.equal(listing(trip.id),listing(trip.base))

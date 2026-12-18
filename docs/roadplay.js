@@ -1,3 +1,6 @@
+import {JESSE} from './courses.js';
+import {assistX,webHazards} from './jessepath.js';
+import {northern} from './northern.js';
 import {LAVA,lavaLane} from './volcano.js';
 import {junctions,capitals} from './capitals.js';
 import {expeditions,meetingAt,twoWay,HALF,REFLECT,ROUND,tideLine,strand,outward} from './expeditions.js';
@@ -50,6 +53,10 @@ export function pitStop(q,ds){
 }
 export function robotLane(q,lane,slot){
  if(current===LAVA)return lavaLane(q,lane,slot);
+ if(current===JESSE){
+  const h=webHazards.find(h=>h.u*length-q.s<124&&h.u*length-q.s> -6);
+  if(h&&slot%4!==3)return assistX(h)*(.78+.31*(slot%4))
+ }
  if(capitals[current]){
   const blocked=junctions(current).find(h=>h.s-q.s> -12&&h.s-q.s<85);
   if(blocked)return -blocked.side*(.62+slot%4*1.24)
@@ -89,6 +96,11 @@ function returnPad(s,region){
 export function roadPads(){
  const pads=[];
  const pad=(s,x=0,lanes=3)=>pads.push({s,x,type:'boost',lanes,span:1.35*lanes+.42});
+ if(northern[current]){
+  for(let s=91,i=0;s<length-63;s+=165+27*Math.sin(++i*18))
+   pad(s,i%3?Math.abs(bend(s+30))>.007?Math.sign(bend(s+30))*2.75:i%2?-3.25:3.25:0,i%3?2:3);
+  return pads
+ }
  if(current===GREAT_OCEAN){
   for(const s of coastBoosts){
    pad(s,-3.6,2);pad(opposite(s+coastOffset),-3.6,2)

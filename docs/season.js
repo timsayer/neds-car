@@ -1,3 +1,5 @@
+import {showAtlas} from './atlas.js';
+import {northern,NORTH} from './northern.js';
 import {courses,tours,SUMMIT,MOON,RING,isClassic,nick,features,trimDesign} from './courses.js';
 import {expeditions} from './expeditions.js';
 import {journeys} from './journeys.js';
@@ -30,7 +32,7 @@ export function season(api){
  };
  const update=()=>{save('look.'+driver.secret,driver.design);api.remodel()};
  let savedLaps='3';
- const extended=i=>i>=32&&i<=35;
+ const extended=i=>i===NORTH||i>=32&&i<=35;
  const opponents=$('opponents');
  for(let n=1;n<=9;n++)option(opponents,n+(n===1?' opponent':' opponents'),n);
  const query=new URLSearchParams(location.search);
@@ -59,6 +61,12 @@ export function season(api){
   $('mapBadge').textContent='MAPS · '+map.category.label.toUpperCase()+' · '+map.number+' / '+trackOrder.length;
   $('mapLabel').textContent=courses[i].name;
   $('description').textContent=page==='story'?legends[i]+'  Finish ★   Top 3 ★★   Win ★★★':description(i);
+  if(northern[i])for(const id of ['trackInfo','description']){
+   const btn=make('button','Route guide ›');
+   btn.type='button';btn.className='browseRoute';btn.setAttribute('aria-haspopup','dialog');
+   btn.onclick=()=>showAtlas(i);
+   $(id).append(' ',btn)
+  }
   if(i===RING)$('description').textContent='Nordschleife • 20.832 km • 82° banking';
   if(i===RING)for(const id of ['trackInfo','description']){
    const link=make('a','© OpenStreetMap contributors');
@@ -240,6 +248,7 @@ export function season(api){
  const link=query.get('track');
  const routes=new Map([['sunny',5],['halloween',6],['summit',SUMMIT],['moon',MOON],['ring',RING],['silverstone',10],['goodwood',11],['great-ocean-road',12],['ned',19],['polly',20],['jesse',21],['jessie',21]]);
  courses.forEach((course,id)=>{if(course.slug)routes.set(course.slug,id)});
+ routes.set('nc500',NORTH);routes.set('waw',routes.get('wild-atlantic-way'));
  routes.set('poznań',routes.get('poznan'));
  routes.set('route66',13);routes.set('cape',22);routes.set('arctic-ice-road',14);
  choose(routes.get(link)??0);pitch();

@@ -28,7 +28,7 @@ Solo also offers time trials and practice. Practice is endless on circuits and e
 
 ## Choose a map
 
-Tap the map name on the home screen or **Maps** in Solo or Race Friends. Each of the 40 maps has an in-game preview. All are available immediately. The same numbers appear in the gallery, selector and home screen. Saved times, Story stars and old links use the original track IDs.
+Tap the map name on the home screen or **Maps** in Solo or Race Friends. Each of the 42 maps has an in-game preview. All are available immediately. The same numbers appear in the gallery, selector and home screen. Saved times, Story stars and old links use the original track IDs.
 
 | Maps | Category | What to expect |
 | --- | --- | --- |
@@ -36,15 +36,15 @@ Tap the map name on the home screen or **Maps** in Solo or Race Friends. Each of
 | 09–10 | Classics | Sunny and Halloween keep their original karts |
 | 11–16 | Race circuits | Nürburgring, Silverstone, Goodwood, Spa-Francorchamps, Monza and Suzuka |
 | 17–22 | City races | London, Paris, Poznań, Rome, Budapest and New York |
-| 23–32 | Road trips | Ten one-way drives from the Silk Road to the Andes |
-| 33–37 | Australia | Great Ocean Road, Nullarbor Run, Western Australia, East Coast and Red Centre |
-| 38–40 | Family | Ned’s Yeti Peak, Polly’s Rainbow Realm and Jesse’s Web City |
+| 23–34 | Road trips | Eleven one-way drives including the Wild Atlantic Way, plus the North Coast 500 loop |
+| 35–39 | Australia | Great Ocean Road, Nullarbor Run, Western Australia, East Coast and Red Centre |
+| 40–42 | Family | Ned’s Yeti Peak, Polly’s Rainbow Realm and Jesse’s Web City |
 
-Western Australia, East Coast and Red Centre offer a choice of **Loop** or **One way**. These extra options give 43 playable layouts in total. [Track and sound credits](docs/credits.html).
+Western Australia, East Coast and Red Centre offer a choice of **Loop** or **One way**. These extra options give 45 playable layouts in total. [Track and sound credits](docs/credits.html).
 
 ## Lava Mountain
 
-[Race the eruption](https://timsayer.github.io/neds-car/?track=lava&v=19). Climb the volcanic ridge, weave through the lava tubes and cross six bridges. Watch the yellow arrow under the elevation graph. It points to the clear side of the road. Twelve runners come downhill in pairs. If you get too close, your kart brakes and recoils before contact. The thirteen lava flows change width and cancel your boost if you clip one.
+[Race the eruption](https://timsayer.github.io/neds-car/?track=lava&v=20). Climb the volcanic ridge, weave through the lava tubes and cross six bridges. Watch the yellow arrow under the elevation graph. It points to the clear side of the road. Twelve runners come downhill in pairs. If you get too close, your kart brakes and recoils before contact. The thirteen lava flows change width and cancel your boost if you clip one.
 
 ## Race circuits
 
@@ -52,20 +52,20 @@ The three new circuits start at one lap. The distance beside the elevation graph
 
 | Circuit | Lap | What to look for | Time |
 | --- | --- | --- | --- |
-| [Spa-Francorchamps](https://timsayer.github.io/neds-car/?track=spa&v=19) | 7.004 km | Dip through Eau Rouge, climb Raidillon and head into the Ardennes forest | 2 min 06 s |
-| [Monza](https://timsayer.github.io/neds-car/?track=monza&v=19) | 5.793 km | Pass the classic cars and drive under the old banking on the run to Ascari | 2 min 03 s |
-| [Suzuka](https://timsayer.github.io/neds-car/?track=suzuka&v=19) | 5.807 km | Follow the Esses, cross the figure of eight at two heights and return to the Ferris wheel | 2 min 02 s |
+| [Spa-Francorchamps](https://timsayer.github.io/neds-car/?track=spa&v=20) | 7.004 km | Dip through Eau Rouge, climb Raidillon and head into the Ardennes forest | 2 min 06 s |
+| [Monza](https://timsayer.github.io/neds-car/?track=monza&v=20) | 5.793 km | Pass the classic cars and drive under the old banking on the run to Ascari | 2 min 03 s |
+| [Suzuka](https://timsayer.github.io/neds-car/?track=suzuka&v=20) | 5.807 km | Follow the Esses, cross the figure of eight at two heights and return to the Ferris wheel | 2 min 02 s |
 
 ## City circuits
 
 City races default to one lap. In the chase view, the camera glances towards nearby landmarks. The race map shows the river. Watch the yellow warnings for a police checkpoint or a crowd on a traffic island. Follow the arrow to pass on the open side. If you get too close the kart slows and steers away from the visitors.
 
-* [London](https://timsayer.github.io/neds-car/?track=london&v=19) starts southbound at Tower Bridge. Head past the Shard and Borough Market, take Southwark Bridge onto the north bank and follow the Embankment. Cross Waterloo Bridge to the London Eye. Take Westminster Bridge towards Big Ben, then return by Whitehall, Trafalgar Square, Fleet Street, St Paul’s and the Tower of London. A simulated Beginner lap took 2 min 9 s with boosts and 2 min 18 s without.
-* [Paris](https://timsayer.github.io/neds-car/?track=paris&v=19) runs down the Champs-Élysées to Concorde, then past the Madeleine, Palais Garnier and the Louvre. Pont d’Arcole and Petit Pont take you across the two arms of the Seine via Notre-Dame. Continue to the Panthéon and Orsay, then cross Pont Royal and Pont Alexandre III for Les Invalides. Pass the Eiffel Tower, take Pont d’Iéna to the Trocadéro and return past the Arc de Triomphe. A simulated Beginner lap took 2 min 26 s with boosts and 2 min 37 s without.
-* [Poznań](https://timsayer.github.io/neds-car/?track=poznan&v=19) leaves Plac Wolności for the Old Market Square. Look up at the Town Hall for the goats. Cross the Warta and Cybina past the cathedral, then follow the miniature train and rowers around Lake Malta to the Lech brewery. Cross the Warta again for Stary Browar, the Imperial Castle, the fairgrounds and the stadium. The return runs past Lake Rusałka, the church of St Padre Pio and the brick and timber houses of Nowy Strzeszyn. Look for the cycle path, shops, square and park before heading back through Jeżyce. On the last part of the lap, the paw sign points left towards the cheering crowd in Nowy Strzeszyn. Look for balloons by the house and two illustrated Logan posters along the way. A simulated Beginner lap took 2 min 36 s with boosts and 2 min 47 s without.
-* [Rome](https://timsayer.github.io/neds-car/?track=rome&v=19) passes the Colosseum, Trevi Fountain and Pantheon. Cross Ponte Sant’Angelo towards the castle, drive past St Peter’s and cross the Tiber again on Ponte Palatino.
-* [Budapest](https://timsayer.github.io/neds-car/?track=budapest&v=19) takes the Chain Bridge to Castle Hill. Return over Liberty Bridge for the opera house, Heroes’ Square and Parliament. Look for the yellow tram on the Pest bank.
-* [New York](https://timsayer.github.io/neds-car/?track=new-york&v=19) leaves Brooklyn Heights via the Brooklyn Bridge. Follow the waterfront past One World Trade Center, visit Times Square, then head back through Chinatown to Manhattan Bridge.
+* [London](https://timsayer.github.io/neds-car/?track=london&v=20) starts southbound at Tower Bridge. Head past the Shard and Borough Market, take Southwark Bridge onto the north bank and follow the Embankment. Cross Waterloo Bridge to the London Eye. Take Westminster Bridge towards Big Ben, then return by Whitehall, Trafalgar Square, Fleet Street, St Paul’s and the Tower of London. A simulated Beginner lap took 2 min 9 s with boosts and 2 min 18 s without.
+* [Paris](https://timsayer.github.io/neds-car/?track=paris&v=20) runs down the Champs-Élysées to Concorde, then past the Madeleine, Palais Garnier and the Louvre. Pont d’Arcole and Petit Pont take you across the two arms of the Seine via Notre-Dame. Continue to the Panthéon and Orsay, then cross Pont Royal and Pont Alexandre III for Les Invalides. Pass the Eiffel Tower, take Pont d’Iéna to the Trocadéro and return past the Arc de Triomphe. A simulated Beginner lap took 2 min 26 s with boosts and 2 min 37 s without.
+* [Poznań](https://timsayer.github.io/neds-car/?track=poznan&v=20) leaves Plac Wolności for the Old Market Square. Look up at the Town Hall for the goats. Cross the Warta and Cybina past the cathedral, then follow the miniature train and rowers around Lake Malta to the Lech brewery. Cross the Warta again for Stary Browar, the Imperial Castle, the fairgrounds and the stadium. The return runs past Lake Rusałka, the church of St Padre Pio and the brick and timber houses of Nowy Strzeszyn. Look for the cycle path, shops, square and park before heading back through Jeżyce. On the last part of the lap, the paw sign points left towards the cheering crowd in Nowy Strzeszyn. Look for balloons by the house and two illustrated Logan posters along the way. A simulated Beginner lap took 2 min 36 s with boosts and 2 min 47 s without.
+* [Rome](https://timsayer.github.io/neds-car/?track=rome&v=20) passes the Colosseum, Trevi Fountain and Pantheon. Cross Ponte Sant’Angelo towards the castle, drive past St Peter’s and cross the Tiber again on Ponte Palatino.
+* [Budapest](https://timsayer.github.io/neds-car/?track=budapest&v=20) takes the Chain Bridge to Castle Hill. Return over Liberty Bridge for the opera house, Heroes’ Square and Parliament. Look for the yellow tram on the Pest bank.
+* [New York](https://timsayer.github.io/neds-car/?track=new-york&v=20) leaves Brooklyn Heights via the Brooklyn Bridge. Follow the waterfront past One World Trade Center, visit Times Square, then head back through Chinatown to Manhattan Bridge.
 
 In Poznań’s chase view, Edd and Marta wave and Logan looks around before the countdown camera returns to the kart. The shorter Poznań circuit keeps the same street sequence and has its own solo records. Earlier times remain on the device. The house and its sign are a fictional stop. There is no real house number or address in the game. The characters and posters are original game models and illustrations.
 
@@ -77,19 +77,25 @@ These are compressed, hand-built scenic drives. The towns are in driving order, 
 
 Choose **Solo** for a time trial, practice or a race against up to nine computer drivers. Choose **Race Friends** for two to eight players.
 
-| One-way route | What to look for | Approximate time |
+| Route | What to look for | Approximate time |
 | --- | --- | --- |
-| [Land’s End to John o’ Groats](https://timsayer.github.io/neds-car/?track=lands-end&v=19) | Exeter’s quayside and twin cathedral towers, Taunton’s market and cricket ground, the Avon Gorge beneath Clifton Suspension Bridge and the Forth crossings. | 3 min 54 s |
-| [Nullarbor Run](https://timsayer.github.io/neds-car/?track=nullarbor&v=19) | Start at Ceduna’s oyster, pass the Penong windmills, a giant wombat and whales at Head of Bight, then race through to Norseman. | 4 min 52 s with three stops |
-| [Cape Town to Cairo](https://timsayer.github.io/neds-car/?track=cape-to-cairo&v=19) | Climb out of the Big Hole, pass the Three Dikgosi in Gaborone and cross the gorge at Victoria Falls on the way north. | 5 min 39 s |
-| [Route 66](https://timsayer.github.io/neds-car/?track=route-66&v=19) | Cross the Mississippi on the bent Chain of Rocks Bridge, then look out for Tulsa’s Blue Dome and the Mojave’s Joshua trees. | 5 min 5 s |
-| [Arctic Ice Road](https://timsayer.github.io/neds-car/?track=arctic&v=19) | Pass the sternwheeler in Whitehorse, the dredge near Dawson and the ice-cored hills outside Tuktoyaktuk. | 4 min 49 s |
-| [Venice to the Dolomites](https://timsayer.github.io/neds-car/?track=venice&v=19) | Cross the lagoon, drive past the arcades and bell towers of the Veneto and climb through Cortina to Passo Giau. | 4 min 53 s |
-| [Silk Road](https://timsayer.github.io/neds-car/?track=silk-road&v=19) | Watch the Bosphorus ferries, pass the Registan and the grape trellises at Turpan, then drive through the gate at Jiayuguan on the way to Xi’an. | 5 min 17 s |
-| [Pacific Coast Highway](https://timsayer.github.io/neds-car/?track=pacific-coast&v=19) | Drive from San Francisco via the Santa Cruz boardwalk and Big Sur to the pier in Santa Monica | 2 min 42 s |
-| [South Island](https://timsayer.github.io/neds-car/?track=south-island&v=19) | Leave Queenstown beside the lake, pass the Kingston Flyer and emerge from Homer Tunnel on the descent to Milford Sound | 2 min 46 s |
-| [Atlantic Road & Trollstigen](https://timsayer.github.io/neds-car/?track=atlantic-road&v=19) | Cross Norway’s island bridges, drive along a ferry deck and climb past Stigfossen waterfall | 2 min 49 s |
-| [Across the Andes](https://timsayer.github.io/neds-car/?track=andes&v=19) | Head west from Mendoza via Puente del Inca, the border tunnel and the switchbacks of Los Caracoles to Los Andes | 2 min 50 s |
+| [Land’s End to John o’ Groats](https://timsayer.github.io/neds-car/?track=lands-end&v=20) | Exeter’s quayside and twin cathedral towers, Taunton’s market and cricket ground, the Avon Gorge beneath Clifton Suspension Bridge and the Forth crossings. | 3 min 54 s |
+| [Nullarbor Run](https://timsayer.github.io/neds-car/?track=nullarbor&v=20) | Start at Ceduna’s oyster, pass the Penong windmills, a giant wombat and whales at Head of Bight, then race through to Norseman. | 4 min 52 s with three stops |
+| [Cape Town to Cairo](https://timsayer.github.io/neds-car/?track=cape-to-cairo&v=20) | Climb out of the Big Hole, pass the Three Dikgosi in Gaborone and cross the gorge at Victoria Falls on the way north. | 5 min 39 s |
+| [Route 66](https://timsayer.github.io/neds-car/?track=route-66&v=20) | Cross the Mississippi on the bent Chain of Rocks Bridge, then look out for Tulsa’s Blue Dome and the Mojave’s Joshua trees. | 5 min 5 s |
+| [Arctic Ice Road](https://timsayer.github.io/neds-car/?track=arctic&v=20) | Pass the sternwheeler in Whitehorse, the dredge near Dawson and the ice-cored hills outside Tuktoyaktuk. | 4 min 49 s |
+| [Venice to the Dolomites](https://timsayer.github.io/neds-car/?track=venice&v=20) | Cross the lagoon, drive past the arcades and bell towers of the Veneto and climb through Cortina to Passo Giau. | 4 min 53 s |
+| [Silk Road](https://timsayer.github.io/neds-car/?track=silk-road&v=20) | Watch the Bosphorus ferries, pass the Registan and the grape trellises at Turpan, then drive through the gate at Jiayuguan on the way to Xi’an. | 5 min 17 s |
+| [Pacific Coast Highway](https://timsayer.github.io/neds-car/?track=pacific-coast&v=20) | Drive from San Francisco via the Santa Cruz boardwalk and Big Sur to the pier in Santa Monica | 2 min 42 s |
+| [South Island](https://timsayer.github.io/neds-car/?track=south-island&v=20) | Leave Queenstown beside the lake, pass the Kingston Flyer and emerge from Homer Tunnel on the descent to Milford Sound | 2 min 46 s |
+| [Atlantic Road & Trollstigen](https://timsayer.github.io/neds-car/?track=atlantic-road&v=20) | Cross Norway’s island bridges, drive along a ferry deck and climb past Stigfossen waterfall | 2 min 49 s |
+| [Across the Andes](https://timsayer.github.io/neds-car/?track=andes&v=20) | Head west from Mendoza via Puente del Inca, the border tunnel and the switchbacks of Los Caracoles to Los Andes | 2 min 50 s |
+| [Wild Atlantic Way](https://timsayer.github.io/neds-car/?track=wild-atlantic-way&v=20) | Start at Muff in Donegal. Pass Malin Head, Galway, the Cliffs of Moher, the Shannon estuary and the cable car at Dursey on the way to Kinsale. | 6 min 2 s |
+| [North Coast 500](https://timsayer.github.io/neds-car/?track=north-coast-500&v=20) | Loop clockwise from Inverness Castle over Bealach na Bà to Applecross, then via Ullapool, Kylesku, Durness, John o’ Groats, Dunrobin Castle and Kessock Bridge. | 4 min 57 s |
+
+Select **Route guide** in Solo or Race Friends to explore these two coastlines. Tap a point on the map or search the stops. The navigator follows approximate geographic waypoints while the race uses gentler bends, compressed distances and some repositioned sights. Scottish detours and offshore destinations appear as views, departure points or signs on the main course.
+
+The Irish drive includes 284 named stops covering all 188 entries in the [printed passport](https://www.govisitinishowen.com/wp-content/uploads/2019/10/WAW-Passport-information.pdf). Look for the 15 signature points and the brown signs with a blue wave. Scotland includes 118 distinct named locations and six bridge or causeway crossings. See the [official NC500 route map](https://www.northcoast500.com/wp-content/uploads/2018/07/NC500-Official-Map.pdf).
 
 **Nullarbor fuel strategy.** A full tank covers just under a third of the trip. Look for the fuel prompt before each of the 11 roadhouses. Steer well left before the lane divider, pass under the canopy between the pumps and follow the boost arrow out. The speed limit costs about four seconds per visit even with the exit boost. Try Nullarbor Roadhouse, Madura and Balladonia. An empty tank cuts speed in half. Beyond the last pumps a reserve lets you finish at 75% speed. Keep clear of the slow three-trailer road trains in the left lane.
 
@@ -101,13 +107,13 @@ For the three drives in the table, choose the format below the course name. **Lo
 
 | Drive | One way | Loop |
 | --- | --- | --- |
-| Western Australia • Perth to Broome | [3 min 28 s](https://timsayer.github.io/neds-car/?track=western-australia-one-way&v=19) | [5 min 1 s](https://timsayer.github.io/neds-car/?track=western-australia&v=19) |
-| East Coast • Melbourne to Port Douglas | [3 min 35 s](https://timsayer.github.io/neds-car/?track=east-coast-one-way&v=19) | [5 min 7 s](https://timsayer.github.io/neds-car/?track=east-coast&v=19) |
-| Red Centre • Darwin to Adelaide | [3 min 32 s](https://timsayer.github.io/neds-car/?track=red-centre-one-way&v=19) | [4 min 56 s](https://timsayer.github.io/neds-car/?track=red-centre&v=19) |
+| Western Australia • Perth to Broome | [3 min 28 s](https://timsayer.github.io/neds-car/?track=western-australia-one-way&v=20) | [5 min 1 s](https://timsayer.github.io/neds-car/?track=western-australia&v=20) |
+| East Coast • Melbourne to Port Douglas | [3 min 35 s](https://timsayer.github.io/neds-car/?track=east-coast-one-way&v=20) | [5 min 7 s](https://timsayer.github.io/neds-car/?track=east-coast&v=20) |
+| Red Centre • Darwin to Adelaide | [3 min 32 s](https://timsayer.github.io/neds-car/?track=red-centre-one-way&v=20) | [4 min 56 s](https://timsayer.github.io/neds-car/?track=red-centre&v=20) |
 
-[Race the Ghan in Red Centre](https://timsayer.github.io/neds-car/?track=red-centre&v=19). Look through the windows of the dining and lounge cars. Other sights include Darwin’s lagoon, Alice Springs Telegraph Station, Uluṟu and the campfire at Manguri. On the coast, look out for the Maheno wreck in Queensland, the banana plantations at Carnarvon and the saltworks at Port Hedland.
+[Race the Ghan in Red Centre](https://timsayer.github.io/neds-car/?track=red-centre&v=20). Look through the windows of the dining and lounge cars. Other sights include Darwin’s lagoon, Alice Springs Telegraph Station, Uluṟu and the campfire at Manguri. On the coast, look out for the Maheno wreck in Queensland, the banana plantations at Carnarvon and the saltworks at Port Hedland.
 
-[Great Ocean Road](https://timsayer.github.io/neds-car/?track=great-ocean-road&v=19) remains a lap race. Keep left on the shared road out to the Twelve Apostles, pass the roundabout checkpoint and return on the same stretch. Opposing drivers can collide. The imaginary glass span has open sides. Going over the edge costs three seconds before the kart returns to the road. A round trip takes about two minutes on Beginner.
+[Great Ocean Road](https://timsayer.github.io/neds-car/?track=great-ocean-road&v=20) remains a lap race. Keep left on the shared road out to the Twelve Apostles, pass the roundabout checkpoint and return on the same stretch. Opposing drivers can collide. The imaginary glass span has open sides. Going over the edge costs three seconds before the kart returns to the road. A round trip takes about two minutes on Beginner.
 
 [Try the ten-kart grid](https://timsayer.github.io/neds-car/?track=great-ocean-road&opponents=9) or set the opponent selector to nine if you have a saved preference. The map puts outbound badges above the route and returning drivers below. Amber highlights show who is approaching from the opposite direction. Look for kangaroos near Eastern View, koalas at Kennett River and in the Otways, dolphins, humpbacks and low-flying gulls. Wildlife is decorative.
 
@@ -132,11 +138,15 @@ Open a link, then choose Solo → Practice for a test drive or Race Friends to s
 
 * [Ned’s Yeti Peak](https://timsayer.github.io/neds-car/?track=ned) climbs 150 metres before the lake jump. Keep your speed up to clear the 86-metre gap. Follow the left and right warnings to dodge the three Yetis. Falling in or getting squashed puts you back on the approach. Look both ways at the figure eight and try the cockpit camera in the full loop.
 * [Polly’s Rainbow Realm](https://timsayer.github.io/neds-car/?track=polly) starts among the horses, dives into a mermaid lagoon, then takes off with winged unicorns. The bubble helmet and rainbow jets switch on automatically. Try the chase camera to see them.
-* [Jesse’s Web City](https://timsayer.github.io/neds-car/?track=jesse) takes you across rooftops and harbour bridges with three original web-swinging heroes. Look for the warning signs and steer around the five rogue robots to keep your speed.
+* [Jesse’s Web City](https://timsayer.github.io/neds-car/?track=jesse&v=20) opens with Spidey, Spin, Ghost-Spider and TRACE-E swinging over the grid. Choose the standard chase camera for this sequence. On the bridges, watch Hulk leap and Iron Man fire up his jets.
+
+**Follow the blue webs.** The heroes mark eight blue spider shields per lap. Steer through one to absorb a single hit within 5.6 seconds. A chime comes from the side where the shield lands. The orange rings mark danger. The yellow name badge points towards a gap and turns blue while protected.
+
+Dodge Black Cat’s pounce, Green Goblin’s pumpkin, Rhino’s charge and Electro’s lightning. Look for Lizard’s potion, Doc Ock’s claws, Sandman’s giant fist and Zola’s spinning leap on the return. Villain positions, shields and collisions are shared by the solo and online race simulations.
 
 ## Lunar Leap
 
-[Race on the Moon](https://timsayer.github.io/neds-car/?track=moon&v=19). On both run-ups steer left for one pad, keep straight for two or hold right through all three pink pads. Each pickup adds speed before take-off. Watch the distance counter as you fly over the crater. Without boosts the ramps still work. The green pools are only eight metres long down the centre and 35 metres long at the sides. Watch for saucers flying alongside both jumps, tractor beams lifting moon rocks, rockets and meteors. The flight paths are visual effects. They leave the launch lanes and low gravity unchanged.
+[Race on the Moon](https://timsayer.github.io/neds-car/?track=moon&v=20). On both run-ups steer left for one pad, keep straight for two or hold right through all three pink pads. Each pickup adds speed before take-off. Watch the distance counter as you fly over the crater. Without boosts the ramps still work. The green pools are only eight metres long down the centre and 35 metres long at the sides. Watch for saucers flying alongside both jumps, tractor beams lifting moon rocks, rockets and meteors. The flight paths are visual effects. They leave the launch lanes and low gravity unchanged.
 
 ## Nürburgring
 

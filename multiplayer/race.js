@@ -1,3 +1,4 @@
+import {NORTH} from '../docs/northern.js';
 import {LAVA} from "../docs/volcano.js";
 import {gpCourses} from "../docs/gptracks.js";
 import {expeditions,twoWay} from '../docs/expeditions.js';
@@ -34,7 +35,7 @@ export function simulate(r,target,inputs){
    // A disconnected kart cannot coast over the line or hit another player.
    if(c.offline){q.speed=0;continue}
    // Temporary hands-free driving keeps the race moving, at a modest pace.
-   q.bot=c.auto?{lane:robotLane(q,r.track===NED?0:i%2?2.65:-2.65,i),targetSpeed:r.track===LAVA?28+level*3:gpCourses[r.track]?gpCourses[r.track].speeds[level]*.8:courses[r.track].city?30+level*3:expeditions[r.track]?(openRoad?31:51)+level*3:r.track===RING?44+level*4:r.track===NED||r.track===GREAT_OCEAN?32:openRoad?29+level*3:12+level*1.5,accel:5}:null;
+   q.bot=c.auto?{lane:robotLane(q,r.track===NED?0:i%2?2.65:-2.65,i),targetSpeed:r.track===NORTH?34+level*3:r.track===LAVA?28+level*3:gpCourses[r.track]?gpCourses[r.track].speeds[level]*.8:courses[r.track].city?30+level*3:expeditions[r.track]?(openRoad?31:51)+level*3:r.track===RING?44+level*4:r.track===NED||r.track===GREAT_OCEAN?32:openRoad?29+level*3:12+level*1.5,accel:5}:null;
    q.railTime=from;
    const e=advance(q,c.input,h,level,night,c.gas,c.brake,items,c.reverse);
    for(const key of ['hit','crash','scare','effect'])if(e[key])q.events[key]=e[key];
