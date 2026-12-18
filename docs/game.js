@@ -9,6 +9,8 @@ import {webHazards,assistX} from './jessepath.js';
 import {coastalWorld} from './coastalworld.js';
 import {NORTH,northern} from './northern.js';
 import {gpWorld} from './gpworld.js';
+import {monacoWorld} from './monacoworld.js';
+import {MONACO} from './monaco.js';
 import {gpCourses} from './gptracks.js';
 import {LAVA} from './volcano.js';
 import {lavaWorld,lavaSky} from './lavaworld.js';
@@ -89,8 +91,8 @@ function selectTrack(id){
  document.body.classList.toggle('on-tour',id===PAMPLONA||!!capitals[id]||!!northern[id]||!!journeys[id]||!!expeditions[id]||id===GREAT_OCEAN);
  if(world)scene.remove(world.root);
  const root=group(scene);root.terrain=true;
- camera.far=id===LAVA?1200:700;
- const detail=id===SANTA?santaWorld(root):id===PAMPLONA?pamplonaWorld(root):id===EIGHT?eightWorld(root):northern[id]?coastalWorld(root):id===LAVA?lavaWorld(root):gpCourses[id]?gpWorld(root):capitals[id]?cityWorld(root):familyWorlds[id]?familyWorlds[id](root):night?darkWorld(root):id===5?{mills:buildTrack(root)}:id===SUMMIT?summitWorld(root):id===MOON?moonWorld(root):id===RING?ringWorld(root):(id===SILVERSTONE||id===GOODWOOD?ukWorld(root):id===GREAT_OCEAN?greatOceanWorld(root):expeditions[id]?australianWorld(root):journeys[id]?journeyWorld(root):landscape(root,id));
+ camera.far=id===LAVA||id===MONACO?1200:700;
+ const detail=id===SANTA?santaWorld(root):id===PAMPLONA?pamplonaWorld(root):id===EIGHT?eightWorld(root):northern[id]?coastalWorld(root):id===LAVA?lavaWorld(root):id===MONACO?monacoWorld(root):gpCourses[id]?gpWorld(root):capitals[id]?cityWorld(root):familyWorlds[id]?familyWorlds[id](root):night?darkWorld(root):id===5?{mills:buildTrack(root)}:id===SUMMIT?summitWorld(root):id===MOON?moonWorld(root):id===RING?ringWorld(root):(id===SILVERSTONE||id===GOODWOOD?ukWorld(root):id===GREAT_OCEAN?greatOceanWorld(root):expeditions[id]?australianWorld(root):journeys[id]?journeyWorld(root):landscape(root,id));
  world={root,...detail,pads:group(root)};
  if(!customKart)remodel();customKart.root.visible=!isClassic(id);
  kart=!isClassic(id)?customKart:night?reaperKart(root):makeKart(root);
@@ -116,7 +118,7 @@ const screens=results({prizeLabel:r=>menu.garage.finishLabel(r),prizeOpen:p=>{go
  retry:()=>{if(run?.online){goHome();net.open()}else{initAudio();begin()}},home:goHome,share:r=>net.share(r)});
 const net=friends({
  host:()=>menu.host(),
- settings:()=>({series:15,night,track,level,count:menu.count,boosts,secret:driver.secret,design:driver.design}),
+ settings:()=>({series:16,night,track,level,count:menu.count,boosts,secret:driver.secret,design:driver.design}),
  prepare:async()=>{initAudio();if(useTilt)useTilt=await tilt.start()},
  preload:id=>selectTrack(id),
  select:(id,n,power)=>{
@@ -358,7 +360,7 @@ function render(dt){
     camera.lookAt(camera.position.clone().addScaledVector(f.dir,8).addScaledVector(f.up,-1.66).addScaledVector(f.right,q.yaw*4));
    }else{
     const clearance=s=>clamp((42-Math.min(wrap(q.s-s),wrap(s-q.s)))/32);
-    const duck=high?Math.max(clearance(24),...(world.underpasses||[]).map(clearance)):0;
+    const duck=high?Math.max(clearance(24),...(world.underpasses||[]).map(clearance),track===MONACO&&q.s>=1560&&q.s<=1907?1:0):0;
     const back=frame(q.s-(high?11:7.6));
     const h=high?12.3-8.7*duck-4.1*wall:3.79+.6*fast;
     camera.position.copy(back.at(q.x*(high?.52:.84),h));

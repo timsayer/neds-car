@@ -38,7 +38,7 @@ export function season(api){
   race:id=>{close();open(false);choose(id)}
  });
  let savedLaps='3';
- const sprint=i=>i===PAMPLONA||courses[i]?.city;
+ const sprint=i=>i===PAMPLONA||courses[i]?.city||courses[i]?.streetGP;
  const extended=i=>i===NORTH||i>=32&&i<=35;
  const opponents=$('opponents');
  for(let n=1;n<=9;n++)option(opponents,n+(n===1?' opponent':' opponents'),n);

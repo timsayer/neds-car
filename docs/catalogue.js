@@ -1,3 +1,4 @@
+import {MONACO} from './monaco.js';
 import {EIGHT} from './eight.js';
 import {SANTA} from './santa.js';
 import {PAMPLONA} from './pamplona.js';
@@ -16,7 +17,7 @@ export const categories=[
  {key:'theme',label:'Themed',ids:[...tours.keys(),SUMMIT,MOON,LAVA,EIGHT,SANTA]},
  {key:'classic',label:'Classics',ids:menuIds.filter(isClassic)},
  {key:'circuit',label:'Race circuits',ids:[RING,SILVERSTONE,GOODWOOD,SPA,MONZA,SUZUKA]},
- {key:'city',label:'City races',ids:menuIds.filter(id=>courses[id].city||id===PAMPLONA)},
+ {key:'city',label:'City races',ids:menuIds.filter(id=>courses[id].city||id===PAMPLONA||id===MONACO)},
  {key:'road',label:'Road trips',ids:menuIds.filter(id=>id===NORTH||journeys[id]&&id!==NULLARBOR)},
  {key:'australia',label:'Australia',ids:[GREAT_OCEAN,NULLARBOR,...menuIds.filter(id=>expeditions[id])]},
  {key:'family',label:'Family',ids:family}
@@ -56,7 +57,7 @@ function subtitle(id){
   [EIGHT]:'Figure of eight',[PAMPLONA]:'Running of the bulls',[SANTA]:'Sleigh chase',
   [LONDON]:'England',[PARIS]:'France',[POZNAN]:'Poland',
   [LAVA]:'Escape the eruption',[SPA]:'Belgium',[MONZA]:'Italy',[SUZUKA]:'Japan',
-  36:'Italy',37:'Hungary',38:'USA'
+  36:'Italy',37:'Hungary',38:'USA',[MONACO]:'Monte Carlo • Grand Prix'
  }[id]
 }
 function tag(name,value){

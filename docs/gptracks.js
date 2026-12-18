@@ -9,6 +9,7 @@
 // https://www.monzanet.it/en/circuit/
 // https://www.suzukacircuit.jp/eng/course_s/
 // https://www.formula1.com/en/latest/article/highs-and-lows-which-f1-track-has-the-most-elevation-changes-.7I9JEcBw3R2AqXbnJ6hyvc
+import {MONACO,monaco} from './monaco.js';
 export const SPA=33,MONZA=34,SUZUKA=35;
 const spaPath=[
  [0,0,0],[0,55,1.3],[0,109.1,2.4],[0,164.1,3.4],[0,218.2,4.3],[0,273,5],
@@ -87,6 +88,7 @@ const suzukaPath=[
  [64.3,-204.5,6.9],[40.4,-176.5,5.9],[21.3,-140.2,4.8],[6.3,-92.6,3.2],[0,-45,1.6]
 ];
 export const gpCourses={
+ [MONACO]:monaco,
  [SPA]:{id:SPA,name:'Spa-Francorchamps',slug:'spa',theme:'spa',path:spaPath,banks:3.1,length:7004,speeds:[48,60,74],
   feature:'Belgium • Eau Rouge and Raidillon • Ardennes forest',
   corners:[[388,'La Source'],[1038,'Eau Rouge'],[1190,'Raidillon'],[1590,'Kemmel'],[2436,'Les Combes'],[2670,'Malmedy'],[3050,'Bruxelles'],[3312,'No Name'],[3840,'Pouhon'],[4516,'Fagnes'],[4970,'Stavelot'],[5180,'Paul Frère'],[6200,'Blanchimont'],[6760,'Bus Stop']]},

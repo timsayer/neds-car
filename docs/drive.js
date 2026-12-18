@@ -4,6 +4,7 @@ import {PAMPLONA,bullStep} from './pamplona.js';
 import {NORTH,WILD} from './northern.js';
 import {LAVA,lavaStep,lavaPads} from './volcano.js';
 import {gpCourses} from './gptracks.js';
+import {MONACO} from './monaco.js';
 import {yieldLane,capitals} from './capitals.js';
 import {expeditions,twoWay,meetingAt,checkpoint,sandDrag,strand,tideLine,outward,HALF} from './expeditions.js';
 import {ghanStep} from './ghan.js';
@@ -91,6 +92,11 @@ function ringPads(){
  })
 }
 function regularPads(){
+ if(current===MONACO){
+  // The harbour straights and corner exits are rewarded; leave braking
+  // space before the hairpin, chicanes and Rascasse.
+  return [55,215,338,490,595,687,890,958,1382,1567,1665,1785,1918,2155,2255,2410,2580,2747,3060,3195].map((s,i)=>({s,x:i%3?0:(i%2?1.2:-1.2),type:'boost',lanes:i%3?3:2,span:i%3?4.5:3.15}));
+ }
  const list=[];
  let index=0;
  for(let s=57;s<length-34;s+=58){

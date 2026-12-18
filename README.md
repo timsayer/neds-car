@@ -20,6 +20,10 @@ Finish races, story stages, time trials or ranked races with friends to earn lap
 
 Eight new human drivers are ready to race immediately. Beat the sleigh in a solo **Race Santa** to unlock Santa. Win **Jesse’s Web City** three times against computer drivers or in ranked races with friends to unlock Spidey. Choose any difficulty. Both challenges start with version 22.
 
+## Monaco Grand Prix
+
+City race, 3.337 km. Race the uphill Casino Square, Fairmont hairpin, Portier, tunnel, Nouvelle Chicane, Tabac, pool complex and La Rascasse. Braking zones are kept clear of the boost strips. The kart-sized street geometry and elevations are adapted for play. [Race Monaco](https://timsayer.github.io/neds-car/?track=monaco&v=23).
+
 ## Race friends
 
 The host chooses a circuit, difficulty, 1, 3, 5 or 10 laps and whether boost pads appear. Share the room link or six digits privately. Up to eight drivers can enter before the start. Guests tap Ready, then the host starts. A free starting grid has no computer entries. If the host leaves the lobby another connected player can start.

@@ -12,7 +12,7 @@ async function test(){
   }
   const shot=async(p,label)=>{if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+label+'.png'})};
   const name=process.env.CIRCUIT||(process.env.SUMMIT?'summit':'');
-  const id={summit:7,moon:8,ring:9,silverstone:10,goodwood:11,'great-ocean-road':12,'route-66':13,arctic:14,venice:15,'lands-end':16,nullarbor:17,'silk-road':18,ned:19,polly:20,jesse:21,'cape-to-cairo':22,'western-australia':23,'east-coast':24,'red-centre':25,'western-australia-one-way':26,'east-coast-one-way':27,'red-centre-one-way':28,london:29,paris:30,poznan:31,lava:32,spa:33,monza:34,suzuka:35,rome:36,budapest:37,'new-york':38,'pacific-coast':39,'south-island':40,'atlantic-road':41,andes:42,'wild-atlantic-way':43,'north-coast-500':44,'crash-eight':45,pamplona:46,santa:47}[name]||0;
+  const id={summit:7,moon:8,ring:9,silverstone:10,goodwood:11,'great-ocean-road':12,'route-66':13,arctic:14,venice:15,'lands-end':16,nullarbor:17,'silk-road':18,ned:19,polly:20,jesse:21,'cape-to-cairo':22,'western-australia':23,'east-coast':24,'red-centre':25,'western-australia-one-way':26,'east-coast-one-way':27,'red-centre-one-way':28,london:29,paris:30,poznan:31,lava:32,spa:33,monza:34,suzuka:35,rome:36,budapest:37,'new-york':38,'pacific-coast':39,'south-island':40,'atlantic-road':41,andes:42,'wild-atlantic-way':43,'north-coast-500':44,'crash-eight':45,pamplona:46,santa:47,monaco:48}[name]||0;
   const a=await create(root+(name?'?track='+name:''),844,390);
   await shot(a,'home');await a.click('#friends');
   assert.equal(await a.inputValue('#circuit'),String(id>=26&&id<=28?id-3:id));
@@ -20,7 +20,7 @@ async function test(){
   if(id>=39&&id<=43||id>=13&&id<=18||id===22||id>=26&&id<=28){
    assert(await a.isDisabled('#lapChoice'));assert.equal(await a.inputValue('#lapChoice'),'1')
   }else{
-   if(id===29||id===30||id===31||id>=36&&id<=38||id===46)assert.equal(await a.inputValue('#lapChoice'),'3');
+   if(id===29||id===30||id===31||id>=36&&id<=38||id===46||id===48)assert.equal(await a.inputValue('#lapChoice'),'3');
    if(id===45||id===47)assert.equal(await a.inputValue('#lapChoice'),id===45?'10':'1');
    await a.selectOption('#lapChoice','1')
   }
@@ -47,7 +47,7 @@ async function test(){
   if(process.env.DROP_FIRST)assert(await b.evaluate(()=>window.dropped));
   await a.waitForSelector('#readyBtn:enabled');await shot(a,'friends');
   await a.click('#readyBtn');
-  for(const p of [a,b]){await p.waitForSelector('[data-state="drive"] #hud');assert.equal(await p.locator('#gaps>div').count(),1);assert.equal(await p.locator('.night').count(),0);assert.equal(await p.locator('#terrain').isVisible(),[7,8,9,19,32,33,34,35].includes(id))}
+  for(const p of [a,b]){await p.waitForSelector('[data-state="drive"] #hud');assert.equal(await p.locator('#gaps>div').count(),1);assert.equal(await p.locator('.night').count(),0);assert.equal(await p.locator('#terrain').isVisible(),[7,8,9,19,32,33,34,35,48].includes(id))}
   await a.keyboard.down('ArrowRight');await b.keyboard.down('ArrowLeft');
   await a.waitForTimeout(750);await a.keyboard.up('ArrowRight');await b.keyboard.up('ArrowLeft');
   await shot(a,'driving');await shot(b,'racing');console.log('Two mobile screens joined through a link and drove together on',name||'Alpine Blue');

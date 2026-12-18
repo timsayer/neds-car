@@ -17,14 +17,15 @@ for(const track of courses.keys()){
   let issue;
   const ws={send(){},close(code,reason){issue=reason}};
   const player=room.join(ws,{t:'join',ticket:host?room.owner:'new'+series,track:host?track:0,
-   secret:(host?'0':series.toString(16)).repeat(32),name:host?'RED':series===11?'BLUE':series===12?'LIME':series===13?'GOLD':series===14?'PINK':'JADE',level:0,night:track===6,count:1,boosts:true,series});
+   secret:(host?'aa':series.toString(16).padStart(2,'0')).repeat(16),name:host?'RED':series===11?'BLUE':series===12?'LIME':series===13?'GOLD':series===14?'PINK':series===15?'JADE':'SILVER',level:0,night:track===6,count:1,boosts:true,series});
   return {player,issue}
  }
  try{
   if(changed||track>=32||fresh)assert.match(join(11,true).issue,/Refresh/);
   if(fresh)assert.match(join(13,true).issue,/Refresh/);
   if(sprint)assert.match(join(14,true).issue,/Refresh/);
-  assert(join(15,true).player,'current client can host '+track);
+  if(track===48)assert.match(join(15,true).issue,/Refresh/);
+  assert(join(16,true).player,'current client can host '+track);
   assert.equal(room.track,track);
   if(fresh||track>=32)assert.match(join(12,false).issue,/Refresh/);
   else assert(join(12,false).player,'previous client can still join '+track);
@@ -35,7 +36,9 @@ for(const track of courses.keys()){
   else assert(join(13,false).player);
   if(sprint)assert.match(join(14,false).issue,/Refresh/);
   else assert(join(14,false).player);
-  assert(join(15,false).player,'current client can join '+track)
+  if(track===48)assert.match(join(15,false).issue,/Refresh/);
+  else assert(join(15,false).player,'previous client can join '+track);
+  assert(join(16,false).player,'current client can join '+track)
  }finally{clearInterval(room.timer)}
 }
 assert.equal(revised,5);

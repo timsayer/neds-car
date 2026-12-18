@@ -4,17 +4,17 @@ import {expeditions} from '../docs/expeditions.js';
 import {categories,trackOrder,listing,baseId,description,adjacentTrack} from '../docs/catalogue.js';
 
 assert.deepEqual(categories.map(x=>x.label),['Themed','Classics','Race circuits','City races','Road trips','Australia','Family']);
-assert.deepEqual(categories.map(x=>x.ids.length),[10,2,6,7,12,5,3]);
+assert.deepEqual(categories.map(x=>x.ids.length),[10,2,6,8,12,5,3]);
 const au=categories.find(x=>x.key==='australia');
 assert.deepEqual(au.ids,[GREAT_OCEAN,NULLARBOR,23,24,25]);
-assert.deepEqual(au.ids.map(id=>listing(id).number),['38','39','40','41','42']);
+assert.deepEqual(au.ids.map(id=>listing(id).number),['39','40','41','42','43']);
 for(const trip of Object.values(expeditions)){
  assert.equal(listing(trip.id).category,au);
  assert.equal(listing(trip.id),listing(trip.base))
 }
 assert.deepEqual(categories.find(x=>x.key==='family').ids,family);
 assert.deepEqual(categories.find(x=>x.key==='classic').ids,menuIds.filter(isClassic));
-assert.deepEqual(categories.find(x=>x.key==='city').ids,menuIds.filter(id=>courses[id].city||id===46));
+assert.deepEqual(categories.find(x=>x.key==='city').ids,menuIds.filter(id=>courses[id].city||id===46||id===48));
 assert.equal(listing(31).name,'Poznań');
 assert.equal(listing(31).number,'21');
 assert.equal(tours.length,5);
