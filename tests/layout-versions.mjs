@@ -14,11 +14,11 @@ for(const track of courses.keys()){
  if(changed)revised++;
  const room=new RaceRoom({},{});
  room.owner='host';
- function join(series,host,rings=false){
+ function join(series,host,rings=false,london=3){
   let issue;
   const ws={send(){},close(code,reason){issue=reason}};
   const player=room.join(ws,{t:'join',ticket:host?room.owner:'new'+series,track:host?track:0,
-   secret:(host?'aa':rings?'ab':series.toString(16).padStart(2,'0')).repeat(16),name:host?'RED':rings?'OLIVE':series===11?'BLUE':series===12?'LIME':series===13?'GOLD':series===14?'PINK':series===15?'JADE':'SILVER',level:0,night:track===6,count:1,boosts:true,series,rings});
+   secret:(host?'aa':rings?'ab':series.toString(16).padStart(2,'0')).repeat(16),name:host?'RED':rings?'OLIVE':series===11?'BLUE':series===12?'LIME':series===13?'GOLD':series===14?'PINK':series===15?'JADE':'SILVER',level:0,night:track===6,count:1,boosts:true,series,rings,london});
   return {player,issue}
  }
  try{
@@ -37,9 +37,11 @@ for(const track of courses.keys()){
    assert(join(16,false,RINGS_LAYOUT).player);
    continue
   }
+  if(track===29)assert.match(join(16,true,false,2).issue,/Refresh/);
   if(track===48)assert.match(join(15,true).issue,/Refresh/);
   assert(join(16,true).player,'current client can host '+track);
   assert.equal(room.track,track);
+  if(track===29)assert.match(join(16,false,false,2).issue,/Refresh/);
   if(fresh||track>=32)assert.match(join(12,false).issue,/Refresh/);
   else assert(join(12,false).player,'previous client can still join '+track);
   const old=join(11,false);

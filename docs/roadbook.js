@@ -143,7 +143,16 @@ export function roadbook(){
   if(route?.city){
    if(showHouse)warning=d>45?'On the left in '+distance(d):'← Wave to Logan!'
    const obstacle=route.junctions.find(h=>h.s-s>0&&h.s-s<113);
-   if(obstacle)warning=(obstacle.police?'Police':'Tourists')+(obstacle.side>0?' · Keep left':' · Keep right')
+   if(id===29){
+    const zone=route.slowZones.findIndex(z=>s>=z.start-48&&s<z.end+9);
+    if(zone>=0)warning=['↶ Globe circuit','↶ Parliament Square','Through the Tower'][zone];
+    const stops=route.stops;
+    for(const [name,d,label] of [['Borough Market',10,'Pearly King & Queen'],['HMS Belfast',11,'HMS Belfast'],['Golden Hinde',-2,'Golden Hinde'],['Parliament Square west',20,'Nelson Mandela'],['Churchill',18,'Winston Churchill']]){
+     const ahead=stops.find(a=>a.name===name).s+d-s;
+     if(ahead<40&&ahead> -6)warning=label
+    }
+   }
+   if(obstacle)warning=(obstacle.kind||(obstacle.police?'Police':'Tourists'))+(obstacle.side>0?' · Keep left':' · Keep right')
   }
   if(id===NULLARBOR){
    const fuel=q.fuel??100;

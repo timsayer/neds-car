@@ -5,13 +5,25 @@ import {newYork} from './hudson.js';
 // The same projection positions the river, road and buildings on both clients.
 import {projectPoznan,poznanLine,poznanTraffic} from './poznanroute.js';
 export const LONDON=29,PARIS=30,POZNAN=31;
+// The two one-way circuits are part of the measured route. Latitude
+// increases northwards. Positive angular travel is anticlockwise.
+export const LONDON_LAYOUT=3;
+export const squareCentre=[51.50074,-.12681],globeCentre=[51.50666,-.09698];
+function circuit([lat,lon],r,angle,names){
+ return Array.from({length:25},(_,i)=>{
+  const a=angle+i*Math.PI/12;
+  return [lat+r*Math.sin(a)/(111195*.341),lon+r*Math.cos(a)/(111320*Math.cos(51.50815*Math.PI/180)*.341),names[i]]
+ })
+}
 const london=[
  [51.50815,-.07422,'Tower Bridge'],
  [51.50554,-.07540,'Tower Bridge',292],
  [51.50295,-.07658],[51.50203,-.07749,'Tooley Street'],
  [51.50275,-.07885],[51.50406,-.07924],[51.50464,-.08046,'HMS Belfast'],[51.50477,-.08401],[51.50474,-.08546,'The Shard'],
  [51.50562,-.08785],[51.50614,-.08920],[51.50564,-.09078,'Borough Market'],
- [51.50587,-.09256],[51.50664,-.09588,'The Globe'],[51.50736,-.09502],
+ [51.50593,-.09186,'Golden Hinde'],[51.50579,-.09480],[51.50606,-.09561],
+ ...circuit(globeCentre,32,0,{0:'The Globe',8:'Globe riverside',16:'New Globe Walk',24:'Globe exit'}),
+ [51.50723,-.09548],[51.50761,-.09488],
  [51.50881,-.09431,'Southwark Bridge',230],[51.51038,-.09354],
  [51.51090,-.09718,'Upper Thames Street'],[51.51115,-.10079],[51.51158,-.10370,'Blackfriars'],
  [51.51160,-.10588],[51.51125,-.10931,'Temple'],[51.51089,-.11195,'Victoria Embankment'],
@@ -19,8 +31,9 @@ const london=[
  [51.50854,-.11698,'Waterloo Bridge',372],[51.50640,-.11573],
  [51.50553,-.11519,'National Theatre'],[51.50512,-.11563,'South Bank'],[51.50454,-.11641,'Festival Hall'],[51.50306,-.11752,'London Eye'],
  [51.50098,-.11833],[51.50087,-.11931],[51.50079,-.12191,'Westminster Bridge',264],
- [51.50072,-.12495,'Big Ben'],[51.50058,-.12617,'Parliament Square'],
- [51.50084,-.12759],[51.50125,-.12918,'Birdcage Walk'],
+ [51.50095,-.12463,'Big Ben'],[51.50145,-.12574],
+ ...circuit(squareCentre,30,Math.PI/2,{0:'Parliament Square',6:'Parliament Square west',12:'Westminster Abbey',18:'Churchill',24:'Parliament exit'}),
+ [51.50149,-.12803],[51.50125,-.12918,'Birdcage Walk'],
  [51.50115,-.13245,'St James’s Park'],[51.50075,-.13532],[51.50020,-.13805,'Guards Chapel'],
  [51.50039,-.13941,'Changing the Guard'],[51.50122,-.14087,'Buckingham Palace'],[51.50196,-.14133],
  [51.50270,-.14043,'Victoria Memorial'],[51.50289,-.13879],
@@ -38,8 +51,9 @@ const london=[
  [51.51241,-.08587,'Walkie Talkie'],[51.51322,-.08516,'Leadenhall Market'],
  [51.51363,-.08273],[51.51372,-.08037,'The Gherkin'],[51.51351,-.07930],
  [51.51237,-.07951,'Fenchurch Street'],[51.51103,-.08113],
- [51.51013,-.08124,'Tower Hill'],[51.50951,-.07905,'Tower of London'],
- [51.50961,-.07635],[51.50983,-.07443],[51.50943,-.07372]
+ [51.51013,-.08124,'Tower Hill'],[51.50864,-.08031],[51.50812,-.07927,'West Gate'],
+ [51.50798,-.07822],[51.50822,-.07745,'Tower of London'],[51.50891,-.07727],
+ [51.50915,-.07637,'Tower Green'],[51.50904,-.07506],[51.50877,-.07404,'East Gate'],[51.50847,-.07402]
 ];
 const paris=[
  [48.87248,2.29834,'Champs-Élysées'],[48.87156,2.30153],[48.86931,2.30949,'Rond-Point'],
@@ -94,36 +108,58 @@ function build(id,name,slug,feature,line,scale){
     }
    }
   }
-  if(title&&(title!==stops[0]?.name||!i))stops.push({name:title,anchor});
+  if(title&&(title!==stops[0]?.name||!i))stops.push({name:title,anchor,...(id===LONDON?{index:path.length-1}:{})});
   if(metres)bridges.push({name:title,anchor,span:metres*scale})
+ }
+ if(id===LONDON){
+  const arc=[0];
+  for(let j=1;j<=path.length;j++)arc.push(arc[j-1]+distance(path[j-1],path[j%path.length]));
+  for(const stop of stops)stop.fraction=arc[stop.index]/arc.at(-1)
  }
  return {id,name,slug,feature,path,project,scale,bridges,stops,banks:0,city:true}
 }
 const additions={...euroCities,38:newYork};
 export const capitals={
  ...Object.fromEntries(Object.entries(additions).map(([id,c])=>[id,build(+id,c.name,c.slug,c.feature,c.line,c.scale)])),
- 29:build(LONDON,'London','london','Tower Bridge • The Globe • Buckingham Palace • The City',london,.341),
+ 29:build(LONDON,'London','london','Globe circuit • Parliament Square • Buckingham Palace • Tower courtyards',london,.341),
  30:build(PARIS,'Paris','paris','Champs-Élysées • Le Louvre • Five Seine crossings',paris,.296),
  31:build(POZNAN,'Poznań','poznan','Stary Rynek • Malta • Stadium • Strzeszyn',poznanLine,.366)
 };
 
-// Pedestrian islands and marshalled lanes. The visitor stays behind the rope.
-// Karts on the wrong side of the bollards must yield and merge before reaching it.
+// A signed side reserves one half of each junction. Karts approaching on
+// the blocked side yield before they reach a vehicle or a crossing.
 export function junctions(id){
  return capitals[id]?.junctions||[]
 }
 export function prepareJunctions(data){
  const itinerary=additions[data.id]?additions[data.id].traffic:data.id===POZNAN?poznanTraffic:data.id===LONDON?[
-  ['Tooley Street',123,-1],['Borough Market',77,1],['Blackfriars',88,-1],
-  ['London Eye',-39,1],['Whitehall',102,-1],['Strand',209,1],['St Paul’s Cathedral',135,-1],['Monument',-121,1]
+  ['Tooley Street',18,-1,'Taxi'],['Borough Market',-28,1,'Fruit cart'],['Blackfriars',42,-1,'Bus'],
+  ['London Eye',-39,1,'Crossing'],['Whitehall',102,-1,'Police'],['Strand',189,1,'Delivery van'],
+  ['St Paul’s Cathedral',77,-1,'Crossing'],['Monument',-118,1,'Taxi']
  ]:[
   ['Rond-Point',64,-1],['La Madeleine',84,1],['Avenue de l’Opéra',29,-1],
   ['Pont Neuf',85,1],['Rue Saint-Jacques',91,1],['Quai de Conti',44,-1],
   ['Les Tuileries',116,1],['Les Invalides',-85,-1],['Champ de Mars',25,1],['Avenue Kléber',164,-1]
  ];
- data.junctions=itinerary.map(([name,offset,side],i)=>({
-  s:data.stops.find(t=>t.name===name).s+offset,side,police:i%3===2
- }))
+ data.junctions=itinerary.map(([name,offset,side,kind],i)=>({
+  s:data.stops.find(t=>t.name===name).s+offset,side,police:kind?kind==='Police':i%3===2,kind
+ }));
+ if(data.id===LONDON){
+  const at=name=>data.stops.find(item=>item.name===name).s;
+  data.dock=at('Borough Market');
+  data.slowZones=[['The Globe','Globe exit',29],['Parliament Square','Parliament exit',27],['West Gate','East Gate',32]]
+   .map(([a,b,speed])=>({start:at(a),end:at(b),speed}))
+ }
+}
+// Brake on approach, even under boost. Normal acceleration resumes on exit.
+export function londonLimit(s){
+ const distance=Math.abs(s-capitals[LONDON].dock);
+ let limit=distance<119?Math.sqrt(40**2+70*Math.max(0,distance-31)):Infinity;
+ for(const {start,end,speed} of capitals[LONDON].slowZones){
+  const gap=Math.max(0,start-s,s-end);
+  if(gap<120)limit=Math.min(limit,Math.sqrt(speed*speed+70*gap))
+ }
+ return limit
 }
 export function yieldLane(q,id,oldS,ds){
  if(ds<=0)return;

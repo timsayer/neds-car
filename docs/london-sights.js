@@ -203,4 +203,118 @@ export function moreLondon(city){
  add('Lloyd’s Building',51.513006,-.082428,173,p=>tower(p,3));
  add('All Hallows-by-the-Tower',51.509369,-.079312,273,p=>church(p,3));
  add('BT Tower',51.521442,-.138805,0,p=>tower(p,0));
+ culturalLondon(add)
+}
+
+// Major sites off the route, positioned at the centroids of the OSM footprints.
+function culturalLondon(add){
+ add('British Museum',51.519359,-.127113,163,p=>{
+  for(const k of signs){
+   const wing=group(p,k*58,0,0);bays(wing,23,106,22,5,3);
+   portico(wing,55,25,17,5)
+  }
+  for(const z of [-43,43])bays(group(p,0,0,z),94,20,20,16,3);
+  portico(p,56,88,17,18);
+  for(let j=0;j<6;j++)box(p,light,0,1.46-j*.25,58+j*.84,90+j*.86,.5,1.32);
+  for(const k of signs)for(let j=0;j<6;j++){
+   const x=k*(49+j*3.8);
+   cyl(p,iron,x,1.3,61,.22,2.6,.22,6);
+   ball(p,gold,x,2.8,61,.36,.4,.36,.03,6)
+  }
+  // The glass Great Court surrounds the circular Reading Room.
+  ball(p,0xa4ced5,0,17,0,51,9,42,.21,18);
+  for(let i=0;i<32;i++){
+   const a=i*PI/16;
+   rod(p,light,[Math.cos(a)*19,26,Math.sin(a)*19],[Math.cos(a)*48,20,Math.sin(a)*38],.35)
+  }
+  cyl(p,stone,0,14,0,19,28,19,24);ball(p,copper,0,28,0,19,5,19,.08,20)
+ });
+ add('Westminster Cathedral',51.49585,-.139463,310,p=>{
+  bays(p,38,91,28,7,3,brick);
+  for(let j=0;j<13;j++)box(p,stone,0,j*2+1,0,38.6,.64,91.5);
+  for(const z of [-29,0,29]){cyl(p,clay,0,29,z,14,8,14,16);ball(p,copper,0,33,z,14.4,8,14.4,.08,16)}
+  for(let i=-2;i<=2;i++){
+   const x=i*6.4;
+   box(p,iron,x,6,45.95,4.2,11.88,.55);
+   cyl(p,iron,x,11.84,46.1,2.1,.72,2.1,14).rotation.x=PI/2;
+   for(let j=0;j<=12;j++){
+    const a=j*PI/12;
+    box(p,j%2?stone:brick,x+Math.cos(a)*2.61,11.84+Math.sin(a)*2.61,46.31,1.03,.61,.76).rotation.z=a
+   }
+   box(p,light,x+3.18,6,46,1.04,12,1.18)
+  }
+  cyl(p,glass,0,21,46.1,5,.72,5,16).rotation.x=PI/2;
+  for(let j=0;j<8;j++){
+   const a=j*PI/4;
+   rod(p,light,[0,21,46.6],[4.81*Math.cos(a),21+4.81*Math.sin(a),46.6],.21)
+  }
+  const t=group(p,-24,0,36);block(t,brick,11,11,74);
+  for(let j=1;j<22;j++)box(t,light,0,j*3.1,0,11.5,.74,11.5);
+  for(const k of signs)for(const x of [-3,0,3]){
+   box(t,iron,x,68,k*5.74,1.8,7,.39);box(t,iron,k*5.74,68,x,.39,7,1.8)
+  }
+  cyl(t,stone,0,75,0,8,3,8,8);ball(t,copper,0,77,0,7,7,7,.08,10);
+  rod(t,gold,[0,83,0],[0,88,0],.38);rod(t,gold,[-2,86,0],[2,86,0],.38)
+ });
+ add('Royal Opera House',51.512844,-.122519,124,p=>{
+  bays(p,52,73,25,9,4);portico(p,39,36,21,6);
+  block(p,slate,42,39,23,0,-8,25);
+  for(let k of signs){
+   for(let i=-4;i<5;i++)box(p,0x62646a,i*4.6,36,19.55*k-8,.53,22,.63);
+   for(let j=0;j<5;j++)box(p,tin,21*k,43+j*.7,-8,.45,.28,30)
+  }
+  block(p,iron,43,40,.94,0,-8,48);
+  for(let x of [-12,0,12])block(p,slate,7,17,1.5,x,-9,48.8);
+  const hall=group(p,-36,0,1);block(hall,blue,20,66,15);
+  cyl(hall,glass,0,15,0,10,66,10,16).rotation.x=PI/2;
+  for(let z=-33;z<=33;z+=6){
+   cyl(hall,tin,0,15,z,10.19,.44,10.19,16).rotation.x=PI/2;
+   box(hall,light,-10.2,8,z,.53,16,.51)
+  }
+ });
+ add('London Transport Museum',51.512005,-.121259,320,p=>{
+  bays(p,41,52,14,8,2,brick);
+  for(const k of signs){
+   const hall=group(p,k*10.2,0,0);
+   for(const side of signs)box(hall,blue,side*5.2,17,0,12,.93,52).rotation.z=-side*.51;
+   for(let z=-26;z<=26;z+=4)for(const side of signs)
+    rod(hall,iron,[0,20.5,z],[side*10.6,14.57,z],.29);
+   quad(hall,glass,[-10,14,26],[10,14,26],[0,20,26],[0,20,26])
+  }
+  for(const k of signs){
+   const side=face(p,k*20.5,0,k*PI/2);
+   for(let j=-4;j<=4;j++){
+    const x=5.57*j;
+    box(side,light,x-2.66,7,.09,.52,14,.41);
+    box(side,glass,x,5,.11,4.24,8.81,.35);
+    cyl(side,glass,x,9.38,.11,2.13,.34,2.13,12).rotation.x=PI/2;
+    box(side,tin,x,5,.34,.14,9.1,.11);
+    box(side,iron,x,7.2,.34,4.4,.21,.12)
+   }
+   lettering(side,'LONDON TRANSPORT MUSEUM',0,12.26,.47,43,2.4,iron,light)
+  }
+  lettering(p,'TRANSPORT MUSEUM',0,8,26.45,32,3.7,iron,light)
+ });
+ add('Banqueting House',51.504574,-.125916,255,p=>{
+  bays(p,38,23,22,7,2,0xd6c9b2);
+  for(let x=-19;x<=19.1;x+=38/7)for(const y of [6,16]){
+   cyl(p,light,x,y,11.84,.65,9,.53,9);box(p,light,x,y+4.4,11.9,1.55,.7,1.5)
+  }
+  for(let i=0;i<7;i++){
+   let x=38*(i-3)/7;
+   for(const k of signs)rod(p,light,[x,19.95,12],[x+k*2.2,18.9,12],.3)
+  }
+  for(const y of [2,11,21,23])box(p,light,0,y,0,40,.93,25)
+ });
+ add('Guildhall',51.515873,-.091936,172,p=>{
+  bays(p,46,26,22,8,2);for(const k of signs)box(p,slate,0,26,k*6.5,47,1,16).rotation.x=k*.58;
+  for(let i=-3;i<=3;i++){
+   box(p,light,i*7,13,13.5,1.37,26,2);cyl(p,stone,i*7,29,13.5,1.22,8,0,4);
+   if(i===3)continue;
+   const x=i*7+3.5;
+   box(p,glass,x,13,13.25,4,12,.43);
+   for(const k of signs)rod(p,light,[x,22,13.9],[x+k*2.2,19,13.9],.37)
+  }
+  portico(p,16,14,11,4);cyl(p,stone,0,32,0,3,7,3,8);cyl(p,copper,0,39,0,4,10,0,8)
+ })
 }

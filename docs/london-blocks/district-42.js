@@ -1,0 +1,2 @@
+// Map data © OpenStreetMap contributors, ODbL 1.0. See ../LONDON-WORLDBUILDER.md
+export default "AaG9nQEAAAENhaQCyrgCiQWzBewDywKAEOALAjDNBqAJFwQNEekC/wWBAfEBDgmBAcUBWX8Bob2dAQAAAQylmwLwxgILOxArygaVCWQ6CAeOBcYDNExo5AJp8AEhJrUMXAGhvZ0BAAABB6+NAuLCAimpAQgbTCXoARmvAZwCIxg=";

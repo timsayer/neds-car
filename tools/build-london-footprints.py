@@ -26,7 +26,25 @@ protected=sh.union_all([reserve(a) for a in survey['reserved']]+[river.buffer(.7
 # blocks where the arcade-scale raceway slices through one corner.
 clear=sh.union_all([protected,path.buffer(14.95)])
 streetClear=sh.union_all([protected,river.buffer(2.65),path.buffer(13.78)])
-zone=path.buffer(560)
+# Buffer short, open sections separately. Large closed-line buffers can
+# drop the interior of self-touching circuits on some GEOS versions.
+def coverage(radius):
+    coords=list(path.coords)
+    area=sh.union_all([LineString(coords[i:i+41]).buffer(radius,quad_segs=40) for i in range(0,len(coords)-1,40)])
+    assert area.contains(path)
+    return area
+core=coverage(560)
+zone=coverage(1410)
+# Both ships have a public apron leading down to the water's edge.
+aprons=[]
+for name,reach in [('HMS Belfast',25),('Golden Hinde',16)]:
+    sight=next(q for q in survey['sights'] if q['name']==name)
+    hull=Point(sight['pos']['x'],sight['pos']['z'])
+    dock=path.project(hull)
+    apron=sh.union_all([hull.buffer(reach),path.interpolate(dock-46).buffer(5),path.interpolate(dock+5).buffer(5)]).convex_hull
+    aprons.append(apron)
+clear=sh.union_all([clear,*aprons])
+sh.prepare(core)
 for geom in [clear,streetClear,zone,protected]:sh.prepare(geom)
 def num(v):
     m=re.fullmatch(r'\s*(\d+(?:\.\d+)?)\s*m?\s*',str(v))
@@ -64,6 +82,8 @@ for row in src.open():
     if kind=='r' and t.get('bridge')=='yes':continue
     p=sh.transform(sh.from_wkb(wkb),project)
     if not zone.intersects(p):continue
+    if kind not in ('b','p') and not core.intersects(p):
+        if kind not in ('w','g','r') or kind=='r' and t.get('highway') not in ('motorway','trunk','primary','secondary','tertiary','residential'):continue
     if not p.is_valid:p=sh.make_valid(p)
     items.append((kind,ident,t,p))
 print('In district',Counter(q[0] for q in items),flush=True)
@@ -75,7 +95,7 @@ for k,i,t,p in items:
     if 2<h<=320:heights.append(h);centres.append(p.representative_point())
 tree=sh.STRtree(centres)
 # Building IDs represented by their own authored models. Relations use negative IDs.
-custom={5006061,4959489,31110737,369161987,369135772,-1239793,309413981,5987419,143113935,
+custom={10810446,33721672,44599803,140470549,-177044,539317283,5006061,4959489,31110737,369161987,369135772,-1239793,309413981,5987419,143113935,
         8877349,26183417,25298098,123444154,-1789966,297331784,-545040,30734422,633369346,
         128454313,90244113,367646970,166431059,717332347,23988892,59213570,5022282}
 bands=defaultdict(list)
@@ -83,6 +103,8 @@ mapped=[];trees=[];roadways=[]
 def insert(d,p,kind,ident,h,flags,geom):
     band=0 if d<=95 else 1 if d<=220 else 2 if d<=360 else 3
     x,z=p.centroid.coords[0]
+    if d>560:
+        band=1000+(math.floor(x/400)+16)*40+math.floor(z/400)+16
     bands[band].append((math.floor(x/65),math.floor(z/65),record(kind,ident,h,flags,geom)))
 for kind,ident,t,p in items:
     if kind=='p':continue
@@ -90,7 +112,7 @@ for kind,ident,t,p in items:
         trees.append((ident,p));continue
     if kind=='r':
         roadways.append((ident,t,p));continue
-    d=p.distance(path)
+    d=p.distance(path) if core.intersects(p) else 9999
     if kind=='b':
         stats['sourceBuildings']+=1
         if ident in custom:
@@ -123,21 +145,25 @@ for kind,ident,t,p in items:
         g=sh.set_precision(g,.1)
         kept=False
         for q in parts(g,'Polygon'):
+            if clipped and (q.area<2.6 or q.area/max(.01,q.length)<.41):continue
             if q.area<.32 or q.area/max(.01,q.length)<.095:continue
             # Do not use way ID as a unique polygon key. One relation can
             # contain separate wings, and a road cut can create fragments.
             insert(d,q,0,ident,round(h*10),flags+128*clipped,rings(q))
             kept=True;stats['meshes']+=1
+            if d<=560:stats['coreMeshes']+=1
             if d<155:mapped.append(q)
         if kept:
             stats['buildings']+=1
             stats['tagged' if h else 'estimated']+=1
+            if d<=560:stats['coreBuildings']+=1
+            else:stats['outerBuildings']+=1
             if d>100:stats['behind100']+=1
             if d>300:stats['behind300']+=1
             if d<40:stats['front']+=1
             if clipped:stats['clipped']+=1
         else:stats['slivers']+=1
-    elif kind in ('g','w') and d<300:
+    elif kind in ('g','w') and (d<380 or p.area>120):
         shape=p.simplify(.45)
         if clear.intersects(shape):shape=shape.difference(clear)
         for q in parts(sh.set_precision(shape,.1),'Polygon'):
@@ -145,26 +171,29 @@ for kind,ident,t,p in items:
             insert(d,q,1 if kind=='g' else 2,ident,0,0,rings(q))
             stats['greens' if kind=='g' else 'ponds']+=1
 print('Buildings',dict(stats),flush=True)
+assert stats['coreBuildings']>20000 and stats['buildings']>=100000
 for ident,t,p in roadways:
-    d=p.distance(path)
-    if d>246:continue
+    d=p.distance(path) if core.intersects(p) else 9999
+    if d>340 and t['highway'] not in ('motorway','trunk','primary','secondary','tertiary','residential'):continue
     road=t['highway']
     size=0 if road in ('path','footway','cycleway') else 1 if road in ('service','pedestrian') else 3 if road in ('primary','secondary','trunk','motorway') else 2
     if size==0 and d>105:continue
-    g=p.simplify(.21)
+    g=p.simplify(.21 if d<=340 else 1.1)
     if streetClear.intersects(g):g=g.difference(streetClear)
     kept=False
     for part in parts(g,'LineString'):
         if part.length<1:continue
         insert(d,part,3,ident,0,size,[list(part.coords)])
         kept=True
-    if kept:stats['streetWays']+=1
+    if kept:
+        stats['streetWays']+=1
+        if d<=560:stats['coreWays']+=1
 # Thin the original tree points to leave space for the stylised crowns.
 blockTree=sh.STRtree(mapped)
 spaced=set()
 for ident,p in trees:
-    d=p.distance(path)
-    if d<17 or d>145 or protected.intersects(p) or len(blockTree.query(p,predicate='dwithin',distance=1.45)):continue
+    d=p.distance(path) if core.intersects(p) else 9999
+    if d<17 or d>158 or any(a.intersects(p) for a in aprons) or protected.intersects(p) or len(blockTree.query(p,predicate='dwithin',distance=1.45)):continue
     key=(math.floor(p.x/5),math.floor(p.y/5))
     if key in spaced:continue
     spaced.add(key);insert(d,p,4,ident,0,0,[list(p.coords)]);stats['trees']+=1
@@ -184,9 +213,15 @@ for band in sorted(bands):
     if buf:save()
 intro='// Map data © OpenStreetMap contributors, ODbL 1.0. See LONDON-WORLDBUILDER.md\n'
 near=[f for band,f in modules if band==0]
-intro+=''.join(f"import d{i} from './london-blocks/{f}';\n" for i,f in enumerate(near))
+intro+=''.join(f"import d{i} from './london-blocks/{f}?v=ldn3';\n" for i,f in enumerate(near))
 intro+='export const frontDistricts=['+','.join('d'+str(i) for i in range(len(near)))+'];\n'
-intro+='export const rearDistricts=[\n'+''.join(f" ()=>import('./london-blocks/{f}'),\n" for band,f in modules if band>0)+'];\n'
+intro+='export const rearDistricts=[\n'+''.join(f" ()=>import('./london-blocks/{f}?v=ldn3'),\n" for band,f in modules if 0<band<1000)+'];\n'
+intro+='export const outerDistricts=[\n'
+for band,f in modules:
+    if band<1000:continue
+    x,z=divmod(band-1000,40)
+    intro+=f" {{x:{(x-15.5)*400:g},z:{(z-15.5)*400:g},load:()=>import('./london-blocks/{f}?v=ldn3')}},\n"
+intro+='];\n'
 intro+='export const mapTotals='+json.dumps(dict(stats),indent=1)+';\n'
 (dest/'london-footprints.js').write_text(intro)
 print(dict(stats),len(modules),'files',flush=True)

@@ -1,11 +1,11 @@
-// World Builder v0.2: original geographic scenery adapter for Ned's Car.
+// World Builder v0.3: original geographic scenery adapter for Ned's Car.
 // The map database is separately licensed; see LONDON-WORLDBUILDER.md.
 // All coordinates use the existing London circuit projection and renderer.
 import {group,V,T,clamp,batch} from './render.js';
 import {londonProp} from './londonstreet.js';
 import {stamp} from './ribbons.js';
 import {sign} from './roadsigns.js';
-import {frontDistricts,rearDistricts,mapTotals} from './london-footprints.js';
+import {frontDistricts,rearDistricts,outerDistricts,mapTotals} from './london-footprints.js';
 const hash=(id,s=0)=>{let n=(id+s*0x9e3779b9)|0;n=Math.imul(n^(n>>>16),0x45d9f3b);n=Math.imul(n^(n>>>16),0x45d9f3b);return ((n^(n>>>16))>>>0)/4294967296};
 const choose=(arr,id,s=0)=>arr[Math.floor(hash(id,s)*arr.length)];
 const tint=(c,k)=>{const v=shift=>Math.min(255,Math.round(((c>>shift)&255)*k));return v(16)<<16|v(8)<<8|v(0)};
@@ -77,7 +77,7 @@ function tile(root,x,z,distant){
   if(!idx.length)return 0;
   const g=group(root,x,0,z);g.name='London district';g.facade=true;
   g.data={v:new Float32Array(v),idx:new Uint32Array(idx),sh:new Uint32Array(),sphere:bounds.getBoundingSphere(new T.Sphere())};
-  g.range=(distant?537:490)+g.data.sphere.radius;
+  g.range=740+g.data.sphere.radius;
   return v.length/11
  }
  return {wall,face,flat,finish}
@@ -202,6 +202,13 @@ function tree(out,o){
   out.face(tint(c,.91+hash(id,j)*.21),[a,[x,h,z],b])
  }
 }
+// Nested lawns and water often cover the same ground. Keep their
+// elevations ordered in both the chase camera and the high aerial view.
+function greenSpace(out,{id,rings,type}){
+ const lake=type===2;
+ const colour=lake?0x49889b:choose([0x819c59,0x91aa6e,0x779453,0x9cb175],id);
+ out.flat(colour,rings,lake?-.202:-.25+hash(id,13)*.038,-.95)
+}
 const PI2=2*Math.PI;
 export function londonWorldBuilder(city,clearView){
  const stats={...mapTotals,mappedBuildings:0,sourceHeight:0,estimatedHeight:0,clippedBuildings:0,parks:0,blocks:0,vertices:0,shops:0,loadedTrees:0,loadedMeshes:0};
@@ -255,7 +262,7 @@ export function londonWorldBuilder(city,clearView){
     const item={id,rings,extent:extent(rings),park:true};
     if(near)index(item);
     if(type===1){parks.push(item);stats.parks++}
-    out.flat(type===2?0x49889b:choose([0x819c59,0x91aa6e,0x779453,0x9cb175],id),rings,type===2?-.203:-.226,-.95)
+    greenSpace(out,o)
    }else if(type===3){street(out,rings[0],flags);if(near&&flags>=2)roads.push(o)}
    else if(type===4){tree(out,o);stats.loadedTrees++}
    }
@@ -277,7 +284,64 @@ export function londonWorldBuilder(city,clearView){
   }
   stats.complete=true
  })().catch(e=>{stats.error=String(e);console.error('London district load failed',e)});
- city.mappedScenery={stats,occupies,selected,parks,ready};
+ // A module is a 400-unit district. Only extrude 80-unit blocks within
+ // sight of the active camera. Drop distant geometry, including its parent
+ // node, so the renderer's weak buffer cache can release it.
+ const neighbourhood=new Map(),districts=outerDistricts.map((d,i)=>({...d,i}));
+ let lastEye=null,serial=0,task=Promise.resolve();
+ function focus(eye,force=false){
+  if(!force&&lastEye&&Math.hypot(eye.x-lastEye.x,eye.z-lastEye.z)<75)return task;
+  const x=eye.x,z=eye.z,request=++serial;
+  lastEye={x,z};
+  const distance=o=>Math.hypot(o.x-x,o.z-z);
+  const relevant=h=>Math.hypot(Math.max(0,Math.abs(h.x-x)-200),Math.max(0,Math.abs(h.z-z)-200))<805;
+  async function refresh(){
+   if(request!==serial||!stats.complete)return;
+   for(const [key,block] of neighbourhood)if(distance(block)>916){
+    city.root.remove(block.node);neighbourhood.delete(key)
+   }
+   let time=performance.now();
+   const stale=()=>request!==serial||(attached&&!city.root.parent);
+   for(const district of districts.filter(relevant).sort((a,b)=>distance(a)-distance(b))){
+    if(stale())return;
+    // Keep an index of the encoded features for nearby districts. Once
+    // the camera moves away the import stays cached but its index can go.
+    if(!district.groups){
+     const data=await district.load();
+     if(stale())return;
+     const groups=new Map();
+     for(const item of districtFeatures(data.default)){
+      const [a,b]=item.rings[0][0],i=Math.floor(a/80),j=Math.floor(b/80),key=i+':'+j;
+      if(!groups.has(key))groups.set(key,{x:i*80+40,z:j*80+40,items:[]});
+      groups.get(key).items.push(item)
+     }
+     district.groups=groups
+    }
+    for(const [id,block] of district.groups){
+     const key=district.i+':'+id;
+     if(neighbourhood.has(key)||distance(block)>805)continue;
+     if(performance.now()-time>5){await pause();if(stale())return;time=performance.now()}
+     const node=group(city.root),out=tile(node,block.x,block.z,true);
+     node.name='Outer London';
+     let buildings=0;
+     for(const item of block.items){
+      const {rings,type,flags,id}=item;
+      if(type===0){building(out,item,city,false,stats,clearView);buildings++}
+      else if(type===3)street(out,rings[0],flags);
+      else greenSpace(out,item)
+     }
+     out.finish();
+     neighbourhood.set(key,{x:block.x,z:block.z,node,buildings})
+    }
+   }
+   for(const h of districts)if(!relevant(h))delete h.groups;
+   stats.activeOuterBlocks=neighbourhood.size;
+   stats.activeOuterMeshes=Array.from(neighbourhood.values()).reduce((n,o)=>n+o.buildings,0)
+  }
+  task=ready.then(refresh).catch(e=>{stats.outerError=String(e);console.error('London skyline load failed',e)});
+  return task
+ }
+ city.mappedScenery={stats,occupies,selected,parks,ready,focus};
  return city.mappedScenery
 }
 // On the adjacent roads short stretches of traffic wait at the kerb.

@@ -55,7 +55,7 @@ export class Social {
    if(!device||!p||!['races','wins','laps','trials'].every(k=>integer(p[k],1000000))||p.wins>p.races||
     !Array.isArray(p.stars)||p.stars.length!==5||!p.stars.every(x=>integer(x,3))||
     !Array.isArray(p.bests)||p.bests.length>160||p.bests.some(x=>!Array.isArray(x)||x.length!==4||
-     !integer(x[0],courses.length-1)||!integer(x[1],2)||!integer(x[2],5)||x[2]<1||!integer(x[3],86400000)||x[3]===0))
+     !integer(x[0],courses.length-1)||!integer(x[1],2)||!integer(x[2],x[0]===29?6:5)||x[2]<1||!integer(x[3],86400000)||x[3]===0))
     return {error:'Invalid solo progress.'};
    this.sql('INSERT INTO social_progress VALUES(?,?,?,?,?,?) ON CONFLICT(driver,device) DO UPDATE SET races=max(races,excluded.races),wins=max(wins,excluded.wins),laps=max(laps,excluded.laps),trials=max(trials,excluded.trials)',id,device,p.races,p.wins,p.laps,p.trials);
    p.stars.forEach((v,i)=>this.sql('INSERT INTO social_stars VALUES(?,?,?) ON CONFLICT(driver,chapter) DO UPDATE SET stars=max(stars,excluded.stars)',id,i,v));

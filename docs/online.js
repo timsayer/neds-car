@@ -1,4 +1,4 @@
-import {fields,validCode,course,ringsServerVersion} from './net.js';
+import {fields,validCode,course,ringsServerVersion,londonServerVersion} from './net.js';
 import {fresh} from './drive.js';
 import {ringsFormat} from './rings.js';
 import {journeys} from './journeys.js';
@@ -150,10 +150,12 @@ export function friends(api){
   try{
    await api.prepare();if(id!==session)return;
    if(create){
-    if(ringsFormat(api.settings().track)){
+    const london=api.settings().track===29;
+    if(london||ringsFormat(api.settings().track)){
      const supported=await fetch(service+'/health',{signal:waitFor(5000)})
-      .then(r=>r.json()).then(r=>r.version>=ringsServerVersion).catch(()=>false);
+      .then(r=>r.json()).then(r=>r.version>=(london?londonServerVersion:ringsServerVersion)).catch(()=>false);
      if(id!==session)return;
+     if(!supported&&london)return fail('London is updating on the race server. You can drive the new circuit in Solo.');
      if(!supported)return fail('The race server needs the Lord of the Rings update. You can drive both routes in Solo.');
     }
     const m=await post('create');if(id!==session)return;

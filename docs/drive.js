@@ -6,7 +6,7 @@ import {NORTH,WILD} from './northern.js';
 import {LAVA,lavaStep,lavaPads} from './volcano.js';
 import {gpCourses} from './gptracks.js';
 import {MONACO} from './monaco.js';
-import {yieldLane,capitals} from './capitals.js';
+import {yieldLane,capitals,londonLimit,LONDON} from './capitals.js';
 import {expeditions,twoWay,meetingAt,checkpoint,sandDrag,strand,tideLine,outward,HALF} from './expeditions.js';
 import {ghanStep} from './ghan.js';
 import {monsterStrike} from './haunts.js';
@@ -127,7 +127,8 @@ export function pads(scene,boosts=true){
  const layout=ringsFormat(current)?ringsStops(current).flatMap(({s},i)=>
   [78,274,462].map((offset,j)=>({s:s+offset,x:j===1?(i%2?1.3:-1.3):0,type:'boost',lanes:2,span:3.15})).filter(item=>item.s<length-45)
  ):current===LAVA?lavaPads():roadPads()??familyPads(current)??(current===MOON?lunarPads():current===RING?ringPads():current===SUMMIT?summitPads():regularPads());
- const list=boosts?layout:layout.filter(p=>p.type!=='boost');
+ const surface=current===LONDON?layout.filter(p=>londonLimit(p.s)>78):layout;
+ const list=boosts?surface:surface.filter(p=>p.type!=='boost');
  if(!scene)return list;
  delete scene.showLeg;
  const strips=boosts&&twoWay(current)?directionalStrips(scene,current):null;
@@ -178,6 +179,7 @@ export function topSpeed(mode,night){
  if(current===EIGHT)return [34,38,43][mode];
  if(current===PAMPLONA)return [28,32,37][mode];
  if(current===SANTA)return [32,37,42][mode];
+ if(current===LONDON)return [58,62,66][mode]*capitals[current].length/4250;
  if(capitals[current])return [53,58,62][mode]*capitals[current].length/4250;
  if(current===NED)return [38,43,49][mode];
  if(current===POLLY)return [20,25,31][mode];
@@ -308,6 +310,7 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
   if(!airborne&&!empty&&(summit||ringsFormat(current)||current===NORTH||current===LAVA||ring||uk||ned||openRoad||aus||trip)&&!pedal&&!backing&&!q.spin&&q.speed>=0)
    q.speed=Math.max(0,q.speed-9.81*slope*h);
   if(loop)q.speed=Math.max(27,q.speed);
+  if(current===LONDON)q.speed=Math.min(q.speed,londonLimit(q.s));
   if(goo)q.speed*=Math.exp(-.52*goo*h);
   if(water)q.speed*=Math.exp(-1.23*water*h);
   const manual=pro&&!q.bot;

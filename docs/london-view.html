@@ -32,18 +32,18 @@ small a{text-decoration:underline}
 @media(max-width:620px){select{font-size:17px;max-width:39vw}nav button{padding:4px 9px}header a{font-size:13px;padding:12px}footer{flex-wrap:wrap;gap:8px}small{font-size:10px}.views button{font-size:13px}header,footer{left:9px;right:9px}}
 </style>
 <script type="importmap">
-{"imports":{"./render.js":"./render.js?v=ldn2","./cityworld.js":"./cityworld.js?v=ldn2","./streets.js":"./streets.js?v=ldn2","./londonriver.js":"./londonriver.js?v=ldn2","./visitors.js":"./visitors.js?v=ldn2","./london-worldbuilder.js":"./london-worldbuilder.js?v=ldn2","./london-footprints.js":"./london-footprints.js?v=ldn2"}}
+{"imports":{"./render.js":"./render.js?v=ldn3","./cityworld.js":"./cityworld.js?v=ldn3","./streets.js":"./streets.js?v=ldn3","./londonriver.js":"./londonriver.js?v=ldn3","./visitors.js":"./visitors.js?v=ldn3","./london-worldbuilder.js":"./london-worldbuilder.js?v=ldn3","./london-footprints.js":"./london-footprints.js?v=ldn3","./capitals.js":"./capitals.js?v=ldn3","./drive.js":"./drive.js?v=ldn3","./track.js":"./track.js?v=ldn3","./london-sights.js":"./london-sights.js?v=ldn3","./london-courtyards.js":"./london-courtyards.js?v=ldn3","./london.js":"./london.js?v=ldn3","./roadbook.js":"./roadbook.js?v=ldn3","./net.js":"./net.js?v=ldn3","./records.js":"./records.js?v=ldn3","./online.js":"./online.js?v=ldn3"}}
 </script>
 </head>
 <body>
 <main>
-<canvas aria-label="London race scenery. Drag to rotate, or use the arrow keys."></canvas>
+<canvas aria-label="London race scenery. Drag to rotate. In Aerial, drag to explore the surrounding districts."></canvas>
 <header>
 <nav aria-label="London viewpoints"><button id="prev" aria-label="Previous location">‹</button><select aria-label="Location"></select><button id="next" aria-label="Next location">›</button></nav>
-<a href="./?track=london&amp;v=ldn2">Race London</a>
+<a href="./?track=london&amp;v=ldn3">Race London</a>
 </header>
 <footer>
-<div class="views" role="group" aria-label="Camera"><button aria-pressed="false">Street</button><button aria-pressed="true">Rooftops</button><button aria-pressed="false">Aerial</button></div>
+<div class="views" role="group" aria-label="Camera"><button aria-pressed="false">Street</button><button aria-pressed="true">Rooftops</button><button aria-pressed="false">Aerial</button></div><button id="reset" aria-label="Reset view" style="background:#12284df2;border:2px solid white;font-size:21px;padding:5px 13px">↺</button>
 <small>© <a href="credits.html#london-worldbuilder">OpenStreetMap contributors</a></small>
 </footer>
 <div id="loading" role="status">Building London…</div>
@@ -52,18 +52,40 @@ small a{text-decoration:underline}
 import {renderer,group,T,clamp} from './render.js';
 import {chooseTrack,frame} from './track.js';
 import {cityWorld} from './cityworld.js';
-const places=[['The City',3970],['Tower Bridge',32],['Tooley Street',240],['The Shard',480],['The Globe',700],['Blackfriars',1080],['South Bank',1720],['Westminster',1935],['Buckingham Palace',2380],['Trafalgar Square',2830],['The Strand',3000],['St Paul’s',3420],['Cannon Street',3810]];
+import {capitals} from './capitals.js';
+chooseTrack(29);
+const engine=renderer(document.querySelector('canvas')),scene=group(null),root=group(scene);root.terrain=true;
+const world=cityWorld(root),camera=new T.PerspectiveCamera(58,1,.1,1040);
+const stop=name=>capitals[29].stops.find(o=>o.name===name).s;
+const at=(name,offset=0,label=name)=>[label,stop(name)+offset];
+const place=name=>{const sight=world.sights.find(q=>q.name===name);return [name,sight.s??0,sight]};
+const places=[
+ at('Parliament Square',18),at('Parliament Square west',-4,'Mandela & the Abbey'),at('Churchill',-6,'Churchill & Big Ben'),
+ at('The Globe',-24),at('West Gate',-22,'Tower of London'),at('Tower of London',-5,'Ravens & the White Tower'),
+ at('Tower Bridge',32),at('Tooley Street'),at('HMS Belfast',-27),at('The Shard',-34),at('Golden Hinde',-30),
+ at('Borough Market',-7,'Pearly King & Queen'),at('Blackfriars'),at('South Bank'),at('Westminster Bridge',-36),
+ at('Buckingham Palace',-39),at('Trafalgar Square',-24),at('Strand',0,'The Strand'),at('St Paul’s Cathedral',-33,'St Paul’s'),
+ at('Cannon Street'),at('Leadenhall Market',0,'The City'),
+ ...['British Museum','Guildhall','Royal Opera House','London Transport Museum','Banqueting House','Westminster Cathedral'].map(place)
+];
 const $=s=>document.querySelector(s),selector=$('select'),loading=$('#loading'),canvas=$('canvas'),buttons=[...document.querySelectorAll('.views button')];
 for(const [title] of places)selector.add(new Option(title));
-const engine=renderer(canvas),scene=group(null),root=group(scene);root.terrain=true;
-chooseTrack(29);const world=cityWorld(root),camera=new T.PerspectiveCamera(58,1,.1,940);
+const offset=new T.Vector3();
+const initial=places.findIndex(([title])=>title.toLowerCase().startsWith(new URLSearchParams(location.search).get('place')?.toLowerCase()||''));
+if(initial>=0)selector.selectedIndex=initial;
 let view=1,turn=0,lift=0,drag,dirty=true;
-function go(delta){selector.selectedIndex=(selector.selectedIndex+delta+places.length)%places.length;turn=lift=0;dirty=true}
+function go(delta){selector.selectedIndex=(selector.selectedIndex+delta+places.length)%places.length;turn=lift=0;offset.set(0,0,0);dirty=true}
+$('#reset').onclick=()=>go(0);
 $('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);selector.onchange=()=>go(0);
 buttons.forEach((b,i)=>b.onclick=()=>{view=i;go(0);buttons.forEach((q,k)=>q.setAttribute('aria-pressed',i===k))});
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,turn,lift]};
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,turn,lift,offset.clone()]};
 canvas.onpointermove=e=>{
  if(!drag)return;
+ if(view===2){
+  const f=frame(places[selector.selectedIndex][1]),k=275/innerHeight;
+  offset.copy(drag[4]).addScaledVector(f.right,k*(drag[0]-e.clientX)).addScaledVector(f.dir,k*(e.clientY-drag[1]));
+  offset.clampLength(0,1210);dirty=true;return
+ }
  turn=drag[2]+(drag[0]-e.clientX)*4/innerWidth;
  lift=clamp(drag[3]+(e.clientY-drag[1])/innerHeight,-.7,.75);dirty=true
 };
@@ -78,18 +100,41 @@ function size(){
  camera.aspect=innerWidth/innerHeight;dirty=true
 }
 window.addEventListener('resize',size);size();
+let last;
 function render(t){
- const s=places[selector.selectedIndex][1],f=frame(s);
- const aim=f.at(0,view===1?(selector.selectedIndex===0?33:15):7);
- const angle=f.yaw+turn,r=[0,102,104][view];
- camera.position.copy(f.at(0,[3.95,82,217][view]*(1+lift*.61)));
+ const [title,s,model]=places[selector.selectedIndex],target=model?.pos,f=frame(s);
+ const size=model?Math.max(model.x,model.z):0;
+ const aim=target?target.clone():f.at(0,view===1?(title==='The City'?33:7):4);
+ if(target)aim.y=title==='Westminster Cathedral'?10:title==='Royal Opera House'?7:4;
+ aim.add(offset);
+ const bearing=title==='Guildhall'?-.55:title==='London Transport Museum'?1.32:title==='Westminster Cathedral'?-.64:.24;
+ const angle=(target&&view!==2?model.yaw+bearing:f.yaw)+turn;
+ const r=view===2?67:target?size*1.86+5:76;
+ camera.position.copy(aim);
+ camera.position.y=[4.1,target?size+(title==='Westminster Cathedral'?30:18):55,227][view]*(1+lift*.61);
  if(view===0){
-  aim.copy(camera.position);aim.x-=Math.sin(angle)*17;aim.z-=Math.cos(angle)*17;aim.y+=1+lift*10
+  if(target){
+   const stand=model.z+Math.min(13,model.x*.8+2);
+   camera.position.x+=Math.sin(angle)*stand;camera.position.z+=Math.cos(angle)*stand;
+   camera.position.y=4.8+lift*6
+  }else{
+   const pan=world.preview(s,f).pan;
+   aim.copy(camera.position);aim.x-=Math.sin(angle-pan*.35)*17;aim.z-=Math.cos(angle-pan*.35)*17;aim.y+=1+lift*10
+  }
  }else{
   camera.position.x+=r*Math.sin(angle);camera.position.z+=r*Math.cos(angle)
  }
+ camera.near=view===2?2:view===1?.7:.14;
  camera.fov=view===0?72:view===1?63:59;camera.lookAt(aim);camera.updateProjectionMatrix();
- world.update(t,{s,speed:0});engine.draw(scene,camera,{track:29,backdrop:world.citySky,time:t})
+ const loadingDistricts=world.mappedScenery.focus(camera.position);
+ if(loadingDistricts!==last){
+  last=loadingDistricts;
+  last.then(()=>{
+   if(world.mappedSceneryStats.outerError){loading.hidden=false;loading.textContent='Some outer districts did not load.'}
+   dirty=true
+  })
+ }
+ world.update(t,{s,speed:0,observer:true});engine.draw(scene,camera,{track:29,backdrop:world.citySky,time:t})
 }
 // Hold the angle until the next interaction, including on battery power.
 function tick(ms){
