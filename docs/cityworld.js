@@ -16,7 +16,8 @@ import {sign} from './roadsigns.js';
 import * as londonArt from './london.js';
 import * as parisArt from './paris.js';
 import {waterfront} from './quays.js';
-import {dressStreets} from './streets.js';
+import {dressStreets,vista} from './streets.js';
+import {londonWorldBuilder} from './london-worldbuilder.js';
 
 const ivory=0xfff8db,night=0x102542,gold=0xffbf2c;
 function routeIndex(){
@@ -159,7 +160,7 @@ export function cityWorld(root){
   pozStreets.poznanStreets(city);
   suburb(city);supporters(city);visitors(city)
  }else{
-  if(uk)londonArt.london(city);else parisArt.paris(city);
+  if(uk){londonArt.london(city);londonWorldBuilder(city,vista(city))}else parisArt.paris(city);
   dressStreets(city,parisArt.parisStand)
  }
  const markers=pl?Object.fromEntries(data.stops.map(a=>[a.name,a.s])):{};
@@ -200,5 +201,5 @@ export function cityWorld(root){
   const tower=uk?clamp((95-Math.abs(s-58))/53):0;
   return {rise,pan:pan*(1-tower),tilt:Math.max(tilt,tower*.64),broad:Math.max(broad,tower)}
  }
- return {citySky,sights,preview,isWater:city.wet,circuitLength:length,update(t,q){for(const fn of events)fn(t,q)}}
+ return {citySky,sights,preview,isWater:city.wet,circuitLength:length,mappedSceneryStats:city.mappedScenery?.stats,mappedScenery:city.mappedScenery,update(t,q){for(const fn of events)fn(t,q)}}
 }
