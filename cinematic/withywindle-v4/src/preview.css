@@ -1,0 +1,67 @@
+/* Keep the original Ned's Car HUD typography, positions, speed and input buttons. */
+#game canvas{width:100%;height:100%;display:block}
+body{background:#15231e}
+#preview-name{position:fixed;top:calc(max(env(safe-area-inset-top),var(--safe)) + 3.65em);left:var(--left);font-size:clamp(10px,1.9vmin,17px);text-shadow:0 2px 3px #061830;background:#10244bcc;padding:.45em .72em;border-radius:.4em;pointer-events:none}
+#preview-name b{color:#ffdf5a}
+#home{position:fixed;inset:0;display:grid;place-items:center;background:#051a397d;z-index:3;pointer-events:auto}
+#home .panel{width:min(540px,90vw);max-height:90vh;overflow:auto;gap:2.4vmin}
+#home h2{font-size:clamp(25px,6vmin,47px);color:#fff}
+#home .modes{font-size:clamp(12px,2.4vmin,20px)}
+#home p{margin:0;font-size:clamp(12px,2.3vmin,17px);line-height:1.4;color:#e6ebff}
+#home .primary{font-size:clamp(23px,6vmin,37px)}
+#tilt-status{font-size:clamp(10px,1.6vmin,14px)}
+#quality{background:#22467b;border-radius:1.5vmin;font-size:clamp(14px,3vmin,19px);min-height:44px}
+#loading{display:grid;place-content:center;text-align:center;gap:.55em}
+#loading #loadmsg{font-size:.58em;opacity:.8}
+#loading.done{display:none}
+#rear{position:fixed;left:50%;top:var(--safe);transform:translateX(-50%);pointer-events:auto}
+#rear.down{transform:translate(-50%,3px)}
+#error{position:fixed;inset:20% 15%;background:#10244b;color:white;z-index:10;padding:3vw;border-radius:1rem}
+#rotate{z-index:8}
+#minimap{position:fixed;right:var(--right);top:calc(max(env(safe-area-inset-top),var(--safe)) + 4.4em);width:clamp(84px,19vmin,145px);aspect-ratio:1;background:#0d2857b5;border:2px solid #ffffffaa;border-radius:.65em;pointer-events:none}
+[data-state=home] #minimap{display:none}
+@media(max-height:370px){#home .panel{gap:1.1vmin}#home h2{margin:0}#home p{font-size:11px}}
+#reverse{display:none}
+.mobile[data-mode="2"] #reverse{display:block;right:calc(var(--right) + clamp(150px,40vmin,284px));height:clamp(43px,10vmin,70px);width:clamp(43px,10vmin,70px);font-size:clamp(11px,2.1vmin,15px);background:#27426a}
+[data-state="home"] nav{display:none}
+#notice{position:fixed;left:50%;top:20%;transform:translateX(-50%);z-index:8;background:#173661;padding:.8em 1em;border-radius:.8em;color:white}
+#home .modes{display:flex;justify-content:center;gap:.4em}
+#home .modes button{flex:1;min-width:0;font-size:inherit;background:#24487d;border-radius:.55em;padding:.72em .3em}
+#home .modes button[aria-pressed="true"]{background:#0d9e79;box-shadow:0 0 0 2px #fff inset}
+#finish{position:fixed;inset:0;z-index:5;background:#061a42ba;display:grid;place-items:center;text-align:center}
+#finish h2{font-family:Lilita,sans-serif;font-size:clamp(26px,6vmin,46px);color:#ffe14d;margin:0}
+#finish p{font-size:clamp(16px,3vmin,24px);margin:.2em}
+[data-state="finished"] #inputs,[data-state="finished"] #pedals{display:none!important}
+#notice{top:auto;bottom:3%;left:50%;font-size:clamp(11px,2.35vmin,15px);line-height:1.2;white-space:nowrap;padding:.5em .8em;border-radius:.5em}
+#preview-name{display:none}
+#countdown{position:fixed;left:50%;top:40%;z-index:6;pointer-events:none;transform:translate(-50%,-50%);color:white;font:bold italic clamp(64px,23vmin,154px)/1 system-ui,sans-serif;font-weight:1000;-webkit-text-stroke:clamp(3px,1.4vmin,9px) #132d68;paint-order:stroke fill;text-shadow:0 .08em 0 #061b4e,0 .12em .18em #0d193c91}
+#countdown.go{color:#ffdd46}
+#countdown[hidden]{display:none}
+/* A small location title stays over the trees, away from the cottage and road. */
+#stage-cue{
+ position:fixed;left:var(--left);top:calc(max(env(safe-area-inset-top),var(--safe)) + clamp(43px,8.5vmin,85px));
+ font:700 clamp(17px,min(5.95vmin,4.6vw),39px)/1.08 Georgia,serif;
+ text-align:center;color:#fff4d4;pointer-events:none;white-space:nowrap;
+ text-shadow:0 2px 3px #071810,0 0 6px #071810;
+ padding:.36em .63em .44em;
+ background:radial-gradient(ellipse at center, #09251beb 12%,#0a241cb3 48%,#071d1500 74%);
+}
+#stage-cue span{
+ display:flex;align-items:center;gap:.7em;justify-content:center;
+ font:600 .48em/1.5 Georgia,serif;text-transform:uppercase;letter-spacing:.16em;
+ color:#ffe6a2;
+}
+#stage-cue span::before,#stage-cue span::after{
+ content:"";flex:1;height:1px;background:linear-gradient(to right,transparent,#edc668);
+}
+#stage-cue span::after{transform:scaleX(-1)}
+#stage-cue strong{display:block}
+body:not([data-state=drive]) #stage-cue{display:none}
+
+/* On short landscape screens the map otherwise sits over the cottage sill. */
+@media (orientation:landscape) and (max-height:340px){
+ #minimap{
+  top:calc(max(env(safe-area-inset-top),var(--safe)) + var(--size) + 7px);
+  width:clamp(42px,calc(49vh - 64px),84px);
+ }
+}
