@@ -164,7 +164,7 @@ function parkFurniture(p){
  for(let i=0;i<4;i++)box(p,0x9e6033,0,.75,i*.22-.37,2.84,.1,.19);
  for(let i=0;i<3;i++)box(p,0xbd7646,0,1.036+i*.24,-.39,2.8,.202,.12)
 }
-function vista(city){
+export function vista(city){
  const lines=[];
  for(const a of city.sights){
   if(a.s===undefined)continue;
@@ -221,7 +221,7 @@ export function dressStreets(city,stand){
    }
   }
   if(!far&&(park||(i+(side>0?0:2))%4===0))continue;
-  if(!free(p,far?12.66:10.45)||onBank(f,x,far?1.23:1)||clearView(p,9)||used.some(q=>(q.x-p.x)**2+(q.z-p.z)**2<16.23**2))continue;
+  if(city.mappedScenery?.occupies(p,far?12.66:10.45)||!free(p,far?12.66:10.45)||onBank(f,x,far?1.23:1)||clearView(p,9)||used.some(q=>(q.x-p.x)**2+(q.z-p.z)**2<16.23**2))continue;
   used.push(p);
   if(city.arcades&&!far&&side>0&&s>1000&&s<1270){
    const o=inst(s,x,-.214,'rue-de-rivoli',city.arcades,0,1,304);o.facade=true;continue
@@ -270,7 +270,7 @@ export function dressStreets(city,stand){
   }else if(i%7===1&&!view&&free(f.at(14.46*side),2.85)){
    prim('parasol',terrace,14.32,-.22);continue
   }
-  if(!view&&(park||!uk&&s<520||i%4===2)&&free(f.at(side*13.18),2.46))
+  if(!view&&(park||!uk&&s<520||i%4===2)&&!city.mappedScenery?.occupies(f.at(side*13.18),2.2,false)&&free(f.at(side*13.18),2.46))
    prim((rome?'pinus':'plane')+i%3,p=>rome?umbrellaPine(p,i%3):tree(p,i%3),13.06,.23,0,.89+r()*.25,230);
   else if(i%5===1)prim('bench',parkFurniture,12.26);
   else if(i%4===2)prim('blooms',flowers,12.3,.23,0,1,107)
@@ -281,7 +281,7 @@ export function dressStreets(city,stand){
  for(const side of sides)for(let s=20;s<length;s+=21.6){
   if(parade(s,side)||bridgeAt(s,35)||(central?avenue(s,side):!uk&&s>3595&&s<4056))continue;
   const x=(121+16*Math.sin(s*.0071))*side,p=frame(s).at(x,-.2);
-  if(!free(p,14)||onBank(frame(s),x,1.24)||clearView(p,12)||used.some(a=>(a.x-p.x)**2+(a.z-p.z)**2<18.7**2))continue;
+  if(city.mappedScenery?.occupies(p,14)||!free(p,14)||onBank(frame(s),x,1.24)||clearView(p,12)||used.some(a=>(a.x-p.x)**2+(a.z-p.z)**2<18.7**2))continue;
   const k=Math.floor(seed()*8),o=inst(s,x,-.21,'terrace-'+style+'-'+k+'-true',g=>facade(g,k,true),0,1.24,418);
   o.facade=true;o.scale.y*=(central?.66:.82)+seed()*.25;used.push(p)
  }
