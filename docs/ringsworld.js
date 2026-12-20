@@ -1,297 +1,212 @@
-import {ringsStops} from './rings.js';
+import {ringsChapters} from './rings.js';
 import {along,frame,length,openRoad} from './track.js';
-import {PI,TAU,ball,batch,box,clamp,cyl,faces,group,ring,rod} from './render.js';
+import {PI,TAU,ball,batch,box,clamp,cyl,group,rod} from './render.js';
 import {ribbonBatch,seeded} from './ribbons.js';
 import {sign} from './roadsigns.js';
+import {buildChapter,sealScene} from './ringsscenes.js';
 
-const ink=0x27232e,gold=0xf5c867,amber=0xff9c40,ivory=0xf5e8bf,stone=0x776a71;
-const palettes={
- shire:[0x83a740,0x527431,0xd3a96f,[[66,132,218],[105,179,222],[211,223,185]]],
- forest:[0x426252,0x263d42,0x92755f,[[38,74,100],[63,115,111],[133,170,145]]],
- valley:[0x668b78,0x3a6964,0xbab9ac,[[62,113,175],[116,175,202],[209,224,207]]],
- mine:[0x383443,0x292637,0x716779,[[29,32,53],[69,62,87],[127,111,130]]],
- plains:[0xa4a147,0x757539,0xb5a278,[[76,128,177],[158,185,195],[235,208,149]]],
- city:[0x9b9875,0x697c60,0xae9f94,[[70,109,180],[145,178,220],[236,212,181]]],
- gate:[0x57454d,0x382e3a,0x816666,[[57,47,81],[127,77,108],[207,135,122]]],
- ash:[0x593a39,0x332b38,0x7f574f,[[54,43,67],[132,67,81],[227,116,78]]],
- doom:[0x543338,0x32253a,0x865752,[[51,36,60],[142,62,78],[245,101,69]]],
- return:[0x6e906b,0x426b65,0xb6a68d,[[81,90,158],[169,143,188],[241,183,149]]]
+// Distinct biome layers and road surfaces. Flat woodland is intentionally not
+// used as filler: each chapter has a unique model group and near-road dressing.
+const pal={
+ shire:[0x8da94c,0x6d923d,0xc4a477,[[46,115,193],[111,181,221],[235,237,196]],0xcbb58c],
+ river:[0x789b65,0x648b78,0x9a927b,[[50,126,182],[117,193,218],[219,231,201]],0xc3bca3],
+ forest:[0x496c42,0x304e3d,0x9a8060,[[42,78,111],[72,118,109],[148,180,149]],0xa89171],
+ barrow:[0x879078,0x687365,0xa89d88,[[64,88,116],[125,158,171],[213,220,201]],0xb9b3a0],
+ bree:[0x8d9256,0x6b794e,0x998d7c,[[52,107,165],[126,176,207],[226,207,176]],0xc7baa3],
+ elven:[0x76a28a,0x567f77,0xc5b8a1,[[55,115,182],[137,194,213],[235,228,191]],0xe1d2b6],
+ snow:[0xd5dedb,0x879aa4,0xa5b3b7,[[82,121,160],[163,197,216],[233,243,239]],0xe4eeee],
+ mine:[0x44424e,0x363441,0x77717b,[[23,26,41],[41,42,58],[76,70,80]],0x817b84],
+ goldwood:[0x8e9855,0x81864d,0xb6a37e,[[55,103,164],[143,176,188],[246,216,148]],0xc5b083],
+ plains:[0xa7a654,0x868847,0xb9a77f,[[51,113,179],[155,190,213],[238,210,161]],0xcbbc90],
+ battle:[0x857d5f,0x77756d,0x9f9282,[[64,98,148],[153,171,188],[241,207,157]],0xc1b29d],
+ marsh:[0x6c8975,0x4a6761,0x8c9380,[[44,74,93],[99,132,134],[174,191,170]],0xa5afa0],
+ ash:[0x65505a,0x493844,0x80666b,[[49,37,56],[125,72,93],[213,131,107]],0x8c746d],
+ city:[0x959b77,0x7d8766,0xb7ae9d,[[58,107,178],[152,198,220],[244,229,199]],0xe0d2b4],
+ doom:[0x59343b,0x342932,0x89605a,[[56,32,46],[148,65,76],[248,114,68]],0x9a6658]
 };
-function pillar(g,x,y,z,h,colour){
- cyl(g,colour,x,y+h*.5,z,1.65,h,1.39,7);
- cyl(g,ivory,x,y+h-.18,z,1.9,.58,1.9,7)
-}
-function tree(g,x,z,h,tint){
- const trunk=0x634339;
- rod(g,trunk,[x,0,z],[x-.3,h*.85,z],h*.067);
- for(let i=0;i<3;i++){
-  const a=i*TAU/3;
-  const bx=x+Math.cos(a)*h*.22,bz=z+Math.sin(a)*h*.18;
-  rod(g,trunk,[x,h*.38,z],[bx,h*.69,bz],h*.032);
-  ball(g,tint,bx,h*(.73+i*.07),bz,h*.28,h*.24,h*.24,.03,9)
- }
-}
-function roundHome(g){
- ball(g,0x86a743,0,0,-1.6,8,5.4,6.4,.02,12);
- box(g,0xd3b481,0,1.46,2.86,9,3.1,1.36,.1);
- for(const x of [-2.9,2.9]){
-  cyl(g,0xffdb8d,x,1.73,3.58,.63,.16,.63,14).rotation.x=PI/2;
-  box(g,0x734635,x,1.73,3.69,.10,1.05,.15)
- }
- cyl(g,0x486f43,0,1.48,3.65,1.35,.21,1.35,18).rotation.x=PI/2;
- ring(g,0x7f532d,0,1.48,3.78,1.35,.13);
- ball(g,gold,.14,1.42,3.83,.16,.16,.16);
- box(g,0x8a5944,3.9,4.03,-.8,.86,2,.8);
- for(const k of [-1,1])tree(g,k*6.8,1,5,0x619943)
-}
-function tower(g,x,z,h,paint=ivory){
- cyl(g,paint,x,h*.48,z,2.45,h*.96,2.06,8);
- cyl(g,paint,x,h,z,2.76,.8,2.8,8);
- for(let i=0;i<8;i++){
-  const a=i*TAU/8;
-  box(g,paint,x+Math.cos(a)*2.26,h+.65,z+Math.sin(a)*2.26,.72,1.2,.72)
- }
-}
-function hall(g){
- box(g,0x794937,0,2.5,0,16,5.5,24);
- for(const k of [-1,1]){
-  box(g,0xbc892c,k*4.45,6.32,0,10,.48,26).rotation.z=k*-.45;
-  for(let z=-10;z<=10;z+=4)box(g,0xe2b35c,k*8.08,2.76,z,.49,5.5,.45)
- }
- box(g,0xf9d471,0,8.49,0,.95,.67,26.8);
- sign(group(g,0,3.92,12.42),'GOLDEN HALL',7.8,1.16,0x60362a)
-}
-function city(g){
- for(let i=0;i<4;i++){
-  const y=i*5,r=37-i*7;
-  cyl(g,i%2?0xd8cbaa:ivory,0,y+2.3,0,r,5.3,r,24);
-  for(let j=-2;j<=2;j++)box(g,stone,j*4.4,y+3.0,r-.76,.67,1.8,.56);
-  for(let j=-3;j<=3;j++)box(g,ivory,j*4.6,y+5.2,r-1.35,1,1.34,.92)
- }
- tower(g,0,0,34);
- for(const k of [-1,1])tower(g,k*18,19,12);
-}
-function spire(g,x,z,h,r,paint){
- const p=cyl(g,paint,x,h*.42,z,r,h*.87,r*.12,6);
- p.rotation.z=Math.sin(x)*.13;
-}
-const fire=(g,x,y,z,r)=>ball(g,0xff7731,x,y,z,r,r*.8,r,-1,9);
-function volcano(g){
- cyl(g,0x53333a,0,18,0,40,42,13,12);
- cyl(g,0x372737,0,42,0,14,11,10,10);
- cyl(g,0xff4d22,0,47.24,0,10.4,1.1,10.4,13,-1);
- for(let i=0;i<6;i++){
-  const a=i*TAU/6;
-  const f=ring(g,i%2?amber:0xe54931,0,0,0,1.3,.11,-1,12);
-  f.position.set(Math.cos(a)*9,48,Math.sin(a)*9);f.rotation.x=PI/2;
-  for(let j=0;j<3;j++)fire(g,Math.cos(a)*(13+j*7),41-j*9,Math.sin(a)*(13+j*7),2.6-j*.36)
- }
-}
-function portal(g,kind){
- const forge=kind==='doom'||kind==='gate',mines=kind==='mine';
- const c=forge?0x382b36:mines?0x635a6e:0xa68a57;
- for(const k of [-1,1]){
-  if(forge||mines){
-   tower(g,k*13,0,forge?15:11,c);
-   for(let i=0;i<3;i++)spire(g,k*(16+i*4),i*1.8,16+i*3,3.2,c)
-  }else{
-   pillar(g,k*9.4,0,0,5.8,c);
-   ball(g,gold,k*9.4,6.8,0,.40,.50,.40,-1,9)
+const mix=(a,b,t)=>{
+ const val=(shift)=>Math.round(((a>>shift)&255)*(1-t)+((b>>shift)&255)*t);
+ return val(16)*65536+val(8)*256+val(0);
+};
+function pick(r,values){return values[Math.floor(r()*values.length)]}
+function foliage(g,x,z,h,c,pine=false){
+ rod(g,0x70513b,[x,0,z],[x+.1*h,h*.78,z],h*.055,.01,7);
+ if(pine)for(let j=0;j<3;j++)cyl(g,c,x,h*(.4+.21*j),z,h*(.26-.052*j),h*.43,.055,7);
+ else{
+  for(let i=0;i<3;i++){
+   const a=i*TAU/3,xx=x+Math.cos(a)*h*.21,zz=z+Math.sin(a)*h*.19;
+   rod(g,0x6b4939,[x,h*.40,z],[xx,h*.75,zz],h*.031,.01,6);
+   ball(g,c,xx,h*(.78+(i%2)*.05),zz,h*.25,h*.23,h*.22,.01,8)
   }
+  ball(g,c,x+.1*h,h*.97,z,h*.23,h*.20,h*.22,.01,8)
  }
- box(g,c,0,7.04,0,20,1.82,2.2);
- if(forge||mines)box(g,forge?0x9a4b42:0xb5a0bf,0,7.99,0,20,.16,2.5);
 }
-function entrance(root,s,title,kind,flag=false){
- const g=along(root,s);
- portal(g,kind);
- sign(group(g,0,7.08,1.16),title,13,1.31,kind==='gate'||kind==='doom'?0x4c2c35:0x353139);
- if(flag)for(let i=0;i<24;i++)for(let j=0;j<3;j++){
-  box(g,(i+j)%2?ivory:ink,(i-11.5)*.56,.024,(j-1)*.58,.56,.02,.58,0,-1)
+function boulder(g,x,z,h,c,w=h*.7,snow=false){
+ const p=cyl(g,c,x,h*.43,z,w,h*.86,w*.19,5,.01);p.rotation.y=x*.12;p.rotation.z=Math.sin(x)*.12;
+ if(snow){const q=cyl(g,0xe0e7e4,x,h*.81,z,w*.48,h*.35,w*.08,5,.01);q.rotation.y=p.rotation.y;}
+}
+function blooms(g,x,z,r){
+ for(let j=0;j<7;j++){
+  const xx=x+(r()-.5)*3.1,zz=z+(r()-.5)*3.2,h=.28+r()*.40;
+  rod(g,0x668641,[xx,.01,zz],[xx,h,zz],.026,.01,5);
+  ball(g,pick(r,[0xfbda71,0xffe4d7,0xe29ba9,0xb9a0dc]),xx,h+.06,zz,.14,.095,.14,.02,7)
  }
- batch(g).range=340
 }
-function treeWalker(root,s){
- const base=along(root,s,-17),body=group(base,0,0,0),legs=[];
- const bark=0x594034;
+function entry(root,ch){
+ const at=Math.min(length-11,Math.max(10,ch.s+14)),g=along(root,at);
+ const color=({mine:0x555160,ash:0x583740,doom:0x65343d,snow:0x58707c,elven:0x517a70,goldwood:0x84723e,river:0x3d6770,city:0x6c6961})[ch.realm]??0x59653d;
+ const label=ch.name.replace(' · ','\n').toUpperCase();
  for(const k of [-1,1]){
-  const foot=group(base,k*1.5,4.5,0);
-  rod(foot,bark,[0,.2,0],[k*.58,-3.75,-.16],.88);
-  box(foot,bark,k*.58,-3.65,.56,1.7,1,2.7);
-  legs.push(batch(foot));
-  rod(body,bark,[k*1.3,7.5,0],[k*5.7,9.5,.8],.51);
-  tree(body,k*3.9,-.13,8,0x546c3a)
+  // Real wooden or carved-stone wayfinding, not large repeated overhead gateways.
+  const post=group(g,k*12.2,0,0);post.rotation.y=-k*.40;
+  const mat=ch.realm==='mine'||ch.realm==='ash'||ch.realm==='doom'?0x777077:0x8b6842;
+  for(const j of [-1,1]){box(post,mat,j*3.45,2.05,0,.23,4.1,.26);box(post,0xc6a16b,j*3.45,4.20,0,.36,.20,.40)}
+  box(post,mat,0,3.5,-.09,7.5,1.75,.24);
+  sign(group(post,0,3.5,.065),label,7.25,1.55,color,0xffefd1);
  }
- cyl(body,bark,0,6.02,0,1.9,5.6,1.5,8);
- ball(body,0x546c3a,0,10.1,0,3.7,2.8,2.4,.03,10);
- for(const k of [-1,1])ball(body,gold,k*.78,8.3,1.52,.28,.32,.19,-1,8);
- batch(body);
- base.moving=true;
- return {s,update(t){legs.forEach((leg,i)=>leg.rotation.x=.38*Math.sin(t*2.4+i*PI));body.rotation.z=.075*Math.sin(t*2.4)}}
+ sealScene(g,270);
 }
-function caveCrawler(root,s){
- const base=along(root,s,15,2),legs=[];
- const body=group(base);
- ball(body,0x30243d,0,1,0,2.2,1.6,2.9,.03,10);
- ball(body,0x573449,0,1,2.31,1.48,1.17,1.31,.03,9);
- for(const k of [-1,1]){
-  ball(body,amber,k*.61,1.28,3.31,.21,.25,.21,-1,8);
-  for(let i=0;i<4;i++){
-   const z=i*1.24-1.8,leg=group(base,k*1.2,.97,z);
-   rod(leg,ink,[0,0,0],[k*2,1.4,.05],.26);
-   rod(leg,ink,[k*2,1.4,.05],[k*2.8,-.86,.83-i*.34],.18);
-   legs.push(batch(leg))
-  }
- }
- batch(body);base.moving=true;
- return {s,update(t){legs.forEach((leg,i)=>leg.rotation.y=.33*Math.sin(t*4+i*2.1))}}
-}
-function horse(root,s){
- const base=along(root,s,-13),body=group(base),legs=[];
- ball(body,0xb26e3a,0,1.62,0,.62,.55,1.28,.04,10);
- rod(body,0xb26e3a,[0,1.55,.65],[0,2.49,1.12],.33);
- ball(body,0xb26e3a,0,2.25,1.55,.29,.34,.53,.04,9);
- rod(body,0x422d32,[0,1.75,-1.09],[.18,.83,-1.88],.17);
- for(const x of [-.39,.39])for(const z of [-.83,.79]){
-  const leg=group(base,x,1.43,z);
-  rod(leg,0x87513b,[0,0,0],[0,-1.05,0],.12);
-  box(leg,0x483834,0,-1.11,.04,.25,.29,.29);
-  legs.push(batch(leg))
- }
- batch(body);base.moving=true;
- return {s,update(t){const f=frame(s+Math.sin(t*.95)*14);base.position.copy(f.at(-13,.15+.1*Math.sin(t*7)));base.rotation.y=f.yaw;legs.forEach((leg,i)=>leg.rotation.x=.47*Math.sin(t*6.8+i*PI*.72))}}
-}
-function winged(root,s){
- const base=group(root),body=group(base),wings=[];
- ball(body,0x312638,0,0,0,1.4,1.35,4.1,.05,10);
- ball(body,0x45313e,0,.4,3.45,1,1,1.65,.05,9);
- for(const k of [-1,1]){
-  ball(body,amber,k*.63,.67,4.66,.22,.19,.25,-1,8);
-  const w=group(base,k*.9,.29,-.16);
-  faces(w,0x643a50,[[0,0,1],[k*5.1,.3,3],[k*12,.5,-.65],[k*7.6,0,-1.2],[k*5.4,-.1,-3.8],[k*3.7,0,-2.4],[0,0,-2]],[0,1,2,0,2,3,0,3,4,0,4,5,0,5,6]);
-  rod(w,0x342537,[0,0,1],[k*5.1,.3,3],.22);
-  rod(w,0x342537,[k*5.1,.3,3],[k*12,.5,-.65],.16);
-  wings.push(batch(w))
- }
- rod(body,0x362638,[0,0,-2],[.1,-.32,-7],.3);
- batch(body);base.moving=true;
- return {s,update(t){
-  const f=frame(s+44*Math.cos(t*.65));
-  base.position.copy(f.at(32*Math.sin(t*.65),17+3*Math.cos(t*1.3)));base.rotation.y=f.yaw+t*.65;
-  wings.forEach((wing,i)=>wing.rotation.z=(i?1:-1)*(.20+.52*Math.sin(t*3.1)))
- }}
-}
-
 export function ringsWorld(root,id){
- const stops=ringsStops(id),random=seeded(10429),actors=[];
+ const stops=ringsChapters(id),r=seeded(871239),actors=[];
  const index=s=>Math.max(0,stops.findLastIndex(p=>p.s<=s));
- const colour=s=>palettes[stops[index(s)].realm];
+ const realm=s=>stops[index(s)].realm;
  const sky=s=>{
-  const i=index(s+40),from=palettes[stops[i-1]?.realm??(openRoad?'shire':'return')][3],to=palettes[stops[i].realm][3];
-  const u=clamp((s-stops[i].s+40)/80);
-  return {sky:to.map((c,k)=>c.map((n,j)=>from[k][j]+u*(n-from[k][j])))}
+  const i=index(s+40),here=stops[i],from=pal[stops[i-1]?.realm??'shire'][3],to=pal[here.realm][3],u=clamp((s-here.s+40)/80);
+  return {tour:true,sky:to.map((c,k)=>c.map((n,j)=>from[k][j]*(1-u)+n*u))}
  };
-
- // Keep the drive continuously paved while the terrain changes at each gate.
- const start=openRoad?-34:0,end=length+(openRoad?56:0),count=Math.ceil((end-start)/5);
+ const start=openRoad?-34:0,end=length+(openRoad?56:0),count=Math.ceil((end-start)/4.5);
  let a=frame(start),ribbon;
  for(let i=0;i<count;i++){
-  if(i%28===0)ribbon=ribbonBatch(root,540);
-  const s=start+(end-start)*(i+1)/count,b=frame(s),band=ribbon.between(a,b);
-  const [ground,hill,road]=colour(s);
-  const hot=['ash','doom'].includes(stops[index(s)].realm);
-  band(-7.23,7.23,0,0,road,.045);
-  if(i%4<2)band(-.043,.043,.016,.016,0xe0c69d);
+  if(i%28===0)ribbon=ribbonBatch(root,575);
+  const s=start+(end-start)*(i+1)/count,b=frame(s),band=ribbon.between(a,b),kind=realm(s);
+  const [land,hill,road,,edge]=pal[kind],hot=kind==='doom'||kind==='ash',snow=kind==='snow',mine=kind==='mine',water=kind==='river'||kind==='marsh';
+  // Road is always a continuous, forgiving 14-metre kart race surface.
+  // Colour and texture switch from Shire gravel to cobbles, icy stone,
+  // cavern slabs and ash. No modern highway striping through Middle-earth.
+  const dusty=mix(road,edge,.12+.05*Math.sin(i*.9));
+  band(-7.23,7.23,0,0,dusty,.045);
+  band(-4.0,-3.73,.006,.006,mix(road,0x8b7358,.10));
+  band(3.73,4.0,.006,.006,mix(road,0x8b7358,.10));
+  if(kind==='bree'||kind==='mine'||kind==='city'||kind==='elven'){
+   const line=mix(road,0x534d48,.16);
+   for(let j=-2;j<=2;j++)band(j*2.6-.045,j*2.6+.045,.009,.009,line);
+   // Subtle irregular paving, not alternating transverse stripes.
+   for(let j=-5;j<=5;j++){const u=j*1.29;band(u,u+.022,.013,.013,mix(road,0x5d5750,.22));}
+  }
   for(const k of [-1,1]){
-   band(k*6.95,k*7.09,.018,.018,0xe9d3a5);
-   band(k*7.23,k*8.1,0,.08,hot?0x522f38:0x9b814e);
-   band(k*8.1,k*11,.08,-.26,ground);
-   band(k*11,k*44,-.26,-2.6,ground);
-   band(k*44,k*86,-2.6,-5.2,hill);
-   band(k*86,k*145,-5.2,-8.4,hill);
+   band(k*7.12,k*7.23,.018,.018,edge);
+   band(k*7.23,k*8.1,0,.08,mix(edge,land,.35));
+   band(k*8.1,k*12,.08,-.26,land);
+   const hillBase=mine?-.47:water?-1.8:-2.5;
+   band(k*12,k*44,-.26,hillBase,mix(land,hill,.24));
+   band(k*44,k*86,hillBase,-5.5,hill);
+   band(k*86,k*147,-5.5,-9.0,hill);
    if(hot){
-    band(k*12.3,k*15.7,-.16,-.26,0xa7443b);
-    if(i%5!==0)band(k*13,k*14.6,-.09,-.16,i%3?0xff7b2d:0xffba4e)
-   }
+    band(k*12.6,k*15.8,-.19,-.32,0x7f3e42);
+    if(i%5!==0&&kind==='doom')band(k*13,k*15.2,-.12,-.21,i%3?0xff7331:0xffad49);
+   }else if(snow)band(k*9,k*12,.065,-.22,0xf0f1e8);
+   else if(kind==='marsh'&&i%15<7)band(k*17,k*38,-.36,-.8,0x547b72);
   }
-  a=b;
-  if(i%28===27||i===count-1)ribbon.finish()
+  a=b;if(i%28===27||i===count-1)ribbon.finish()
  }
-
- // Alternate near and far silhouettes as the course bends through each realm.
- for(let s=43;s<length-35;s+=29){
-  const n=index(s),kind=stops[n].realm,[ground,hill]=colour(s),g=along(root,s);
-  const bleak=['mine','gate','ash','doom'].includes(kind);
+ // Near-edge scene dressing stays low to preserve road visibility. The
+ // landmark scenes are bespoke; these half-block clusters join them visually.
+ for(let s=17;s<length-14;s+=24){
+  const ch=stops[index(s)],kind=ch.realm,[land,hill]=pal[kind],g=along(root,s);
   for(const k of [-1,1]){
-   const h=5+random()*16,x=k*(14+random()*19),z=(random()-.5)*14;
-   if(bleak){
-    spire(g,x,z,h*.85,1.9+random()*3,hill);
-    spire(g,k*(42+random()*22),z+12,h*1.7,7.9,ground);
-    if(kind!=='mine'&&random()>.65)fire(g,k*(11+random()*6),1.2,z,1.1)
-   }else if(random()>.21){
-    tree(g,x,z,h*(kind==='forest'?1.4:.65),random()>.35?ground:hill);
-    if(kind==='forest')tree(g,x+k*10,z+9,h*1.7,hill)
-   }else{
-    for(let j=0;j<5;j++){
-     const offset=k*(10+random()*5);
-     ball(g,j%2?gold:ivory,offset,.36,z+j*.6,.40,.42,.40,.02,7)
+   const x=k*(12+r()*5),z=(r()-.5)*8;
+   if(kind==='shire'){
+    for(let j=0;j<4;j++)ball(g,pick(r,[0x668f41,0x7d9f3c,0x91a94b]),x,j%2*.16+.35,z+j*1.45,.94,.69,.90,.01,8);
+    blooms(g,x-k*2.1,z,r);
+    if(Math.floor(s/24)%3===0)foliage(g,k*33,z,9+r()*5,0x648b46);
+    if(Math.floor(s/24)%2===0){
+     for(let j=0;j<5;j++){const zz=z-5+j*2.4;box(g,0x8e6a46,k*9.4,.51,zz,.17,1.04,.18);if(j<4)for(const y of [.37,.79])box(g,0x9d794d,k*9.4,y,zz+1.2,.10,.074,2.48);}
+     ball(g,0x779a46,k*63,-4,0,21+r()*8,8+r()*6,19+r()*9,.01,10);
     }
+   }else if(kind==='forest'||kind==='goldwood'){
+    if(r()>.25)foliage(g,k*(20+r()*11),z,8+r()*12,kind==='goldwood'?pick(r,[0xc7aa45,0xe0bf61,0xa6a452]):pick(r,[0x395c43,0x5d7d48,0x63874a]));
+    blooms(g,x,z,r);
+    for(let j=0;j<4;j++)ball(g,pick(r,[0x55743d,0x657e49,0x718444]),k*(12.8+j*.75),.40,z+j*1.3,.72,.48,.76,.01,8)
+   }else if(kind==='marsh'){
+    for(let j=0;j<8;j++){
+     const xx=x+(r()-.5)*5,zz=z+r()*4,h=.7+r()*1.1;rod(g,0x7e8851,[xx,0,zz],[xx+.1,h,zz],.057,.01,6);
+     cyl(g,0x8a7950,xx+.1,h,zz,.08,.28,.07,6)
+    }
+   }else if(kind==='snow'){
+    boulder(g,k*(29+r()*18),z,13+r()*17,0x818f9b,7+r()*8,true);
+    ball(g,0xdde5e4,x,.19,z,2.2,.36,2.9,.01,8)
+   }else if(kind==='mine'){
+    boulder(g,k*(20+r()*10),z,10+r()*12,0x524b5c,5+r()*5);
+    boulder(g,x,z,1.4+r()*2.5,0x827889,.8+r()*1.6);
+   }else if(kind==='ash'||kind==='doom'){
+    boulder(g,k*(22+r()*16),z,13+r()*18,0x49333e,5+r()*4);
+    boulder(g,x,z,2+r()*3,0x72515a,1.4);
+    if(r()>.44)cyl(g,0xff9c42,x,.64,z,.30,1.14,.015,6,-1)
+   }else if(kind==='bree'||kind==='city'||kind==='elven'){
+    if(Math.floor(s/24)%2===0){
+     box(g,0x8b765c,x-k*2,1.0,z,.23,2.0,.26);
+     box(g,0xffd28b,x-k*2,2.12,z,.28,.35,.29,0,-1)
+    }
+    if(r()>.45)blooms(g,k*13,z,r)
+   }else{
+    if(r()>.48)foliage(g,k*(27+r()*12),z,6+r()*5,0x6d8b49,true);
+    for(let j=0;j<4;j++)ball(g,land,x+(r()-.5)*2,.18,z+j*.75,.24,.36,.20,.01,6);
    }
-   if(Math.floor(s/29)%4===1)ball(g,hill,k*(72+random()*30),-5,0,19+random()*9,18+random()*18,27,.03,9)
   }
-  if(kind==='mine'){
+  batch(g).range=280
+ }
+ // Segment roofs across the mines and haunted pass, following the curve
+ // rather than placing a single large flat roof across bends.
+ for(const ch of stops.filter(p=>p.realm==='mine')){
+  const hi=stops[stops.indexOf(ch)+1]?.s??length;
+  if(ch.key==='westgate')continue;
+  for(let s=ch.s+10;s<hi-9;s+=9){
+   const g=along(root,s),wide=ch.key==='balrog'?25:20,roof=ch.key==='balrog'?24:19;
    for(const k of [-1,1]){
-    box(g,0x4d455c,k*11.8,3.9,0,.9,8.1,4);
-    ball(g,0xa1c5d8,k*11.5,4.9,.01,.34,.58,.36,-1,8)
+    box(g,0x403d4a,k*wide,roof*.47,0,4.5,roof,11.0);
+    // Recessed ashlar blocks and reliefs; natural colour variation on walls.
+    for(let j=0;j<8;j++){
+     const y=(j+.55)*roof/8,xx=k*(wide-2.22);
+     box(g,pick(r,[0x55505e,0x625b69,0x4d4857,0x57505c]),xx,y,-2.65,.17,roof/8-.11,4.8);
+     box(g,pick(r,[0x55505e,0x625b69,0x4d4857,0x57505c]),xx,y,2.48,.17,roof/8-.11,4.8);
+    }
+    if(Math.floor(s/9)%4===0){
+     const xx=k*(wide-3.2);
+     box(g,0x987354,xx,4.4,0,.45,.65,.55);
+     ball(g,0xffb85c,xx,5.2,0,.36,.64,.34,-1,8);
+    }
+    if(Math.floor(s/9)%4===0)cyl(g,0x696571,k*(wide-3),roof*.4,0,1.4,roof*.8,1.1,6);
    }
-   if(Math.floor(s/29)%2===0)box(g,0x55475b,0,8.1,0,24,1.75,6.7)
-  }
-  batch(g).range=400
- }
-
- for(const [i,{s,name,realm}] of stops.entries()){
-  entrance(root,i?s:14,name,realm,!i);
-  const end=stops[i+1]?.s??length;
-  const at=(offset,x)=>along(root,Math.min(s+offset,end-34),x);
-  for(const j of [0,1,2]){
-   const k=j%2?-1:1,g=at(j===0?52:j===1?140:254,k*(realm==='city'?54+j*5:23+j*3));
-   g.rotation.y-=k*PI*.38;
-   if(realm==='shire'||realm==='return')roundHome(g);
-   if(realm==='forest'||realm==='return')tree(g,k*8,-9,17,0x52714d);
-   if(realm==='valley'){
-    for(const d of [-1,1])pillar(g,d*7,0,0,10,ivory);
-    box(g,0xcbb5c5,0,9.5,0,16,1.15,5.6);
-    ball(g,0x67b3b2,0,10.4,0,9,2.8,3.9,.08,14);
-    const falls=at(76+j*93,-k*31);
-    box(falls,0x6b8596,0,6,0,10,13,6);
-    for(let a=-3;a<=3;a++)box(falls,a%2?0x6ecec8:0xd2f1de,a*.8,6,3.11,.73,11.7,.12,0,-1);
-    batch(falls).range=365
-   }
-   if(realm==='mine'){
-    for(let a=0;a<5;a++)spire(g,a*1.68,Math.sin(a)*2,3+a*.63,1.05,a%2?0x63aea9:0x986ac6)
-   }
-   if(realm==='plains')hall(g);
-   if(realm==='city')city(g);
-   if(realm==='gate'||realm==='ash'){
-    tower(g,0,0,19,0x383039);
-    for(let a=0;a<5;a++)spire(g,Math.sin(a*6)*9,a*3,5+a*2,2.48,0x47343e)
-   }
-   if(realm==='doom'){
-    g.position.copy(frame(s+100+j*185).at(k*(54+j*8),-2));
-    volcano(g)
-   }
-   batch(g).range=550
-  }
-  if(realm==='forest')actors.push(treeWalker(root,s+225),treeWalker(root,s+531));
-  if(realm==='mine')actors.push(caveCrawler(root,s+163),caveCrawler(root,s+510));
-  if(realm==='plains')actors.push(horse(root,s+88),horse(root,s+441));
-  if(realm==='ash'||realm==='doom')actors.push(winged(root,s+214),winged(root,s+491));
- }
- if(openRoad)entrance(root,length+14,'MOUNT DOOM  /  FINISH','doom',true);
- return {
-  sky,
-  update(time,q,home){
-   for(const actor of actors)if(Math.abs(actor.s-q.s)<300)actor.update(home?time:q.railTime||time)
+   box(g,0x4b4556,0,roof,0,wide*2+4,3.4,11.3);
+   if(Math.floor(s/9)%3===0)box(g,0x605863,0,roof-2.1,0,wide*2-2,1.0,2.6);
+   batch(g).range=310;
   }
  }
+ for(const [i,ch] of stops.entries()){
+  entry(root,ch);
+  buildChapter(root,ch,stops[i+1]?.s??length,actors)
+ }
+ if(openRoad){
+  const g=along(root,length+14);sign(group(g,0,8.0,.2),'MOUNT DOOM / FINISH',12.5,1.5,0x633339);
+  for(const k of [-1,1])box(g,0x60505a,k*9.0,4.2,0,.8,8.5,.8);
+  for(let i=0;i<28;i++)for(let j=0;j<3;j++)box(g,(i+j)%2?0xeff2df:0x312b35,(i-13.5)*.50,.024,(j-1)*.53,.51,.02,.54,0,-1);
+  sealScene(g,380)
+ }
+ const focus={
+   hobbiton:[.35,0],ferry:[.36,0],oldforest:[.39,-1],bombadil:[.17,1],barrows:[.35,0],
+   bree:[.34,1],weathertop:[.52,1],trolls:[.40,0],ford:[.35,0],rivendell:[.33,-1],
+   caradhras:[.38,0],westgate:[.36,-1],moria:[.42,0],balrog:[.49,1],
+   lorien:[.48,-1],argonath:[.44,0],amonhen:[.55,1],emyn:[.4,0],fangorn:[.45,0],
+   edoras:[.60,1],helmsdeep:[.34,0],isengard:[.63,1],marsh:[.45,0],blackgate:[.40,0],
+   ithilien:[.40,-1],dead:[.25,0],minas:[.66,1],osgiliath:[.45,0],pelennor:[.5,0],
+   morgul:[.50,0],shelob:[.53,1],baraddur:[.66,1],doom:[.52,1],eagles:[.48,0],
+   coronation:[.66,1],returnvalley:[.33,-1],scouring:[.4,0],havens:[.43,-1],home:[.4,0]
+ };
+ return {sky,vista(s){
+  const i=index(s+34),ch=stops[i],span=(stops[i+1]?.s??length)-ch.s,[u,side]=focus[ch.key]??[.5,0];
+  const d=ch.s+span*u-s,weight=clamp((d+28)/38)*clamp((125-d)/55);
+  return {pan:side*weight,mine:ch.realm==='mine',bridge:ch.key==='ferry'||ch.key==='ford'||ch.key==='argonath'};
+ },update(time,q,home){
+  for(const actor of actors)if(Math.abs(actor.s-q.s)<355||!openRoad&&Math.abs(Math.abs(actor.s-q.s)-length)<355)actor.update(home?time:q.railTime||time,q.s)
+ }};
 }

@@ -265,6 +265,15 @@ function render(dt){
   }
  }else if(ringsFormat(track)||family.includes(track)||track===SANTA||track===PAMPLONA||track===EIGHT||track===NORTH||journeys[track]||expeditions[track]||track===GREAT_OCEAN){
   familyCamera(camera,q,f,track,cockpit,lookBack,view===2);
+  if(ringsFormat(track)&&!cockpit&&!lookBack){
+   const high=view===2,focus=world.vista(q.s),pan=reduce.matches||high?0:focus.pan;
+   const back=frame(q.s-(high?13:8.8)),height=focus.mine?(high?9.5:4.9):(high?12:5.8);
+   camera.position.copy(back.at(q.x*.82-1.25*pan,height+(q.air||0)));
+   camera.fov=(high?65:62)+clamp(q.speed/65)*6;
+   const ahead=frame(q.s+15);
+   const target=ahead.at(q.x*.62+pan*4.5,focus.mine?2.2:2.70+(focus.bridge?.35:0));
+   camera.up.set(0,1,0);camera.lookAt(target);
+  }
   if((track===JESSE||track===SANTA||track===EIGHT)&&state==='ready'&&!reduce.matches&&!cockpit&&!lookBack&&view!==2&&!run.elapsed){
    const elapsed=run.online?3-(run.waitingUntil-performance.now())/1000:(performance.now()-startTime)/1000;
    teamIntro=world.intro?.(camera,elapsed,!count)

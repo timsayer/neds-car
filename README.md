@@ -24,6 +24,10 @@ Eight new human drivers are ready to race immediately. Beat the sleigh in a solo
 
 City race, 3.337 km. Race the uphill Casino Square, Fairmont hairpin, Portier, tunnel, Nouvelle Chicane, Tabac, pool complex and La Rascasse. Braking zones are kept clear of the boost strips. The kart-sized street geometry and elevations are adapted for play. [Race Monaco](https://timsayer.github.io/neds-car/?track=monaco&v=23).
 
+## Lord of the Rings · v25
+
+[Drive the Shire to Mount Doom](https://timsayer.github.io/neds-car/?track=lord-of-the-rings-one-way&v=25) or [race the full loop](https://timsayer.github.io/neds-car/?track=lord-of-the-rings&v=25). Find both in Family Race. The one-way journey has 33 named chapters; the loop adds six homeward chapters. From Hobbiton, the ferry, Bombadil and Bree, through Rivendell, Moria and Lothlórien, to Rohan, Gondor, Mordor and the final struggle. The story roadbook names the current and next chapter. Original stylised geometry and animated figures depict the literary landmarks; this compressed race interleaves parallel journeys rather than recreating a literal geographic route. It preserves the v24 racing line, boost placements and physics. Physical-device tilt still requires a handset check.
+
 ## Race friends
 
 The host chooses a circuit, difficulty, 1, 3, 5 or 10 laps and whether boost pads appear. Share the room link or six digits privately. Up to eight drivers can enter before the start. Guests tap Ready, then the host starts. A free starting grid has no computer entries. If the host leaves the lobby another connected player can start.
@@ -54,19 +58,19 @@ Solo also offers time trials and practice. Practice is endless on circuits and e
 
 ## Choose a map
 
-Tap the map name on the home screen or **Maps** in Solo or Race Friends. Each of the 45 maps has an in-game preview. All are available immediately. The same numbers appear in the gallery, selector and home screen. Saved times, Story stars and old links use the original track IDs.
+Tap the map name on the home screen or **Maps** in Solo or Race Friends. Each of the 47 maps has an in-game preview. All are available immediately. The same numbers appear in the gallery, selector and home screen. Saved times, Story stars and old links use the original track IDs.
 
 | Maps | Category | What to expect |
 | --- | --- | --- |
 | 01–10 | Themed | Ten worlds including Crash Eight and Race Santa |
 | 11–12 | Classics | Sunny and Halloween keep their original karts |
 | 13–18 | Race circuits | Nürburgring, Silverstone, Goodwood, Spa-Francorchamps, Monza and Suzuka |
-| 19–25 | City races | London, Paris, Poznań, Rome, Budapest, New York and Pamplona |
-| 26–37 | Road trips | Eleven one-way drives including the Wild Atlantic Way, plus the North Coast 500 loop |
-| 38–42 | Australia | Great Ocean Road, Nullarbor Run, Western Australia, East Coast and Red Centre |
-| 43–45 | Family | Ned’s Yeti Peak, Polly’s Rainbow Realm and Jesse’s Web City |
+| 19–26 | City races | London, Paris, Poznań, Rome, Budapest, New York, Pamplona and Monaco |
+| 27–38 | Road trips | Eleven one-way drives including the Wild Atlantic Way, plus the North Coast 500 loop |
+| 39–43 | Australia | Great Ocean Road, Nullarbor Run, Western Australia, East Coast and Red Centre |
+| 44–47 | Family Race | Ned’s Yeti Peak, Polly’s Rainbow Realm, Jesse’s Web City and Lord of the Rings |
 
-Western Australia, East Coast and Red Centre offer a choice of **Loop** or **One way**. These extra options give 48 playable layouts in total. [Track and sound credits](docs/credits.html).
+Western Australia, East Coast and Red Centre offer a choice of **Loop** or **One way**. Lord of the Rings also offers a return loop or one-way journey to Mount Doom. [Track and sound credits](docs/credits.html).
 
 ## Short races
 
@@ -205,7 +209,7 @@ GitHub Pages serves docs from main. Cloudflare builds the race server from the s
 Use Node 22.13 or later. Regenerate the client bundle after source edits and change its query version in docs/index.html for each release.
 
 ```sh
-npx esbuild docs/game.js --bundle --format=esm --external:./three.js --outfile=docs/grid.js
+npx esbuild docs/game.js --bundle --format=esm --external:./three.js --minify --outfile=docs/grid.js
 node --test tests/*.mjs
 ```
 
@@ -240,3 +244,4 @@ node tests/pages.cjs
 node tests/garage.cjs
 node tests/portraits.cjs
 ```
+

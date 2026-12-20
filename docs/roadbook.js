@@ -115,6 +115,7 @@ export function roadbook(){
   set(next,to?.name||'Finish line');set(away,to?distance(townEntry(id,to)-s):'');
   next.classList.toggle('rb-long',next.textContent.length>16);
   let warning=trip?tripAlert(trip,s,q,run):coast?coastAlert(s,q,run):id===ARCTIC&&icy(s)?'Ice • Steer gently':'';
+  if(ringsRoutes[id]&&here.detail)warning=here.detail;
   if(here.kind==='signature')warning='★ Signature Point';
   if(here.kind==='detour')warning='Viewpoint or side trip';
   if(route?.city){
