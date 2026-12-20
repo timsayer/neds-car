@@ -17,7 +17,7 @@ for(const id of [RINGS,RINGS_JOURNEY]){
 
  for(const level of [0,1,2]){
   const player=fresh(),run=startRun(player,'trial',level,false,pads(null,false),0,1);
-  const events=stepRun(run,380,0,true,false);
+  const events=stepRun(run,490,0,true,false);
   assert(run.done);
   assert(!events.hit&&!events.crash);
   assert.equal(run.laps.length,1);
@@ -25,7 +25,7 @@ for(const id of [RINGS,RINGS_JOURNEY]){
  }
 
  const room=grid(['RED','BLUE'],false,2,id,oneWay?5:1,false);
- simulate(room,290,[{input:0,gas:true},{input:0,gas:true}]);
+ simulate(room,355,[{input:0,gas:true},{input:0,gas:true}]);
  assert.equal(room.count,1);
  for(const car of room.field){
   assert(car.finish>0&&car.laps.length===1);

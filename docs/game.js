@@ -269,9 +269,9 @@ function render(dt){
    const high=view===2,focus=world.vista(q.s),pan=reduce.matches||high?0:focus.pan;
    const back=frame(q.s-(high?13:8.8)),height=focus.mine?(high?9.0:4.6):focus.enclosed?(high?9.8:5.05):(high?12:5.8);
    camera.position.copy(back.at(q.x*.82-1.25*pan,height+(q.air||0)));
-   camera.fov=(high?67:focus.enclosed?69:65)+clamp(q.speed/65)*5;
+   camera.fov=(high?67:focus.enclosed?69:65)+clamp(q.speed/65)*5+(reduce.matches?0:(focus.hero||0)*7);
    const ahead=frame(q.s+(focus.enclosed?12:16));
-   const target=ahead.at(q.x*.62+pan*4.5,focus.mine?2.0:focus.mountain?3.30:2.35+(focus.bridge?.40:0));
+   const target=ahead.at(q.x*.62+pan*(4.5+3*(focus.hero||0)),focus.mine?2.0:focus.mountain?3.30:2.35+(focus.bridge?.40:0)+(reduce.matches?0:(focus.hero||0)*1.45));
    camera.up.set(0,1,0);camera.lookAt(target);
   }
   if((track===JESSE||track===SANTA||track===EIGHT)&&state==='ready'&&!reduce.matches&&!cockpit&&!lookBack&&view!==2&&!run.elapsed){

@@ -1,4 +1,5 @@
 import {questMarks} from './ringsmarks.js';
+import {theatreChallenges} from './ringscinema.js';
 import {timeString as format,placeNo,finishOrder} from './race.js';
 import {board,record,rename,initials,fastest} from './records.js';
 
@@ -115,6 +116,7 @@ export function results({prizeLabel,prizeOpen,getRun,config,retry,home,share}){
    $('resultTrack').textContent=[course(run),'Friends',difficulty[run.level]].join('   /   ');
   }
   if(run.ringsQuest)$('personal').textContent+=' · Quest '+run.ringsQuest.count+'/'+questMarks(run.track).length;
+  if(run.ringsTheatre)$('personal').textContent+=' · Clearances '+run.ringsTheatre.cleared.size+'/'+theatreChallenges(run.track).length;
   renderRanks(run);
   $('again').textContent=run.online?'New room':run.type==='race'?'Race again':'Try again';
   $('finish').hidden=false;$('again').focus({preventScroll:true});

@@ -24,7 +24,7 @@ for(const id of [RINGS,RINGS_JOURNEY]){
  chooseTrack(id);
  const loop=id===RINGS,chapters=ringsChapters(id);
  assert.equal(length,ringsRoutes[id].length);
- assert(length>(loop?8937:6820)&&length<(loop?9600:7500),'Immersive line remains a short scenic race');
+ assert(length>(loop?8937:6820)&&length<(loop?10350:8200),'Immersive line remains a short scenic race');
  assert.deepEqual(chapters.map(c=>c.key),loop?[...outbound,...home]:outbound);
  assert(chapters.every((c,i)=>c.detail&&c.name&&c.realm&&(i===0||c.s>chapters[i-1].s)&&c.s<length));
  assert(ringsStops(id).every((c,i,a)=>c.s>=0&&c.s<length&&(!i||c.s>a[i-1].s)));
@@ -45,7 +45,7 @@ for(const id of [RINGS,RINGS_JOURNEY]){
  assert.deepEqual(pads(null),expected);
  assert.deepEqual(pads(null,false),[]);
  // The new line actually bends in both directions at several sites.
- for(const key of ['oldforest','bree','fangorn','ithilien','minas']){
+ for(const key of ['hobbiton','oldforest','bree','fangorn','ithilien','minas']){
   const c=chapter(key),values=[];
   for(let s=c.s+4;s<c.s+span(c)-4;s+=2)values.push(bend(s));
   assert(Math.min(...values)<-.007&&Math.max(...values)>.007,key+' requires alternating bends');
@@ -81,11 +81,11 @@ for(const id of [RINGS,RINGS_JOURNEY]){
  // envelope on each section. Moving actors and visual tokens are
  // separately animated and do not participate in collision detection.
  for(const [i,c] of chapters.entries()){
-  const scene=root.children.find(q=>q.name==='quest-set:'+c.key);
-  assert(scene&&scene.children.length>0,'missing set piece: '+c.key);
+  const scenes=root.children.filter(q=>q.name==='quest-set:'+c.key||q.name==='theatre:'+c.key);
+  assert(scenes.some(q=>q.name==='quest-set:'+c.key&&q.children.length>0),'missing set piece: '+c.key);
   const end=chapters[i+1]?.s??length,fs=[];
   for(let s=Math.max(0,c.s-22);s<=Math.min(length,end+22);s+=1.8)fs.push(frame(s));
-  scene.traverse(q=>{
+  for(const scene of scenes)scene.traverse(q=>{
    if(!q.data)return;
    for(let d=q;d!==scene;d=d.parent)if(d.moving)return;
    const a=q.data.v,M=q.matrixWorld.elements;

@@ -8,6 +8,9 @@ import {DIST,terrainHeight,terrainColour} from './ringsterrain.js';
 import {questPassage} from './ringsquest.js';
 import {questSetPieces,buildQuestMarks} from './ringssetpieces.js';
 import {newQuest,advanceQuest} from './ringsmarks.js';
+import {sceneGrade,theatreChallenges,newTheatre,advanceTheatre,theatreCues,advanceTheatreCues} from './ringscinema.js';
+import {theatreScene} from './ringstheatre.js';
+import {theatreTerrain} from './ringsterrainmesh.js';
 
 // Distinct biome layers and road surfaces. Flat woodland is intentionally not
 // used as filler: each chapter has a unique model group and near-road dressing.
@@ -78,12 +81,16 @@ export function ringsWorld(root,id){
  const index=s=>Math.max(0,stops.findLastIndex(p=>p.s<=s));
  const realm=s=>stops[index(s)].realm;
  const sky=s=>{
-  const i=index(s+40),here=stops[i],from=pal[stops[i-1]?.realm??'shire'][3],to=pal[here.realm][3],u=clamp((s-here.s+40)/80);
-  return {tour:true,sky:to.map((c,k)=>c.map((n,j)=>from[k][j]*(1-u)+n*u))}
+  const i=index(s+34),here=stops[i],prev=stops[Math.max(0,i-1)],u=clamp((s-here.s+34)/68),
+   from=sceneGrade(prev,pal[prev.realm][3],1),to=sceneGrade(here,pal[here.realm][3],clamp((s-here.s)/(here.end-here.s)));
+  const dark=from.dark*(1-u)+to.dark*u;
+  return {tour:true,sky:to.sky.map((c,k)=>c.map((n,j)=>from.sky[k][j]*(1-u)+n*u)),night:dark*.8,cinemaLighting:dark}
+
  };
  const start=openRoad?-34:0,end=length+(openRoad?56:0),count=Math.ceil((end-start)/3.9);
  let a=frame(start),previous=start,ribbon;
  const at=s=>stops[index(s)];
+ theatreTerrain(root,stops,pal);
  // Follow real road heights on either end of each face.  Connect every
  // cross-section, even when a pass turns into a ravine or a city street.
  for(let i=0;i<count;i++){
@@ -118,7 +125,7 @@ export function ringsWorld(root,id){
    }
   }
   for(const k of [-1,1]){
-   for(let j=0;j<DIST.length-1;j++){
+   for(let j=0;j<3;j++){
     const x=k*DIST[j],xx=k*DIST[j+1];
     const ca=terrainHeight(before,previous,x),cb=terrainHeight(before,previous,xx),
           da=terrainHeight(ch,s,x),db=terrainHeight(ch,s,xx);
@@ -132,8 +139,8 @@ export function ringsWorld(root,id){
    const swamp=kind==='marsh';
    if(river||swamp){
     const h=swamp?-.65:-1.45,c=swamp?0x49665e:0x559fb0;
-    ribbon.face(a.at(k*10.0,h),a.at(k*190,h),b.at(k*190,h),b.at(k*10.0,h),c,.05);
-    for(let j=0;j<4;j++)if((i+j)%5===0){
+    ribbon.face(a.at(k*10.0,h),a.at(k*22,h),b.at(k*22,h),b.at(k*10.0,h),c,.05);
+    for(let j=0;j<1;j++)if((i+j)%5===0){
      const x=k*(13+j*9.5+Math.sin(i*.27)*3);
      ribbon.face(a.at(x,h+.035),a.at(x+k*2.4,h+.035),b.at(x+k*2.4,h+.035),b.at(x,h+.035),swamp?0x7c9c87:0xa8d4d7,-1)
     }
@@ -157,7 +164,7 @@ export function ringsWorld(root,id){
     if(Math.floor(s/24)%3===0)foliage(g,k*33,z,9+r()*5,0x648b46);
     if(Math.floor(s/24)%2===0){
      for(let j=0;j<5;j++){const zz=z-5+j*2.4;box(g,0x8e6a46,k*9.4,.51,zz,.17,1.04,.18);if(j<4)for(const y of [.37,.79])box(g,0x9d794d,k*9.4,y,zz+1.2,.10,.074,2.48);}
-     const hh=terrainHeight(ch,s,k*63);ball(g,0x779a46,k*63,hh-3,0,21+r()*8,8+r()*6,19+r()*9,.01,10);
+     if(ch.key!=='hobbiton'){const hh=terrainHeight(ch,s,k*63);ball(g,0x779a46,k*63,hh-3,0,21+r()*8,8+r()*6,19+r()*9,.01,10);}
     }
    }else if(kind==='forest'||kind==='goldwood'){
     // Full canopy and fern understory supplied by questPassage.
@@ -190,10 +197,11 @@ export function ringsWorld(root,id){
  // The chapter models retain the named literary events and figures.
  // Quest passages add continuous, drive-through architecture and landscape.
  for(const [i,ch] of stops.entries()){
-  entry(root,ch);
+  if(ch.key!=='hobbiton')entry(root,ch);
   buildChapter(root,ch,stops[i+1]?.s??length,actors);
   questPassage(root,ch,stops[i+1]?.s??length,actors);
-  questSetPieces(root,ch,stops[i+1]?.s??length,actors)
+  questSetPieces(root,ch,stops[i+1]?.s??length,actors);
+  theatreScene(root,ch,stops[i+1]?.s??length,actors,id)
  }
  if(openRoad){
   const g=along(root,length+14);sign(group(g,0,8.0,.2),'MOUNT DOOM / FINISH',12.5,1.5,0x633339);
@@ -201,13 +209,13 @@ export function ringsWorld(root,id){
   for(let i=0;i<28;i++)for(let j=0;j<3;j++)box(g,(i+j)%2?0xeff2df:0x312b35,(i-13.5)*.50,.024,(j-1)*.53,.51,.02,.54,0,-1);
   sealScene(g,380)
  }
- const marks=buildQuestMarks(root,id),targets=marks.map(v=>v.m);
+ const marks=buildQuestMarks(root,id),targets=marks.map(v=>v.m),encounters=theatreChallenges(id),cues=theatreCues(id);
  const focus={
    hobbiton:[.35,0],ferry:[.36,0],oldforest:[.39,-1],bombadil:[.17,1],barrows:[.35,0],
    bree:[.34,1],weathertop:[.52,1],trolls:[.40,0],ford:[.35,0],rivendell:[.33,-1],
    caradhras:[.38,0],westgate:[.36,-1],moria:[.42,0],balrog:[.49,1],
    lorien:[.48,-1],argonath:[.44,0],amonhen:[.55,1],emyn:[.4,0],fangorn:[.45,0],
-   edoras:[.60,1],helmsdeep:[.34,0],isengard:[.63,1],marsh:[.45,0],blackgate:[.40,0],
+   edoras:[.60,1],helmsdeep:[.34,0],isengard:[.35,-1],marsh:[.45,0],blackgate:[.40,0],
    ithilien:[.40,-1],dead:[.25,0],minas:[.66,1],osgiliath:[.45,0],pelennor:[.5,0],
    morgul:[.50,0],shelob:[.53,1],baraddur:[.66,1],doom:[.52,1],eagles:[.48,0],
    coronation:[.66,1],returnvalley:[.33,-1],scouring:[.4,0],havens:[.43,-1],home:[.4,0]
@@ -215,11 +223,13 @@ export function ringsWorld(root,id){
  return {sky,vista(s){
   const i=index(s+34),ch=stops[i],span=(stops[i+1]?.s??length)-ch.s,[u,side]=focus[ch.key]??[.5,0];
   const d=ch.s+span*u-s,weight=clamp((d+28)/38)*clamp((125-d)/55);
+  const hero=['hobbiton','helmsdeep','isengard','pelennor','minas','doom'].includes(ch.key)?clamp((s-ch.s+8)/32)*clamp((ch.end-s)/35):0;
   const enclosed=['oldforest','fangorn','lorien','moria','balrog','dead','shelob','doom','ithilien','bree','minas','helmsdeep','westgate','hobbiton','home','barrows','trolls','edoras','blackgate','morgul','coronation'].includes(ch.key);
-  return {pan:side*weight*(enclosed?.40:1),mine:ch.realm==='mine'||ch.key==='shelob'||ch.key==='doom',enclosed,bridge:ch.key==='ferry'||ch.key==='ford'||ch.key==='argonath'||ch.key==='rivendell',mountain:ch.key==='caradhras'||ch.key==='weathertop'||ch.key==='doom'};
+  return {hero,pan:side*weight*(enclosed?.40:1),mine:ch.realm==='mine'||ch.key==='shelob'||ch.key==='doom',enclosed,bridge:ch.key==='ferry'||ch.key==='ford'||ch.key==='argonath'||ch.key==='rivendell',mountain:ch.key==='caradhras'||ch.key==='weathertop'||ch.key==='doom'};
  },update(time,q,home,cockpit,active,fx,run){
   const state=run?(run.ringsQuest??=newQuest()):null;
   if(active&&state&&advanceQuest(state,targets,q,length,!openRoad,time))fx?.('save',0,.6);
+  if(active&&run){const story=run.ringsTheatre??=newTheatre();if(advanceTheatre(story,encounters,q,length,!openRoad,time))fx?.('save',0,.45);advanceTheatreCues(story,cues,q,length,!openRoad,fx)}
   for(const {m,base,token} of marks){
    const collected=state?.collected.has(m.id);
    base.visible=!home&&!!run&&!collected;

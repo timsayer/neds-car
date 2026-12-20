@@ -1,5 +1,6 @@
 import {ringsRoutes} from './rings.js';
 import {questMarks,questHint} from './ringsmarks.js';
+import {theatreChallenges,theatreHint} from './ringscinema.js';
 import {PAMPLONA,encierro} from './pamplona.js';
 import {northern,WILD} from './northern.js';
 import {capitals} from './capitals.js';
@@ -81,7 +82,7 @@ export function roadbook(){
   milestones=$('.rb-track div'),progress=$('.rb-track i'),next=$('.rb-next span'),away=$('.rb-next b'),
   petrol=$('.rb-petrol'),meter=$('.rb-fuel i'),gauge=$('.rb-fuel b'),status=$('.rb-fuel span'),
   pump=$('.rb-pump'),alert=$('.rb-alert'),quest=$('.rb-quest'),questCue=quest.querySelector('span'),questTotal=quest.querySelector('b');
- let previous=-1,lastCar,lastFuel=100,filledUntil=-1,marks=[];
+ let previous=-1,lastCar,lastFuel=100,filledUntil=-1,marks=[],encounters=[];
  return (id,q,run)=>{
   const coast=id===GREAT_OCEAN,trip=expeditions[id],route=id===PAMPLONA?encierro:trip||ringsRoutes[id]||northern[id]||journeys[id]||capitals[id];
   const d=route?.greetingS-q.s;
@@ -92,7 +93,7 @@ export function roadbook(){
   const stops=coast?coastStops:route.stops,finish=stops.at(-1).s;
   if(box.hidden||previous!==id||lastCar!==q){
    previous=id;lastCar=q;lastFuel=100;filledUntil=-1;
-   box.hidden=false;petrol.hidden=id!==NULLARBOR;quest.hidden=!ringsRoutes[id];marks=ringsRoutes[id]?questMarks(id):[];
+   box.hidden=false;petrol.hidden=id!==NULLARBOR;quest.hidden=!ringsRoutes[id];marks=ringsRoutes[id]?questMarks(id):[];encounters=ringsRoutes[id]?theatreChallenges(id):[];
    milestones.replaceChildren();
    for(const stop of stops.slice(1,-1)){
     if(northern[id]&&stop.kind!=="signature"&&stop.kind!=="bridge")continue;
@@ -119,18 +120,20 @@ export function roadbook(){
   let warning=trip?tripAlert(trip,s,q,run):coast?coastAlert(s,q,run):id===ARCTIC&&icy(s)?'Ice • Steer gently':'';
   if(ringsRoutes[id]&&here.detail){
    const u=(s-here.s)/Math.max(1,(to?.s??finish)-here.s);
-   const beats={hobbiton:[[.04,'Enter Bag End through the round door'],[.27,'Gardens and round-doored hobbit homes']],home:[[.04,'Welcome home · Bag End'],[.27,'The Shire restored']],
+   const beats={hobbiton:[[0,'Bilbo’s birthday · Follow the lanterns'],[.07,'Enter Bag End'],[.28,'Party Tree · Fireworks overhead'],[.76,'The celebration continues']],home:[[.04,'Welcome home · Bag End'],[.27,'The Shire restored']],
     ferry:[[.22,'Across Bucklebury Ferry']],barrows:[[.32,'Enter the ancient barrow']],
     bree:[[.40,'Through the Prancing Pony’s courtyard']],ford:[[.28,'The flood of Bruinen approaches']],
     rivendell:[[.26,'Cross the waterfall'],[.66,'Into the Council courtyard']],
     westgate:[[.46,'The Watcher stirs'],[.60,'The Doors of Durin open']],
     moria:[[.32,'Through the Chamber of Mazarbul · Balin’s tomb']],
-    helmsdeep:[[.76,'Enter Aglarond · the Glittering Caves']],
-    minas:[[.05,'Climb through the seven gates'],[.80,'The Citadel']],
+    helmsdeep:[[0,'Night siege · Approach the Hornburg'],[.35,'Through the fortress gate'],[.55,'The Deeping Wall erupts'],[.76,'Enter Aglarond · the Glittering Caves']],
+    isengard:[[0,'Orthanc ahead'],[.22,'Ents attack the tower and works'],[.50,'Floodwater · Wind around Orthanc']],
+    pelennor:[[0,'The Rohirrim charge!'],[.25,'Winged Nazgûl overhead'],[.59,'The battle of the Pelennor']],
+    minas:[[.05,'Climb through the seven gates'],[.63,'Upper city · White Tree'],[.80,'Smoke at the Citadel · Gandalf and Pippin']],
     baraddur:[[.27,'Cross the iron bridge towards Mount Doom']],
     doom:[[.60,'Enter the Cracks of Doom'],[.75,'Watch for the Ring above the fissure']]};
    const step=beats[here.key]?.findLast(b=>b[0]<=u);
-   warning=step?.[1]??here.detail;
+   warning=theatreHint(run.ringsTheatre,encounters,q.s)||(step?.[1]??here.detail);
    const state=run.ringsQuest;
    set(questTotal,(state?.count??0)+'/'+marks.length);
    set(questCue,state?(state.count===marks.length?'Quest complete!':state.now<state.flashUntil?'✓ '+state.lastLabel:questHint(state,marks,q.s)||'Quest marks'):'Quest marks');

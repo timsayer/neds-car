@@ -110,6 +110,7 @@ export function renderer(canvas,forceSoftware=false){
   uniform mat4 viewProj;
   uniform vec3 eye;
   uniform vec4 night;
+  uniform float theatre;
   uniform vec4 beam;
   uniform vec3 hazeColour;
   uniform float mountain;
@@ -185,6 +186,7 @@ export function renderer(canvas,forceSoftware=false){
       }
       rgb=rgb*vec3(l,l+.015,.91+.11*n.y+.12*sun)+shine+vec3(0.,rim*.13,rim*.32+4.);
     }
+    if(spec>=0. && theatre>0.)rgb*=mix(vec3(1.),vec3(.39,.46,.62),theatre);
     float fog=clamp((depth-20.)/210.,0.,1.);
     fog*=1.28-.38*fog;
     if(mountain>.5)fog=min(.92,1.-exp(-max(0.,depth-24.)*.0045));
@@ -642,7 +644,7 @@ export function renderer(canvas,forceSoftware=false){
   gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));
   gl.useProgram(pr);gl.enable(gl.DEPTH_TEST);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,grain);gl.generateMipmap(gl.TEXTURE_2D);
-  const loc=s=>gl.getUniformLocation(pr,s),nightU=loc('night'),beamU=loc('beam'),model=loc('model'),vp=loc('viewProj'),pos=loc('eye');
+  const loc=s=>gl.getUniformLocation(pr,s),nightU=loc('night'),theatreU=loc('theatre'),beamU=loc('beam'),model=loc('model'),vp=loc('viewProj'),pos=loc('eye');
   const cache=new WeakMap(),shaded=[];
   function upload(data){
    const vao=gl.createVertexArray();gl.bindVertexArray(vao);
@@ -803,7 +805,7 @@ export function renderer(canvas,forceSoftware=false){
    gl.uniform1f(timeU,clock);
    gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
    gl.uniformMatrix4fv(vp,false,cam.elements);gl.uniform3f(pos,eye.x,eye.y,eye.z);
-   gl.uniform4f(nightU,night?1:0,flash,W,H);gl.uniform4f(beamU,...beam);
+   gl.uniform4f(nightU,night?1:0,flash,W,H);gl.uniform1f(theatreU,backdrop?.cinemaLighting||0);gl.uniform4f(beamU,...beam);
    shaded.length=0;
    world.traverseVisible(obj=>{
     const data=obj.data;if(!data||!inView(obj,eye))return;
@@ -927,6 +929,7 @@ export function renderer(canvas,forceSoftware=false){
      g+=(83-56*fall-g)*mist+flash*109*(.34+mist);
      b+=(128-48*fall-b)*mist+flash*157*(.34+mist);
     }
+    if(spec>=0&&backdrop?.cinemaLighting){const a=backdrop.cinemaLighting;r*=1-.61*a;g*=1-.54*a;b*=1-.38*a}
     let fog=night?0:clamp((d-20)/210);fog*=1.28-.38*fog;
     if(mountain)fog=Math.min(.92,1-Math.exp(-Math.max(0,d-24)*.0045));
     if(backdrop?.city)fog=(spec>-.97&&spec<-.92||spec>-.9&&spec<-.86||spec< -1.37&&spec> -1.5)?0:Math.min(.91,Math.max(0,d-43)*.0022);

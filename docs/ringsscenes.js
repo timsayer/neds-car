@@ -347,11 +347,11 @@ function skeletal(g,h=4){
  rod(g,c,[0,h*.3,0],[0,h*.71,0],h*.027,.02,6);
  for(let j=0;j<4;j++){let f=ring(g,c,0,h*(.44+j*.055),0,h*.09,h*.014,.02,12);f.rotation.x=PI/2;}
 }
-function person(root,s,x,opts={}){
+export function person(root,s,x,opts={}){
  // Modular original character: independent limb animation, distinctive hats,
  // cloaks, shields and accessories. Sizes exaggerated so they read from a kart.
  const {h=3.2,coat=0x4c775e,hat=null,hair=0x774d31,skin=0xf3bb88,boots=0x573d32,
-  cloak=null,prop='',phase=0,walk=0,wave=true,label='',fallAt=null,ground=0}=opts;
+  cloak=null,prop='',phase=0,walk=0,wave=true,label='',fallAt=null,ground=0,crossing=null,dance=false,march=false}=opts;
  const base=along(root,s,x,ground),rig=group(base),body=group(rig),arms=[],legs=[];
  rig.scale.setScalar(h/3.2);
  if(cloak!=null){
@@ -417,18 +417,22 @@ function person(root,s,x,opts={}){
  }
  base.moving=true;
  return {s,update(t,carS){
-  const u=t*2.7+phase,xx=x+walk*Math.sin(u*.55),f=frame(clamp(s+walk*.75*Math.cos(u*.40),0,length));
+  const d=carS-(crossing?.station??s),u=t*(crossing||march?8:dance?5:2.7)+phase;
+  let xx=x+walk*Math.sin(u*.55),at=s+walk*.75*Math.cos(u*.40);
+  if(crossing){const a=clamp((d+71-crossing.offset*4)/78);xx=crossing.side*(14-10.6*Math.sin(a*PI*.5));if(d>10)xx+=crossing.side*clamp((d-10)/30)*10}
+  if(march){at=s+Math.min(25,Math.max(-20,d*.21));xx=x+Math.sin(u*.47)*.62}
+  const f=frame(clamp(at,0,length));
   const down=fallAt===null?0:clamp((carS-fallAt)/24)*3.8;
-  base.position.copy(f.at(xx,ground+.02-down));base.rotation.y=f.yaw+(x>0?-0.65:.65);
+  base.position.copy(f.at(xx,ground+.02-down));base.rotation.y=f.yaw+(crossing?-crossing.side*PI/2:march?PI:x>0?-0.65:.65);if(dance)rig.rotation.z=.12*Math.sin(u);
   for(let j=0;j<2;j++){
    legs[j].rotation.x=walk?.4*Math.sin(u+(j?PI:0)):0;
    arms[j].rotation.x=walk?-.38*Math.sin(u+(j?PI:0)):.09*Math.sin(u+j);
-   arms[j].rotation.z=wave&&j===1?.65+.36*Math.sin(u):0
+   arms[j].rotation.z=dance?(j?1:-1)*(.64+.28*Math.sin(u+j)):wave&&j===1?.65+.36*Math.sin(u):0
   }
  }};
 }
-function mounted(root,s,x,opts={}){
- const {coat=0x655a4c,horseTint=0x7e4d30,darkRider=false,phase=0,label='',crowned=false}=opts;
+export function mounted(root,s,x,opts={}){
+ const {coat=0x655a4c,horseTint=0x7e4d30,darkRider=false,phase=0,label='',crowned=false,charge=false}=opts;
  const base=along(root,s,x),rig=group(base),body=group(rig),legs=[];
  ball(body,horseTint,0,2.2,0,1.0,.84,2.15,.02,12);
  rod(body,horseTint,[0,2.1,1.05],[0,3.66,2.0],.51,.01,9);
@@ -457,14 +461,26 @@ function mounted(root,s,x,opts={}){
  seal(body,320);
  if(label)sign(group(base,0,6.55,.25),label,Math.max(4.6,label.length*.50),.7,0x4b483e,0xffefd1).range=180;
  base.moving=true;
- return {s,update(t){const u=t*6+phase,f=frame(clamp(s+Math.sin(t*.65+phase)*26,0,length));base.position.copy(f.at(x+Math.sin(t*1.15+phase)*1.3,.10*Math.sin(u)));base.rotation.y=f.yaw;legs.forEach((l,i)=>l.rotation.x=.53*Math.sin(u+i*PI*.65))}}
+ return {s,update(t,carS){const u=t*(charge?10:6)+phase,d=carS-s,progress=charge?clamp(d*.55+15,-35,42):Math.sin(t*.65+phase)*26,f=frame(clamp(s+progress,0,length));base.position.copy(f.at(x+Math.sin(t*1.15+phase)*.68,.16*Math.sin(u)));base.rotation.y=f.yaw+(charge?PI:0);rig.rotation.x=charge?.10*Math.sin(u):0;legs.forEach((l,i)=>l.rotation.x=(charge?.80:.53)*Math.sin(u+i*PI*.65))}}
 }
-function giant(root,s,x,type,phase=0){
+export function giant(root,s,x,type,phase=0,{attack=false}={}){
  const base=along(root,s,x),rig=group(base),body=group(rig),arms=[],legs=[];
  const ent=type==='ent',balrog=type==='balrog',troll=type==='troll',colour=ent?0x6e5030:balrog?0x342635:0x858474;
  const h=balrog?13:ent?12:troll?7.5:10;
  const r=h/10;rig.scale.setScalar(r);
- if(ent){cyl(body,colour,0,5.1,0,1.3,6.7,.87,8);tree(body,0,-.45,10,0x5f8248);ball(body,colour,0,7.05,.25,1.14,1.17,.88,.01,9)}
+ if(ent){
+   cyl(body,colour,0,4.95,0,1.35,6.5,.84,9);
+   for(let j=0;j<9;j++){const a=j*TAU/9;rod(body,j%2?0x493823:0x987249,[1.15*Math.sin(a),2.4,1.0*Math.cos(a)],[.75*Math.sin(a+.17),7.3,.80*Math.cos(a+.17)],.105,.01,7)}
+   ball(body,colour,0,7.65,.29,1.25,1.42,.97,.01,10);
+   ball(body,0x5d7543,0,7.0,.85,.65,.75,.42,.01,9);
+   rod(body,0x805c39,[0,7.9,1.02],[0,7.43,1.31],.22,.01,7);
+   for(const k of [-1,1]){
+    rod(body,0x3e3225,[k*.14,8.1,1.13],[k*.77,8.24,.89],.14,.01,7);
+    rod(body,colour,[k*.9,8.38,0],[k*2.0,10.0,-.27],.28,.01,7);
+    rod(body,colour,[k*2,10,-.27],[k*2.85,10.8,-.81],.15,.01,6);
+    for(let j=0;j<3;j++)ball(body,[0x4d6b3e,0x6c8547,0x58733e][j],k*(.8+j*.70),9.45+j*.18,-.25,1.05,.75,1.0,.01,9)
+   }
+ }
  else{ball(body,colour,0,4.95,0,2.3,3.10,1.35,.01,12);ball(body,colour,0,7.55,.12,1.24,1.42,1.05,.01,10)}
  for(const k of [-1,1]){
   ball(body,balrog?0xffca42:0xe9c77a,k*.43,7.70,.95,.27,.23,.14,-1,8);
@@ -487,12 +503,12 @@ function giant(root,s,x,type,phase=0){
  seal(body,430);
  if(balrog||ent&&phase===0)sign(group(base,0,h+1.35,1.2),balrog?'THE BALROG':'TREEBEARD',balrog?6.4:5.8,.85,0x4a463d,0xffefd1).range=240;
  base.moving=true;
- return {s,update(t){if(troll)return;const u=t*2.0+phase;
-  rig.rotation.z=.05*Math.sin(u);arms.forEach((a,i)=>{a.rotation.x=.35*Math.sin(u+i*PI);a.rotation.z=(i?1:-1)*(.16+.15*Math.sin(u))});
+ return {s,update(t,carS){if(troll)return;const u=t*2.0+phase,impact=attack?Math.sin(clamp((carS-s+55)/78)*PI):0;
+  rig.rotation.z=.05*Math.sin(u);arms.forEach((a,i)=>{a.rotation.x=.35*Math.sin(u+i*PI)-impact*1.24;a.rotation.z=(i?1:-1)*(.16+.15*Math.sin(u)+impact*.77)});
   legs.forEach((l,i)=>l.rotation.x=ent?.24*Math.sin(u+i*PI):0);
  }}
 }
-function wing(root,s,x,{bird=false,phase=0}={}){
+export function wing(root,s,x,{bird=false,phase=0,dive=false}={}){
  const base=group(root),body=group(base),wings=[];
  const c=bird?0x94704b:0x42303c,d=bird?0xe0c49a:0x713c59,span=bird?9:14;
  ball(body,c,0,0,0,1.15,1.0,3.2,.01,10);
@@ -510,13 +526,25 @@ function wing(root,s,x,{bird=false,phase=0}={}){
   wings.push(seal(p,450));
  }
  if(bird)for(const k of [-1,1])rod(body,gold,[k*.35,-.73,.2],[k*.56,-1.2,.8],.12);
+ else{
+  // Rider, hood, long neck and a separate dragonlike head silhouette.
+  rod(body,c,[0,.15,1.9],[0,.4,3.12],.57,.01,9);ball(body,c,0,.22,3.72,.60,.48,1.0,.02,9);
+  for(const k of [-1,1]){rod(body,c,[k*.35,.46,3.33],[k*.70,.99,2.53],.14,.01,7);rod(body,0xc3aaa0,[k*.34,-.1,4.3],[k*.32,-.49,3.95],.07,.01,6)}
+  cyl(body,0x29242f,0,1.39,-.38,.69,1.9,.43,10,.015);ball(body,0x352b3a,0,2.64,-.31,.48,.63,.43,.01,10);
+  ball(body,0x151520,0,2.61,.02,.30,.39,.19,.01,8);
+  for(const k of [-1,1])rod(body,0x322a34,[k*.41,1.8,-.1],[k*.60,1.08,1.32],.14,.01,7);
+  rod(body,0xc2bcaf,[.48,1.75,.20],[1.60,2.8,1.2],.08,.01,7)
+ }
  seal(body,450);base.moving=true;
- return {s,update(t){const u=t*.62+phase;
+ return {s,update(t,carS){const u=t*.62+phase;
   // The eagles swoop into view well ahead of the kart. Their flight stays
   // anchored to this chapter rather than vanishing off the camera to one side.
   const f=frame(clamp(bird?s+35+Math.cos(u)*13:s+Math.cos(u)*37,0,length));
-  base.position.copy(f.at(bird?x*.48+Math.sin(u)*9:x+Math.sin(u)*19,(bird?10:17)+(bird?2.5:5)*Math.cos(u*1.8)));
-  base.rotation.y=f.yaw+(bird?Math.sin(u)*.65:u);
+  if(dive){const d=carS-s,q=clamp((d+90)/135),station=clamp(s+34-65*q,0,length),ff=frame(station);
+   base.position.copy(ff.at(x*(1-q)+Math.sin(q*PI*2)*8,Math.max(8.7,27-19*Math.sin(q*PI))));
+   base.rotation.y=ff.yaw+PI*.20*Math.sin(q*PI*2);base.rotation.z=.22*Math.sin(q*TAU);base.rotation.x=.15*Math.cos(q*PI);
+  }else{base.position.copy(f.at(bird?x*.48+Math.sin(u)*9:x+Math.sin(u)*19,(bird?10:17)+(bird?2.5:5)*Math.cos(u*1.8)));base.rotation.y=f.yaw+(bird?Math.sin(u)*.65:u);}
+
   wings.forEach((p,i)=>p.rotation.z=(i?1:-1)*(.15+.5*Math.sin(t*3.3+phase)))
  }}
 }
@@ -812,16 +840,26 @@ export function buildChapter(root,ch,end,actors){
    },j%2?-.4:.40);
   for(let j=0;j<5;j++)p(.38+j*.105,j%2?10.8:-10.8,{...soldier,prop:j%2?'bow':'shield'});for(let j=0;j<3;j++)p(.65+j*.08,-12.8,orc);break;
  case 'isengard':
-  staticAt(.63,29,g=>{
-   cyl(g,0x4a4749,0,14,0,11,28,5.7,8,.01);
-   for(let k=0;k<4;k++){const a=k*TAU/4;rugged(g,Math.cos(a)*5.5,Math.sin(a)*5.5,46,4.7,0x37363e);}
-   for(let j=0;j<5;j++){cyl(g,0x736b64,0,4+j*5,0,11-j*1.04,.5,11-j*1.04,8);box(g,0x191f29,0,5+j*5,10-j*.64,.66,2.3,.12);}
+  staticAt(.63,-55,g=>{
+   cyl(g,0x373642,0,27,0,12,54,7.4,8,.01);
+   for(let k=0;k<4;k++){
+    const a=k*TAU/4+.35,x=Math.cos(a)*7.0,z=Math.sin(a)*7.0;
+    rugged(g,x,z,73,4.5,0x333039);
+    rod(g,0x4d4b58,[x*1.30,1,z*1.30],[x*.88,51,z*.88],.72,.01,7);
+   }
+   for(let j=0;j<9;j++){
+    const radius=12-j*.46,y=4+j*5.0;cyl(g,0x5d5b66,0,y,0,radius,.56,radius,8);
+    for(let k=0;k<4;k++){const a=k*TAU/4;const q=group(g,Math.sin(a)*(radius-.25),y+1.1,Math.cos(a)*(radius-.25));q.rotation.y=a;box(q,0x1e1b2a,0,0,.14,.75,2.45,.15)}
+   }
+   cyl(g,0x393440,0,55,0,8.0,4.0,7.3,8);
+   for(let k=0;k<4;k++){const a=k*TAU/4+.35;rod(g,0x262531,[Math.cos(a)*6.7,54,Math.sin(a)*6.7],[Math.cos(a)*8.4,78,Math.sin(a)*8.4],.65,.01,8)}
+
    sign(group(g,0,3.7,11.2),'ORTHANC',6,1,0x39343a);
    for(let j=0;j<8;j++){const a=j*TAU/8;box(g,0x7a7771,22*Math.cos(a),1.65,22*Math.sin(a),8,3.3,3).rotation.y=-a;}
   },-.6,620);
   staticAt(.51,-26,g=>{ball(g,water,0,-.15,0,23,.16,17,.01,16);for(let j=0;j<9;j++)box(g,0xb8d4d3,(j-4)*4,.06,Math.sin(j)*8,2.8,.04,.4);for(let j=0;j<3;j++)boulder(g,-8+j*5,.5,5,2.8,2,3,rock);});
   creature(.25,-13,'ent',0);creature(.65,14,'ent',3);p(.47,11,{...wizard,coat:ivory,cloak:0xd8d8d1,label:'Gandalf the White'});
-  p(.73,-10.8,{...wizard,coat:0xd6d1c5,cloak:0xeee8de,hair:0xe2ddd0,label:'Saruman',wave:false});break;
+  break;
  case 'marsh':
   for(let i=0;i<6;i++)staticAt(.07+i*.16,i%2?19:-19,g=>{
    ball(g,0x6b8e78,0,-.35,0,15,.22,13,.01,13);

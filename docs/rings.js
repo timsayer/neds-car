@@ -33,7 +33,7 @@ const places=[
 // A compressed literary itinerary. The parallel adventures of the Fellowship
 // and the Ring-bearers are interleaved as a single scenic race, not a literal map.
 const chapters=[
- ['Hobbiton · The Shire','shire','hobbiton',0,'Bag End, gardens and hobbit-holes'],
+ ['Hobbiton · The Shire','shire','hobbiton',0,'Bilbo’s birthday party · lanterns, dragon fireworks and Bag End'],
  ['Brandywine River','river','ferry',.036,'Cross Bucklebury Ferry · riders on the far bank'],
  ['The Old Forest','forest','oldforest',.071,'Old Man Willow and the enchanted woods'],
  ['Tom Bombadil’s house','forest','bombadil',.104,'Tom and Goldberry beside the Withywindle'],
@@ -53,8 +53,8 @@ const chapters=[
  ['Emyn Muil','barrow','emyn',.532,'Frodo and Sam descend the crags with Gollum'],
  ['Fangorn Forest','forest','fangorn',.547,'Merry and Pippin meet the walking trees'],
  ['Rohan · Edoras','plains','edoras',.580,'The Golden Hall and the riders of Rohan'],
- ['Helm’s Deep','battle','helmsdeep',.612,'The Hornburg, Deeping Wall and Glittering Caves'],
- ['Isengard','battle','isengard',.643,'Orthanc, the Ents and floodwater'],
+ ['Helm’s Deep','battle','helmsdeep',.612,'Night siege · storm the Hornburg and escape through the Glittering Caves'],
+ ['Isengard','battle','isengard',.643,'Circle Orthanc as the Ents attack the flooded works'],
  ['Dead Marshes','marsh','marsh',.675,'Gollum leads the Ring-bearers'],
  ['The Black Gate','ash','blackgate',.704,'The Morannon · guarded by orcs'],
  ['Ithilien','forest','ithilien',.736,'Enter Henneth Annûn behind the waterfall and meet Faramir'],
@@ -78,7 +78,7 @@ const after=[
 // The race line is now itself part of the quest.  Shape each chapter into
 // broad flowing bends and climbs while keeping its literary order.  These
 // deterministic curves are shared with the authoritative multiplayer server.
-export const RINGS_LAYOUT=3;
+export const RINGS_LAYOUT=4;
 const baseOut=curve(outbound,false),baseLoop=curve([...outbound,...homeward],true);
 const legacyDistance=baseOut.getLength(),returnDistance=baseLoop.getLength()-legacyDistance;
 const shapes={
@@ -103,6 +103,21 @@ const weave={
  shelob:30,baraddur:-24,doom:31,eagles:-25,coronation:24,returnvalley:-32,scouring:30,havens:-18,home:13
 };
 const smooth=t=>t*t*(3-2*t);
+// Hand-blocked landmark circuits. Two sweeping Shire loops round the
+// party lanes, a broad orbit of Orthanc, and the White City's upper streets.
+// Coordinates are original race-scale plans, not geographic/film sets.
+const theatrePlans={
+ hobbiton:[[0,-25],[33,-52],[76,-52],[105,-83],[94,-115],[61,-137],[5,-124],[-47,-119],[-91,-146],[-94,-181],[-61,-206],[-20,-198],[-7,-209],[-10,-225]],
+ isengard:[[1964,-1707],[1929,-1690],[1886,-1699],[1853,-1670],[1849,-1632],[1867,-1591],[1891,-1577]],
+ minas:[[1841,-874],[1833,-853],[1835,-824],[1810,-801],[1784,-811],[1770,-835],[1778,-857],[1769,-868]]
+};
+function theatrePlan(key,base,a,b){
+ const mid=theatrePlans[key];if(!mid)return null;
+ const start=base.getPointAt(a/base.getLength()),end=base.getPointAt(b/base.getLength());
+ const path=new CatmullRomCurve3([new Vector3(start.x,0,start.z),...mid.map(([x,z])=>new Vector3(x,0,z)),new Vector3(end.x,0,end.z)],false,'centripetal');
+ path.arcLengthDivisions=2400;path.updateArcLengths();return path
+}
+
 function series(base,span,offset,list,{returning=false}={}){
  const points=[],anchors=[];
  // The homeward section begins with the last part of the volcano before
@@ -111,7 +126,8 @@ function series(base,span,offset,list,{returning=false}={}){
  for(let i=0;i<entries.length;i++){
   const item=entries[i],u=item[3],next=entries[i+1]?.[3]??1,key=item[2],len=(next-u)*span;
   anchors.push({key,index:points.length,legacy:offset+u*span});
-  const steps=Math.max(5,Math.ceil(len/11)),[lateral,elev]=shapes[key]??[0,0];
+  const plan=returning?null:theatrePlan(key,base,offset+u*span,offset+next*span);
+  const steps=Math.max(5,Math.ceil((plan?.getLength()??len)/8)),[lateral,elev]=shapes[key]??[0,0];
   for(let j=0;j<steps;j++){
    const t=j/steps,progress=u+(next-u)*t,s=offset+progress*span;
    const v=s/base.getLength(),pos=base.getPointAt(Math.min(1,v)),tangent=base.getTangentAt(Math.min(1,v));
@@ -119,11 +135,11 @@ function series(base,span,offset,list,{returning=false}={}){
    const arch=Math.sin(Math.PI*t)**2;
    // Limit curvature in the shorter chapters; the road must remain raceable.
    const side=weave[key]??0,wiggle=Math.sign(side)*Math.min(Math.abs(side),len*len*.00072)*Math.sin(2*Math.PI*t)*arch;
-   pos.addScaledVector(normal,Math.sign(lateral)*Math.min(Math.abs(lateral),len*len*.0007)*arch+wiggle);
+   if(plan){const p=plan.getPointAt(t);pos.x=p.x;pos.z=p.z}else pos.addScaledVector(normal,Math.sign(lateral)*Math.min(Math.abs(lateral),len*len*.0007)*arch+wiggle);
    pos.y+=Math.sign(elev)*Math.min(Math.abs(elev),len*.15)*arch;
    if(key==='doom')pos.y+=40*smooth(t);
-   if(key==='minas')pos.y+=13*smooth(t);
-   if(key==='osgiliath')pos.y+=13*(1-smooth(t));
+   if(key==='minas')pos.y+=24*smooth(t);
+   if(key==='osgiliath')pos.y+=24*(1-smooth(t));
    if(returning)pos.y+=40*(1-smooth(Math.min(1,progress/.22)));
    points.push(pos)
   }

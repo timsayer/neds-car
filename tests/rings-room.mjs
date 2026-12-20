@@ -15,7 +15,7 @@ class Socket extends EventTarget{
 globalThis.WebSocketPair=class{constructor(){const a=new Socket(),b=new Socket();a.peer=b;b.peer=a;return {0:a,1:b}}};
 const Native=globalThis.Response;
 globalThis.Response=class extends Native{constructor(body,init){if(init?.status===101){super(null,{status:200});Object.defineProperty(this,'status',{value:101});this.webSocket=init.webSocket}else super(body,init)}};
-assert.equal(ringsServerVersion,21);
+assert.equal(ringsServerVersion,22);
 for(const track of [RINGS,RINGS_JOURNEY]){
  const room=new RaceRoom({waitUntil(){}},{});
  const prepare=await room.fetch(new Request('https://room/init',{method:'POST',body:'test-ticket'}));assert.equal(prepare.status,201);
