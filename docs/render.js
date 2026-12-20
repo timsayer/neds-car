@@ -792,7 +792,9 @@ export function renderer(canvas,forceSoftware=false){
      bake(world.coastalTerrain?world:world.children.find(o=>o.coastalTerrain))
    }else{
      bake(undefined);
-     districtLight(terrain,eye)
+     // Dark theatrical sequences use diffuse moonlight and emissive practicals;
+     // omit the expensive directional daylight shadow pass there.
+     districtLight(backdrop?.cinemaLighting>.55?null:terrain,eye)
    }
    gl.uniform1i(cityU,backdrop?.city?1:0);
    gl.uniform4f(climateU,threshold,warmth,east,north);

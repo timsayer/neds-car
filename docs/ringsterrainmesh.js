@@ -41,15 +41,17 @@ export function theatreTerrain(root,stops,pal){
   const altitude=p.y+dy*forward/h+h0+bank-inset;
   const v={p:V(x,altitude,z),c,d:Math.sqrt(best)};cache.set(k,v);return v
  }
+ const batches=new Map();
  for(const {a,b} of tiles.values()){
-  const r=ribbonBatch(root,360),x0=a*tile,z0=b*tile;
-  let used=false;
+  const id=key(Math.floor(a/2),Math.floor(b/2)),x0=a*tile,z0=b*tile;
+  let r=batches.get(id);
   for(let j=0;j<8;j++)for(let i=0;i<8;i++){
    let x=x0+i*cell,z=z0+j*cell,A=vertex(x,z),B=vertex(x+cell,z),C=vertex(x+cell,z+cell),D=vertex(x,z+cell);
    if(Math.min(A.d,B.d,C.d,D.d)>reach)continue;
    // Vertex samples share one global grid; no visible radial seams.
-   r.face(A.p,B.p,C.p,D.p,A.c,.009);used=true
+   if(!r){r=ribbonBatch(root,360);batches.set(id,r)}
+   r.face(A.p,B.p,C.p,D.p,A.c,.009)
   }
-  if(used)r.finish()
  }
+ for(const r of batches.values())r.finish()
 }

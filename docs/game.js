@@ -665,7 +665,7 @@ function tick(time){
  // The race clock and kart physics still wait for GO.
  if(state==='ready'&&(track===POZNAN||track===JESSE||track===SANTA||track===PAMPLONA||track===EIGHT)&&!reduce.matches&&!portrait()&&!document.hidden){
   nowTime=time*.001;dirty=true
- }else if(state==='home'&&r.hardware&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&time-nowTime*1000>40){
+ }else if(state==='home'&&r.hardware&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&time-nowTime*1000>(ringsFormat(track)?160:40)){
   nowTime=time*.001;dirty=true;
  }else if(state==='drive')nowTime+=dt;
  if(dirty)render(dt);
