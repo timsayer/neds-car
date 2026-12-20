@@ -34,18 +34,18 @@ const places=[
 // and the Ring-bearers are interleaved as a single scenic race, not a literal map.
 const chapters=[
  ['Hobbiton · The Shire','shire','hobbiton',0,'Bag End, gardens and hobbit-holes'],
- ['Brandywine River','river','ferry',.036,'Bucklebury Ferry · riders on the far bank'],
+ ['Brandywine River','river','ferry',.036,'Cross Bucklebury Ferry · riders on the far bank'],
  ['The Old Forest','forest','oldforest',.071,'Old Man Willow and the enchanted woods'],
  ['Tom Bombadil’s house','forest','bombadil',.104,'Tom and Goldberry beside the Withywindle'],
- ['Barrow-downs','barrow','barrows',.136,'Ancient burial mounds and misty standing stones'],
- ['Bree · The Prancing Pony','bree','bree',.164,'The inn, village gate and Strider'],
+ ['Barrow-downs','barrow','barrows',.136,'Enter a barrow beneath the burial mounds'],
+ ['Bree · The Prancing Pony','bree','bree',.164,'The Prancing Pony courtyard and Strider'],
  ['Weathertop','barrow','weathertop',.196,'Ruined watchtower · Ringwraiths approach'],
  ['Trollshaws','forest','trolls',.229,'Three stone trolls below the rocky hill'],
  ['Ford of Bruinen','river','ford',.258,'The pursuit ends at the flooded ford'],
  ['Rivendell','elven','rivendell',.290,'Ride through the waterfall and under the Elven galleries'],
  ['Caradhras','snow','caradhras',.323,'Climb the high snow-covered pass above the valley'],
  ['Doors of Durin','mine','westgate',.355,'Moonlit riddle and the Watcher in the Water'],
- ['Moria · Dwarrowdelf','mine','moria',.384,'Great stone pillars and Balin’s tomb'],
+ ['Moria · Dwarrowdelf','mine','moria',.384,'Cross the Chamber of Mazarbul and Balin’s tomb'],
  ['Bridge of Khazad-dûm','mine','balrog',.416,'Gandalf confronts the fiery shadow'],
  ['Lothlórien','goldwood','lorien',.450,'Golden mallorn trees and Galadriel'],
  ['Anduin · Argonath','river','argonath',.484,'The great stone kings guard the river'],
@@ -53,19 +53,19 @@ const chapters=[
  ['Emyn Muil','barrow','emyn',.532,'Frodo and Sam descend the crags with Gollum'],
  ['Fangorn Forest','forest','fangorn',.547,'Merry and Pippin meet the walking trees'],
  ['Rohan · Edoras','plains','edoras',.580,'The Golden Hall and the riders of Rohan'],
- ['Helm’s Deep','battle','helmsdeep',.612,'The fortress, causeway and deeping wall'],
+ ['Helm’s Deep','battle','helmsdeep',.612,'The Hornburg, Deeping Wall and Glittering Caves'],
  ['Isengard','battle','isengard',.643,'Orthanc, the Ents and floodwater'],
  ['Dead Marshes','marsh','marsh',.675,'Gollum leads the Ring-bearers'],
  ['The Black Gate','ash','blackgate',.704,'The Morannon · guarded by orcs'],
  ['Ithilien','forest','ithilien',.736,'Enter Henneth Annûn behind the waterfall and meet Faramir'],
  ['Paths of the Dead','mine','dead',.767,'Aragorn calls the oathbreakers'],
- ['Minas Tirith','city','minas',.798,'Seven white terraces and the White Tree'],
+ ['Minas Tirith','city','minas',.798,'Climb through seven city gates to the Citadel'],
  ['Osgiliath','battle','osgiliath',.815,'Ruined river city and the last defence of Gondor'],
  ['Pelennor Fields','battle','pelennor',.837,'Rohirrim charge · Éowyn faces the Witch-king'],
  ['Minas Morgul','ash','morgul',.860,'The haunted valley and the Witch-king’s host'],
  ['Cirith Ungol','ash','shelob',.882,'Shelob’s lair and the steep stair'],
- ['Gorgoroth · Barad-dûr','ash','baraddur',.918,'The Dark Tower above the ash plain'],
- ['Mount Doom','doom','doom',.955,'Climb into Sammath Naur for the final struggle over the Ring']
+ ['Gorgoroth · Barad-dûr','ash','baraddur',.918,'Leave the Dark Tower by the iron bridge'],
+ ['Mount Doom','doom','doom',.955,'Into Sammath Naur and the Crack of Doom']
 ];
 const after=[
  ['The Eagles','ash','eagles',.025,'Rescue above the smoking mountain'],
@@ -78,7 +78,7 @@ const after=[
 // The race line is now itself part of the quest.  Shape each chapter into
 // broad flowing bends and climbs while keeping its literary order.  These
 // deterministic curves are shared with the authoritative multiplayer server.
-export const RINGS_LAYOUT=2;
+export const RINGS_LAYOUT=3;
 const baseOut=curve(outbound,false),baseLoop=curve([...outbound,...homeward],true);
 const legacyDistance=baseOut.getLength(),returnDistance=baseLoop.getLength()-legacyDistance;
 const shapes={
@@ -91,6 +91,16 @@ const shapes={
  morgul:[-14,12],shelob:[28,25],baraddur:[-25,8],doom:[31,9],
  eagles:[-35,10],coronation:[26,6],returnvalley:[-27,11],scouring:[20,5],
  havens:[-20,-5],home:[7,1]
+};
+// Chapter-specific S-bends. Use smooth derivatives at the chapter seams
+// and bound the side offset by the squared available length, so a short
+// scene never creates a pinched hairpin or a discontinuous bank.
+const weave={
+ hobbiton:21,oldforest:36,bombadil:-19,barrows:21,bree:-29,weathertop:25,trolls:-25,ford:11,
+ rivendell:23,caradhras:-28,westgate:17,moria:-23,balrog:10,lorien:29,argonath:-11,
+ amonhen:12,emyn:-9,fangorn:34,edoras:-22,helmsdeep:19,isengard:-23,marsh:27,
+ blackgate:-12,ithilien:30,dead:-24,minas:15,osgiliath:-14,pelennor:18,morgul:-16,
+ shelob:30,baraddur:-24,doom:31,eagles:-25,coronation:24,returnvalley:-32,scouring:30,havens:-18,home:13
 };
 const smooth=t=>t*t*(3-2*t);
 function series(base,span,offset,list,{returning=false}={}){
@@ -108,9 +118,12 @@ function series(base,span,offset,list,{returning=false}={}){
    const normal=new Vector3(-tangent.z,0,tangent.x).normalize();
    const arch=Math.sin(Math.PI*t)**2;
    // Limit curvature in the shorter chapters; the road must remain raceable.
-   pos.addScaledVector(normal,Math.sign(lateral)*Math.min(Math.abs(lateral),len*len*.0007)*arch);
+   const side=weave[key]??0,wiggle=Math.sign(side)*Math.min(Math.abs(side),len*len*.00072)*Math.sin(2*Math.PI*t)*arch;
+   pos.addScaledVector(normal,Math.sign(lateral)*Math.min(Math.abs(lateral),len*len*.0007)*arch+wiggle);
    pos.y+=Math.sign(elev)*Math.min(Math.abs(elev),len*.15)*arch;
    if(key==='doom')pos.y+=40*smooth(t);
+   if(key==='minas')pos.y+=13*smooth(t);
+   if(key==='osgiliath')pos.y+=13*(1-smooth(t));
    if(returning)pos.y+=40*(1-smooth(Math.min(1,progress/.22)));
    points.push(pos)
   }

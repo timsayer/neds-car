@@ -123,3 +123,9 @@ body[data-state=drive] #villainCue.safe:not([hidden]){background:#35f1ff}
   font-size:clamp(10px,2.45vw,16px);padding-inline:.5em
  }
 }
+
+/* Optional quest marks are personal objectives, not ranking or timers. */
+.rb-quest{display:flex;align-items:center;gap:.36em;color:#ffe5a0;border-top:1px solid #dac58b55;margin-top:.62em;padding-top:.40em;font-size:.90em}
+.rb-quest[hidden]{display:none}
+.rb-quest span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rb-quest b{font-weight:700;color:#ffe5a0}

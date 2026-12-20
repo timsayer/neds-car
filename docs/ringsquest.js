@@ -202,7 +202,7 @@ function forest(root,ch,end,r){
   const u=(s-ch.s)/span;
   for(const k of [-1,1]){
    const near=(v,dist=13)=>Math.abs(u-v)*span<dist;
-   const grotto=ch.key==='ithilien'&&u>.17&&u<.72;
+   const grotto=ch.key==='ithilien'&&u>.17&&u<.72||ch.key==='trolls'&&u>.52&&u<.75;
    const open=(ch.key==='bombadil'&&u>.09&&u<.47&&k===1)||grotto||
      (ch.key==='oldforest'&&(k===-1?near(.38,18):near(.52,15)))||
      (ch.key==='trolls'&&[.22,.52,.82].some(v=>near(v,16)))||
@@ -434,7 +434,7 @@ export function questPassage(root,ch,end,actors){
    g.rotation.y-=k*Math.PI/2;
    woodenHouse(g,{w,d,h:5.5+r()*2.8,colour:pick(r,[0xd5c19e,0xe3d1ab,0xb9ab91,0xd1b998]),tile:pick(r,[0x795345,0x946445,0x6e6860])});
   },k*(14.9+r()*1.1),true);
-  at(.49,g=>{
+  if(ch.key==='scouring')at(.49,g=>{
    for(const k of [-1,1]){
     box(g,wood,k*8.9,4.6,0,.85,9.2,.9);
     rod(g,wood,[k*8.9,6.2,0],[k*4.2,9.2,0],.23);
@@ -503,7 +503,7 @@ export function questPassage(root,ch,end,actors){
   break;
  case 'balrog':
   cavern(root,ch,ch.s,end-4,{mode:'moria',roof:22,width:24,gap:true});
-  cliffFence(root,ch,s(.10),s(.75),0x807781);break;
+  break;
  case 'lorien':
   for(const u of [.22,.49,.78])at(u,g=>woodlandBridge(g,'gold'));
   break;
@@ -546,7 +546,7 @@ export function questPassage(root,ch,end,actors){
  case 'helmsdeep':
   // Enter the actual fortress. Continuous inner ramparts on both sides
   // and a second gate ahead form a proper stronghold.
-  for(let u=.32;u<.87;u+=.09)at(u,g=>{
+  for(let u=.32;u<.79;u+=.09)at(u,g=>{
    for(const k of [-1,1]){
     masonry(g,k*11.7,0,0,2.7,9.4,span*.092+1,0xb7b5aa);
     for(let j=0;j<4;j++)box(g,0xb6b1a4,k*10.9,10.0,(j-1.5)*3.4,1.2,1.25,1.7);
@@ -612,12 +612,6 @@ export function questPassage(root,ch,end,actors){
    whiteHouse(g,7+r()*8,6.0+r()*1.7,10.8,white);
    g.rotation.y-=k*PI/2;
   },k*(14.5+r()*1.5),true);
-  for(const [i,u] of [.18,.43,.73].entries())at(u,g=>{
-   const c=0xddd8c8;
-   for(const k of [-1,1]){masonry(g,k*11.1,0,0,5.3,14.6+i*.8,5.5,c);crenels(g,k*11.1,14.6+i*.8,2.6,5.3,c)}
-   arc(g,8.25,3.8,2.4,c,0,1.25);box(g,c,0,13.4,0,19.0,1.6,4.2);crenels(g,0,14.2,2.0,19,c);
-   sign(group(g,0,11.7,2.18),['THE GREAT GATE','THE UPPER CITY','THE CITADEL'][i],9.2,1.12,0x636969,0xf6f0da)
-  });
   at(.89,g=>{whiteTree(g,0,0);for(let i=0;i<8;i++)ball(g,0x78905f,Math.cos(i*TAU/8)*3.1,.35,Math.sin(i*TAU/8)*3.1,.75,.40,.75,.009,8)},-11);
   break;
  case 'osgiliath':

@@ -44,6 +44,14 @@ for(const id of [RINGS,RINGS_JOURNEY]){
  const expected=ringsStops(id).flatMap(({s},i)=>[78,274,462].map((offset,j)=>({s:s+offset,x:j===1?(i%2?1.3:-1.3):0,type:'boost',lanes:2,span:3.15})).filter(v=>v.s<length-45));
  assert.deepEqual(pads(null),expected);
  assert.deepEqual(pads(null,false),[]);
+ // The new line actually bends in both directions at several sites.
+ for(const key of ['oldforest','bree','fangorn','ithilien','minas']){
+  const c=chapter(key),values=[];
+  for(let s=c.s+4;s<c.s+span(c)-4;s+=2)values.push(bend(s));
+  assert(Math.min(...values)<-.007&&Math.max(...values)>.007,key+' requires alternating bends');
+ }
+ const minas=chapter('minas');
+ assert(frame(minas.s+span(minas)-2).pos.y-frame(minas.s).pos.y>17,'Citadel should climb to the upper city');
  const root=group(null),world=ringsWorld(root,id);
  root.updateWorldMatrix(true,true);
  let batches=0,vertices=0,movers=0;const seen=new Set();
@@ -68,6 +76,28 @@ for(const id of [RINGS,RINGS_JOURNEY]){
    assert(sky.flat().every(x=>Number.isFinite(x)&&x>=0&&x<=255));
    world.update(3.4,{s,railTime:3.4},false);
   }
+ }
+ // Audit the new static drive-through scene vertices against the racing
+ // envelope on each section. Moving actors and visual tokens are
+ // separately animated and do not participate in collision detection.
+ for(const [i,c] of chapters.entries()){
+  const scene=root.children.find(q=>q.name==='quest-set:'+c.key);
+  assert(scene&&scene.children.length>0,'missing set piece: '+c.key);
+  const end=chapters[i+1]?.s??length,fs=[];
+  for(let s=Math.max(0,c.s-22);s<=Math.min(length,end+22);s+=1.8)fs.push(frame(s));
+  scene.traverse(q=>{
+   if(!q.data)return;
+   for(let d=q;d!==scene;d=d.parent)if(d.moving)return;
+   const a=q.data.v,M=q.matrixWorld.elements;
+   for(let j=0;j<a.length;j+=11){
+    const x=a[j],y=a[j+1],z=a[j+2],X=M[0]*x+M[4]*y+M[8]*z+M[12],Y=M[1]*x+M[5]*y+M[9]*z+M[13],Z=M[2]*x+M[6]*y+M[10]*z+M[14];
+    let best=Infinity,fr;
+    for(const f of fs){const dx=X-f.pos.x,dz=Z-f.pos.z,d=dx*dx+dz*dz;if(d<best){best=d;fr=f}}
+    if(best>64)continue;
+    const dx=X-fr.pos.x,dy=Y-fr.pos.y,dz=Z-fr.pos.z,xx=dx*fr.right.x+dy*fr.right.y+dz*fr.right.z,yy=dx*fr.up.x+dy*fr.up.y+dz*fr.up.z;
+    assert(!(Math.abs(xx)<6.3&&yy>.32&&yy<2.9),c.key+' static scenery in kart lane: '+xx+' '+yy)
+   }
+  })
  }
  console.log(id,chapters.length,'chapters,',batches,'scenery batches,',vertices,'vertices,',movers,'animated groups');
 }

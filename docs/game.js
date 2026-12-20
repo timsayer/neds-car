@@ -54,7 +54,7 @@ import {circuitMap} from './map.js';
 import {board,fastest,record} from './records.js';
 import {paddock} from './rivals.js';
 import {results} from './results.js';
-import {ringsFormat} from './rings.js';
+import {ringsFormat,RINGS_LAYOUT} from './rings.js';
 import {ringsWorld} from './ringsworld.js';
 const $=id=>document.getElementById(id);
 const mobile=navigator.maxTouchPoints>0||matchMedia('(pointer: coarse)').matches;
@@ -120,7 +120,7 @@ const screens=results({prizeLabel:r=>menu.garage.finishLabel(r),prizeOpen:p=>{go
  retry:()=>{if(run?.online){goHome();net.open()}else{initAudio();begin()}},home:goHome,share:r=>net.share(r)});
 const net=friends({
  host:()=>menu.host(),
- settings:()=>({series:16,rings:2,night,track,level,count:menu.count,boosts,secret:driver.secret,design:driver.design}),
+ settings:()=>({series:16,rings:RINGS_LAYOUT,night,track,level,count:menu.count,boosts,secret:driver.secret,design:driver.design}),
  prepare:async()=>{initAudio();if(useTilt)useTilt=await tilt.start()},
  preload:id=>selectTrack(id),
  select:(id,n,power)=>{

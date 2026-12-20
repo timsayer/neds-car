@@ -6,6 +6,8 @@ import {sign} from './roadsigns.js';
 import {buildChapter,sealScene} from './ringsscenes.js';
 import {DIST,terrainHeight,terrainColour} from './ringsterrain.js';
 import {questPassage} from './ringsquest.js';
+import {questSetPieces,buildQuestMarks} from './ringssetpieces.js';
+import {newQuest,advanceQuest} from './ringsmarks.js';
 
 // Distinct biome layers and road surfaces. Flat woodland is intentionally not
 // used as filler: each chapter has a unique model group and near-road dressing.
@@ -21,7 +23,7 @@ const pal={
  goldwood:[0x889153,0x778044,0xa89a63,[[71,104,146],[172,166,116],[245,215,144]],0xbca26b],
  plains:[0xa7a654,0x868847,0xb9a77f,[[51,113,179],[155,190,213],[238,210,161]],0xcbbc90],
  battle:[0x857d5f,0x77756d,0x9f9282,[[64,98,148],[153,171,188],[241,207,157]],0xc1b29d],
- marsh:[0x6c8975,0x4a6761,0x8c9380,[[44,74,93],[99,132,134],[174,191,170]],0xa5afa0],
+ marsh:[0x536b5c,0x3f5752,0x727b6d,[[35,54,67],[73,98,100],[145,161,149]],0x8b9b8b],
  ash:[0x65505a,0x493844,0x80666b,[[49,37,56],[125,72,93],[213,131,107]],0x8c746d],
  city:[0x959b77,0x7d8766,0xb7ae9d,[[58,107,178],[152,198,220],[244,229,199]],0xe0d2b4],
  doom:[0x59343b,0x342932,0x89605a,[[56,32,46],[148,65,76],[248,114,68]],0x9a6658]
@@ -94,15 +96,26 @@ export function ringsWorld(root,id){
   band(-5.35,5.35,0,0,dusty,.045);
   band(5.35,7.28,0,0,mix(dusty,land,.26),.02);
   if(['mine','city','bree','elven','battle'].includes(kind)){
-   // Setts and uneven transverse seams, irregular lengths. Surface remains
-   // continuous for all three steering modes.
-   for(let j=-3;j<4;j++){
-    const x=j*1.75,xx=x+.13*Math.sin(i*2.9+j);
-    band(xx-.035,xx+.035,.006,.006,mix(road,0x635e56,.19),.01);
-    if((i+j)%4===0)band(xx+.08,xx+1.45,.007,.007,mix(road,edge,.29+.06*Math.sin(j+i)),.022)
+   // Chipped, individually shaded stone setts set into the road. Each
+   // row has a staggered mortar seam instead of identical racing stripes.
+   const step=1.67,shift=(i%2)*.55;
+   for(let j=-5;j<=4;j++){
+    const x=Math.max(-7.20,j*step+shift),xx=Math.min(7.20,(j+1)*step+shift-.052);
+    if(x>=xx)continue;
+    const n=Math.sin(i*12.9+j*4.2)*.5+.5;
+    band(x,xx,.012,.012,mix(dusty,edge,.10+.24*n),.031);
    }
+   const f=frame(previous+.085);ribbon.face(a.at(-7.2,.015),a.at(7.2,.015),f.at(7.2,.015),f.at(-7.2,.015),mix(road,0x58534e,.22),.013);
   }else{
-   for(const k of [-1,1])band(k*(2.42+.06*Math.sin(i)),k*(2.72+.06*Math.sin(i)),.006,.006,mix(dusty,0x806f52,.13),.02);
+   // Worn wheel ruts and broken leaf/snow/ash patches along the trail.
+   for(const k of [-1,1]){
+    const wave=.14*Math.sin(i*.92+k),x=k*(2.35+wave),xx=k*(2.70+wave);
+    band(x,xx,.007,.007,mix(dusty,0x746452,.15),.02);
+    if((i+k)%3===0){
+     const l=k*(5.35+.45*Math.sin(i*.71)),h=k*(6.50+.50*Math.sin(i*1.2));
+     band(l,h,.009,.009,mix(dusty,land,.36+.10*Math.sin(i*.3)),.016)
+    }
+   }
   }
   for(const k of [-1,1]){
    for(let j=0;j<DIST.length-1;j++){
@@ -118,7 +131,7 @@ export function ringsWorld(root,id){
    const river=kind==='river'&&(ch.key==='havens'?k<0:u>.12&&u<.84);
    const swamp=kind==='marsh';
    if(river||swamp){
-    const h=swamp?-.65:-1.45,c=swamp?0x547a70:0x559fb0;
+    const h=swamp?-.65:-1.45,c=swamp?0x49665e:0x559fb0;
     ribbon.face(a.at(k*10.0,h),a.at(k*190,h),b.at(k*190,h),b.at(k*10.0,h),c,.05);
     for(let j=0;j<4;j++)if((i+j)%5===0){
      const x=k*(13+j*9.5+Math.sin(i*.27)*3);
@@ -179,7 +192,8 @@ export function ringsWorld(root,id){
  for(const [i,ch] of stops.entries()){
   entry(root,ch);
   buildChapter(root,ch,stops[i+1]?.s??length,actors);
-  questPassage(root,ch,stops[i+1]?.s??length,actors)
+  questPassage(root,ch,stops[i+1]?.s??length,actors);
+  questSetPieces(root,ch,stops[i+1]?.s??length,actors)
  }
  if(openRoad){
   const g=along(root,length+14);sign(group(g,0,8.0,.2),'MOUNT DOOM / FINISH',12.5,1.5,0x633339);
@@ -187,6 +201,7 @@ export function ringsWorld(root,id){
   for(let i=0;i<28;i++)for(let j=0;j<3;j++)box(g,(i+j)%2?0xeff2df:0x312b35,(i-13.5)*.50,.024,(j-1)*.53,.51,.02,.54,0,-1);
   sealScene(g,380)
  }
+ const marks=buildQuestMarks(root,id),targets=marks.map(v=>v.m);
  const focus={
    hobbiton:[.35,0],ferry:[.36,0],oldforest:[.39,-1],bombadil:[.17,1],barrows:[.35,0],
    bree:[.34,1],weathertop:[.52,1],trolls:[.40,0],ford:[.35,0],rivendell:[.33,-1],
@@ -200,9 +215,16 @@ export function ringsWorld(root,id){
  return {sky,vista(s){
   const i=index(s+34),ch=stops[i],span=(stops[i+1]?.s??length)-ch.s,[u,side]=focus[ch.key]??[.5,0];
   const d=ch.s+span*u-s,weight=clamp((d+28)/38)*clamp((125-d)/55);
-  const enclosed=['oldforest','fangorn','lorien','moria','balrog','dead','shelob','doom','ithilien','bree','minas','helmsdeep','westgate'].includes(ch.key);
+  const enclosed=['oldforest','fangorn','lorien','moria','balrog','dead','shelob','doom','ithilien','bree','minas','helmsdeep','westgate','hobbiton','home','barrows','trolls','edoras','blackgate','morgul','coronation'].includes(ch.key);
   return {pan:side*weight*(enclosed?.40:1),mine:ch.realm==='mine'||ch.key==='shelob'||ch.key==='doom',enclosed,bridge:ch.key==='ferry'||ch.key==='ford'||ch.key==='argonath'||ch.key==='rivendell',mountain:ch.key==='caradhras'||ch.key==='weathertop'||ch.key==='doom'};
- },update(time,q,home){
+ },update(time,q,home,cockpit,active,fx,run){
+  const state=run?(run.ringsQuest??=newQuest()):null;
+  if(active&&state&&advanceQuest(state,targets,q,length,!openRoad,time))fx?.('save',0,.6);
+  for(const {m,base,token} of marks){
+   const collected=state?.collected.has(m.id);
+   base.visible=!home&&!!run&&!collected;
+   if(base.visible){token.position.y=1.68+.28*Math.sin(time*2.5+m.id);token.rotation.y=time*1.8+m.id*.75}
+  }
   for(const actor of actors)if(Math.abs(actor.s-q.s)<355||!openRoad&&Math.abs(Math.abs(actor.s-q.s)-length)<355)actor.update(home?time:q.railTime||time,q.s)
  }};
 }

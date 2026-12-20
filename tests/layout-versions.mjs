@@ -28,10 +28,12 @@ for(const track of courses.keys()){
   if(ringsFormat(track)){
    assert.match(join(16,true).issue,/Refresh/);
    assert.match(join(16,true,true).issue,/Refresh/);
+   assert.match(join(16,true,2).issue,/Refresh/);
    assert(join(16,true,RINGS_LAYOUT).player);
    assert.equal(room.track,track);
    assert.match(join(16,false).issue,/Refresh/);
    assert.match(join(16,false,true).issue,/Refresh/);
+   assert.match(join(16,false,2).issue,/Refresh/);
    assert(join(16,false,RINGS_LAYOUT).player);
    continue
   }

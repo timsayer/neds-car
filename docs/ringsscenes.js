@@ -351,8 +351,8 @@ function person(root,s,x,opts={}){
  // Modular original character: independent limb animation, distinctive hats,
  // cloaks, shields and accessories. Sizes exaggerated so they read from a kart.
  const {h=3.2,coat=0x4c775e,hat=null,hair=0x774d31,skin=0xf3bb88,boots=0x573d32,
-  cloak=null,prop='',phase=0,walk=0,wave=true,label='',fallAt=null}=opts;
- const base=along(root,s,x),rig=group(base),body=group(rig),arms=[],legs=[];
+  cloak=null,prop='',phase=0,walk=0,wave=true,label='',fallAt=null,ground=0}=opts;
+ const base=along(root,s,x,ground),rig=group(base),body=group(rig),arms=[],legs=[];
  rig.scale.setScalar(h/3.2);
  if(cloak!=null){
   cyl(body,cloak,0,1.45,-.1,.75,1.84,.33,10,.015);
@@ -419,7 +419,7 @@ function person(root,s,x,opts={}){
  return {s,update(t,carS){
   const u=t*2.7+phase,xx=x+walk*Math.sin(u*.55),f=frame(clamp(s+walk*.75*Math.cos(u*.40),0,length));
   const down=fallAt===null?0:clamp((carS-fallAt)/24)*3.8;
-  base.position.copy(f.at(xx,.02-down));base.rotation.y=f.yaw+(x>0?-0.65:.65);
+  base.position.copy(f.at(xx,ground+.02-down));base.rotation.y=f.yaw+(x>0?-0.65:.65);
   for(let j=0;j<2;j++){
    legs[j].rotation.x=walk?.4*Math.sin(u+(j?PI:0)):0;
    arms[j].rotation.x=walk?-.38*Math.sin(u+(j?PI:0)):.09*Math.sin(u+j);
@@ -569,7 +569,7 @@ export function buildChapter(root,ch,end,actors){
   }
   g.rotation.y+=angle;fn(g);return seal(g,range)
  };
- const p=(u,x,opts)=>actors.push(person(root,ch.s+span*u,x,opts));
+ const p=(u,x,opts)=>actors.push(person(root,ch.s+span*u,x,{...opts,ground:Math.max(0,Math.min(2.4,terrainHeight(ch,ch.s+span*u,x)))}));
  const rider=(u,x,opts)=>actors.push(mounted(root,ch.s+span*u,x,opts));
  const creature=(u,x,type,phase)=>actors.push(giant(root,ch.s+span*u,x,type,phase));
  const fly=(u,x,o)=>actors.push(wing(root,ch.s+span*u,x,o));
@@ -584,6 +584,7 @@ export function buildChapter(root,ch,end,actors){
   // Walkable village lanes and round-doored earth homes on both banks.
   for(let j=0;j<7;j++)for(const k of [-1,1]){
    const u=.055+j*.132+(k===1?.034:0);
+   if(u>.07&&u<.27)continue;
    const bag=j===1&&k===-1;
    staticAt(u,k*(bag?16.8:16.4+(j%3)*1.9),g=>{
     hobbitHole(g,bag?0x386b3e:pick(j+(k+1)*2,[0x426c42,0x805645,0xa58d43,0x4e7280]),pick(j,[0x86a448,0x97b64e,0x83a444]),bag?1.19:1.04);
@@ -612,7 +613,7 @@ export function buildChapter(root,ch,end,actors){
    rod(g,0xa48a57,[-6,4.7,5],[6,4.7,5],.04);
    for(let j=0;j<12;j++){const x=-5.5+j,yy=4.7-.52*Math.sin(j*PI/11);faces(g,pick(j,[0xefba55,0xb85d4e,0x52778f]),[[x-.35,yy,5.03],[x+.35,yy,5.03],[x-.10,yy-.63,5.03]],[0,1,2]);}
   },-.65);
-  staticAt(.24,-13,g=>{sign(group(g,0,3.1,0),'BAG END',5,1,0x4f7040);box(g,bark,0,1.15,0,.21,2.3,.22);});
+
   for(let i=0;i<7;i++)p(.05+i*.105,i%2?10.4:-10.4,{...short,coat:pick(i,[0x568449,0xaa8952,0x914e43,0x587a86]),phase:i});
   p(.43,11,{...wizard,wave:true,label:'Gandalf'});
   if(ch.key==='hobbiton')p(.20,11.7,{...short,coat:0x9a704e,hair:0xc3b7a2,label:'Bilbo'});
@@ -667,7 +668,7 @@ export function buildChapter(root,ch,end,actors){
    for(const k of [-1,1])rod(plac,gold,[-.2,-.90,.14],[-.18+k*.25,-1.30,.14],.045);
    lantern(g,6.4,4.25,5.48);
    table(g,-6,7);table(g,-3,7);for(let j=0;j<4;j++)cyl(g,0x9f6d35,5+j*.7,.56,6.4,.38,1.12,.38,10);},-.72);
-  p(.37,10.9,{...ranger,hat:'hood',skin:0xe8b38a,wave:false,label:'Strider'});p(.45,-10.6,{...short});break;
+  p(.37,10.9,{...ranger,hat:'hood',skin:0xe8b38a,wave:false,label:'Strider'});p(.45,-10.6,{...short,label:'Nob'});p(.63,-9.3,{h:3.7,coat:0xa47b4e,hair:0x976f44,label:'Barliman Butterbur'});break;
  case 'weathertop':
   staticAt(.52,28,g=>{ball(g,0x8c9476,0,1,-10,24,11,21,.01,12);
    const q=group(g,0,10,-10);stoneCircle(q,9,8);
@@ -700,7 +701,7 @@ export function buildChapter(root,ch,end,actors){
   staticAt(.46,0,g=>{for(const k of [-1,1]){cyl(g,ivory,k*9.5,4.5,0,.52,9,.43,10);ball(g,gold,k*9.5,9.2,0,.43,.54,.43,.02,10);}arch(g,16,11,1.3,0xe3d8b9);});
   p(.19,-10.9,{h:4.1,coat:0x6a8592,cloak:0xc5bda4,hair:0x543e32,label:'Elrond'});
   p(.53,11.6,{h:3.8,coat:0x85b2b1,cloak:0xc3d5c9,hair:0x422e23,label:'Arwen'});
-  p(.3,11,{h:3.8,coat:0x8c9ab0,cloak:0xc7d3bf,prop:'bow',hair:0xc7a56f,label:'Legolas'});p(.44,-11,{...wizard,label:'Gandalf'});p(.64,10.5,{...short,label:'Frodo'});p(.65,-11,{...soldier,h:2.8,coat:0x9e6548,prop:'shield',label:'Gimli'});break;
+  p(.3,11,{h:3.8,coat:0x8c9ab0,cloak:0xc7d3bf,prop:'bow',hair:0xc7a56f,label:'Legolas'});p(.44,-11,{...wizard,label:'Gandalf'});p(.64,10.5,{...short,label:'Frodo'});p(.65,-11,{...soldier,h:2.8,coat:0x9e6548,prop:'shield',label:'Gimli'});p(.79,-9.1,{...ranger,coat:0x916b52,label:'Boromir',wave:false});p(.86,9.1,{...ranger,label:'Aragorn',wave:false});break;
  case 'caradhras':
   for(let j=0;j<6;j++)staticAt(.06+j*.15,j%2?52:-52,g=>{
    for(let i=0;i<3;i++)rugged(g,(i-1)*12,-7-i*5,32+i*11,11+i*3,0x7e8791,true);
@@ -713,10 +714,7 @@ export function buildChapter(root,ch,end,actors){
    for(const k of [-1,1]){rod(g,0x9fdced,[k*1.7,1,5.24],[k*1.7,6.2,5.24],.065,-1);for(let j=0;j<3;j++)rod(g,0xaee4ed,[k*1.7,3+j*.85,5.24],[k*2.3,3.78+j*.85,5.24],.055,-1)}
    ring(g,0xb0e6ee,0,6.6,5.34,.65,.055,-1,16);sign(group(g,0,8.1,5.52),'DOORS OF DURIN',5.8,.66,0x383b50);
   },.7);
-  staticAt(.50,20,g=>{
-   ball(g,0x3a6570,0,-.3,0,19,.37,19,.01,16);
-   for(let j=0;j<7;j++){const a=j*TAU/7,xx=Math.cos(a)*4,zz=Math.sin(a)*4;rod(g,0x4b756e,[xx*.4,0,zz*.4],[xx,4,zz],.42);rod(g,0x4b756e,[xx,4,zz],[xx*1.75,6.5-j*.43,zz*1.75],.32);ball(g,0x6f897c,xx*1.75,6.5-j*.43,zz*1.75,.42,.39,.42,.01,8)}
-  });p(.35,-10.6,wizard);p(.42,-11.7,short);break;
+  p(.35,-10.6,wizard);p(.42,-11.7,short);break;
  case 'moria':
   for(let j=0;j<6;j++)staticAt(.07+j*.155,0,g=>{
    for(const k of [-1,1]){
@@ -736,7 +734,7 @@ export function buildChapter(root,ch,end,actors){
     for(let j=0;j<12;j++)flame(g,k*(10+j%2*2.8),-.9,j*3.5-19,1.4+j%4*.55);
    }
    for(let j=-10;j<=10;j++)box(g,0x908b8f,0,.05,j*2.0,14.1,.045,1.91);
-  });creature(.47,12.5,'balrog',2);p(.43,-10.7,{...wizard,label:'Gandalf',fallAt:ch.s+span*.43-24});p(.64,-11,{...short,wave:false,label:'Frodo'});break;
+  });creature(.47,12.5,'balrog',2);p(.43,-10.7,{...wizard,label:'Gandalf',fallAt:ch.s+span*.43-6});p(.64,-11,{...short,wave:false,label:'Frodo'});break;
  case 'lorien':
   for(let j=0;j<7;j++)staticAt(.05+j*.13,j%2?19:-19,g=>{
    tree(g,0,0,21+(j%3)*4,0xd0aa44);for(let a=0;a<6;a++){const t=a*TAU/6;ball(g,0xe7c45e,Math.cos(t)*5,16+(a%3)*2,Math.sin(t)*4,3.9,2.8,3.7,.02,8)}
@@ -889,14 +887,10 @@ export function buildChapter(root,ch,end,actors){
    const spur=group(g,-2,0,27);rugged(spur,0,0,42,13,0xa9a79b);
    for(let i=0;i<4;i++)banner(g,-10+i*6,7.4,40.1,2.2,4.9,0x313945,'tree');
   },-.5,690);
-  staticAt(.59,0,g=>{
-   for(const k of [-1,1]){tower(g,k*11.6,0,16,3,ivory);banner(g,k*10.5,11.3,2.9,1.7,3.6,0x384251,'tree');}
-   arch(g,16,10.9,2.8,ivory);box(g,ivory,0,11.2,0,21,.9,3.1);battlements(g,0,11.65,1.42,21);
-  });
   staticAt(.78,-20,g=>{whiteTree(g,0,1);for(let i=0;i<5;i++)flowering(g,(i-2)*2,4,12);});
   p(.43,-10.7,{...soldier,coat:0x3c4353});
-  if(ch.key==='minas')p(.56,-11.7,{h:4.0,coat:0x4b5359,cloak:0x323944,hair:0xb9b9ad,prop:'staff',label:'Denethor'});
-  if(ch.key==='coronation')p(.86,10.8,{h:3.8,coat:0xcbdac9,hair:0x583c30,label:'Arwen'});p(.65,11,{...wizard,coat:ivory,cloak:0xe2e2d5});p(.81,-11,{...ranger,hat:ch.key==='coronation'?'crown':'helmet',cloak:0x38495b,label:'Aragorn'});break;
+  if(ch.key==='minas')p(.56,-9.3,{h:4.0,coat:0x4b5359,cloak:0x323944,hair:0xb9b9ad,prop:'staff',label:'Denethor'});
+  if(ch.key==='coronation')p(.86,10.8,{h:3.8,coat:0xcbdac9,hair:0x583c30,label:'Arwen'});p(.65,11,{...wizard,coat:ivory,cloak:0xe2e2d5});if(ch.key==='coronation')p(.81,-9.2,{...ranger,hat:'crown',cloak:0x38495b,label:'Aragorn'});else p(.81,-9.2,{...short,coat:0xa99a6a,label:'Pippin'});break;
  case 'osgiliath':
   staticAt(.34,0,g=>{
    for(const k of [-1,1]){
@@ -961,11 +955,6 @@ export function buildChapter(root,ch,end,actors){
   },0,470);
   p(.66,-10.5,{...short,coat:0x677750,wave:false,prop:'sword',label:'Frodo'});p(.74,-10.8,{...short,coat:0xa58b58,wave:false,label:'Sam'});
   p(.72,11.5,{h:2.7,skin:0xacae8d,coat:0x8b8c75,hair:0x727865,walk:2,wave:false,label:'Gollum'});
-  {
-   const s=ch.s+span*.76,base=along(root,s,11.5),rings=group(base,0,4.7,0);
-   ring(rings,0xffda5e,0,0,0,1.15,.18,-1,24);ring(rings,0xff702e,0,0,0,1.35,.06,-1,24);
-   seal(rings,260);base.moving=true;actors.push({s,update(t,carS){rings.rotation.y=t*1.1;rings.position.y=4.7+.3*Math.sin(t*3)-clamp((carS-s+28)/28)*5.4}});
-  }
   {
    const s=ch.s+span*.52,m=along(root,s,67),clouds=[];
    for(let j=0;j<9;j++){const q=group(m,0,76,0);ball(q,pick(j,[0x614755,0x745260,0x9a6666]),0,0,0,8+j*.5,6+j*.45,8+j*.5,.01,9);seal(q,640);clouds.push(q);}
