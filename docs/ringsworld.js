@@ -4,19 +4,21 @@ import {PI,TAU,ball,batch,box,clamp,cyl,group,rod} from './render.js';
 import {ribbonBatch,seeded} from './ribbons.js';
 import {sign} from './roadsigns.js';
 import {buildChapter,sealScene} from './ringsscenes.js';
+import {DIST,terrainHeight,terrainColour} from './ringsterrain.js';
+import {questPassage} from './ringsquest.js';
 
 // Distinct biome layers and road surfaces. Flat woodland is intentionally not
 // used as filler: each chapter has a unique model group and near-road dressing.
 const pal={
  shire:[0x8da94c,0x6d923d,0xc4a477,[[46,115,193],[111,181,221],[235,237,196]],0xcbb58c],
  river:[0x789b65,0x648b78,0x9a927b,[[50,126,182],[117,193,218],[219,231,201]],0xc3bca3],
- forest:[0x496c42,0x304e3d,0x9a8060,[[42,78,111],[72,118,109],[148,180,149]],0xa89171],
+ forest:[0x3e5c36,0x2e4734,0x756746,[[29,56,68],[58,92,83],[111,137,103]],0x89816a],
  barrow:[0x879078,0x687365,0xa89d88,[[64,88,116],[125,158,171],[213,220,201]],0xb9b3a0],
  bree:[0x8d9256,0x6b794e,0x998d7c,[[52,107,165],[126,176,207],[226,207,176]],0xc7baa3],
  elven:[0x76a28a,0x567f77,0xc5b8a1,[[55,115,182],[137,194,213],[235,228,191]],0xe1d2b6],
- snow:[0xd5dedb,0x879aa4,0xa5b3b7,[[82,121,160],[163,197,216],[233,243,239]],0xe4eeee],
+ snow:[0xd2dedf,0x8198ab,0xb8c7c9,[[72,101,139],[137,162,185],[224,235,242]],0xe0e9e9],
  mine:[0x44424e,0x363441,0x77717b,[[23,26,41],[41,42,58],[76,70,80]],0x817b84],
- goldwood:[0x8e9855,0x81864d,0xb6a37e,[[55,103,164],[143,176,188],[246,216,148]],0xc5b083],
+ goldwood:[0x889153,0x778044,0xa89a63,[[71,104,146],[172,166,116],[245,215,144]],0xbca26b],
  plains:[0xa7a654,0x868847,0xb9a77f,[[51,113,179],[155,190,213],[238,210,161]],0xcbbc90],
  battle:[0x857d5f,0x77756d,0x9f9282,[[64,98,148],[153,171,188],[241,207,157]],0xc1b29d],
  marsh:[0x6c8975,0x4a6761,0x8c9380,[[44,74,93],[99,132,134],[174,191,170]],0xa5afa0],
@@ -68,46 +70,67 @@ function entry(root,ch){
 }
 export function ringsWorld(root,id){
  const stops=ringsChapters(id),r=seeded(871239),actors=[];
+ for(let i=0;i<stops.length;i++){
+  const ch=stops[i];ch.before=stops[i-1]??null;ch.after=stops[i+1]??null;ch.end=ch.after?.s??length;
+ }
  const index=s=>Math.max(0,stops.findLastIndex(p=>p.s<=s));
  const realm=s=>stops[index(s)].realm;
  const sky=s=>{
   const i=index(s+40),here=stops[i],from=pal[stops[i-1]?.realm??'shire'][3],to=pal[here.realm][3],u=clamp((s-here.s+40)/80);
   return {tour:true,sky:to.map((c,k)=>c.map((n,j)=>from[k][j]*(1-u)+n*u))}
  };
- const start=openRoad?-34:0,end=length+(openRoad?56:0),count=Math.ceil((end-start)/4.5);
- let a=frame(start),ribbon;
+ const start=openRoad?-34:0,end=length+(openRoad?56:0),count=Math.ceil((end-start)/3.9);
+ let a=frame(start),previous=start,ribbon;
+ const at=s=>stops[index(s)];
+ // Follow real road heights on either end of each face.  Connect every
+ // cross-section, even when a pass turns into a ravine or a city street.
  for(let i=0;i<count;i++){
-  if(i%28===0)ribbon=ribbonBatch(root,575);
-  const s=start+(end-start)*(i+1)/count,b=frame(s),band=ribbon.between(a,b),kind=realm(s);
-  const [land,hill,road,,edge]=pal[kind],hot=kind==='doom'||kind==='ash',snow=kind==='snow',mine=kind==='mine',water=kind==='river'||kind==='marsh';
-  // Road is always a continuous, forgiving 14-metre kart race surface.
-  // Colour and texture switch from Shire gravel to cobbles, icy stone,
-  // cavern slabs and ash. No modern highway striping through Middle-earth.
-  const dusty=mix(road,edge,.12+.05*Math.sin(i*.9));
-  band(-7.23,7.23,0,0,dusty,.045);
-  band(-4.0,-3.73,.006,.006,mix(road,0x8b7358,.10));
-  band(3.73,4.0,.006,.006,mix(road,0x8b7358,.10));
-  if(kind==='bree'||kind==='mine'||kind==='city'||kind==='elven'){
-   const line=mix(road,0x534d48,.16);
-   for(let j=-2;j<=2;j++)band(j*2.6-.045,j*2.6+.045,.009,.009,line);
-   // Subtle irregular paving, not alternating transverse stripes.
-   for(let j=-5;j<=5;j++){const u=j*1.29;band(u,u+.022,.013,.013,mix(road,0x5d5750,.22));}
+  if(i%30===0)ribbon=ribbonBatch(root,690);
+  const s=start+(end-start)*(i+1)/count,b=frame(s),band=ribbon.between(a,b),ch=at(s),before=at(previous),kind=ch.realm;
+  const [land,hill,road,,edge]=pal[kind];
+  const dusty=mix(road,edge,.07+.04*Math.sin(i*.87));
+  // No modern lane markings: a weathered stone/dirt quest trail.
+  band(-7.28,-5.35,0,0,mix(dusty,land,.26),.02);
+  band(-5.35,5.35,0,0,dusty,.045);
+  band(5.35,7.28,0,0,mix(dusty,land,.26),.02);
+  if(['mine','city','bree','elven','battle'].includes(kind)){
+   // Setts and uneven transverse seams, irregular lengths. Surface remains
+   // continuous for all three steering modes.
+   for(let j=-3;j<4;j++){
+    const x=j*1.75,xx=x+.13*Math.sin(i*2.9+j);
+    band(xx-.035,xx+.035,.006,.006,mix(road,0x635e56,.19),.01);
+    if((i+j)%4===0)band(xx+.08,xx+1.45,.007,.007,mix(road,edge,.29+.06*Math.sin(j+i)),.022)
+   }
+  }else{
+   for(const k of [-1,1])band(k*(2.42+.06*Math.sin(i)),k*(2.72+.06*Math.sin(i)),.006,.006,mix(dusty,0x806f52,.13),.02);
   }
   for(const k of [-1,1]){
-   band(k*7.12,k*7.23,.018,.018,edge);
-   band(k*7.23,k*8.1,0,.08,mix(edge,land,.35));
-   band(k*8.1,k*12,.08,-.26,land);
-   const hillBase=mine?-.47:water?-1.8:-2.5;
-   band(k*12,k*44,-.26,hillBase,mix(land,hill,.24));
-   band(k*44,k*86,hillBase,-5.5,hill);
-   band(k*86,k*147,-5.5,-9.0,hill);
-   if(hot){
-    band(k*12.6,k*15.8,-.19,-.32,0x7f3e42);
-    if(i%5!==0&&kind==='doom')band(k*13,k*15.2,-.12,-.21,i%3?0xff7331:0xffad49);
-   }else if(snow)band(k*9,k*12,.065,-.22,0xf0f1e8);
-   else if(kind==='marsh'&&i%15<7)band(k*17,k*38,-.36,-.8,0x547b72);
+   for(let j=0;j<DIST.length-1;j++){
+    const x=k*DIST[j],xx=k*DIST[j+1];
+    const ca=terrainHeight(before,previous,x),cb=terrainHeight(before,previous,xx),
+          da=terrainHeight(ch,s,x),db=terrainHeight(ch,s,xx);
+    const colour=j===0?mix(edge,land,.36):terrainColour(ch,s,(x+xx)*.5,land,hill);
+    ribbon.face(a.at(x,ca),a.at(xx,cb),b.at(xx,db),b.at(x,da),colour,.009);
+   }
+   // Water is contiguous alongside the usable trail. The shallow crossings
+   // and bridge structures are overlaid by questPassage().
+   const u=(s-ch.s)/Math.max(1,ch.end-ch.s);
+   const river=kind==='river'&&(ch.key==='havens'?k<0:u>.12&&u<.84);
+   const swamp=kind==='marsh';
+   if(river||swamp){
+    const h=swamp?-.65:-1.45,c=swamp?0x547a70:0x559fb0;
+    ribbon.face(a.at(k*10.0,h),a.at(k*190,h),b.at(k*190,h),b.at(k*10.0,h),c,.05);
+    for(let j=0;j<4;j++)if((i+j)%5===0){
+     const x=k*(13+j*9.5+Math.sin(i*.27)*3);
+     ribbon.face(a.at(x,h+.035),a.at(x+k*2.4,h+.035),b.at(x+k*2.4,h+.035),b.at(x,h+.035),swamp?0x7c9c87:0xa8d4d7,-1)
+    }
+   }
+   if(kind==='doom'||ch.key==='balrog'){
+    const h=ch.key==='balrog'?-2.0:-1.6;
+    ribbon.face(a.at(k*10.1,h),a.at(k*15.8,h-.15),b.at(k*15.8,h-.15),b.at(k*10.1,h),i%5?0xff6731:0xffaf49,-1)
+   }
   }
-  a=b;if(i%28===27||i===count-1)ribbon.finish()
+  previous=s;a=b;if(i%30===29||i===count-1)ribbon.finish()
  }
  // Near-edge scene dressing stays low to preserve road visibility. The
  // landmark scenes are bespoke; these half-block clusters join them visually.
@@ -121,27 +144,23 @@ export function ringsWorld(root,id){
     if(Math.floor(s/24)%3===0)foliage(g,k*33,z,9+r()*5,0x648b46);
     if(Math.floor(s/24)%2===0){
      for(let j=0;j<5;j++){const zz=z-5+j*2.4;box(g,0x8e6a46,k*9.4,.51,zz,.17,1.04,.18);if(j<4)for(const y of [.37,.79])box(g,0x9d794d,k*9.4,y,zz+1.2,.10,.074,2.48);}
-     ball(g,0x779a46,k*63,-4,0,21+r()*8,8+r()*6,19+r()*9,.01,10);
+     const hh=terrainHeight(ch,s,k*63);ball(g,0x779a46,k*63,hh-3,0,21+r()*8,8+r()*6,19+r()*9,.01,10);
     }
    }else if(kind==='forest'||kind==='goldwood'){
-    if(r()>.25)foliage(g,k*(20+r()*11),z,8+r()*12,kind==='goldwood'?pick(r,[0xc7aa45,0xe0bf61,0xa6a452]):pick(r,[0x395c43,0x5d7d48,0x63874a]));
-    blooms(g,x,z,r);
-    for(let j=0;j<4;j++)ball(g,pick(r,[0x55743d,0x657e49,0x718444]),k*(12.8+j*.75),.40,z+j*1.3,.72,.48,.76,.01,8)
+    // Full canopy and fern understory supplied by questPassage.
+    if(Math.floor(s/24)%4===0)blooms(g,k*9.1,z,r)
    }else if(kind==='marsh'){
     for(let j=0;j<8;j++){
      const xx=x+(r()-.5)*5,zz=z+r()*4,h=.7+r()*1.1;rod(g,0x7e8851,[xx,0,zz],[xx+.1,h,zz],.057,.01,6);
      cyl(g,0x8a7950,xx+.1,h,zz,.08,.28,.07,6)
     }
    }else if(kind==='snow'){
-    boulder(g,k*(29+r()*18),z,13+r()*17,0x818f9b,7+r()*8,true);
-    ball(g,0xdde5e4,x,.19,z,2.2,.36,2.9,.01,8)
+    ball(g,0xdde5e4,k*9.8,.19,z,1.4,.36,2.9,.01,8)
    }else if(kind==='mine'){
-    boulder(g,k*(20+r()*10),z,10+r()*12,0x524b5c,5+r()*5);
-    boulder(g,x,z,1.4+r()*2.5,0x827889,.8+r()*1.6);
+    boulder(g,k*12.3,z,1.4+r()*2.5,0x827889,.8+r()*1.2);
    }else if(kind==='ash'||kind==='doom'){
-    boulder(g,k*(22+r()*16),z,13+r()*18,0x49333e,5+r()*4);
-    boulder(g,x,z,2+r()*3,0x72515a,1.4);
-    if(r()>.44)cyl(g,0xff9c42,x,.64,z,.30,1.14,.015,6,-1)
+    boulder(g,k*11.8,z,1.4+r()*2.2,0x72515a,1.2);
+    if(r()>.44)cyl(g,0xff9c42,k*10.2,.64,z,.30,1.14,.015,6,-1)
    }else if(kind==='bree'||kind==='city'||kind==='elven'){
     if(Math.floor(s/24)%2===0){
      box(g,0x8b765c,x-k*2,1.0,z,.23,2.0,.26);
@@ -155,36 +174,12 @@ export function ringsWorld(root,id){
   }
   batch(g).range=280
  }
- // Segment roofs across the mines and haunted pass, following the curve
- // rather than placing a single large flat roof across bends.
- for(const ch of stops.filter(p=>p.realm==='mine')){
-  const hi=stops[stops.indexOf(ch)+1]?.s??length;
-  if(ch.key==='westgate')continue;
-  for(let s=ch.s+10;s<hi-9;s+=9){
-   const g=along(root,s),wide=ch.key==='balrog'?25:20,roof=ch.key==='balrog'?24:19;
-   for(const k of [-1,1]){
-    box(g,0x403d4a,k*wide,roof*.47,0,4.5,roof,11.0);
-    // Recessed ashlar blocks and reliefs; natural colour variation on walls.
-    for(let j=0;j<8;j++){
-     const y=(j+.55)*roof/8,xx=k*(wide-2.22);
-     box(g,pick(r,[0x55505e,0x625b69,0x4d4857,0x57505c]),xx,y,-2.65,.17,roof/8-.11,4.8);
-     box(g,pick(r,[0x55505e,0x625b69,0x4d4857,0x57505c]),xx,y,2.48,.17,roof/8-.11,4.8);
-    }
-    if(Math.floor(s/9)%4===0){
-     const xx=k*(wide-3.2);
-     box(g,0x987354,xx,4.4,0,.45,.65,.55);
-     ball(g,0xffb85c,xx,5.2,0,.36,.64,.34,-1,8);
-    }
-    if(Math.floor(s/9)%4===0)cyl(g,0x696571,k*(wide-3),roof*.4,0,1.4,roof*.8,1.1,6);
-   }
-   box(g,0x4b4556,0,roof,0,wide*2+4,3.4,11.3);
-   if(Math.floor(s/9)%3===0)box(g,0x605863,0,roof-2.1,0,wide*2-2,1.0,2.6);
-   batch(g).range=310;
-  }
- }
+ // The chapter models retain the named literary events and figures.
+ // Quest passages add continuous, drive-through architecture and landscape.
  for(const [i,ch] of stops.entries()){
   entry(root,ch);
-  buildChapter(root,ch,stops[i+1]?.s??length,actors)
+  buildChapter(root,ch,stops[i+1]?.s??length,actors);
+  questPassage(root,ch,stops[i+1]?.s??length,actors)
  }
  if(openRoad){
   const g=along(root,length+14);sign(group(g,0,8.0,.2),'MOUNT DOOM / FINISH',12.5,1.5,0x633339);
@@ -205,7 +200,8 @@ export function ringsWorld(root,id){
  return {sky,vista(s){
   const i=index(s+34),ch=stops[i],span=(stops[i+1]?.s??length)-ch.s,[u,side]=focus[ch.key]??[.5,0];
   const d=ch.s+span*u-s,weight=clamp((d+28)/38)*clamp((125-d)/55);
-  return {pan:side*weight,mine:ch.realm==='mine',bridge:ch.key==='ferry'||ch.key==='ford'||ch.key==='argonath'};
+  const enclosed=['oldforest','fangorn','lorien','moria','balrog','dead','shelob','doom','ithilien','bree','minas','helmsdeep','westgate'].includes(ch.key);
+  return {pan:side*weight*(enclosed?.40:1),mine:ch.realm==='mine'||ch.key==='shelob'||ch.key==='doom',enclosed,bridge:ch.key==='ferry'||ch.key==='ford'||ch.key==='argonath'||ch.key==='rivendell',mountain:ch.key==='caradhras'||ch.key==='weathertop'||ch.key==='doom'};
  },update(time,q,home){
   for(const actor of actors)if(Math.abs(actor.s-q.s)<355||!openRoad&&Math.abs(Math.abs(actor.s-q.s)-length)<355)actor.update(home?time:q.railTime||time,q.s)
  }};

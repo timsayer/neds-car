@@ -1,4 +1,4 @@
-import {ringsFormat} from '../docs/rings.js';
+import {ringsFormat,RINGS_LAYOUT} from '../docs/rings.js';
 import {twoWay} from '../docs/expeditions.js';
 import {POZNAN} from '../docs/capitals.js';
 import {League,digest,internal,newCode as code,validKey} from './board.js';
@@ -130,7 +130,7 @@ export class RaceRoom {
   const deny=reason=>{close(ws,reason);return null};
   if(m.t!=='join'||!this.owner)return deny('Room expired');
   const circuit=this.players.length?this.track:trackId(m.track,m.night);
-  if(ringsFormat(circuit)&&m.rings!==true)return deny('Refresh the game to race Lord of the Rings');
+  if(ringsFormat(circuit)&&m.rings!==RINGS_LAYOUT)return deny('Refresh the game to race Lord of the Rings');
   if(circuit===48&&m.series!==16)return deny('Refresh the game to race Monaco');
   if((circuit>=45||[29,30,31,36,37,38].includes(circuit))&&![15,16].includes(m.series))return deny('Refresh to race the new tracks and shorter city circuits');
   if((circuit===21||circuit>=43)&&![14,15,16].includes(m.series))return deny('Refresh to race Web City and the new coastal routes');

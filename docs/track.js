@@ -51,7 +51,7 @@ export function chooseTrack(id){
  if(current===NORTH)count=northern[current].length/2;
  if(current===NED)count=8192;
  if(courses[current].city)count=6144;
- const curve=curves[current];curve.arcLengthDivisions=ringsCurves[current]?8192:courses[current].city?12000:current===RING||gpCourses[current]||current===NED?8192:2000;
+ const curve=curves[current];curve.arcLengthDivisions=ringsCurves[current]?24000:courses[current].city?12000:current===RING||gpCourses[current]||current===NED?8192:2000;
  length=northern[current]?.length??(trip?trip.length:current===RING?20832:(gpCourses[current]?.length||ukCourses[current]?.length||(current===GREAT_OCEAN?greatOcean.length:(journeys[current]?.length||curve.getLength()))));
  if(!paths.has(curve)){
   path=current===NORTH?northernSamples(northern[current],count,T):trip?expeditionSamples(trip,T):openRoad?journeySamples(journeys[current],count,T):current===GREAT_OCEAN?coastSamples(count,T):

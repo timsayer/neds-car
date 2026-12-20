@@ -3,6 +3,7 @@
 import {along,frame,length,openRoad} from './track.js';
 import {PI,TAU,ball,batch,box,cyl,faces,group,ring,rod,shade,clamp} from './render.js';
 import {sign} from './roadsigns.js';
+import {terrainHeight} from './ringsterrain.js';
 const cream=0xf0d5a5, ivory=0xfff1d2, gold=0xffcb70, bark=0x69432b, iron=0x45424c,
  rock=0x737075, dark=0x26212c, grass=0x7da33d, light=0xffbb77, water=0x3d91a9;
 const pick=(n,a)=>a[Math.abs(n*19+7)%a.length];
@@ -563,8 +564,7 @@ export function buildChapter(root,ch,end,actors){
   const g=at(u,x);
   if(Math.abs(x)>8){
    const f=frame(Math.min(end-7,ch.s+Math.max(2,span*u))),xx=Math.abs(x);
-   const low=ch.realm==='mine'?-.47:ch.realm==='river'||ch.realm==='marsh'?-1.8:-2.5;
-   const ground=xx<12?-.26*clamp((xx-8)/4):xx<44?-.26+(low+.26)*(xx-12)/32:low+(-5.5-low)*clamp((xx-44)/42);
+   const ground=terrainHeight(ch,Math.min(end-7,ch.s+Math.max(2,span*u)),x);
    g.rotation.set(0,f.yaw,0);g.position.y+=ground;
   }
   g.rotation.y+=angle;fn(g);return seal(g,range)
@@ -581,10 +581,16 @@ export function buildChapter(root,ch,end,actors){
  const orc={h:3.75,coat:0x694d4e,skin:0xa0a36d,hat:'helmet',prop:'sword',walk:1.7,boots:0x352933};
  switch(ch.key){
  case 'hobbiton': case 'home':
-  for(let j=0;j<8;j++){
-   const k=j%2?1:-1,u=.04+j*.105;
-   staticAt(u,k*(18.8+(j%3)*3.5),g=>hobbitHole(g,pick(j,[0x426c42,0x805645,0xa58d43,0x4e7280]),pick(j,[0x86a448,0x97b64e,0x83a444]),1.12),-k*.72);
+  // Walkable village lanes and round-doored earth homes on both banks.
+  for(let j=0;j<7;j++)for(const k of [-1,1]){
+   const u=.055+j*.132+(k===1?.034:0);
+   const bag=j===1&&k===-1;
+   staticAt(u,k*(bag?16.8:16.4+(j%3)*1.9),g=>{
+    hobbitHole(g,bag?0x386b3e:pick(j+(k+1)*2,[0x426c42,0x805645,0xa58d43,0x4e7280]),pick(j,[0x86a448,0x97b64e,0x83a444]),bag?1.19:1.04);
+    if(bag)sign(group(g,0,4.5,3.35),'BAG END',4.8,.84,0x4f7040);
+   },-k*.98);
   }
+  for(let j=0;j<6;j++)staticAt(.08+j*.152,j%2?37:-34,g=>hobbitHole(g,pick(j,[0x517d43,0x916746,0x53778b]),0x86a74d,1.14),j%2?-1.18:1.18,350);
   staticAt(.12,19,g=>{tree(g,0,-5,14);table(g,0,4);table(g,3,4);fence(g,-6,-6,12,'z');});
   for(let j=0;j<5;j++)staticAt(.11+j*.17,j%2?37:-39,g=>{
    // Kitchen gardens, bordered vegetable rows and a traditional stone wall.
@@ -663,7 +669,7 @@ export function buildChapter(root,ch,end,actors){
    table(g,-6,7);table(g,-3,7);for(let j=0;j<4;j++)cyl(g,0x9f6d35,5+j*.7,.56,6.4,.38,1.12,.38,10);},-.72);
   p(.37,10.9,{...ranger,hat:'hood',skin:0xe8b38a,wave:false,label:'Strider'});p(.45,-10.6,{...short});break;
  case 'weathertop':
-  staticAt(.52,36,g=>{ball(g,0x8c9476,0,1,-10,24,11,21,.01,12);
+  staticAt(.52,28,g=>{ball(g,0x8c9476,0,1,-10,24,11,21,.01,12);
    const q=group(g,0,10,-10);stoneCircle(q,9,8);
    for(let j=0;j<6;j++){const a=j*PI/3;const w=group(q,12*Math.cos(a),0,12*Math.sin(a));w.rotation.y=-a;wall(w,0,0,0,7,3+j%3,1.65,0x9d9b8e);battlements(w,0,3+j%3,0,7,0x9d9b8e);}
    campfire(q,1,0);
@@ -808,7 +814,7 @@ export function buildChapter(root,ch,end,actors){
    },j%2?-.4:.40);
   for(let j=0;j<5;j++)p(.38+j*.105,j%2?10.8:-10.8,{...soldier,prop:j%2?'bow':'shield'});for(let j=0;j<3;j++)p(.65+j*.08,-12.8,orc);break;
  case 'isengard':
-  staticAt(.63,36,g=>{
+  staticAt(.63,29,g=>{
    cyl(g,0x4a4749,0,14,0,11,28,5.7,8,.01);
    for(let k=0;k<4;k++){const a=k*TAU/4;rugged(g,Math.cos(a)*5.5,Math.sin(a)*5.5,46,4.7,0x37363e);}
    for(let j=0;j<5;j++){cyl(g,0x736b64,0,4+j*5,0,11-j*1.04,.5,11-j*1.04,8);box(g,0x191f29,0,5+j*5,10-j*.64,.66,2.3,.12);}
@@ -853,7 +859,7 @@ export function buildChapter(root,ch,end,actors){
   for(let j=0;j<5;j++)staticAt(.40+j*.107,j%2?13.7:-13.7,g=>{skeletal(g,4.6);boulder(g,2,1.4,-2,2.5,2.4,2.1,0x55535d);});
   p(.25,-10.7,ranger);p(.44,11.0,{...soldier,skin:0xc5d4c4,coat:0x9ca6a4,cloak:0x7f8f91,wave:false});break;
  case 'minas': case 'coronation':
-  staticAt(.66,62,g=>{
+  staticAt(.66,70,g=>{
    // Seven stepped walls, hillside citadel and the projecting rock spur.
    ball(g,0x97978a,0,-4,0,45,8.4,43,.01,20);
    for(let i=0;i<7;i++){
@@ -945,8 +951,8 @@ export function buildChapter(root,ch,end,actors){
   });
   fly(.5,-10,{phase:1.7});for(let j=0;j<3;j++)p(.25+j*.18,-11.4,orc);break;
  case 'doom':
-  staticAt(.52,67,g=>volcano(g,78,51),-.36,690);
-  staticAt(.56,-40,g=>volcano(g,38,24),.4,520);
+  staticAt(.32,59,g=>volcano(g,72,47),-.36,690);
+  staticAt(.37,-46,g=>volcano(g,33,21),.4,520);
   for(let j=0;j<4;j++)staticAt(.06+j*.22,j%2?15:-15,g=>{rugged(g,0,-2,16,7,0x593742);flame(g,0,0,3,4.2);flame(g,4,0,-2,2.5);});
   staticAt(.81,0,g=>{
    arch(g,15.9,11,3,0x67424a);

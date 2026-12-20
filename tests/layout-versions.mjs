@@ -1,6 +1,6 @@
 // An old client on the longer Poznań course or the old shared-road pads
 // cannot mix with this server, even when joining an existing host by code.
-import {ringsFormat} from '../docs/rings.js';
+import {ringsFormat,RINGS_LAYOUT} from '../docs/rings.js';
 import assert from 'node:assert/strict';
 import {RaceRoom} from '../multiplayer/worker.js';
 import {courses} from '../docs/courses.js';
@@ -27,10 +27,12 @@ for(const track of courses.keys()){
   if(sprint)assert.match(join(14,true).issue,/Refresh/);
   if(ringsFormat(track)){
    assert.match(join(16,true).issue,/Refresh/);
-   assert(join(16,true,true).player);
+   assert.match(join(16,true,true).issue,/Refresh/);
+   assert(join(16,true,RINGS_LAYOUT).player);
    assert.equal(room.track,track);
    assert.match(join(16,false).issue,/Refresh/);
-   assert(join(16,false,true).player);
+   assert.match(join(16,false,true).issue,/Refresh/);
+   assert(join(16,false,RINGS_LAYOUT).player);
    continue
   }
   if(track===48)assert.match(join(15,true).issue,/Refresh/);

@@ -19,11 +19,6 @@ const curve=(coords,closed)=>{
  line.arcLengthDivisions=8192;
  return line
 };
-export const ringsCurves={
- [RINGS]:curve([...outbound,...homeward],true),
- [RINGS_JOURNEY]:curve(outbound,false)
-};
-
 const places=[
  ['The Shire',0,'shire'],
  ['The Old Forest',.105,'forest'],
@@ -47,8 +42,8 @@ const chapters=[
  ['Weathertop','barrow','weathertop',.196,'Ruined watchtower · Ringwraiths approach'],
  ['Trollshaws','forest','trolls',.229,'Three stone trolls below the rocky hill'],
  ['Ford of Bruinen','river','ford',.258,'The pursuit ends at the flooded ford'],
- ['Rivendell','elven','rivendell',.290,'Elven halls, waterfalls and the Council'],
- ['Caradhras','snow','caradhras',.323,'The Fellowship turns back from the snowy pass'],
+ ['Rivendell','elven','rivendell',.290,'Ride through the waterfall and under the Elven galleries'],
+ ['Caradhras','snow','caradhras',.323,'Climb the high snow-covered pass above the valley'],
  ['Doors of Durin','mine','westgate',.355,'Moonlit riddle and the Watcher in the Water'],
  ['Moria · Dwarrowdelf','mine','moria',.384,'Great stone pillars and Balin’s tomb'],
  ['Bridge of Khazad-dûm','mine','balrog',.416,'Gandalf confronts the fiery shadow'],
@@ -62,7 +57,7 @@ const chapters=[
  ['Isengard','battle','isengard',.643,'Orthanc, the Ents and floodwater'],
  ['Dead Marshes','marsh','marsh',.675,'Gollum leads the Ring-bearers'],
  ['The Black Gate','ash','blackgate',.704,'The Morannon · guarded by orcs'],
- ['Ithilien','forest','ithilien',.736,'A hidden waterfall refuge and Faramir'],
+ ['Ithilien','forest','ithilien',.736,'Enter Henneth Annûn behind the waterfall and meet Faramir'],
  ['Paths of the Dead','mine','dead',.767,'Aragorn calls the oathbreakers'],
  ['Minas Tirith','city','minas',.798,'Seven white terraces and the White Tree'],
  ['Osgiliath','battle','osgiliath',.815,'Ruined river city and the last defence of Gondor'],
@@ -70,7 +65,7 @@ const chapters=[
  ['Minas Morgul','ash','morgul',.860,'The haunted valley and the Witch-king’s host'],
  ['Cirith Ungol','ash','shelob',.882,'Shelob’s lair and the steep stair'],
  ['Gorgoroth · Barad-dûr','ash','baraddur',.918,'The Dark Tower above the ash plain'],
- ['Mount Doom','doom','doom',.955,'The fiery mountain and the final struggle']
+ ['Mount Doom','doom','doom',.955,'Climb into Sammath Naur for the final struggle over the Ring']
 ];
 const after=[
  ['The Eagles','ash','eagles',.025,'Rescue above the smoking mountain'],
@@ -80,22 +75,87 @@ const after=[
  ['The Grey Havens','river','havens',.75,'White ships on the western shore'],
  ['Hobbiton · Home','shire','home',.90,'The green hills restored']
 ];
+// The race line is now itself part of the quest.  Shape each chapter into
+// broad flowing bends and climbs while keeping its literary order.  These
+// deterministic curves are shared with the authoritative multiplayer server.
+export const RINGS_LAYOUT=2;
+const baseOut=curve(outbound,false),baseLoop=curve([...outbound,...homeward],true);
+const legacyDistance=baseOut.getLength(),returnDistance=baseLoop.getLength()-legacyDistance;
+const shapes={
+ hobbiton:[15,7],ferry:[-6,0],oldforest:[24,5],bombadil:[-17,-4],barrows:[21,14],
+ bree:[-17,5],weathertop:[23,23],trolls:[-20,9],ford:[-9,-9],rivendell:[20,-13],
+ caradhras:[-32,32],westgate:[19,-14],moria:[-15,-14],balrog:[12,-9],
+ lorien:[-20,7],argonath:[11,-5],amonhen:[9,12],emyn:[-10,7],fangorn:[29,5],
+ edoras:[-23,14],helmsdeep:[18,8],isengard:[-20,-6],marsh:[16,-8],blackgate:[-19,0],
+ ithilien:[23,11],dead:[-20,-12],minas:[9,12],osgiliath:[-12,-5],pelennor:[11,1],
+ morgul:[-14,12],shelob:[28,25],baraddur:[-25,8],doom:[31,9],
+ eagles:[-35,10],coronation:[26,6],returnvalley:[-27,11],scouring:[20,5],
+ havens:[-20,-5],home:[7,1]
+};
+const smooth=t=>t*t*(3-2*t);
+function series(base,span,offset,list,{returning=false}={}){
+ const points=[],anchors=[];
+ // The homeward section begins with the last part of the volcano before
+ // entering the Eagles' rescue vignette. A separate anchor avoids a seam.
+ const entries=returning?[['','ash','transition',0,''],...list]:list;
+ for(let i=0;i<entries.length;i++){
+  const item=entries[i],u=item[3],next=entries[i+1]?.[3]??1,key=item[2],len=(next-u)*span;
+  anchors.push({key,index:points.length,legacy:offset+u*span});
+  const steps=Math.max(5,Math.ceil(len/11)),[lateral,elev]=shapes[key]??[0,0];
+  for(let j=0;j<steps;j++){
+   const t=j/steps,progress=u+(next-u)*t,s=offset+progress*span;
+   const v=s/base.getLength(),pos=base.getPointAt(Math.min(1,v)),tangent=base.getTangentAt(Math.min(1,v));
+   const normal=new Vector3(-tangent.z,0,tangent.x).normalize();
+   const arch=Math.sin(Math.PI*t)**2;
+   // Limit curvature in the shorter chapters; the road must remain raceable.
+   pos.addScaledVector(normal,Math.sign(lateral)*Math.min(Math.abs(lateral),len*len*.0007)*arch);
+   pos.y+=Math.sign(elev)*Math.min(Math.abs(elev),len*.15)*arch;
+   if(key==='doom')pos.y+=40*smooth(t);
+   if(returning)pos.y+=40*(1-smooth(Math.min(1,progress/.22)));
+   points.push(pos)
+  }
+ }
+ if(!returning){const pos=base.getPointAt(1);pos.y+=40;points.push(pos)}
+ return {points,anchors}
+}
+const out=series(baseOut,legacyDistance,0,chapters);
+const back=series(baseLoop,returnDistance,legacyDistance,after,{returning:true});
+// Closed loop shares every outbound control point with the one-way route.
+// Eliminate the tiny old-loop endpoint discrepancy at the join.
+const homePoints=back.points.slice(1);
+const makeLine=(pts,closed)=>{const c=new CatmullRomCurve3(pts,closed,'centripetal');c.arcLengthDivisions=24000;c.updateArcLengths();return c};
+export const ringsCurves={
+ [RINGS]:makeLine([...out.points,...homePoints],true),
+ [RINGS_JOURNEY]:makeLine(out.points,false)
+};
 const title='Lord of the Rings';
 const distance=id=>ringsCurves[id].getLength();
-const outboundLength=distance(RINGS_JOURNEY);
-function gameplayStops(id){
- const stops=places.map(([name,u,realm])=>({name,realm,s:u*outboundLength}));
- if(id===RINGS)stops.push({name:'The road home',realm:'return',s:outboundLength+95});
- return stops;
+function station(id,index){
+ const c=ringsCurves[id],d=c.getLengths(),n=c.closed?c.points.length:c.points.length-1;
+ const f=index/n*(d.length-1),i=Math.floor(f),u=f-i;
+ return d[i]+((d[i+1]??d[i])-d[i])*u
 }
-// Preserve v24 boost placement exactly; scenery and roadbook density are independent.
-export function ringsStops(id){return gameplayStops(id)}
+function anchors(id){
+ const list=out.anchors.map(a=>({...a,s:station(id,a.index)}));
+ if(id===RINGS){
+  for(const a of back.anchors.slice(1))list.push({...a,index:out.points.length+a.index-1,s:station(id,out.points.length+a.index-1)})
+ }
+ return list
+}
+const mapped=Object.fromEntries([RINGS,RINGS_JOURNEY].map(id=>[id,anchors(id)]));
+function oldToNew(id,metres){
+ const list=[...mapped[id],{legacy:id===RINGS?legacyDistance+returnDistance:legacyDistance,s:distance(id)}];
+ const i=Math.max(0,list.findLastIndex(a=>a.legacy<=metres)),a=list[i],b=list[Math.min(list.length-1,i+1)];
+ return a.s+(b.s-a.s)*(b.legacy===a.legacy?0:(metres-a.legacy)/(b.legacy-a.legacy))
+}
+export function ringsStops(id){
+ const stops=places.map(([name,u,realm])=>({name,realm,s:oldToNew(id,u*legacyDistance)}));
+ if(id===RINGS)stops.push({name:'The road home',realm:'return',s:oldToNew(id,legacyDistance+95)});
+ return stops
+}
 export function ringsChapters(id){
- const end=distance(id);
- const make=(list,offset,span)=>list.map(([name,realm,key,u,detail])=>({name,realm,key,s:offset+u*span,detail}));
- let stops=make(chapters,0,outboundLength);
- if(id===RINGS)stops=stops.concat(make(after,outboundLength,end-outboundLength));
- return stops;
+ const list=id===RINGS?[...chapters,...after]:chapters;
+ return list.map(([name,realm,key,,detail],i)=>({name,realm,key,s:mapped[id][i].s,detail}))
 }
 function route(id,journey){
  const length=distance(id);
