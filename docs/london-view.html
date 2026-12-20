@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>London from above · Ned’s Car</title>
+<style>
+@font-face{font-family:Russo;src:url(russo-one.woff2)}
+@font-face{font-family:Lilita;src:url(lilita-one.woff2)}
+*{box-sizing:border-box}
+body{margin:0;background:#112a46;color:white;font:16px Russo,system-ui,sans-serif}
+main,canvas{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
+canvas{touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+header,footer{position:absolute;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;pointer-events:none;gap:12px}
+header{top:max(16px,env(safe-area-inset-top))}
+footer{bottom:max(12px,env(safe-area-inset-bottom));align-items:flex-end}
+header>*,footer>*{pointer-events:auto}
+nav,.views,header a{border:2px solid #fff;box-shadow:0 3px 14px #001a3b50;border-radius:17px;background:#12284df2;display:flex;align-items:center}
+nav{padding:3px;gap:3px}
+button,select,a{color:inherit;font:inherit;cursor:pointer;text-decoration:none}
+button,select{border:none;background:transparent;padding:10px 14px;border-radius:11px;min-height:42px}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #ffc932}
+select{font:22px Lilita,system-ui;max-width:40vw;padding:6px}
+option{background:#142c50}
+nav button{font:bold 28px/22px system-ui;padding:5px 13px}
+header a{background:#ffca43;color:#132547;padding:13px 18px;font-size:17px}
+.views{padding:4px}button[aria-pressed=true]{background:#63eed0;color:#112951}
+button:hover{background:#315781}button[aria-pressed=true]:hover{background:#8efbe3}
+small{color:white;background:#0d234adc;padding:6px 9px;border-radius:8px;font:12px system-ui}
+small a{text-decoration:underline}
+#loading{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);padding:14px 22px;background:#11284ded;border-radius:14px;text-align:center;pointer-events:none}
+@media(max-width:620px){select{font-size:17px;max-width:39vw}nav button{padding:4px 9px}header a{font-size:13px;padding:12px}footer{flex-wrap:wrap;gap:8px}small{font-size:10px}.views button{font-size:13px}header,footer{left:9px;right:9px}}
+</style>
+<script type="importmap">
+{"imports":{"./render.js":"./render.js?v=ldn2","./cityworld.js":"./cityworld.js?v=ldn2","./streets.js":"./streets.js?v=ldn2","./londonriver.js":"./londonriver.js?v=ldn2","./visitors.js":"./visitors.js?v=ldn2","./london-worldbuilder.js":"./london-worldbuilder.js?v=ldn2","./london-footprints.js":"./london-footprints.js?v=ldn2"}}
+</script>
+</head>
+<body>
+<main>
+<canvas aria-label="London race scenery. Drag to rotate, or use the arrow keys."></canvas>
+<header>
+<nav aria-label="London viewpoints"><button id="prev" aria-label="Previous location">‹</button><select aria-label="Location"></select><button id="next" aria-label="Next location">›</button></nav>
+<a href="./?track=london&amp;v=ldn2">Race London</a>
+</header>
+<footer>
+<div class="views" role="group" aria-label="Camera"><button aria-pressed="false">Street</button><button aria-pressed="true">Rooftops</button><button aria-pressed="false">Aerial</button></div>
+<small>© <a href="credits.html#london-worldbuilder">OpenStreetMap contributors</a></small>
+</footer>
+<div id="loading" role="status">Building London…</div>
+</main>
+<script type="module">
+import {renderer,group,T,clamp} from './render.js';
+import {chooseTrack,frame} from './track.js';
+import {cityWorld} from './cityworld.js';
+const places=[['The City',3970],['Tower Bridge',32],['Tooley Street',240],['The Shard',480],['The Globe',700],['Blackfriars',1080],['South Bank',1720],['Westminster',1935],['Buckingham Palace',2380],['Trafalgar Square',2830],['The Strand',3000],['St Paul’s',3420],['Cannon Street',3810]];
+const $=s=>document.querySelector(s),selector=$('select'),loading=$('#loading'),canvas=$('canvas'),buttons=[...document.querySelectorAll('.views button')];
+for(const [title] of places)selector.add(new Option(title));
+const engine=renderer(canvas),scene=group(null),root=group(scene);root.terrain=true;
+chooseTrack(29);const world=cityWorld(root),camera=new T.PerspectiveCamera(58,1,.1,940);
+let view=1,turn=0,lift=0,drag,dirty=true;
+function go(delta){selector.selectedIndex=(selector.selectedIndex+delta+places.length)%places.length;turn=lift=0;dirty=true}
+$('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);selector.onchange=()=>go(0);
+buttons.forEach((b,i)=>b.onclick=()=>{view=i;go(0);buttons.forEach((q,k)=>q.setAttribute('aria-pressed',i===k))});
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,turn,lift]};
+canvas.onpointermove=e=>{
+ if(!drag)return;
+ turn=drag[2]+(drag[0]-e.clientX)*4/innerWidth;
+ lift=clamp(drag[3]+(e.clientY-drag[1])/innerHeight,-.7,.75);dirty=true
+};
+canvas.onlostpointercapture=()=>drag=null;
+window.addEventListener('keydown',e=>{
+ if(document.activeElement===selector)return;
+ if(['ArrowLeft','ArrowRight'].includes(e.key)){turn+=e.key==='ArrowLeft'?-.22:.22;dirty=true}
+});
+function size(){
+ const k=Math.min(devicePixelRatio,1.6,Math.sqrt(1300000/(innerWidth*innerHeight)));
+ engine.resize(Math.round(innerWidth*k),Math.round(innerHeight*k));
+ camera.aspect=innerWidth/innerHeight;dirty=true
+}
+window.addEventListener('resize',size);size();
+function render(t){
+ const s=places[selector.selectedIndex][1],f=frame(s);
+ const aim=f.at(0,view===1?(selector.selectedIndex===0?33:15):7);
+ const angle=f.yaw+turn,r=[0,102,104][view];
+ camera.position.copy(f.at(0,[3.95,82,217][view]*(1+lift*.61)));
+ if(view===0){
+  aim.copy(camera.position);aim.x-=Math.sin(angle)*17;aim.z-=Math.cos(angle)*17;aim.y+=1+lift*10
+ }else{
+  camera.position.x+=r*Math.sin(angle);camera.position.z+=r*Math.cos(angle)
+ }
+ camera.fov=view===0?72:view===1?63:59;camera.lookAt(aim);camera.updateProjectionMatrix();
+ world.update(t,{s,speed:0});engine.draw(scene,camera,{track:29,backdrop:world.citySky,time:t})
+}
+// Hold the angle until the next interaction, including on battery power.
+function tick(ms){
+ if(dirty){render(ms/1000);dirty=false}
+ requestAnimationFrame(tick)
+}
+world.mappedScenery.ready.then(()=>{
+ if(world.mappedSceneryStats.error)loading.textContent='Some districts could not load. Refresh to retry.';
+ else loading.hidden=true;
+ requestAnimationFrame(tick)
+});
+</script>
+</body></html>

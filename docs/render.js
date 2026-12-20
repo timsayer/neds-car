@@ -143,6 +143,13 @@ export function renderer(canvas,forceSoftware=false){
     float depth=gl_Position.w;
     vec3 rgb=paint;
     float spec=surface.x;
+    // District meshes have vertical walls. Store the window coordinates
+    // in the spare normal.y and opacity slots, without a second buffer.
+    if(city&&spec>=10.&&spec<=12.){
+      vec3 wall=vec3(norm.x,0.,norm.z);
+      float light=.765+.31*max(0.,dot(wall,normalize(vec3(-.64,1.,-1.16))));
+      wp=p;road=spec;lane=norm.y;col=vec4(paint*light/255.,surface.y);return;
+    }
     wp=p;
     if(spec< -2.25)road=6.;
     else if(spec< -1.37)road=2.;
@@ -522,7 +529,31 @@ export function renderer(canvas,forceSoftware=false){
       float detail=1.-smoothstep(29.,140.,dist);
       float distanceFade=1.-smoothstep(13.,105.,dist);
       vec2 uv=wp.xz;
-      if(road<.5&&lane>1.5&&dist<79.){
+      if(road>9.5){
+        // Windows are anchored to the actual edges and floor counts of
+        // the polygon. Fade fine divisions before they become sub-pixel.
+        vec2 grid=vec2(lane,col.a);
+        vec2 a=abs(fract(grid)-.5);
+        vec2 aa=clamp(fwidth(grid)*.55,vec2(.006),vec2(.23));
+        float seed=cells(vec3(floor(grid),floor(col.g*83.)));
+        bool glazed=road>11.5;
+        vec2 bay=glazed?vec2(.467,.432):road>10.5?vec2(.358,.36):vec2(.284,.343);
+        vec2 pane=1.-smoothstep(bay-aa,bay+aa,a);
+        vec2 trim=1.-smoothstep(bay+vec2(.052,.039)-aa,bay+vec2(.052,.039)+aa,a);
+        vec3 frame=mix(c,vec3(.93,.86,.71),glazed?.14:.66);
+        vec3 sky=mix(vec3(.105,.183,.24),vec3(.383,.586,.716),seed*.62+.23);
+        sky+=vec3(.07,.086,.11)*smoothstep(1.,21.,wp.y);
+        sky*=.81+.19*step(.32,fract(grid.y));
+        if(seed>.925&&!glazed)sky=vec3(.87,.68,.411);
+        float bars=1.-smoothstep(.012,.032+aa.x,a.x);
+        bars=max(bars,1.-smoothstep(.01,.031+aa.y,abs(fract(grid.y)-.57)));
+        sky=mix(sky,frame,bars*(1.-smoothstep(12.,55.,dist))*(glazed?.4:.76));
+        vec3 facade=mix(mix(c,frame,trim.x*trim.y),sky,pane.x*pane.y);
+        float sill=1.-smoothstep(.013,.039+aa.y,abs(fract(grid.y)-.082));
+        facade=mix(facade,frame,sill*.47*detail);
+        c=mix(mix(c,vec3(.31,.44,.52),glazed?.65:.22),facade,1.-smoothstep(104.,315.,dist));
+        c*=.83+.17*smoothstep(0.,4.,wp.y);
+      }else if(road<.5&&lane>1.5&&dist<79.){
         vec3 normal=normalize(cross(dFdx(wp),dFdy(wp)));
         if(lane>2.5){
           vec3 reflected=reflect(along/max(.01,dist),normal);
@@ -633,13 +664,13 @@ export function renderer(canvas,forceSoftware=false){
         }
       }
       if(mountain>4.5){
-        float fog=city?smoothstep(42.,555.,dist):smoothstep(22.,471.,dist);
+        float fog=city?smoothstep(42.,555.,dist-max(0.,eye.y-35.)*.72):smoothstep(22.,471.,dist);
         if(mountain>5.3&&mountain<5.5)fog=.8*smoothstep(75.,840.,dist);
         // Preserve the far silhouettes but keep the road easy to read.
         c=mix(c,hazeColour/255.,.92*fog);
       }
     }
-    outColor=vec4(c,col.a);
+    outColor=vec4(c,road>9.5?1.:col.a);
   }`);
   gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));
   gl.useProgram(pr);gl.enable(gl.DEPTH_TEST);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
@@ -901,8 +932,10 @@ export function renderer(canvas,forceSoftware=false){
     out[k]=m[0]*x+m[4]*y+m[8]*z+m[12];out[k+1]=m[1]*x+m[5]*y+m[9]*z+m[13];
     const d=out[k+2]=m[3]*x+m[7]*y+m[11]*z+m[15];
     let r=v[i+6],g=v[i+7],b=v[i+8],spec=v[i+9];
+    const district=spec>=10&&spec<=12;
+    if(district)spec=.025;
     if(spec>=0){
-     const u=v[i+3],a=v[i+4],w=v[i+5],
+     const u=v[i+3],a=district?0:v[i+4],w=v[i+5],
       nx=wm[0]*u+wm[4]*a+wm[8]*w,ny=wm[1]*u+wm[5]*a+wm[9]*w,nz=wm[2]*u+wm[6]*a+wm[10]*w;
      const sun=Math.max(0,nx*.46+ny*.81-nz*.36),l=.75+.16*ny+.32*sun;
      let shine=0,rim=0;
@@ -937,7 +970,7 @@ export function renderer(canvas,forceSoftware=false){
     if(backdrop?.city)fog=(spec>-.97&&spec<-.92||spec>-.9&&spec<-.86||spec< -1.37&&spec> -1.5)?0:Math.min(.91,Math.max(0,d-43)*.0022);
     if(backdrop?.lava)fog=Math.min(.78,Math.max(0,d-55)*.00103);
     out[k+3]=clamp(r+(mist[0]-r)*fog,0,255);out[k+4]=clamp(g+(mist[1]-g)*fog,0,255);out[k+5]=clamp(b+(mist[2]-b)*fog,0,255);
-    let alpha=v[i+10];
+    let alpha=district?1:v[i+10];
     if(!night&&alpha===1){
      if(spec< -1.37&&spec> -1.5)alpha=252;
      else if(spec< -1.12&&spec> -1.3)alpha=254;

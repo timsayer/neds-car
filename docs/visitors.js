@@ -128,7 +128,7 @@ function island(city,{s,side,police}){
 export function visitors(city){
  for(const place of city.data.junctions)island(city,place);
  const promenades=[];
- for(let s=45,i=0;s<city.data.length-24;s+=39,i++){
+ for(let s=45,i=0;s<city.data.length-24;s+=city.uk?14+(i*17)%9:39,i++){
   const side=i%2?1:-1;
   if(city.pl&&Math.abs(s-city.data.greetingS)<30)continue;
   if(city.pl&&city.tram&&s>=city.tram.from-8&&s<=city.tram.to+8&&side===city.tram.side)continue;
@@ -136,7 +136,7 @@ export function visitors(city){
   const home=along(city.root,s,10.68*side,.236);
   home.name='visitors';
   const guests=[];
-  for(let j=0;j<1+(i%3===0?1:0);j++)guests.push(walker(home,j*1.13*side,0,(i+j)%6,0,.89+(i%4)*.066));
+  for(let j=0;j<(city.uk?1+(i*7)%3:1+(i%3===0?1:0));j++)guests.push(walker(home,city.uk?(j%2)*1.05*side:j*1.13*side,0,(i+j)%6,0,.89+(i%4)*.066));
   promenades.push({s,home,guests});home.visible=false
  }
  city.events.push((t,q)=>{
@@ -144,8 +144,8 @@ export function visitors(city){
    row.home.visible=Math.abs(separation(row.s,q.s))<142;
    if(!row.home.visible)continue;
    row.guests.forEach((w,j)=>{
-    const a=t*.287+row.s+j*.41;
-    w.g.position.z=3.86*Math.cos(a);
+    const a=t*.287+row.s+(city.uk&&j===2?0:j*.41);
+    w.g.position.z=3.86*Math.cos(a)+(city.uk&&j===2?2.7:0);
     w.g.rotation.y=PI/2+PI/2*Math.tanh(Math.sin(a)*6);
     w.walk(t*6.42+row.s+j,Math.abs(Math.sin(a)))
    })

@@ -167,7 +167,7 @@ export function riverLondon(city){
  city.landmark('Leadenhall Building',51.51463,-.08318,178,28,wedge);
  city.landmark('One Blackfriars',51.50784,-.10461,0,34,blackfriars);
  city.landmark('South Bank Carousel',51.50403,-.11808,0,18,p=>carousel(city,p));
- promenades(city);
+ // The mapped district grid is needed before laying out the beds.
  // The nearest road to 20 Fenchurch Street is actually on the return.
  // Open a second sightline from Monument for a full view of its silhouette.
  const tower=city.sights.find(t=>t.name==='20 Fenchurch Street');
@@ -365,7 +365,7 @@ function carousel(city,g){
 }
 // Low planted borders, trees in square beds and striped river railings.
 // Keep the cones of sight to the glass towers and theatre clear at eye level.
-function promenades(city){
+export function promenades(city){
  const marks=Object.fromEntries(city.data.stops.map(o=>[o.name,o.s]));
  const bed=group(null);
  box(bed,stone,0,-.06,0,8,.26,15.77);
@@ -383,7 +383,7 @@ function promenades(city){
    const f=frame(s);
    for(let k of both){
     const pos=f.at(22*k);
-    if(!city.free(pos,8)||city.wet(pos,9))continue;
+    if(!city.free(pos,8)||city.wet(pos,9)||city.mappedScenery?.occupies(pos,8))continue;
     stamp(city.root,bed,pos,f.yaw,1,207);
     if(i%4===1)stamp(city.root,tree,pos,0,1,195)
    }
