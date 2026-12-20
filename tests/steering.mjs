@@ -52,11 +52,23 @@ for(const hz of [30,60,120])for(const dir of [-1,1]){
  const lane=manoeuvre(hz,t=>t<.5?dir:0);
  tilt.reset();hold(90,hz,.6);tilt.centre();
  const nudge=manoeuvre(hz,t=>roll(90-(t<.5?dir*7:0),hz));
- assert(tap>.22&&tap<.46&&nudge>.25&&nudge<.53);
+ assert(tap>.18&&tap<.30&&nudge>.25&&nudge<.40);
  assert(lane>3.2&&lane<4.25,'A deliberate hold still changes lanes');
  if(dir>0)console.log(hz+' Hz · 100 ms tap, 7° nudge, 500 ms hold (m)',[tap,nudge,lane].map(n=>n.toFixed(2)))
 }
 tilt.stop();
+
+// A centred wheel holds the chosen line, and Advanced still needs its pedals.
+const neutral=Object.assign(at(straight,25),{x:2});
+for(let i=0;i<60;i++)advance(neutral,0,1/120,level,false,true);
+assert(Math.abs(neutral.x-2)<.025);
+assert.equal(neutral.yaw,0);
+const fast=neutral.speed;
+advance(neutral,0,.4,level,false);
+const coasting=neutral.speed;
+advance(neutral,0,.4,level,false,true,true);
+assert(fast>25&&coasting<fast&&neutral.speed<coasting-8);
+assert.equal(advance(fresh(),0,1,level,false).hit,false);
 
 // A scrape should take less speed than a hard strike. Neither one may
 // repeatedly cut the throttle on successive ticks if an arrow is still down.

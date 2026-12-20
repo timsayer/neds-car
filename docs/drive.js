@@ -197,11 +197,14 @@ export function ringPace(s,cap){
 // unwind quickly on release and bound the rate of a lane change in m/s.
 function advancedTurn(q,h,curve,scale,friction,support,night){
  const speed=Math.abs(q.speed),lock=Math.abs(q.steer);
- const steer=q.steer*(.39+.61*lock);
+ const steer=q.steer*(.28+.72*lock);
  const edge=clamp((Math.abs(q.x)-limitAt(q.s,night,q.x)+2.15)/2.15);
  const load=(speed/scale)**2*Math.abs(curve)-9.81*support;
  const drift=clamp((load/friction-3)/20)*Math.sign(curve)*3.1;
- const centre=(.36-.19*lock)*q.x+Math.sign(q.x)*edge*4.2;
+ // On a straight, neutral holds the current line. Blend in centring as
+ // curvature increases, and keep it at the kerb to protect the barrier.
+ const corner=clamp(Math.abs(curve)*280);
+ const centre=(.36-.19*lock)*q.x*corner+Math.sign(q.x)*edge*4.2;
  const side=(steer*Math.min(12,7.8+.08*speed)-centre-drift)*clamp(speed/20);
  // Only a sustained, heavy steering input at the grip limit can spin a
  // kart. Preserve feedback from bumps, wheelspin and slippery surfaces.
@@ -307,7 +310,7 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
   if(q.wall>0)q.wall=Math.max(0,q.wall-h);
   if(!manual||airborne||laneAssist)q.slipTime=0;
   const unwind=input*q.steer<0||Math.abs(input)<Math.abs(q.steer);
-  const response=q.oil?3.6:ice?4.4:manual?(unwind?18:6.5):10;
+  const response=q.oil?3.6:ice?4.4:manual?(unwind?22:5.8):10;
   q.steer+=(input-q.steer)*(1-Math.exp(-response*h));
   let edge=clamp((Math.abs(q.x)-4.33)/2.5);
   let push=(easy?7.45:9.16)*q.steer-(easy?1.06:.52)*q.x-(easy?65:104)*turn;
