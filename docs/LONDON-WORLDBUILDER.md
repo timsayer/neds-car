@@ -1,37 +1,39 @@
-# London World Builder v0.1
+# London World Builder v0.2
 
-The adapter generates original game-native 3D buildings and green spaces from mapped real-world shapes around the existing London race (track 29). Existing landmark models, route, bridges, camera, controls, and physics are unchanged. The resulting scene is an arcade adaptation, not a survey-grade model.
+[Race London](./?track=london&v=ldn2) or [explore the 3D districts](london-view.html). Both use the same street geometry, bridges, buildings and landmark models. The viewer offers a street camera, a rooftop camera and an aerial camera. Drag to rotate the view.
 
-## Map data and licence
+## Coverage
 
-Building and green-space geometries: © OpenStreetMap contributors, retrieved 20 December 2026 via the OpenStreetMap API v0.6. The adapted database [london-footprints.js](london-footprints.js) is available under the [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See [OpenStreetMap copyright and attribution](https://www.openstreetmap.org/copyright). The game provides attribution and a database download in [track credits](credits.html#london-worldbuilder).
+This is the visible district around track 29. The original central London route is compressed to 34.1% of ground distance. We include building outlines within 560 game units (approximately 1.64 km on the source map) of the centreline, including the blocks on the other bank of the Thames. At that distance most geometry is already hidden by haze. Draw distance depends on the block size and the camera. The circuit remains the drivable road. Side streets and pavements are scenery.
 
-The database is distinct from the independently authored renderer and game code. Only mapped building ways and green-space ways are included in v0.1. The projection, clipping, selection and data format are game-specific. Buildings without height or level tags receive deterministic estimated heights; windows, roof details, tree placement and materials without tags are generated, not surveyed. The data is baked locally and no map API is called during play.
+The December 2026 bake includes 25,931 distinct mapped building features in 25,984 separate meshes. A single mapping relation can have several wings or be split by the race road. Of the 26,771 source features in the area, 26 have dedicated models, 685 are covered by the widened road, river or protected landmark envelopes, 65 carry non-standing or excluded tags, and 64 were too narrow to survive simplification and clipping. The previous 30-building sector limit has been removed.
 
-## Rebuild
+There are 11,789 mapped features with height or level information, including estimates from building parts. The other 14,142 receive deterministic estimates. Storey heights, scale, materials, awnings, signs, traffic and shapes of the roofs are stylised. A nearby building on a landmark approach may be stepped down to leave the skyline visible. Some landmark models have been moved to clear the raceway, other landmarks or the game riverbank. The city's 54 named models include 19 additions in this release.
 
-Use Node.js and Python 3 with Shapely 2. Save each of the following OSM API extracts as `name.osm` in a local input directory, using west,south,east,north coordinates. Extracts fetched on another date may differ.
+The bake includes 7,212 road and path ways up to 246 game units from the route, 625 green-space polygons, 30 water polygons, and 2,501 sampled tree locations. Street lines become non-drivable ribbons. Traffic on selected side streets approaches the junction and waits. It cannot change the kart's racing line or multiplayer simulation.
 
-| Name | Bounding box |
-| --- | --- |
-| tower_bridge | -0.0809,51.5035,-0.0715,51.5103 |
-| city | -0.0890,51.5095,-0.0777,51.5155 |
-| borough | -0.0970,51.5037,-0.0823,51.5087 |
-| st_pauls | -0.1077,51.5090,-0.0930,51.5152 |
-| strand | -0.1197,51.5077,-0.1058,51.5147 |
-| south_bank | -0.1235,51.5012,-0.1135,51.5083 |
-| westminster | -0.1308,51.4976,-0.1190,51.5045 |
-| trafalgar | -0.1330,51.5038,-0.1220,51.5111 |
-| royal | -0.1428,51.4990,-0.1300,51.5065 |
+## Download and reuse
 
-Official endpoint: `https://api.openstreetmap.org/api/0.6/map?bbox=west,south,east,north`. The small extracts are suitable for this one-off bake; use a regional extract and local spatial filtering for larger cities or repeated builds.
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), via [Geofabrik Greater London](https://download.geofabrik.de/europe/united-kingdom/england/greater-london.html), extract dated 19 December 2026. The adapted map database is available under the [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Download the [index](london-footprints.js) and [all district modules](https://github.com/timsayer/neds-car/tree/main/docs/london-blocks). Individual downloads are also linked in the [track credits](credits.html#london-worldbuilder). The independent renderer, models and gameplay code are separate from the database.
 
-Run from the project root:
+## Rebuild and verify
+
+Use Node.js 24, Python 3.12, osmium 4.4, Shapely 2.2 and NumPy. Obtain the Geofabrik Greater London OSM PBF file. A more recent source will produce different counts and shapes. From the project root run
 
 ```sh
-python tools/build-london-footprints.py /path/to/osm-extracts
+python tools/extract-london.py /path/to/greater-london.osm.pbf /tmp/london.jsonl
+python tools/build-london-footprints.py /tmp/london.jsonl
 node tests/london-worldbuilder.mjs
 node tests/capitals.mjs
+node tests/steering.mjs
 ```
 
-The builder projects coordinates into the existing London race, repairs/simplifies polygons, subtracts the road envelope, retains route-adjacent candidates by sector, and serialises quantised rings plus feature tags. The renderer protects reserved landmarks, water and sightlines, batches geometry spatially, and uses the old procedural street dressing as fallback. Buildings remain outside the drivable pavement; no new collision logic or dependencies are introduced at runtime.
+The first script assembles multipolygons with their courtyards. The second calls the game's survey helper to get the road, river and oriented landmark reservations. It projects the outlines, clips the reserved areas, simplifies geometry by distance and snaps coordinates to a 0.1-unit grid. Check the credit links and coverage totals when updating the bake.
+
+## Data layout
+
+Each module exports a Base64 string. The decoded byte stream contains unsigned 7-bit continuation integers with zigzag encoding for signed values. Each record contains type, signed source ID, height in decimetres, flags and ring count. Each ring begins with a point count, followed by signed delta pairs in tenths of a game unit. Deltas start at zero for each record and continue across the rings. A negative area ID indicates an OSM relation. The first ring is the exterior, subsequent rings are holes.
+
+Types 0 to 4 identify buildings, green spaces, water, streets and trees. Building flag bits 0–1 encode wall style, then commercial, house, small structure, pitched roof, height available and clipped. Street flags encode path or carriageway width. The exported districtFeatures generator decodes the stream. The two foreground modules load with the game. Selecting London loads seven background modules from the same site in stages. No map service is called during a race.
+
+The WebGL renderer draws a window pattern on the actual wall triangles. The software fallback uses simpler coloured walls. The geometry tests verify district bounds in local coordinates, finite values, indices, the road and river clearances, independent source IDs and the render budget. A physical handset benchmark is still needed.

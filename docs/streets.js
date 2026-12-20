@@ -167,7 +167,7 @@ function parkFurniture(p){
 export function vista(city){
  const lines=[];
  for(const a of city.sights){
-  if(a.s===undefined)continue;
+  if(a.s===undefined||a.secondary)continue;
   for(const d of (/Shard|Gherkin|Fenchurch|Tour Eiffel/.test(a.name)?[31,74,115,154,199,263,328]:[31,59,96,128,162])){
    const origin=frame(a.s-d).pos;
    const dx=a.pos.x-origin.x,dz=a.pos.z-origin.z,l=Math.hypot(dx,dz);
@@ -208,7 +208,7 @@ export function dressStreets(city,stand){
   return false
  }
  const distant=k=>prototype('terrace-'+style+'-'+k+'-true',p=>facade(p,k,true)).data;
- for(const far of [false,true])for(const side of sides)for(let i=0,s=6;s<length;i++,s+=far?26:18.48){
+ for(const far of (uk?[]:[false,true]))for(const side of sides)for(let i=0,s=6;s<length;i++,s+=far?26:18.48){
   if(parade(s,side)||bridgeAt(s,far?26:10))continue;
   const f=frame(s),park=avenue(s,side),x=(far?65+r()*21:park?43:21.75)*side,p=f.at(x,-.21);
   if(park&&!far){
@@ -247,11 +247,12 @@ export function dressStreets(city,stand){
    continue
   }
   if(uk){
-   const kind=i%31===2?'bus':i%14===4?'taxi':i%19===6?'shop':i%13===7?'phone':i%17===8?'tube':null;
+   const kind=i%13===2?'bus':i%8===4?'taxi':i%31===6?'shop':i%13===7?'phone':i%17===8?'tube':null;
    if(kind&&!view){
     const vehicle=kind==='bus'||kind==='taxi',shop=kind==='shop';
+    if(shop&&city.mappedScenery?.occupies(f.at(side*19),7.5))continue;
     if(!shop&&!vehicle||free(f.at(side*(shop?19:14.04)),shop?7:2.45)&&Math.abs(bend(s))<.009){
-     prim(kind,p=>londonProp(p,kind),vehicle?13.64:shop?18.94:12.46,shop?-.23:.237,vehicle?-PI/2:0,1,vehicle?205:138);continue
+     prim(kind,p=>londonProp(p,kind),vehicle?12.84:shop?18.94:12.46,shop?-.23:.237,vehicle?-PI/2:0,1,vehicle?205:138);continue
     }
    }
   }else if(central){
@@ -278,7 +279,7 @@ export function dressStreets(city,stand){
  // Add a further roofline behind the squares. Keep the river, the open
  // Champ de Mars and every approach to a monument clear.
  const seed=seeded(uk?311:845);
- for(const side of sides)for(let s=20;s<length;s+=21.6){
+ for(const side of sides)for(let s=20;!uk&&s<length;s+=21.6){
   if(parade(s,side)||bridgeAt(s,35)||(central?avenue(s,side):!uk&&s>3595&&s<4056))continue;
   const x=(121+16*Math.sin(s*.0071))*side,p=frame(s).at(x,-.2);
   if(city.mappedScenery?.occupies(p,14)||!free(p,14)||onBank(frame(s),x,1.24)||clearView(p,12)||used.some(a=>(a.x-p.x)**2+(a.z-p.z)**2<18.7**2))continue;

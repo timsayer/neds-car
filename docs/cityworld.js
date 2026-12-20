@@ -1,3 +1,4 @@
+import {promenades} from './londonriver.js';
 import {euroWater,euroCity} from './eurocity.js';
 import {nyWater,nyCity} from './newyork.js';
 import {capitals,POZNAN} from './capitals.js';
@@ -17,6 +18,7 @@ import * as londonArt from './london.js';
 import * as parisArt from './paris.js';
 import {waterfront} from './quays.js';
 import {dressStreets,vista} from './streets.js';
+import {moreLondon} from './london-sights.js';
 import {londonWorldBuilder} from './london-worldbuilder.js';
 
 const ivory=0xfff8db,night=0x102542,gold=0xffbf2c;
@@ -90,7 +92,7 @@ function deck(city){
   title.position.set(0,9.95,k*.55);title.rotation.y=k<0?PI:0
  }
 }
-export function cityWorld(root){
+export function cityWorld(root,surveyOnly=false){
  const data=capitals[current],uk=data.id===29,pl=data.id===POZNAN,events=[],reserved=[],sights=[],ticking=new Set();
  const {nearest,rows}=routeIndex();
  const project=(lat,lon)=>{const [x,n]=data.project(lat,lon);return V(x,0,-n)};
@@ -160,7 +162,9 @@ export function cityWorld(root){
   pozStreets.poznanStreets(city);
   suburb(city);supporters(city);visitors(city)
  }else{
-  if(uk){londonArt.london(city);londonWorldBuilder(city,vista(city))}else parisArt.paris(city);
+  if(uk){londonArt.london(city);moreLondon(city);
+   if(surveyOnly)return {reserved,sights,water:data.mapWater[0]};
+   londonWorldBuilder(city,vista(city));promenades(city)}else parisArt.paris(city);
   dressStreets(city,parisArt.parisStand)
  }
  const markers=pl?Object.fromEntries(data.stops.map(a=>[a.name,a.s])):{};
@@ -169,7 +173,7 @@ export function cityWorld(root){
  function preview(s,f){
   let pan=0,tilt=0,broad=0;
   for(const sight of sights){
-   if(sight.s==null)continue;
+   if(sight.s==null||sight.secondary)continue;
    const d=separation(s,sight.s),tall=/Eiffel|Shard|Gherkin|Fenchurch|Walkie|One World|Empire State|Chrysler|Vanderbilt|St Peter|Parliament|Szent István/.test(sight.name);
    if(d< -8||d>(tall?395:202))continue;
    const ease=v=>{const x=clamp(v);return x*x*(3-2*x)};
