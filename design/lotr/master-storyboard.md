@@ -1,9 +1,9 @@
 # Ned’s Car — Tim’s Lord of the Rings | Master cinematic storyboard
-**Version 1.4 · 20 December 2026 · DESIGN ONLY · Tim / storytelling workstream**
+**Version 1.5 · 20 December 2026 · DESIGN ONLY · Tim / storytelling workstream**
 
-This is the authoritative **proposed** creative brief for the cinematic rebuild, not an assertion that these scenes already exist. The 39 chapter IDs are inherited from the playable route reviewed for v1.0; don't renumber them. New numbered sub-scenes are explicit micro-stories or supporting beats. No playable files have been modified by this document. Version 1.4 elevates the three Moria chapters into a flagship multi-level race with sustained Balrog confrontation. Version 1.3 added active steerable Anduin rafting, fifteen selected grade-separated crossover locations and subtle ramp-entry assistance. Version 1.2 introduced the full-orbit design system and 39 director's treatments. Use the newest revision in case of conflicts; all distances and times remain untested design estimates. Engineering remains a separate workstream; the directions below are requirements and prompts, not implementation.
+This is the authoritative **proposed** creative brief for the cinematic rebuild, not an assertion that these scenes already exist. The 39 chapter IDs are inherited from the playable route reviewed for v1.0; don't renumber them. New numbered sub-scenes are explicit micro-stories or supporting beats. No playable files have been modified by this document. Version 1.5 establishes a five-to-ten-minute full-lap objective, an 8m34s nominal full-route allocation, and 52s Moria allocation. Version 1.4 elevates the three Moria chapters into a flagship multi-level race with sustained Balrog confrontation. Version 1.3 added active steerable Anduin rafting, fifteen selected grade-separated crossover locations and subtle ramp-entry assistance. Version 1.2 introduced the full-orbit design system and 39 director's treatments. Use the newest revision in case of conflicts; all distances and times remain untested design estimates. Engineering remains a separate workstream; the directions below are requirements and prompts, not implementation.
 
-**Navigation:** [V1.4 Moria flagship and Balrog](#v14--moria-flagship-sequence-doors-dwarven-halls-tomb-and-balrog) · [V1.3 active river and 15 crossings](#v13--active-river-racing-fifteen-route-crossovers-and-natural-acceleration-cues) · [V1.2 crossing system](#v12--full-circuit-and-grade-separated-crossing-design) · [Director camera and production language](#v12--directors-camera-and-production-language) · [V1.1 creative review](#v11-creative-direction-review--production-decisions) · [39-stage index](#stage-register) · [Detailed stage cards](#stage-cards) · [Hero sequence briefs](#hero-sequence-briefs) · [Narrative audit](#narrative-audit) · [Race and visual design contract](#race-and-visual-design-contract) · [Visual reference board](#visual-reference-board) · [Acceptance and handoff](#acceptance-and-handoff)
+**Navigation:** [V1.5 lap pacing](#v15--lap-pacing-target-and-moria-budget) · [V1.4 Moria flagship and Balrog](#v14--moria-flagship-sequence-doors-dwarven-halls-tomb-and-balrog) · [V1.3 active river and 15 crossings](#v13--active-river-racing-fifteen-route-crossovers-and-natural-acceleration-cues) · [V1.2 crossing system](#v12--full-circuit-and-grade-separated-crossing-design) · [Director camera and production language](#v12--directors-camera-and-production-language) · [V1.1 creative review](#v11-creative-direction-review--production-decisions) · [39-stage index](#stage-register) · [Detailed stage cards](#stage-cards) · [Hero sequence briefs](#hero-sequence-briefs) · [Narrative audit](#narrative-audit) · [Race and visual design contract](#race-and-visual-design-contract) · [Visual reference board](#visual-reference-board) · [Acceptance and handoff](#acceptance-and-handoff)
 
 ## Creative north star
 A race inside a living fantasy story, rather than a race past scenery. Roughly **every 10 seconds, a readable 2-second micro-story**: establish a person or threat in advance, show a deliberate action, then show what changed. A two-second *action* is surrounded by preview and aftermath; do not compress recognition into two seconds. A major charge or chase may sustain action 5–10 seconds. Never let a player miss an important scene because they race well.
@@ -287,16 +287,16 @@ Use real supporting masonry and rock, not magically floating ramps. Model the ro
 
 **Build priority:** first create a route-only moving blockout with placeholder shapes at all three levels. Prove that repeated views of the same volume are recognisable, that the route crosses in plan at different heights, and that it cannot accidentally skip or reset progress. Then add the story chamber and separate fight arena. If a two-dimensional track system currently cannot represent stacked geometry, call out the blocker to the engineering workstream before authoring elaborate scene assets; supported clearances and route matching must first work. Do not substitute multiple flat road intersections with painted bridges.
 
-### Full Moria sequence pacing (provisional, not forced)
+### Full Moria sequence pacing (V1.5 decision; nominal, not forced)
 
 | Chapter | Proposed duration at reference speed | Story/race rhythm |
 |---|---:|---|
-| 12 · Doors of Durin | 12–16 s | Lake discovery, word/door opening, Watcher reveal, real entry. |
-| 13 · Dwarrowdelf and tomb | 18–26 s | First chamber reveal, lower/upper path crossings, tomb discovery, Orc/troll action and retreat. |
-| 14 · Khazad-dûm | 22–30 s | Approach and three distinct angles of one confrontation; short tunnels between looks; collapse, loss, escape. |
-| **Connected Moria target** | **52–72 s** | Provisional stretch from the old 37–50s, not measured gameplay and not a required race slowdown. |
+| 12 · Doors of Durin | 12 s | Lake discovery, word/door opening, Watcher reveal, real entry. |
+| 13 · Dwarrowdelf and tomb | 18 s | First chamber reveal, lower/upper path crossings, tomb discovery, Orc/troll action and retreat. |
+| 14 · Khazad-dûm | 22 s | Approach and three distinct angles of one confrontation; short tunnels between looks; collapse, loss, escape. |
+| **Connected Moria target** | **52 s** | V1.5 lower-end allocation, not measured gameplay and not a required race slowdown. |
 
-For the Gandalf–Balrog interaction aim for roughly **10–15 seconds of cumulative useful visible action** across three or more views, with short hidden tunnel intervals between them. The overall continuous fight may last longer than the visible time because of those intervals. Test at normal and fastest supported speeds, and stretch the route or actor vista if viewers only get a 1–2 second glimpse. Do not achieve the duration by forcing cars into a cutscene or freezing steering. If crossing geometry distracts the driver at an action beat, move the crossing to the consequence or transition, not beneath an attack. Full-route pacing and leaderboard/version effects will need engineering review; prior nominal duration totals are not updated or claimed as live timings.
+For the Gandalf–Balrog interaction aim for roughly **10–15 seconds of cumulative useful visible action** across three or more views, with short hidden tunnel intervals between them. The overall continuous fight may last longer than the visible time because of those intervals. Test at normal and fastest supported speeds; use efficient blocking and redistribute road distance within the 52s Moria allocation if viewers only get a 1–2 second glimpse. Do not silently extend the entire underground sequence. Do not achieve the duration by forcing cars into a cutscene or freezing steering. If crossing geometry distracts the driver at an action beat, move the crossing to the consequence or transition, not beneath an attack. Full-route pacing and leaderboard/version effects will need engineering review; prior nominal duration totals are not updated or claimed as live timings.
 
 ### Cinematography: three connected views of one confrontation
 
@@ -362,50 +362,66 @@ Request these deliverables before detailed coding/art: top-down route diagram pl
 **Reject the build if:** Moria is flat or repetitive with bridges that are decorative rather than traversed; the gate doesn't open visibly before proper passage; tomb is missed or mislabeled; Orcs/troll are static indistinct sprites; the Balrog appears only as a distant orange glow, copied cinema model, idle giant or duplicated character each time; wizard has no readable defence or reaction; only one angle shows the battle; fight order visibly resets on tunnel exit; dramatic collapse breaks the real race path; camera loses road, geometry or actor behind columns; no competing car can be genuinely visible at stacked levels; fast drivers miss the key action; visible timing/rank changes are caused by scenic animation. The playable approach should preserve the original project controls, fairness and device comfort. If something cannot fit, revise the route/clearance and shot windows before cutting the storytelling.
 
 
+## V1.5 — lap pacing target and Moria budget
+
+**Tim's decision:** a full lap or one-way story race should take roughly **5–10 minutes**, not 20 minutes. Moria is important, but adopt the lower end of the former 52–72s exploratory range: **52 seconds nominal total** for stages 12–14. Do not extrapolate a flagship scene's length across every landmark. All targets refer to a representative continuous drive, not mandatory timers, stops, speed restrictions or race results.
+
+| Route / budget | Nominal allocation |
+|---|---:|
+| Outbound one-way, stages 01–33 | 447s (7m27s) |
+| Epilogue, stages 34–39 | 67s (1m07s) |
+| **Full route, stages 01–39** | **514s (8m34s)** |
+| Maximum intended reference drive (full route) | 600s (10m00s) |
+| Headroom from nominal to upper target | 86s; not an entitlement to extend stages |
+
+These estimates are the arithmetic sum of the lower endpoints of the existing stage-register design ranges, including the active river and Moria revisions. The stage register now lists these lower-end nominal targets individually. These are design allocations, not measured track times. A fast player may be nearer five minutes, a reference player nearer eight to nine, and actual times vary with mode, route length, driving and race conditions; verify in real-device playtests rather than promise exact lap time. Prior chapter-card upper-end estimates are historical/illustrative options, not current budgets. If crossover or combat blocks require extra distance, first reclaim empty straights, excessive transitions or redundant geometry elsewhere; use the 86-second headroom sparingly only when substantially improving narrative legibility. If a cumulative reference test exceeds ten minutes, shorten dead travel and review spacing while preserving all 39 landmarks, mandatory traversals, 15 proposed crossing encounters and story action. Avoid cutting the actual narrative or adding speed boosts simply to meet a timing number.
+
+Moria allocation: Doors of Durin **12s**, Dwarrowdelf and Balin's Tomb **18s**, Gandalf–Balrog and escape **22s**. The three-view fight remains a priority, with roughly 10–15s cumulative visible action (aim nearer 10–12 if necessary within the 22s chapter); tunnels are brief and used for changing perspective. Shorten low-interest approach, transition and aftermath distance; no full minute-and-a-half underground. If the 52s target demonstrably hides a required action, rework blocking before proposing additional time. Any material extension of the chapter or revised overall target needs Tim's review, not automatic expansion.
+
 ## Stage register
 Status of every card: **design proposed; baseline location is in existing coded route; individual visuals and actions must be tested or created**.
 
-| Stage | Existing chapter | Approx. scene time | Hero sequence |
+| Stage | Existing chapter | V1.5 nominal time | Hero sequence |
 |---:|---|---:|---|
-| [01](#stage-01-hobbiton) | Hobbiton · The Shire | 18–24 s | Wizard/cart; Bag End underpass interior; party; dragon flight; Bilbo vanishes |
-| [02](#stage-02-ferry) | Brandywine River | 10–15 s | Ferry pursuit and escape |
-| [03](#stage-03-oldforest) | The Old Forest | 12–16 s | Willow traps and rescue |
-| [04](#stage-04-bombadil) | Tom Bombadil’s house | 12–16 s | Tom and Goldberry garden orbit / hairpin welcome |
-| [05](#stage-05-barrows) | Barrow-downs | 12–16 s | Barrow-wight and rescue |
-| [06](#stage-06-bree) | Bree · The Prancing Pony | 13–18 s | Through inn court; Strider |
-| [07](#stage-07-weathertop) | Weathertop | 10–14 s | Frodo wounded; Strider intervenes |
-| [08](#stage-08-trolls) | Trollshaws | 9–13 s | Three stone trolls |
-| [09](#stage-09-ford) | Ford of Bruinen | 15–20 s | Riders swept away by flood |
-| [10](#stage-10-rivendell) | Rivendell | 18–24 s | Council circuit and waterfall |
-| [11](#stage-11-caradhras) | Caradhras | 12–16 s | Snowstorm and retreat |
-| [12](#stage-12-westgate) | Doors of Durin | 12–16 s | Mellon door opening; Watcher; true entry portal |
-| [13](#stage-13-moria) | Moria · Dwarrowdelf | 18–26 s | Multi-level bridges/tunnels; Balin's tomb, Orcs and cave-troll |
-| [14](#stage-14-balrog) | Bridge of Khazad-dûm | 22–30 s | Sustained Balrog–Gandalf confrontation from three views, bridge collapse and escape |
-| [15](#stage-15-lorien) | Lothlórien | 11–15 s | Phial setup |
-| [16](#stage-16-argonath) | Anduin · Argonath | 18–28 s (proposed) | Active 5–10 s personal raft racing between kings; rocks, whitewater, dock |
-| [17](#stage-17-amonhen) | Amon Hen | 11–15 s | Boromir’s defence, separation |
-| [18](#stage-18-emyn) | Emyn Muil | 9–13 s | Gollum encounter |
-| [19](#stage-19-fangorn) | Fangorn Forest | 12–16 s | Treebeard and Ent gathering |
-| [20](#stage-20-edoras) | Rohan · Edoras | 13–18 s | Restoration and Golden Hall |
-| [21](#stage-21-helmsdeep) | Helm’s Deep | 16–22 s | Fortress defended; wall-top circuit, crossover and caves |
-| [22](#stage-22-isengard) | Isengard | 14–19 s | Full Orthanc orbit, upper/lower crossing, Ent attacks and flood |
-| [23](#stage-23-marsh) | Dead Marshes | 11–15 s | Gollum leads; spectral marsh |
-| [24](#stage-24-blackgate) | The Black Gate | 12–16 s | Gate opens; hidden path |
-| [25](#stage-25-ithilien) | Ithilien | 12–16 s | Waterfall refuge, Faramir and Gollum |
-| [26](#stage-26-dead) | Paths of the Dead | 11–15 s | Oathbreakers gather |
-| [27](#stage-27-minas) | Minas Tirith | 20–27 s | Seven gates, Citadel and White Tree |
-| [28](#stage-28-osgiliath) | Osgiliath | 12–16 s | Ruined river city |
-| [29](#stage-29-pelennor) | Pelennor Fields | 16–22 s | Ride WITH cavalry, huge beasts |
-| [30](#stage-30-morgul) | Minas Morgul | 12–16 s | Army departs; Gollum guides |
-| [31](#stage-31-shelob) | Cirith Ungol | 13–18 s | Sam, phial and Shelob |
-| [32](#stage-32-baraddur) | Gorgoroth · Barad-dûr | 14–19 s | Ash plain, distant tower and volcano |
-| [33](#stage-33-doom) | Mount Doom | 17–23 s | Spiral ascent; Ring falls, eruption and escape |
-| [34](#stage-34-eagles) | The Eagles | 10–14 s | Rescue |
-| [35](#stage-35-coronation) | The King returns | 13–18 s | Coronation |
-| [36](#stage-36-returnvalley) | Rivendell revisited | 10–14 s | Farewell to valley |
-| [37](#stage-37-scouring) | The Scouring of the Shire | 12–16 s | Reclaim Shire |
-| [38](#stage-38-havens) | The Grey Havens | 12–17 s | Ship departs |
-| [39](#stage-39-home) | Hobbiton · Home | 10–15 s | Restored home and finish |
+| [01](#stage-01-hobbiton) | Hobbiton · The Shire | 18 s | Wizard/cart; Bag End underpass interior; party; dragon flight; Bilbo vanishes |
+| [02](#stage-02-ferry) | Brandywine River | 10 s | Ferry pursuit and escape |
+| [03](#stage-03-oldforest) | The Old Forest | 12 s | Willow traps and rescue |
+| [04](#stage-04-bombadil) | Tom Bombadil’s house | 12 s | Tom and Goldberry garden orbit / hairpin welcome |
+| [05](#stage-05-barrows) | Barrow-downs | 12 s | Barrow-wight and rescue |
+| [06](#stage-06-bree) | Bree · The Prancing Pony | 13 s | Through inn court; Strider |
+| [07](#stage-07-weathertop) | Weathertop | 10 s | Frodo wounded; Strider intervenes |
+| [08](#stage-08-trolls) | Trollshaws | 9 s | Three stone trolls |
+| [09](#stage-09-ford) | Ford of Bruinen | 15 s | Riders swept away by flood |
+| [10](#stage-10-rivendell) | Rivendell | 18 s | Council circuit and waterfall |
+| [11](#stage-11-caradhras) | Caradhras | 12 s | Snowstorm and retreat |
+| [12](#stage-12-westgate) | Doors of Durin | 12 s | Mellon door opening; Watcher; true entry portal |
+| [13](#stage-13-moria) | Moria · Dwarrowdelf | 18 s | Multi-level bridges/tunnels; Balin's tomb, Orcs and cave-troll |
+| [14](#stage-14-balrog) | Bridge of Khazad-dûm | 22 s | Sustained Balrog–Gandalf confrontation from three views, bridge collapse and escape |
+| [15](#stage-15-lorien) | Lothlórien | 11 s | Phial setup |
+| [16](#stage-16-argonath) | Anduin · Argonath | 18 s | Active 5–10 s personal raft racing between kings; rocks, whitewater, dock |
+| [17](#stage-17-amonhen) | Amon Hen | 11 s | Boromir’s defence, separation |
+| [18](#stage-18-emyn) | Emyn Muil | 9 s | Gollum encounter |
+| [19](#stage-19-fangorn) | Fangorn Forest | 12 s | Treebeard and Ent gathering |
+| [20](#stage-20-edoras) | Rohan · Edoras | 13 s | Restoration and Golden Hall |
+| [21](#stage-21-helmsdeep) | Helm’s Deep | 16 s | Fortress defended; wall-top circuit, crossover and caves |
+| [22](#stage-22-isengard) | Isengard | 14 s | Full Orthanc orbit, upper/lower crossing, Ent attacks and flood |
+| [23](#stage-23-marsh) | Dead Marshes | 11 s | Gollum leads; spectral marsh |
+| [24](#stage-24-blackgate) | The Black Gate | 12 s | Gate opens; hidden path |
+| [25](#stage-25-ithilien) | Ithilien | 12 s | Waterfall refuge, Faramir and Gollum |
+| [26](#stage-26-dead) | Paths of the Dead | 11 s | Oathbreakers gather |
+| [27](#stage-27-minas) | Minas Tirith | 20 s | Seven gates, Citadel and White Tree |
+| [28](#stage-28-osgiliath) | Osgiliath | 12 s | Ruined river city |
+| [29](#stage-29-pelennor) | Pelennor Fields | 16 s | Ride WITH cavalry, huge beasts |
+| [30](#stage-30-morgul) | Minas Morgul | 12 s | Army departs; Gollum guides |
+| [31](#stage-31-shelob) | Cirith Ungol | 13 s | Sam, phial and Shelob |
+| [32](#stage-32-baraddur) | Gorgoroth · Barad-dûr | 14 s | Ash plain, distant tower and volcano |
+| [33](#stage-33-doom) | Mount Doom | 17 s | Spiral ascent; Ring falls, eruption and escape |
+| [34](#stage-34-eagles) | The Eagles | 10 s | Rescue |
+| [35](#stage-35-coronation) | The King returns | 13 s | Coronation |
+| [36](#stage-36-returnvalley) | Rivendell revisited | 10 s | Farewell to valley |
+| [37](#stage-37-scouring) | The Scouring of the Shire | 12 s | Reclaim Shire |
+| [38](#stage-38-havens) | The Grey Havens | 12 s | Ship departs |
+| [39](#stage-39-home) | Hobbiton · Home | 10 s | Restored home and finish |
 
 ## Stage cards
 Each card is independently addressable. For engineering tickets name the stage + sub-beat (e.g. 09.4); final storyboard sign-off requires moving-game footage, not just still images.
@@ -674,7 +690,7 @@ Each card is independently addressable. For engineering tickets name the stage +
 **Producer check.** Build a top-down elevation sketch with turn backs, upper abandoned pass, downhill exit and any grade separation. Lay out enough anticipation distance to identify the upcoming turn even at maximum speed. Test the same curve in each steering mode; no ice mechanic implied unless separately approved for the race. The travel party physically turns back before the exit; a snow mountain with a decorative texture is not enough.
 
 ### Stage 12 westgate
-**Doors of Durin · 12–16 seconds (V1.4 provisional)**
+**Doors of Durin · 12 seconds (V1.5 nominal target)**
 
 - **Story:** The company finds the West-gate, Gandalf understands the word mellon, opens the door and the group escapes the Watcher into Moria.
 - **Scene direction / graphics:** Quiet black lake, pale moon, original flowing engraved arch and rough stone, reflected glimmer, rising tentacle shapes in water.
@@ -696,10 +712,10 @@ Each card is independently addressable. For engineering tickets name the stage +
 
 **Testing.** Run at normal and fast pace with gate-open collision and independent cosmetic states. Verify player follows an intuitive route from lake to underground without steering into fake openings. Make a moving capture from first glow through opening/creature action and threshold. If the creature covers the door or road, move its action deeper into the cove; if its attack happens after entering, shift trigger and location earlier. The gate opening should be visible on subsequent laps without altering shared geometry.
 
-**V1.4 flagship direction — solve the door while racing.** On the lakeside approach, give the player a long enough view of a mostly dark stone door and a nearby group who have stopped in uncertainty. Gandalf examines the faint markings, pauses, recognises the answer (*mellon*, meaning friend), and gives a clear, purposeful gesture toward the door; the original carved shapes brighten and the stone panels visibly move apart. The word can be conveyed by a small optional caption or readable environmental inscription where appropriate, not an added puzzle or forced stop, and not copied film dialogue or exact door art. Place the wizard and companions off-lane at a scale where their change from puzzled to resolved is visible rather than a tiny face. Stage the Watcher's ripple, tentacle reach and traveller rush as a separate clear action on the forward-side of the road before entering the actual portal. Along the lake use reflected light, distinct floating shapes, shadowed tree branches and restrained water splash; the gate collision is consistently open for racing while scenic movement tells the story. On crossing the threshold, shift from open cold night to a warm low-lit rock passage with visible steering edges and a glimpse of the first hall's tall opening. No queue or gate slamming on racers. The doorway, the solved problem and visible safe entry are essential, not optional. Proposed scene budget 12–16 seconds; test at actual reference and fastest pace.
+**V1.4 flagship direction — solve the door while racing.** On the lakeside approach, give the player a long enough view of a mostly dark stone door and a nearby group who have stopped in uncertainty. Gandalf examines the faint markings, pauses, recognises the answer (*mellon*, meaning friend), and gives a clear, purposeful gesture toward the door; the original carved shapes brighten and the stone panels visibly move apart. The word can be conveyed by a small optional caption or readable environmental inscription where appropriate, not an added puzzle or forced stop, and not copied film dialogue or exact door art. Place the wizard and companions off-lane at a scale where their change from puzzled to resolved is visible rather than a tiny face. Stage the Watcher's ripple, tentacle reach and traveller rush as a separate clear action on the forward-side of the road before entering the actual portal. Along the lake use reflected light, distinct floating shapes, shadowed tree branches and restrained water splash; the gate collision is consistently open for racing while scenic movement tells the story. On crossing the threshold, shift from open cold night to a warm low-lit rock passage with visible steering edges and a glimpse of the first hall's tall opening. No queue or gate slamming on racers. The doorway, the solved problem and visible safe entry are essential, not optional. V1.5 scene budget 12 seconds; test at actual reference and fastest pace.
 
 ### Stage 13 moria
-**Moria · Dwarrowdelf · 18–26 seconds (V1.4 provisional)**
+**Moria · Dwarrowdelf · 18 seconds (V1.5 nominal target)**
 
 - **Story:** Underground journey, discovery of Balin's tomb and attack in the chamber.
 - **Scene direction / graphics:** Immense original carved pillars on multiple depth layers, vaulted hall, warm torch pools against cold stone; litter and debris off lane, bright tomb chamber focal pool.
@@ -723,10 +739,10 @@ Each card is independently addressable. For engineering tickets name the stage +
 
 **X-B** | **V1.3 crossing target:** enter the lower great hall, gain height on a wide masonry gallery ramp, then carry the later driveable span over the earlier corridor. A clear opening between massive columns reveals the lower roadway and occasional karts. This engineered stable crossing is expressly separate from the dramatic fictional bridge collapse in stage14; no animated structure affects its supports or road.
 
-**V1.4 flagship direction — a real dwarven city and tomb battle.** The lower tunnel should open to genuinely huge depth: close carved pillar bases and far lines of supports, stable bridge stretching ahead across a lower gully, then through a substantial side tunnel and onto a rising gallery. Use one lower crossing, then a meaningful upper supported crossing over the earlier corridor and a clear opening onto the same great hall. Nearby racers on the previous route may appear below. Populate the volume with small groups of moving Orcs well off the race line: distant silhouettes emerge along opposite galleries, move in coherent direction, and converge towards the company; on the way into the tomb, use a closer purposeful group to foreshadow the breach. Do not make these clones frozen in rows, or conflate their mass and motion with the individual troll. The Chamber of Mazarbul is a real room traversed by an adapted side corridor and curve, with a central off-road tomb catching a beam of pale light. Balin's name is the correct story reference. A dwarf moves toward the tomb and grieves; other travellers investigate records, look up and react to the impending threat. Orc figures advance from a scenic distant door, the cave-troll strides through with visibly massive shoulder and planted steps, a defender braces, troll sweeps, companions respond and retreat out a distinct exit. Stage separate reveal and defence gestures so they remain legible at driving pace. The player drives through the chapter and leaves through a tunnel, rather than stopping inside to watch. A growing glow and low rumble foreshadow the Balrog, not a small background Balrog appearing before its own chapter. Route cross-section and moving driver-camera footage must prove lower/upper weaving and real chamber action. Proposed scene budget 18–26 seconds, provisional.
+**V1.4 flagship direction — a real dwarven city and tomb battle.** The lower tunnel should open to genuinely huge depth: close carved pillar bases and far lines of supports, stable bridge stretching ahead across a lower gully, then through a substantial side tunnel and onto a rising gallery. Use one lower crossing, then a meaningful upper supported crossing over the earlier corridor and a clear opening onto the same great hall. Nearby racers on the previous route may appear below. Populate the volume with small groups of moving Orcs well off the race line: distant silhouettes emerge along opposite galleries, move in coherent direction, and converge towards the company; on the way into the tomb, use a closer purposeful group to foreshadow the breach. Do not make these clones frozen in rows, or conflate their mass and motion with the individual troll. The Chamber of Mazarbul is a real room traversed by an adapted side corridor and curve, with a central off-road tomb catching a beam of pale light. Balin's name is the correct story reference. A dwarf moves toward the tomb and grieves; other travellers investigate records, look up and react to the impending threat. Orc figures advance from a scenic distant door, the cave-troll strides through with visibly massive shoulder and planted steps, a defender braces, troll sweeps, companions respond and retreat out a distinct exit. Stage separate reveal and defence gestures so they remain legible at driving pace. The player drives through the chapter and leaves through a tunnel, rather than stopping inside to watch. A growing glow and low rumble foreshadow the Balrog, not a small background Balrog appearing before its own chapter. Route cross-section and moving driver-camera footage must prove lower/upper weaving and real chamber action. V1.5 scene budget 18 seconds, nominal.
 
 ### Stage 14 balrog
-**Bridge of Khazad-dûm · 22–30 seconds (V1.4 provisional; 10–15 s useful active confrontation across views)**
+**Bridge of Khazad-dûm · 22 seconds (V1.5 nominal target; 10–15 s useful active confrontation across views)**
 
 - **Story:** Gandalf confronts the Balrog; surviving Fellowship escapes.
 - **Scene direction / graphics:** Fiery chasm, immense cavern depth, original stone bridge and silhouette of winged fiery threat; heat glow but muted roadway.
@@ -748,7 +764,7 @@ Each card is independently addressable. For engineering tickets name the stage +
 
 **Evidence to request.** A scene sketch includes the safe bridge, scenic bridge, expected player eye, blocking and exit. Fast and slow clips must show anticipation, confrontation and a visible drop/retreat result. If a solid overpass naturally fits, it may offer a glimpse of cars below only after the key moment; never compete with the action. Confirm no collision or sudden loss of track for any racer, and the departure feels like a meaningful loss before entering Lórien.
 
-**V1.4 flagship direction — continuous three-view Gandalf versus Balrog sequence.** Replace the brief single-look confrontation with the multi-angle arena detailed in the V1.4 section. Set the same original hero Balrog (hero silhouette, articulated weight, bounded glow, convincing flame and shadow) and recognizable Gandalf on distinct scenic landings/bridge beside a deep cavern. The race takes the upper rock balcony for view A (approach, wizard braces), then a short through-rock tunnel and distinct supported race bridge for view B (creature motion, Gandalf's response, clash and recoil), then an offset tunnel/switchback and stable higher bridge for view C (story bridge fails; threat and wizard are lost in non-graphic silhouette, company flees). Natural gaps in pillar/parapet geometry frame each view. Allow approximately 10–15 seconds cumulative useful visible fight action plus hidden tunnel intervals, not a single timed cutscene. Advance choreography continuously while unseen; three frames of a fireball in the same distance do not pass. One original creature remains the same across angles, with a strong size contrast and wizard visible in the actual phone camera. Bridge failure is theatrical only; all race spans and checkpoint layers stay stable. Use deep volcanic-looking heat bounce, dark rock, cool staff contrast and clear steering road; no constant noisy synthetic melody or uncontrolled shake. In the final vista reveal the changed outcome ahead of the kart, then lift gradually toward the east exit and daylight. A valid multi-racer video can show other racers earlier beneath or later above the fight views, but their positions are actual race progress. Proposed scene budget 22–30 seconds, provisional. Prioritize animatic and three independently readable shots before asset polish; reject if creature's body does not animate, fight resets at tunnel emergence, or the race is blocked.
+**V1.4 flagship direction — continuous three-view Gandalf versus Balrog sequence.** Replace the brief single-look confrontation with the multi-angle arena detailed in the V1.4 section. Set the same original hero Balrog (hero silhouette, articulated weight, bounded glow, convincing flame and shadow) and recognizable Gandalf on distinct scenic landings/bridge beside a deep cavern. The race takes the upper rock balcony for view A (approach, wizard braces), then a short through-rock tunnel and distinct supported race bridge for view B (creature motion, Gandalf's response, clash and recoil), then an offset tunnel/switchback and stable higher bridge for view C (story bridge fails; threat and wizard are lost in non-graphic silhouette, company flees). Natural gaps in pillar/parapet geometry frame each view. Allow approximately 10–15 seconds cumulative useful visible fight action plus hidden tunnel intervals, not a single timed cutscene. Advance choreography continuously while unseen; three frames of a fireball in the same distance do not pass. One original creature remains the same across angles, with a strong size contrast and wizard visible in the actual phone camera. Bridge failure is theatrical only; all race spans and checkpoint layers stay stable. Use deep volcanic-looking heat bounce, dark rock, cool staff contrast and clear steering road; no constant noisy synthetic melody or uncontrolled shake. In the final vista reveal the changed outcome ahead of the kart, then lift gradually toward the east exit and daylight. A valid multi-racer video can show other racers earlier beneath or later above the fight views, but their positions are actual race progress. V1.5 scene budget 22 seconds, nominal. Prioritize animatic and three independently readable shots before asset polish; reject if creature's body does not animate, fight resets at tunnel emergence, or the race is blocked.
 
 ### Stage 15 lorien
 **Lothlórien · 11–15 seconds (proposed)**
@@ -1569,7 +1585,9 @@ For each chapter, put the evidence with the stage ID in its ticket/PR (not just 
 ### Revision policy
 Keep this master in the repository. Link all scene tickets to their stage ID and commit, and record proposed changes here before engineering adopts them. Baseline IDs 01–39 remain stable; add e.g. 07.1a rather than renumbering. Maintain a changelog at top or bottom. No arbitrary target of 80 stages: the checklist is driven by storytelling completeness and readability.
 
-**Changelog:** v1.4 — flagship three-chapter Moria upgrade: linked multi-level hall/bridge/tunnel route; Doors of Durin word and Watcher; correct Balin's tomb, Orcs and cave-troll action; 10–15 seconds of visible continuous Gandalf–Balrog confrontation over three changing views; original hero creature concept and movement directions, external film/photo/sculpture reference links, race/animation continuity gates. New route and timings are provisional; no game-code changes.
+**Changelog:** v1.5 — Tim's 5–10-minute lap target; lower-end 39-stage nominal allocations sum to 8m34s full route and 7m27s outbound. Moria target 52s (12+18+22), preserving multiple viewpoints and roughly 10–15s visible fight. Prior upper durations are historical exploration, not permission to lengthen track. No game-code changes or measured duration claims.
+
+**Historical changelog:** v1.4 — flagship three-chapter Moria upgrade: linked multi-level hall/bridge/tunnel route; Doors of Durin word and Watcher; correct Balin's tomb, Orcs and cave-troll action; 10–15 seconds of visible continuous Gandalf–Balrog confrontation over three changing views; original hero creature concept and movement directions, external film/photo/sculpture reference links, race/animation continuity gates. New route and timings are provisional; no game-code changes.
 
 **Historical changelog:** v1.3 — active 5–10-second steerable Anduin rafting instead of passive glide; fifteen selected crossover stages (three underpasses, nine supported spans and three short-hop trials); mountain-top to Shelob cave underpass, same-course/earned race position rules and subtle tested full-width ramp-assistance design without arcade arrows. Supersedes former fixed transit time requirement for Argonath. No game-code changes; technical feasibility and revised overall elapsed time not yet verified.
 
