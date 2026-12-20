@@ -1,3 +1,4 @@
+import {month} from './social.js';
 import {JESSE,nick,points} from '../docs/courses.js';
 const week=t=>Math.floor((t+3*86400000)/604800000);
 export const newCode=()=>String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
@@ -51,7 +52,7 @@ export class League {
    this.sql('INSERT INTO drivers(id,name) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name',driver,name);
    // Archived match IDs deduplicate wins. Ranked laps come from stats below.
    if(game.track===JESSE&&place===0)this.sql("INSERT INTO garage VALUES(?,'ranked',0,1,0) ON CONFLICT(driver,device) DO UPDATE SET web=min(3,web+1)",driver);
-   for(const period of [0,week(game.at)]){
+   for(const period of [0,week(game.at),month(game.at)]){
     this.sql('INSERT INTO stats VALUES(?,?,1,?,?,?,?) ON CONFLICT(period,driver) DO UPDATE SET races=races+1,wins=wins+excluded.wins,laps=laps+excluded.laps,ms=ms+excluded.ms,pts=pts+excluded.pts',period,driver,Number(place===0),laps.length,total,points[place])
    }
   });

@@ -1,3 +1,4 @@
+import {Social} from './social.js';
 import {ringsFormat,RINGS_LAYOUT} from '../docs/rings.js';
 import {twoWay} from '../docs/expeditions.js';
 import {POZNAN} from '../docs/capitals.js';
@@ -34,13 +35,18 @@ export default {
  async fetch(req,env){
   const url=new URL(req.url),origin=req.headers.get('Origin');
   if(url.pathname==='/health')return Response.json(
-   {game:'Ned’s Car',version:ringsServerVersion,seats:8,scores:!!env.MATCH_KEY},
+   {game:'Ned’s Car',version:ringsServerVersion,social:1,seats:8,scores:!!env.MATCH_KEY},
    {headers:allowed(origin,url)?{'Access-Control-Allow-Origin':origin,'Vary':'Origin'}:{}}
   );
   if(!allowed(origin,url))return new Response('Origin unavailable',{status:403});
   const room=k=>env.ROOMS.get(env.ROOMS.idFromName(k));
   const json=x=>Response.json(x,{headers:{'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store','Vary':'Origin'}});
   const route=url.pathname.slice(1);
+  if(req.method==='POST'&&route==='social'){
+   const size=+req.headers.get('Content-Length');
+   if(!size||size>24000)return json({error:'Invalid social request'});
+   try{return json(await internal(env,'social',await req.json()))}catch{return json({error:'Friends service unavailable. Try again.'})}
+  }
   if(req.method==='POST'&&route==='profile'){
    const size=+req.headers.get('Content-Length');
    if(!size||size>768)return json({error:'Invalid profile request'});
@@ -71,7 +77,20 @@ export class RaceRoom {
   if(req.method==='POST'){
    if(new URL(req.url).hostname==='league'){
     this.league??=new League(this.ctx.storage);
-    return Response.json(await this.league.serve(new URL(req.url).pathname.slice(1),await req.json()))
+    const path=new URL(req.url).pathname.slice(1),body=await req.json();
+    if(path==='social'){
+     this.social??=new Social(this.ctx.storage,this.env);
+     return Response.json(await this.social.serve(body));
+    }
+    return Response.json(await this.league.serve(path,body))
+   }
+   if(new URL(req.url).pathname==='/public-init'){
+    const {pair}=await req.json();
+    if(!Array.isArray(pair)||pair.length!==2||pair.some((x,i)=>!validKey(x.ticket)||x.alias!=='RACER-'+(i+1)))return new Response(null,{status:400});
+    if(this.owner&&Date.now()<this.expires)return new Response(null,{status:this.publicMatch&&this.owner===pair[0].ticket?200:409});
+    if(this.owner)this.end();
+    this.publicMatch=pair;this.owner=pair[0].ticket;this.expires=Date.now()+90000;
+    return new Response(null,{status:201});
    }
    const ticket=await req.text();
    if(this.owner&&Date.now()<this.expires)return new Response(null,{status:409});
@@ -129,7 +148,7 @@ export class RaceRoom {
  join(ws,m){
   const deny=reason=>{close(ws,reason);return null};
   if(m.t!=='join'||!this.owner)return deny('Room expired');
-  const circuit=this.players.length?this.track:trackId(m.track,m.night);
+  const circuit=this.publicMatch?0:this.players.length?this.track:trackId(m.track,m.night);
   if(ringsFormat(circuit)&&m.rings!==RINGS_LAYOUT)return deny('Refresh the game to race Lord of the Rings');
   if(circuit===48&&m.series!==16)return deny('Refresh the game to race Monaco');
   if((circuit>=45||[29,30,31,36,37,38].includes(circuit))&&![15,16].includes(m.series))return deny('Refresh to race the new tracks and shorter city circuits');
@@ -143,21 +162,27 @@ export class RaceRoom {
   if((circuit===MOON||circuit===RING)&&![5,6,7,8,9,10,11,12,13,14,15,16].includes(m.series))return deny('Refresh the game to load this circuit');
   if(circuit===SUMMIT&&![4,5,6,7,8,9,10,11,12,13,14,15,16].includes(m.series))return deny('Refresh to race Summit Rush');
   let p=this.players.find(a=>a.ticket===m.ticket);
+  if(this.publicMatch&&!p){
+   const assigned=this.publicMatch.find(x=>x.ticket===m.ticket);
+   if(!assigned||m.name!==assigned.alias||!validKey(m.secret))return deny('Private matchmaking room');
+   // Both assigned racers may arrive first; the server fixes identical settings.
+   if(!this.players.length){this.track=0;this.night=false;this.level=0;this.count=1;this.boosts=true;this.modern=true;this.expires=Date.now()+120000;this.timer=setInterval(()=>this.clean(),2000)}
+  }
   if(!p){
    if(this.race)return deny('The race has started');
-   if(!this.players.length){
+   if(!this.players.length&&!this.publicMatch){
     if(m.ticket!==this.owner||typeof m.night!=='boolean'||![0,1,2].includes(m.level))return deny('Create another room');
     this.level=m.level;this.track=trackId(m.track,m.night);this.night=this.track===6;
     this.count=journeys[this.track]?1:lapsAllowed.includes(m.count)?m.count:3;this.boosts=m.boosts!==false;
     this.modern=validKey(m.secret);this.expires=Date.now()+900000;
     this.timer=setInterval(()=>this.clean(),2000);
    }
-   if(this.players.length>=(this.modern?8:4))return deny('Room full');
+   if(this.players.length>=(this.publicMatch?2:this.modern?8:4))return deny('Room full');
    if(this.modern!==validKey(m.secret))return deny('Refresh the game to join');
    if(this.modern&&this.players.some(a=>a.secret===m.secret))return deny('This driver is already racing');
    if(typeof m.name!=='string'||!m.name||m.name!==nick(m.name))return deny('Choose a racing tag');
    if(this.players.some(a=>a.name===m.name))return deny('Tag taken. Try another');
-   p={name:m.name,secret:this.modern?m.secret:null,design:trimDesign(m.design),ticket:random(),ready:false,input:neutral()};this.players.push(p);
+   p={name:m.name,secret:this.modern?m.secret:null,design:trimDesign(m.design),ticket:this.publicMatch?m.ticket:random(),ready:false,input:neutral()};this.players.push(p);
   }
   if(this.race?.field[this.players.indexOf(p)]?.dnf)return deny("You left the race");
   if(p.ws)close(p.ws,'Seat reopened');
@@ -215,14 +240,14 @@ export class RaceRoom {
   });
   if(!this.final&&r.field.every(q=>q.finish!=null||q.dnf)){
    const sorted=order(r);
-   const ranked=this.modern&&sorted.filter(q=>q.finish!=null).length>=2;
+   const ranked=!this.publicMatch&&this.modern&&sorted.filter(q=>q.finish!=null).length>=2;
    this.final={at:now,night:this.night,track:this.track,level:this.level,count:this.count,ranked,
     rows:sorted.map(({name,laps,finish},i)=>({name,laps,points:ranked&&finish!=null?points[i]:0}))};
    this.ended=now;this.expires=now+120000;
    const token=random(),match=this.final;
    this.players.forEach(a=>this.sendResult(a));
    const keys=sorted.map(q=>this.players[r.field.indexOf(q)].secret);
-   this.ctx.waitUntil(this.save(match,token,keys));
+   if(this.publicMatch){this.resultKey=null;this.players.forEach(a=>this.sendResult(a))}else this.ctx.waitUntil(this.save(match,token,keys));
   }
   if(this.final&&now-this.ended>=3000){
    clearInterval(this.timer);this.timer=setInterval(()=>this.clean(),3000);
@@ -248,6 +273,6 @@ export class RaceRoom {
  end(){
   clearInterval(this.timer);
   for(const a of this.players)if(a.ws)close(a.ws,'Room expired');
-  this.owner=this.race=this.final=null;this.resultKey=undefined;this.players=[];
+  this.owner=this.race=this.final=this.publicMatch=null;this.resultKey=undefined;this.players=[];
  }
 }

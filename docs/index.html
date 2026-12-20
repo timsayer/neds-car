@@ -9,7 +9,8 @@
 <link rel="stylesheet" href="style.css?v=23">
 <link rel="stylesheet" href="race.css?v=23">
 <link rel="stylesheet" href="finish.css?v=23">
-<link rel="stylesheet" href="online.css?v=23">
+<link rel="stylesheet" href="online.css?v=29">
+<link rel="stylesheet" href="social.css?v=29">
 <link rel="stylesheet" href="tour.css?v=23">
 <link rel="stylesheet" href="roadbook.css?v=28">
 <link rel="stylesheet" href="catalogue.css?v=28">
@@ -78,7 +79,7 @@
 <div class="launch">
 <button class="primary" id="friends"><svg><use href="#flagIcon"/></svg>RACE FRIENDS</button>
 <div class="choices"><button id="solo"><svg><use href="#timerIcon"/></svg>Solo</button><button id="custom"><svg><use href="#steerIcon"/></svg>Garage</button></div>
-<button id="league"><svg><use href="#cupIcon"/></svg> Rankings &amp; teams</button>
+<button id="league"><svg><use href="#cupIcon"/></svg> Friends &amp; rankings</button>
 </div>
 <div id="pick"><button id="prev" aria-label="Previous map">‹</button><button id="mapName" aria-haspopup="dialog" aria-controls="mapLibrary" title="Browse maps"><svg aria-hidden="true"><use href="#mapIcon"/></svg><small id="mapBadge"></small><span id="mapLabel"></span></button><button id="next" aria-label="Next map">›</button></div>
 <div id="pit" hidden>
@@ -210,6 +211,7 @@
 <div id="ranking" class="sheet" hidden role="dialog" aria-label="Rankings">
 <div class="paper">
 <header><h2>RANKINGS</h2><button class="round" id="closeRank" aria-label="Close rankings"><svg><use href="#closeIcon"/></svg></button></header>
+<button class="primary" id="openHub">Friends &amp; Family · online status</button>
 <div class="tabs"><button id="career">All time</button><button id="weekly">This week</button><button id="clubs">Groups &amp; teams</button></div>
 <div id="tables">
 <div class="rules"><select id="scope" aria-label="View rankings for"><option value="world">Everyone</option><option value="crew">My group</option><option value="team">My team</option></select><span id="summary"></span></div>
@@ -226,6 +228,14 @@
 </div>
 <div id="rankNotice" role="status"></div>
 </div></div>
+<div id="friendsHub" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="hubTitle">
+<div class="paper hub">
+<header><h2 id="hubTitle">FRIENDS &amp; FAMILY</h2><button class="round" id="hubClose" aria-label="Close friends and family"><svg><use href="#closeIcon"/></svg></button></header>
+<div class="hubForm"><input id="hubNick" placeholder="Racing nickname" maxlength="12" aria-label="Racing nickname"><button id="hubSaveNick" class="sub">Save name</button><button id="hubRefresh" class="sub">Refresh</button></div>
+<button id="hubAcceptInvite" class="primary" hidden>Accept invitation</button>
+<div class="hubActions"><button id="hubRace" class="sub">Race friends</button><button id="hubRankings" class="sub">Rankings &amp; existing teams</button></div>
+<div id="hubStatus" role="status"></div><div id="hubContent"></div>
+</div></div>
 <div id="social" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="socialTitle">
 <div class="paper online">
 <header><div><small id="socialTrack"></small><h2 id="socialTitle">RACE FRIENDS</h2></div>
@@ -239,10 +249,14 @@
 <div><label for="joinCode">Have a code?</label><input id="joinCode" placeholder="6 digits" maxlength="8" spellcheck="false" autocapitalize="characters" autocomplete="off"><button id="joinRace" class="sub">Join race</button></div>
 </div>
 <small>Share the code with friends only. The host chooses the race settings.</small>
+<div class="hubActions"><button id="openHubRace" class="sub">Friends &amp; Family</button><button id="findMatch" class="primary">Find online player</button></div>
+<small>Random racing is an optional anonymous, unranked two-player race. No chat or profile sharing.</small>
+<div id="friendsOnline" role="status"></div>
+<button id="cancelMatch" class="sub" hidden>Cancel search</button>
 <button id="lastRace" class="sub" hidden>Last race results</button>
 </div>
 <div id="lobby" hidden>
-<div class="onlineCols"><div><small>Room code</small><b id="roomCode"></b><button class="sub" id="copyRoom">Copy invite</button></div>
+<div class="onlineCols"><div><small id="roomCodeLabel">Room code</small><b id="roomCode"></b><button class="sub" id="copyRoom">Copy invite</button></div>
 <div id="players"></div></div>
 <button class="primary" id="readyBtn">Ready</button>
 </div>
@@ -256,5 +270,5 @@
 </dialog>
 <div id="rotate"><svg><use href="#phoneIcon"/></svg>Turn your screen sideways</div>
 <div id="loading">Starting the engine…</div>
-<script type="module" src="grid.js?v=28"></script>
+<script type="module" src="game.js?v=29"></script>
 </body></html>

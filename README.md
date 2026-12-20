@@ -37,6 +37,16 @@ The host chooses a circuit, difficulty, 1, 3, 5 or 10 laps and whether boost pad
 
 Opening the menu while racing puts the kart on autopilot. A stranded kart also gets a brief recovery assist online. Leaving retires it immediately. A lost connection gets 15 seconds to reconnect. After the flag, finishers park and watch the rest of the field, with no winner-based time limit. Once everyone has finished or retired, the game fades into results. Copy results shares the final times by link when the server has saved them.
 
+## Friends & Family — version 29
+
+Open **Friends & rankings** from home, or **Friends & Family** from Race Friends. Save a made-up racing nickname. Copy your friend invite and share it privately; either recipient must accept (reciprocal requests also count as consent). Friends automatically appear on both boards. Family, friend and team groups are invitation-only, and you can join multiple groups. To remove a group member, use the group owner's controls; this also invalidates its old invite. The older six-digit ranked groups and teams are still accessible through **Rankings & existing teams**.
+
+The private boards show ranked human-race points (all time, week, and month from this release), solo races, wins, trials, laps, story stars, garage rewards and personal best laps by circuit and difficulty. New solo results sync cumulatively per driver/device, so retries do not award extra progress; older locally stored personal bests are not backfilled because those records can be shared by multiple drivers on a device. Story stars and existing garage/ranked totals are included. Solo times are self-reported and never award ranked points or coins.
+
+A visible named driver sends a heartbeat about every 40 seconds: green Online or Playing now means a heartbeat arrived in the past two minutes; amber Active recently means less than five minutes. Only accepted friends and fellow private group members see this information. Status sharing can be disabled in the hub. Race Friends shows how many accepted friends are online.
+
+**Find online player** searches for another consenting real player for up to 60 seconds, then offers a retry. It uses an anonymous, casual, unranked two-player, one-lap Alpine Blue room at Beginner difficulty. No chat, real profile name, public directory or automatic friend connection; the host still starts once the other player is ready. Both players use short-lived private room tickets. Private friend rooms retain their existing ranked rules.
+
 ## Rankings, teams and recovery
 
 Two or more distinct human profiles must finish. Places 1–8 score 12, 9, 7, 5, 4, 3, 2 and 1 points respectively. Ties in points favour more wins and then fewer races. Local races, practice, story, time trials and retired entries earn no ranking points or ranked laps. Each ranked lap gives 10 XP and one coin. Each point also gives one coin. Special paint costs 25 coins and leaves points intact. All kart designs have the same performance. Average lap time is total race time divided by laps, across all ranked tracks.
@@ -209,7 +219,7 @@ Keep the kart straight through the blue gates. The wide boost pad gives every la
 
 GitHub Pages serves docs from main. Cloudflare builds the race server from the separate private timsayer/neds-car-racing repository. Publish shared physics to both repositories. Each race runs in a Durable Object. Its simulation accepts controls, computes progress, resolves contact and owns the race clock. Active rooms are temporary and can end on a Worker restart. A separate object in the same binding keeps persistent SQLite race results, weekly and all-time totals, memberships and cosmetic purchases. Results are written once per race in a transaction. The legacy Google Apps Script archive handles old links and compatible classic races only. Its MATCH_KEY stays in encrypted Worker settings.
 
-Use Node 22.13 or later. Regenerate the client bundle after source edits and change its query version in docs/index.html for each release.
+Use Node 22.13 or later. Version 29 uses the native ES module entry point (game.js) while the optional minified client bundle is not regenerated. To restore the bundled entry, run the following build and change the script entry in docs/index.html to grid.js with a fresh query version.
 
 ```sh
 npx esbuild docs/game.js --bundle --format=esm --external:./three.js --minify --outfile=docs/grid.js

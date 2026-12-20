@@ -7,6 +7,7 @@ import {LINE,LAPS,timeString} from './race.js';
 import {courses,nick,trackId,paint,SUMMIT,MOON,RING} from './courses.js';
 import {driver,setName} from './season.js';
 import {difficulty} from './net.js';
+import {socialRequest} from './social.js';
 // Preserve lobby colours independently of the changing solo grid.
 const seatsPalette=[0x00cfaa,0xff3847,0x2288ff,0xffad12,...paint.slice(4,8)];
 const eventTitle=g=>courses[trackId(g.track,g.night)].name+'  ·  '+difficulty[g.level]+'  ·  '+(journeys[g.track]?'One way':(g.count||3)+' lap'+(g.count===1?'':'s'));
@@ -30,7 +31,7 @@ const copy=async(link,button,label)=>{
 };
 function clearHash(){history.replaceState(null,'',location.pathname+location.search)}
 export function friends(api){
- let room,me,code='',name='',ticket='',socket,starting=false,run,latest,events={},at=0,sent=0,attempts=0,timer,session=0,received=0;
+ let room,me,code='',name='',ticket='',socket,starting=false,run,latest,events={},at=0,sent=0,attempts=0,timer,session=0,received=0,publicMatch=false,searching=false,searchDriver=null;
  const post=async(path,body)=>await (await fetch(service+'/'+path,{method:'POST',body,signal:waitFor(15000)})).json();
  const send=m=>{if(socket?.readyState===1&&socket.bufferedAmount<4000)socket.send(JSON.stringify(m))};
  function panel(page){
@@ -47,10 +48,21 @@ export function friends(api){
   $('lastRace').hidden=!read('result');
   $('tag').value=driver.name||nick(read('tag'));
   $('joinCode').value=code;
-  busy(false);
+  busy(false);onlineFriends();
  }
- function busy(v){starting=v;$('hostRace').disabled=$('joinRace').disabled=v}
+ async function onlineFriends(){
+  const el=$('friendsOnline');el.textContent='';if(!driver.name)return;
+  const key=driver.secret;
+  try{const data=await socialRequest(driver,{action:'view'});if(key!==driver.secret||$('connect').hidden)return;
+   const active=data.rows.filter(x=>!x.me&&['online','playing'].includes(x.online));
+   el.textContent=active.length?active.length+' friend'+(active.length===1?'':'s')+' online · '+active.map(x=>x.name+(x.online==='playing'?' (playing)':'')).join(', '):'No connected friends online right now.';
+  }catch{el.textContent=''}
+ }
+ setInterval(()=>{if(!$('social').hidden&&!$('connect').hidden&&!searching)onlineFriends()},45000);
+ function busy(v){starting=v;$('hostRace').disabled=$('joinRace').disabled=$('findMatch').disabled=v}
  function stop(){
+  if(searchDriver){socialRequest(searchDriver,{action:'match_cancel'}).catch(()=>{});searchDriver=null}
+  publicMatch=searching=false;$('cancelMatch').hidden=true;
   session++;clearTimeout(timer);clearInterval(received);send({t:'leave'});socket?.close();socket=null;
   if(code)save(code,'',true);
   clearHash();code=name=ticket='';room=run=latest=null;events={};attempts=0;panel(null);busy(false);
@@ -63,7 +75,7 @@ export function friends(api){
   panel('lobby');room=m;me=m.me;
   // Build the larger circuits before the guest taps Ready on a slower device.
   if([SUMMIT,MOON,RING].includes(m.track)||m.track>=12)api.preload(m.track);
-  show('roomCode',code);show('socialTrack',eventTitle(m)+(m.boosts?'  ·  Boosts':'  ·  No boosts'));
+  $('copyRoom').hidden=publicMatch;$('roomCodeLabel').textContent=publicMatch?'Random race':'Room code';$('roomCode').textContent=publicMatch?'Anonymous match':code;show('socialTrack',eventTitle(m)+(m.boosts?'  ·  Boosts':'  ·  No boosts'));
   const seats=$('players');seats.replaceChildren();
   m.seats.forEach((p,i)=>{
    const el=document.createElement('span'),tag=document.createElement('b'),status=document.createElement('small');
@@ -75,7 +87,7 @@ export function friends(api){
   const host=m.host===me,ready=m.seats.every((p,i)=>p.online&&(i===me||p.ready));
   $('readyBtn').disabled=host&&(m.seats.length<2||!ready);
   show('readyBtn',host?'Start race':m.seats[me].ready?'Cancel ready':'Ready');
-  notice(host?(m.seats.length<2?'Share the link or code with a friend.':ready?'All set. Hold your device sideways.':'Waiting for everyone to tap Ready.'):'The host starts the race. Hold your device sideways.');
+  notice(host?(m.seats.length<2?(publicMatch?'Waiting for the matched player…':'Share the link or code with a friend.'):ready?'All set. Hold your device sideways.':'Waiting for everyone to tap Ready.'):'The host starts the race. Hold your device sideways.');
  }
  function start(m){
   me=m.me;panel(null);document.body.classList.add('connected');
@@ -84,14 +96,14 @@ export function friends(api){
    slot:i,bot:i===me?null:{name:tag,id:i,paint:paint[m.designs?.[i]?.[2]??i]}}));
   const player=field.splice(me,1)[0];field.unshift(player);
   api.select(m.track,m.level,m.boosts);
-  run={online:true,count:m.count,track:m.track,name:m.names[me],type:'race',night:m.night,level:m.level,field,elapsed:0,
+  run={online:true,publicMatch,count:m.count,track:m.track,name:m.names[me],type:'race',night:m.night,level:m.level,field,elapsed:0,
    place:me+1,laps:[],lineTime:0,lastSplit:0,finishLine:LINE+length*m.count,waitingUntil:performance.now()+m.wait};
   api.start(run);
  }
  function got(m){
   if(m.t==='seat'){
-   attempts=0;lastSteer=undefined;ticket=m.ticket;name=m.name;save(code,ticket,true);save('tag',name);
-   history.replaceState(null,'','#race='+code);
+   attempts=0;lastSteer=undefined;ticket=m.ticket;name=m.name;if(!publicMatch){save(code,ticket,true);save('tag',name)}
+   if(!publicMatch)history.replaceState(null,'','#race='+code);
    return;
   }
   if(m.t==='room')return roster(m);
@@ -153,6 +165,32 @@ export function friends(api){
     if(run&&latest&&!run.final&&at&&performance.now()-at>5000&&socket?.readyState===1){at=performance.now();socket.close()}
    },2000)
   }catch{if(id===session)fail('Could not reach the race server. Please try again.')}
+ }
+ async function findMatch(){
+  if(starting||searching)return;
+  name=nick($('tag').value);setName(name);
+  if(!name){notice('Choose a made-up racing tag first.');return}
+  if(!confirm('Find an anonymous opponent? This is a casual one-lap Alpine Blue race in Beginner mode. No profile or chat is shared.'))return;
+  const id=++session;searchDriver={secret:driver.secret,name:driver.name};searching=true;
+  $('cancelMatch').hidden=false;busy(true);notice('Looking for another player…');
+  try{
+   await api.prepare();
+   if(id!==session)return;
+   const deadline=Date.now()+60000;
+   while(id===session&&Date.now()<deadline){
+    const m=await socialRequest(searchDriver,{action:'match'});
+    if(id!==session)return;
+    if(m.room&&m.ticket){
+     publicMatch=true;searching=false;$('cancelMatch').hidden=true;
+     code=m.room;ticket=m.ticket;name=m.alias;
+     api.select(0,0,true);notice('Opponent found! Connecting…');connect();
+     received=setInterval(()=>{if(run&&latest&&!run.final&&at&&performance.now()-at>5000&&socket?.readyState===1){at=performance.now();socket.close()}},2000);
+     return
+    }
+    await new Promise(r=>setTimeout(r,3000))
+   }
+   if(id===session){stop();open();notice('No players found yet. Try again or race friends / computer.')}
+  }catch(e){if(id===session){stop();open();notice('Could not find a match. Please try again.')}}
  }
  function apply(dt){
   if(!latest||!run)return;
@@ -216,6 +254,7 @@ export function friends(api){
  $('tag').oninput=e=>e.target.value=nick(e.target.value);
  $('joinCode').oninput=e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
  $('hostRace').onclick=()=>join(true);$('joinRace').onclick=()=>join(false);
+ $('findMatch').onclick=findMatch;$('cancelMatch').onclick=()=>{stop();open();notice('Search cancelled.')};
  $('lastRace').onclick=()=>results(read('result'));
  $('readyBtn').onclick=()=>send(room.host===me?{t:'start'}:{t:'ready',value:!room.seats[me].ready});
  $('copyRoom').onclick=()=>copy(url('race='+code),$('copyRoom'),'Copy invite');

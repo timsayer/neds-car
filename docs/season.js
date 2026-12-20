@@ -216,5 +216,5 @@ export function season(api){
  choose(routes.get(link)??0);pitch();
  const section=query.get('garage');
  if(!location.hash&&['vehicles','drivers','style','rewards'].includes(section))open(true,null,section);
- return {close,garage,showPrize:p=>open(true,p),sync:()=>choose(api.track()),host:()=>{close();fill('friends')},get rivals(){return +opponents.value},get story(){return page==='story'},get count(){return +$('lapChoice').value}}
+ return {close,garage,setName,rankings:()=>pageRank('career'),showPrize:p=>open(true,p),sync:()=>choose(api.track()),host:()=>{close();fill('friends')},get rivals(){return +opponents.value},get story(){return page==='story'},get count(){return +$('lapChoice').value}}
 }
