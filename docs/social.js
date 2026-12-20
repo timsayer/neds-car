@@ -136,8 +136,8 @@ export function socialHub({driver,setName,state,race,rankings}){
    const line=make('div','','hubMember'),identity=make('div','');
    identity.append(make('b',(i+1)+'. '+p.name+(p.me?' · You':'')),make('small',labels[p.online], 'presence '+p.online));line.append(identity);
    const detail=make('div','','hubStats');
-   if(metric==='ranked')detail.append(make('b',p.ranked.pts+' pts'),make('small',p.ranked.wins+' wins · '+p.ranked.races+' races · '+p.ranked.laps+' laps'));
-   if(metric==='solo')detail.append(make('b',p.stars.reduce((s,x)=>s+x,0)+' / 15 ★ · '+p.stars.filter(Boolean).length+'/5 chapters'),make('small',p.solo.races+' races · '+p.solo.wins+' wins · '+p.solo.laps+' laps · '+p.solo.trials+' trials · '+p.unlocked+' rewards'));
+   if(metric==='ranked')detail.append(make('b',p.ranked.pts+' pts'),make('small',p.ranked.wins+' wins · '+p.ranked.races+' races · '+p.ranked.laps+' laps'+(p.ranked.laps?' · avg '+timeString(p.ranked.ms/p.ranked.laps):'')));
+   if(metric==='solo')detail.append(make('b',p.stars.reduce((s,x)=>s+x,0)+' / 15 ★ · '+p.stars.filter(Boolean).length+'/5 chapters'),make('small',p.solo.races+' races · '+p.solo.wins+' wins · '+p.solo.laps+' laps · '+p.solo.trials+' trials · '+new Set(p.bests.map(b=>b.track)).size+' tracks · '+p.unlocked+' rewards'));
    if(metric==='bests')detail.append(make('b',best(p)?timeString(best(p)):'No time yet'));
    line.append(detail);
    if(!p.me){
