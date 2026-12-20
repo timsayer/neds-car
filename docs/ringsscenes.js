@@ -404,6 +404,11 @@ function person(root,s,x,opts={}){
   legs.push(seal(l,270));
  }
  if(hat==='wizard')ball(body,0xd3d2c4,0,2.22,.26,.23,.34,.21,.01,10);
+ if(label==='Gimli'){ball(body,0x9d6037,0,2.20,.29,.29,.45,.22,.02,10);for(let i=0;i<3;i++)ball(body,0xb07b47,(i-1)*.13,1.9,.37,.095,.20,.10,.01,8);}
+ if(label==='Elrond'||label==='Galadriel'||label==='Arwen'){
+  for(const k of [-1,1])rod(body,hair,[k*.26,2.64,-.10],[k*.32,2.02,-.10],.13,.01,8);
+  cyl(body,0xd6c393,0,2.80,.01,.37,.055,.37,12,.02);
+ }
  seal(body,270);
  if(label){
   const name=group(base,0,h+.75,.15);
@@ -422,7 +427,7 @@ function person(root,s,x,opts={}){
  }};
 }
 function mounted(root,s,x,opts={}){
- const {coat=0x655a4c,horseTint=0x7e4d30,darkRider=false,phase=0}=opts;
+ const {coat=0x655a4c,horseTint=0x7e4d30,darkRider=false,phase=0,label='',crowned=false}=opts;
  const base=along(root,s,x),rig=group(base),body=group(rig),legs=[];
  ball(body,horseTint,0,2.2,0,1.0,.84,2.15,.02,12);
  rod(body,horseTint,[0,2.1,1.05],[0,3.66,2.0],.51,.01,9);
@@ -440,11 +445,17 @@ function mounted(root,s,x,opts={}){
   rod(body,0x42352d,[k*.40,3.86,-.15],[k*.79,2.65,.05],.17);
   if(!darkRider)medallion(body,k*.70,3.98,-.05,0x8e9e63,.45);
  }
+ if(crowned){
+  cyl(body,0x828087,0,5.63,-.15,.39,.20,.41,10);
+  for(let i=0;i<7;i++)cyl(body,0x98949a,.35*Math.sin(i*TAU/7),5.92,-.15+.35*Math.cos(i*TAU/7),.07,.48,.018,5);
+ }
  if(darkRider)rod(body,0xa4a2a8,[.45,4.10,.25],[1.9,3.4,2.0],.075);
  for(const k of [-1,1])for(const z of [-1.38,1.30]){
   const l=group(rig,k*.64,1.96,z);rod(l,horseTint,[0,0,0],[0,-1.65,.12],.16,.02,8);box(l,0x403137,0,-1.73,.19,.37,.25,.52);legs.push(seal(l,280))
  }
- seal(body,320);base.moving=true;
+ seal(body,320);
+ if(label)sign(group(base,0,6.55,.25),label,Math.max(4.6,label.length*.50),.7,0x4b483e,0xffefd1).range=180;
+ base.moving=true;
  return {s,update(t){const u=t*6+phase,f=frame(clamp(s+Math.sin(t*.65+phase)*26,0,length));base.position.copy(f.at(x+Math.sin(t*1.15+phase)*1.3,.10*Math.sin(u)));base.rotation.y=f.yaw;legs.forEach((l,i)=>l.rotation.x=.53*Math.sin(u+i*PI*.65))}}
 }
 function giant(root,s,x,type,phase=0){
@@ -472,7 +483,9 @@ function giant(root,s,x,type,phase=0){
   }
   for(let i=0;i<5;i++)flame(body,(i-2)*.5,8.0,0,2.4+i*.32);
  }
- seal(body,430);base.moving=true;
+ seal(body,430);
+ if(balrog||ent&&phase===0)sign(group(base,0,h+1.35,1.2),balrog?'THE BALROG':'TREEBEARD',balrog?6.4:5.8,.85,0x4a463d,0xffefd1).range=240;
+ base.moving=true;
  return {s,update(t){if(troll)return;const u=t*2.0+phase;
   rig.rotation.z=.05*Math.sin(u);arms.forEach((a,i)=>{a.rotation.x=.35*Math.sin(u+i*PI);a.rotation.z=(i?1:-1)*(.16+.15*Math.sin(u))});
   legs.forEach((l,i)=>l.rotation.x=ent?.24*Math.sin(u+i*PI):0);
@@ -497,8 +510,12 @@ function wing(root,s,x,{bird=false,phase=0}={}){
  }
  if(bird)for(const k of [-1,1])rod(body,gold,[k*.35,-.73,.2],[k*.56,-1.2,.8],.12);
  seal(body,450);base.moving=true;
- return {s,update(t){const u=t*.62+phase,f=frame(clamp(s+Math.cos(u)*37,0,length));
-  base.position.copy(f.at(x+Math.sin(u)*19,(bird?12:17)+5*Math.cos(u*1.8)));base.rotation.y=f.yaw+u;
+ return {s,update(t){const u=t*.62+phase;
+  // The eagles swoop into view well ahead of the kart. Their flight stays
+  // anchored to this chapter rather than vanishing off the camera to one side.
+  const f=frame(clamp(bird?s+35+Math.cos(u)*13:s+Math.cos(u)*37,0,length));
+  base.position.copy(f.at(bird?x*.48+Math.sin(u)*9:x+Math.sin(u)*19,(bird?10:17)+(bird?2.5:5)*Math.cos(u*1.8)));
+  base.rotation.y=f.yaw+(bird?Math.sin(u)*.65:u);
   wings.forEach((p,i)=>p.rotation.z=(i?1:-1)*(.15+.5*Math.sin(t*3.3+phase)))
  }}
 }
@@ -592,6 +609,7 @@ export function buildChapter(root,ch,end,actors){
   staticAt(.24,-13,g=>{sign(group(g,0,3.1,0),'BAG END',5,1,0x4f7040);box(g,bark,0,1.15,0,.21,2.3,.22);});
   for(let i=0;i<7;i++)p(.05+i*.105,i%2?10.4:-10.4,{...short,coat:pick(i,[0x568449,0xaa8952,0x914e43,0x587a86]),phase:i});
   p(.43,11,{...wizard,wave:true,label:'Gandalf'});
+  if(ch.key==='hobbiton')p(.20,11.7,{...short,coat:0x9a704e,hair:0xc3b7a2,label:'Bilbo'});
   p(.14,-10.6,{...short,label:'Frodo'});p(.30,10.6,{...short,coat:0xa98b56,label:'Sam'});p(.54,-10.6,{...short,coat:0x97674a,label:'Merry'});p(.66,10.5,{...short,coat:0x547785,label:'Pippin'});break;
  case 'ferry':
   staticAt(.35,0,g=>{
@@ -668,12 +686,14 @@ export function buildChapter(root,ch,end,actors){
    for(let j=-10;j<=10;j++)box(g,pick(j,[0xcbd4c6,0xb0b8ab,0xb7c3bb]),0,.055,j*2.0,14.3,.03,1.88);
   });
   for(let j=0;j<3;j++)rider(.26+j*.18,j%2?-12.1:12.1,{...wraith,phase:j});
-  rider(.80,-11.2,{horseTint:0xe7e4d5,coat:0xa0bfaf,phase:2});break;
+  rider(.80,-11.2,{horseTint:0xe7e4d5,coat:0xa0bfaf,phase:2,label:'Glorfindel'});break;
  case 'rivendell': case 'returnvalley':
   staticAt(.15,27,g=>{elvenHall(g,1.35);tree(g,-12,-5,14,0xc8aa70);tree(g,12,-6,14,0xc8aa70);},-.7);
   staticAt(.35,-20,g=>{falls(g,13,22);elvenHall(group(g,-6,0,7),.68);},.5);
   staticAt(.70,17,g=>{elvenHall(g,1);for(let i=0;i<8;i++)flowering(g,-8+i*2,8,10);},-.65);
   staticAt(.46,0,g=>{for(const k of [-1,1]){cyl(g,ivory,k*9.5,4.5,0,.52,9,.43,10);ball(g,gold,k*9.5,9.2,0,.43,.54,.43,.02,10);}arch(g,16,11,1.3,0xe3d8b9);});
+  p(.19,-10.9,{h:4.1,coat:0x6a8592,cloak:0xc5bda4,hair:0x543e32,label:'Elrond'});
+  p(.53,11.6,{h:3.8,coat:0x85b2b1,cloak:0xc3d5c9,hair:0x422e23,label:'Arwen'});
   p(.3,11,{h:3.8,coat:0x8c9ab0,cloak:0xc7d3bf,prop:'bow',hair:0xc7a56f,label:'Legolas'});p(.44,-11,{...wizard,label:'Gandalf'});p(.64,10.5,{...short,label:'Frodo'});p(.65,-11,{...soldier,h:2.8,coat:0x9e6548,prop:'shield',label:'Gimli'});break;
  case 'caradhras':
   for(let j=0;j<6;j++)staticAt(.06+j*.15,j%2?52:-52,g=>{
@@ -710,7 +730,7 @@ export function buildChapter(root,ch,end,actors){
     for(let j=0;j<12;j++)flame(g,k*(10+j%2*2.8),-.9,j*3.5-19,1.4+j%4*.55);
    }
    for(let j=-10;j<=10;j++)box(g,0x908b8f,0,.05,j*2.0,14.1,.045,1.91);
-  });creature(.47,12.5,'balrog',2);p(.43,-10.7,{...wizard,label:'Gandalf',fallAt:ch.s+span*.56});p(.64,-11,{...short,wave:false,label:'Frodo'});break;
+  });creature(.47,12.5,'balrog',2);p(.43,-10.7,{...wizard,label:'Gandalf',fallAt:ch.s+span*.43-24});p(.64,-11,{...short,wave:false,label:'Frodo'});break;
  case 'lorien':
   for(let j=0;j<7;j++)staticAt(.05+j*.13,j%2?19:-19,g=>{
    tree(g,0,0,21+(j%3)*4,0xd0aa44);for(let a=0;a<6;a++){const t=a*TAU/6;ball(g,0xe7c45e,Math.cos(t)*5,16+(a%3)*2,Math.sin(t)*4,3.9,2.8,3.7,.02,8)}
@@ -764,7 +784,8 @@ export function buildChapter(root,ch,end,actors){
    for(let j=0;j<10;j++)box(g,0xb29a73,0,.33+j*.55,18-j*1.3,7,.56,1.4);
   },-.55,620);
   for(let j=0;j<3;j++)staticAt(.1+j*.25,-17,g=>{cottage(g,9,8,0xa98b57,0x967943);fence(g,-5,5,9,'x');},.65);
-  for(let j=0;j<4;j++)rider(.25+j*.16,j%2?12.0:-12.2,{coat:0x61724a,phase:j,horseTint:pick(j,[0x916342,0xd1bb90,0x694b3d])});p(.59,10.4,{...soldier,hat:'crown',coat:0x7b8b4b,label:'Théoden'});break;
+  for(let j=0;j<4;j++)rider(.25+j*.16,j%2?12.0:-12.2,{coat:0x61724a,phase:j,label:j===2?'Éomer':'',horseTint:pick(j,[0x916342,0xd1bb90,0x694b3d])});p(.59,10.4,{...soldier,hat:'crown',coat:0x7b8b4b,label:'Théoden'});
+  p(.69,-10.7,{h:3.8,coat:0xe0d2a4,cloak:0x82955b,hair:0xe2bf70,label:'Éowyn'});break;
  case 'helmsdeep':
   staticAt(.34,0,g=>{
    for(const k of [-1,1]){
@@ -795,7 +816,8 @@ export function buildChapter(root,ch,end,actors){
    for(let j=0;j<8;j++){const a=j*TAU/8;box(g,0x7a7771,22*Math.cos(a),1.65,22*Math.sin(a),8,3.3,3).rotation.y=-a;}
   },-.6,620);
   staticAt(.51,-26,g=>{ball(g,water,0,-.15,0,23,.16,17,.01,16);for(let j=0;j<9;j++)box(g,0xb8d4d3,(j-4)*4,.06,Math.sin(j)*8,2.8,.04,.4);for(let j=0;j<3;j++)boulder(g,-8+j*5,.5,5,2.8,2,3,rock);});
-  creature(.25,-13,'ent',0);creature(.65,14,'ent',3);p(.47,11,{...wizard,coat:ivory,cloak:0xd8d8d1});break;
+  creature(.25,-13,'ent',0);creature(.65,14,'ent',3);p(.47,11,{...wizard,coat:ivory,cloak:0xd8d8d1,label:'Gandalf the White'});
+  p(.73,-10.8,{...wizard,coat:0xd6d1c5,cloak:0xeee8de,hair:0xe2ddd0,label:'Saruman',wave:false});break;
  case 'marsh':
   for(let i=0;i<6;i++)staticAt(.07+i*.16,i%2?19:-19,g=>{
    ball(g,0x6b8e78,0,-.35,0,15,.22,13,.01,13);
@@ -866,7 +888,9 @@ export function buildChapter(root,ch,end,actors){
    arch(g,16,10.9,2.8,ivory);box(g,ivory,0,11.2,0,21,.9,3.1);battlements(g,0,11.65,1.42,21);
   });
   staticAt(.78,-20,g=>{whiteTree(g,0,1);for(let i=0;i<5;i++)flowering(g,(i-2)*2,4,12);});
-  p(.43,-10.7,{...soldier,coat:0x3c4353});p(.65,11,{...wizard,coat:ivory,cloak:0xe2e2d5});p(.81,-11,{...ranger,hat:ch.key==='coronation'?'crown':'helmet',cloak:0x38495b,label:'Aragorn'});break;
+  p(.43,-10.7,{...soldier,coat:0x3c4353});
+  if(ch.key==='minas')p(.56,-11.7,{h:4.0,coat:0x4b5359,cloak:0x323944,hair:0xb9b9ad,prop:'staff',label:'Denethor'});
+  if(ch.key==='coronation')p(.86,10.8,{h:3.8,coat:0xcbdac9,hair:0x583c30,label:'Arwen'});p(.65,11,{...wizard,coat:ivory,cloak:0xe2e2d5});p(.81,-11,{...ranger,hat:ch.key==='coronation'?'crown':'helmet',cloak:0x38495b,label:'Aragorn'});break;
  case 'osgiliath':
   staticAt(.34,0,g=>{
    for(const k of [-1,1]){
@@ -888,7 +912,7 @@ export function buildChapter(root,ch,end,actors){
    for(let i=0;i<6;i++){const x=(i%3-1)*3.2,z=Math.floor(i/3)*4.4;banner(g,x,4.8,z,1.4,2.6,j%2?0x4d7046:0x475365,j%2?'horse':'tree');}
    for(let i=0;i<9;i++){const x=(i%5-2)*1.1,z=5+Math.floor(i/5)*1.4;medallion(g,x,1.7,z,0x8f907b,.46);rod(g,bark,[x,0,z],[x,3,z],.06);cyl(g,0xd1cdaf,x,3.2,z,.09,.5,.015,5);}
   },0,380);
-  fly(.61,0,{phase:2.3});p(.68,-10.8,{...soldier,coat:0xb6b18f,hair:0xe1bf73,prop:'sword',label:'Éowyn'});rider(.77,12.6,{...wraith,phase:4});break;
+  fly(.61,0,{phase:2.3});p(.68,-10.8,{...soldier,coat:0xb6b18f,hair:0xe1bf73,prop:'sword',label:'Éowyn'});rider(.77,12.6,{...wraith,phase:4,crowned:true,label:'Witch-king'});break;
  case 'morgul':
   staticAt(.50,0,g=>{
    for(const k of [-1,1]){
@@ -934,7 +958,7 @@ export function buildChapter(root,ch,end,actors){
   {
    const s=ch.s+span*.76,base=along(root,s,11.5),rings=group(base,0,4.7,0);
    ring(rings,0xffda5e,0,0,0,1.15,.18,-1,24);ring(rings,0xff702e,0,0,0,1.35,.06,-1,24);
-   seal(rings,260);base.moving=true;actors.push({s,update(t,carS){rings.rotation.y=t*1.1;rings.position.y=4.7+.3*Math.sin(t*3)-clamp((carS-s-20)/35)*5.4}});
+   seal(rings,260);base.moving=true;actors.push({s,update(t,carS){rings.rotation.y=t*1.1;rings.position.y=4.7+.3*Math.sin(t*3)-clamp((carS-s+28)/28)*5.4}});
   }
   {
    const s=ch.s+span*.52,m=along(root,s,67),clouds=[];
@@ -958,6 +982,8 @@ export function buildChapter(root,ch,end,actors){
    box(g,0xbcb4a1,10,.1,0,6,1.3,54);for(let j=-24;j<=24;j+=4)box(g,0x929282,8,.9,j,.42,1.0,.42);
   });
   staticAt(.42,19,g=>{elvenHall(g,1.0);tower(g,12,-8,21,2.9,ivory,true);},-.68);
-  p(.33,11.0,short);p(.59,-10.8,{...wizard,coat:ivory,cloak:0xd9d8d0});break;
+  p(.33,11.0,{...short,label:'Frodo'});p(.59,-10.8,{...wizard,coat:ivory,cloak:0xd9d8d0,label:'Gandalf'});
+  p(.50,11.2,{...short,hair:0xc3b7a2,coat:0x94784f,label:'Bilbo'});
+  p(.68,-10.7,{h:4.0,coat:0xe9dfc7,cloak:0xe7e2d1,hair:0xe3c16f,label:'Galadriel'});break;
  }
 }
