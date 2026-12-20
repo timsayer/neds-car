@@ -1,4 +1,7 @@
 # Ned's Car — cinematic quest race
+
+> **Expanded design:** [Master cinematic storyboard — 39 stages and micro-stories](../design/lotr/master-storyboard.md) — the proposed detailed storytelling specification (v1.0, 20 Dec 2026). This original brief remains the baseline; no game changes are implied.
+
 ## Creative direction and implementation contract · 20 December 2026
 An original, continuously playable theatrical fantasy race, inspired by the events and characters of the three books and their film adaptations. The intention is to drive *inside the action*, never merely see a landmark on a roadside. Original hand-built stylised geometry, sound cues and lighting; no film footage, actor likeness, score, recorded dialogue or copied game assets. This is an intentionally compressed, interwoven route across the three story strands; the Old Forest, Bombadil and Barrow-downs remain literary scenes. No forced cutscenes: player retains control and timing.
 
