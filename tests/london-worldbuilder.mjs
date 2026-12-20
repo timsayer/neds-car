@@ -2,23 +2,23 @@ import assert from 'node:assert/strict';
 import {chooseTrack,length,frame} from '../docs/track.js';
 import {cityWorld} from '../docs/cityworld.js';
 import {group,V} from '../docs/render.js';
-import {frontDistricts,rearDistricts,mapTotals} from '../docs/london-footprints.js';
+import {frontDistricts,rearDistricts,outerDistricts,mapTotals} from '../docs/london-footprints.js';
 import {districtFeatures} from '../docs/london-worldbuilder.js';
 chooseTrack(29);
-assert(Math.abs(length-4471.683734211)<1e-6,'London circuit length changed');
+assert(Math.abs(length-4884.482736741499)<1e-6,'London circuit length changed');
 const root=group(null),world=cityWorld(root),map=world.mappedScenery,s=map.stats;
 assert(s.mappedBuildings>2000,'The near blocks must be ready at race start');
 await map.ready;
 assert(s.complete,s.error);
-assert.equal(s.mappedBuildings,mapTotals.buildings);
-assert.equal(s.loadedMeshes,mapTotals.meshes);
+assert.equal(s.mappedBuildings,mapTotals.coreBuildings);
+assert.equal(s.loadedMeshes,mapTotals.coreMeshes);
 assert.equal(s.sourceHeight+s.estimatedHeight,s.mappedBuildings);
 assert.equal(s.loadedTrees,mapTotals.trees);
-assert(s.mappedBuildings>=24000&&s.behind300>12000&&s.front>1000);
+assert(s.mappedBuildings>=29000&&s.behind300>100000&&s.front>1000);
 assert(s.sideTraffic>100);
-assert(s.shops>150&&s.parks>500&&s.blocks<1100&&s.vertices<1350000);
-assert.equal(world.sights.filter(a=>a.secondary).length,19);
-for(const n of ['Former City Hall','OXO Tower Wharf','Southwark Cathedral','St James’s Palace','County Hall','Royal Exchange','22 Bishopsgate','Lloyd’s Building','Temple Church'])assert(world.sights.some(a=>a.name===n));
+assert(s.shops>150&&s.parks>500&&s.blocks<1100&&s.vertices<1580000);
+assert.equal(world.sights.filter(a=>a.secondary).length,27);
+for(const n of ['Golden Hinde','Churchill statue','Mandela statue','British Museum','Royal Opera House','Guildhall','London Transport Museum','Westminster Cathedral','Banqueting House','Former City Hall','OXO Tower Wharf','Southwark Cathedral','St James’s Palace','County Hall','Royal Exchange','22 Bishopsgate','Lloyd’s Building','Temple Church'])assert(world.sights.some(a=>a.name===n));
 const districtBlocks=root.children.filter(a=>a.name==='London district');
 assert.equal(districtBlocks.length,s.blocks);
 for(const {data} of districtBlocks){
@@ -43,7 +43,7 @@ const traffic=root.children.filter(g=>g.name.startsWith('London side street'));
 assert.equal(traffic.length,s.sideTraffic);
 const initial=traffic.map(g=>g.position.clone());
 for(let d=0;d<length;d+=24){
- world.update(d/54,{s:d,speed:54});
+ world.update(d/54,{s:d,speed:54,observer:true});
  for(const car of traffic)assert(Number.isFinite(car.position.x)&&Number.isFinite(car.position.z))
 }
 assert(traffic.some((g,i)=>g.position.distanceTo(initial[i])>1),'Side-street traffic should move');
@@ -74,7 +74,28 @@ for(const file of files)for(const {id,rings,type} of districtFeatures(file)){
  }
 }
 assert.equal(buildings.size,s.mappedBuildings);
-assert.equal(roads.size,s.streetWays);
+assert.equal(roads.size,s.coreWays);
+let outer=0;
+for(const {load} of outerDistricts){
+ for(const {id,type,rings} of districtFeatures((await load()).default)){
+  if(type===3)roads.add(id);
+  if(type!==0)continue;
+  outer++;buildings.add(id);
+  assert(rings[0].length>=3&&rings.every(r=>r.length>=3));
+ }
+}
+assert.equal(buildings.size,mapTotals.buildings);
+assert(buildings.size>=100000);
+assert.equal(outer+mapTotals.coreMeshes,mapTotals.meshes);
+assert.equal(roads.size,mapTotals.streetWays);
+await map.focus({x:-1980,z:410});
+assert(!s.outerError,s.outerError);
+assert(s.activeOuterMeshes>3000);
+const first=root.children.filter(a=>a.name==='Outer London');
+assert.equal(s.activeOuterBlocks,first.length);
+await map.focus({x:730,z:-120});
+assert(!s.outerError,s.outerError);
+assert(s.activeOuterMeshes>3000&&first.every(a=>a.parent===null));
 assert(relations>100&&holes>100);
 chooseTrack(30);
 assert.equal(cityWorld(group(null)).mappedScenery,undefined);

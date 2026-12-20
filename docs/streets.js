@@ -235,6 +235,7 @@ export function dressStreets(city,stand){
  }
  for(const side of sides)for(let i=side>0?8:0,s=side>0?13.5:7;s<length;i++,s+=12.6){
   if(parade(s,side)||bridgeAt(s,6))continue;
+  if(uk&&(city.overlap(s,side)||data.slowZones.some(z=>s>z.start-6&&s<z.end+6)||Math.abs(s-stop['Borough Market']-16)<10))continue;
   const f=frame(s),park=avenue(s,side),view=clearView(f.at(side*14),3.8)||(!central&&!uk&&side===-1&&s>1963&&s<2170);
   const prim=(kind,fn,x,h=.235,yaw=0,scale=1,range=157)=>inst(s,x*side,h,kind,fn,yaw,scale,range);
   if(city.wet(f.at(side*13.68),1.98))continue;

@@ -7,7 +7,7 @@ import shapely
 from shapely.geometry import box
 
 def extract(src,out):
-    bounds=box(-.171,51.479,-.043,51.533)
+    bounds=box(-.213,51.457,-.004,51.558)
     shapely.prepare(bounds)
     factory=osm.geom.WKBFactory()
     keys=('building','building:part','leisure','landuse','natural','highway','water')
@@ -22,12 +22,14 @@ def extract(src,out):
                 elif o.tags.get('leisure') in ('park','garden','common','pitch') or o.tags.get('landuse') in ('grass','recreation_ground','village_green','forest') or o.tags.get('natural') in ('wood','scrub','grassland'):kind='g'
                 elif o.tags.get('water') in ('pond','lake','reservoir','basin') or o.tags.get('natural')=='water' and not o.tags.get('water'):kind='w'
                 else:continue
-                first=next(iter(o.outer_rings()))[0]
+                ring=next(iter(o.outer_rings()),None)
+                if not ring:continue
+                first=ring[0]
             elif o.is_way() and o.tags.get('highway') in ('motorway','trunk','primary','secondary','tertiary','unclassified','residential','living_street','service','pedestrian','footway','path','cycleway') and len(o.nodes)>1:
                 kind='r';first=o.nodes[0]
             elif o.is_node() and o.tags.get('natural')=='tree':kind='t';first=o
             else:continue
-            if not first.location.valid() or not (-.18<first.lon<-.034 and 51.472<first.lat<51.54):continue
+            if not first.location.valid() or not (-.218<first.lon<.005 and 51.452<first.lat<51.563):continue
             try:
                 geom=shapely.from_wkb(factory.create_multipolygon(o) if area else factory.create_linestring(o) if kind=='r' else factory.create_point(o))
             except (RuntimeError,osm.InvalidLocationError,shapely.GEOSException):continue

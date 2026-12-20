@@ -55,6 +55,7 @@ import {circuitMap} from './map.js';
 import {board,fastest,record} from './records.js';
 import {paddock} from './rivals.js';
 import {results} from './results.js';
+import {LONDON_LAYOUT} from './capitals.js';
 import {ringsFormat,RINGS_LAYOUT} from './rings.js';
 import {ringsWorld} from './ringsworld.js';
 const $=id=>document.getElementById(id);
@@ -89,12 +90,13 @@ function setBoosts(on){
 }
 function selectTrack(id){
  if(track===id)return;
+ document.getElementById('londonWalk').hidden=id!==29;
  track=id;night=id===6;document.body.classList.toggle('poznan',id===POZNAN);chooseTrack(id);profile.setup(id);
  document.body.classList.toggle('coastal-drive',!!northern[id]);
  document.body.classList.toggle('on-tour',ringsFormat(id)||id===PAMPLONA||!!capitals[id]||!!northern[id]||!!journeys[id]||!!expeditions[id]||id===GREAT_OCEAN);
  if(world)scene.remove(world.root);
  const root=group(scene);root.terrain=true;
- camera.far=id===LAVA||id===MONACO?1200:700;
+ camera.far=id===29?835:id===LAVA||id===MONACO?1200:700;
  const detail=ringsFormat(id)?ringsWorld(root,id):id===SANTA?santaWorld(root):id===PAMPLONA?pamplonaWorld(root):id===EIGHT?eightWorld(root):northern[id]?coastalWorld(root):id===LAVA?lavaWorld(root):id===MONACO?monacoWorld(root):gpCourses[id]?gpWorld(root):capitals[id]?cityWorld(root):familyWorlds[id]?familyWorlds[id](root):night?darkWorld(root):id===5?{mills:buildTrack(root)}:id===SUMMIT?summitWorld(root):id===MOON?moonWorld(root):id===RING?ringWorld(root):(id===SILVERSTONE||id===GOODWOOD?ukWorld(root):id===GREAT_OCEAN?greatOceanWorld(root):expeditions[id]?australianWorld(root):journeys[id]?journeyWorld(root):landscape(root,id));
  world={root,...detail,pads:group(root)};
  if(!customKart)remodel();customKart.root.visible=!isClassic(id);
@@ -121,7 +123,7 @@ const screens=results({prizeLabel:r=>menu.garage.finishLabel(r),prizeOpen:p=>{go
  retry:()=>{if(run?.online){goHome();net.open()}else{initAudio();begin()}},home:goHome,share:r=>net.share(r)});
 const net=friends({
  host:()=>menu.host(),
- settings:()=>({series:16,rings:RINGS_LAYOUT,night,track,level,count:menu.count,boosts,secret:driver.secret,design:driver.design}),
+ settings:()=>({series:16,london:LONDON_LAYOUT,rings:RINGS_LAYOUT,night,track,level,count:menu.count,boosts,secret:driver.secret,design:driver.design}),
  prepare:async()=>{initAudio();if(useTilt)useTilt=await tilt.start()},
  preload:id=>selectTrack(id),
  select:(id,n,power)=>{
@@ -648,7 +650,7 @@ function tick(time){
   if(effect&&effect!=='touchdown'&&effect!=='checkpoint'&&effect!=='ocean'){ 
    if(['cover','save','web'].includes(effect))fx(effect);
    else fx(effect==='boost'||effect==='fuel'?'boost':'skid',0,.68,effect==='gravel'?.49:.93);
-   tell({bull:'Bull bump!',charge:'Charged! Spin out!',cover:'Web shield!',save:'Team save!',rescue:'Give runners space!',magma:'Lava! Cool the tyres',marshal:'Police · Slow down',yield:'Give way to tourists',truck:'Road train!',train:'Train hit!',fuel:'Full tank!',boost:q.charge>1?'BOOST ×'+q.charge:'BOOST!',goo:'Sticky goo!',gravel:'Gravel',oil:'Oil slick',splash:'Water crossing',plunge:'Splash! Hit the boosts!',yeti:'Yeti smash! Try again',web:'Watch out!'}[effect],850);
+   tell({bull:'Bull bump!',charge:'Charged! Spin out!',cover:'Web shield!',save:'Team save!',rescue:'Give runners space!',magma:'Lava! Cool the tyres',marshal:'Police · Slow down',yield:track===29?'Give way!':'Give way to tourists',truck:'Road train!',train:'Train hit!',fuel:'Full tank!',boost:q.charge>1?'BOOST ×'+q.charge:'BOOST!',goo:'Sticky goo!',gravel:'Gravel',oil:'Oil slick',splash:'Water crossing',plunge:'Splash! Hit the boosts!',yeti:'Yeti smash! Try again',web:'Watch out!'}[effect],850);
   }
   if(crash||bump&&track===EIGHT&&q.spin>1.4)tell('Spin out!',820);
   document.body.classList.toggle('boost',q.boost>0);

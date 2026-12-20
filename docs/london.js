@@ -1,3 +1,4 @@
+import {globeCentre} from './capitals.js';
 // London from the road. The city builder projects the WGS84 anchors below.
 // Landmarks use metre-scale measurements. Bridge portals are widened for
 // racing, with extra headroom for the chase camera and oncoming sightlines.
@@ -495,8 +496,8 @@ function whiteTower(p){
  const chalk=0xece1c8,brick=0x956252;
  // The inner ward stands above the curtain walls and moat. The northeast
  // corner of the keep has the distinctive round Flamsteed turret.
- box(p,0x719943,0,.12,0,177,.34,151);
- box(p,0x8da548,0,2,0,156,5,123);
+ box(p,0x788e4c,0,.12,0,58,.34,49);
+ box(p,stone,0,1.7,0,43,4,38);
  const keep=group(p,0,3.68,0);keep.scale.setScalar(1.16);
  box(keep,stone,0,13.89,0,36,28,32);
  hip(keep,lead,0,27.8,0,36,32,3.62,23,14);
@@ -523,35 +524,7 @@ function whiteTower(p){
   crown(t,0,41.77,0,.71,2.5)
  }
  flag(keep,-15,43.49,-14.64,12);
- for(const side of sides){
-  const barracks=group(p,side*48,0,-21);
-  box(barracks,brick,0,10.07,0,16.52,16.83,55);
-  hip(barracks,slate,0,18.48,0,17.43,55.82,4.62,2.4,44.73);
-  for(const z of [-20,-7,6,19])box(barracks,brick,0,22,z,2.44,5.22,3.19)
- }
- function turret(q,x,z){
-  cyl(q,ash,x,6.3,z,8.23,16,8.23,12);
-  cyl(q,stone,x,14.51,z,8.93,1.81,8.93,12);
-  for(let j=0;j<10;j++){
-   const g=facade(q,x,0,z,j*PI/5);
-   box(g,stone,0,16.3,8.09,2.64,2,1.4);
-   if(j%2===0)panel(g,deep,0,7.31,8.32,.88,4.24)
-  }
- }
- for(let j=0;j<4;j++){
-  const q=facade(p,0,0,0,j*PI/2),w=j%2?118:152,d=j%2?76:59;
-  box(q,ash,0,5,d,w,11.61,3.91);
-  box(q,stone,0,10.8,d,w+1,1.62,4.75);
-  for(let i=1;i<30;i++){
-   box(q,stone,w*(i/30-.5),12.06,d,w/55,1.16,3.7);
-   if(i%3===0)panel(q,deep,w*(i/30-.5),4.73,d+2,.42,3.37)
-  }
-  turret(q,w/2,d);turret(q,0,d);
-  if(j===0){
-   arch(q,deep,0,0,d+8.54,8.31,9.08);
-   for(let i=-2;i<=2;i++)panel(q,0x654a31,i*1.24,6,d+8.82,.23,2.03)
-  }
- }
+
 }
 
 // The moving wheel and its support are two independent rigid meshes.
@@ -701,7 +674,7 @@ export function london(city){
  city.bridge('Westminster Bridge',(p,s)=>lowBridge(p,s,'west'));
  city.landmark('The Shard',51.50450,-.08650,21,34,shard);
  city.landmark('Borough Market',51.50532,-.09098,356,16,market);
- city.landmark('Shakespeare’s Globe',51.50721,-.09698,120,23,p=>{
+ city.landmark('Shakespeare’s Globe',...globeCentre,120,23,p=>{
   const q=group(p);q.scale.set(1.61,2.08,1.61);globe(q)
  });
  city.landmark('Tate Modern',51.50764,-.09940,15,35,tate);
@@ -1159,18 +1132,6 @@ function forecourts(city){
     x+i*.69-2,1.61,z+(i%2-.5)*.77,.52,.37,.58,.01,5)
   }
   switch(sight.name){
-   case 'Tower of London':
-    // Grassy moat, path and low railings on the Tower Hill side.
-    for(const s of sides){
-     paving(s*42,79,79,7,0xb8a991);
-     hedge(s*44,71.43,65,1.46);fence(s*41,75.4,67);
-     for(const x of [18,46,72]){
-      bench(x*s,78);planter((x+6)*s,78,(x/2)%4)
-     }
-     for(const x of [25,62,83])tree(s*x,69.5,.83);
-     tree(82,s*23,1.25);tree(-82,s*40,1.34)
-    }
-    break;
    case 'St Paul’s Cathedral':
     for(const s of sides){
      for(let j=0;j<4;j++){

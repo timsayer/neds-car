@@ -5,7 +5,8 @@ import {POZNAN} from '../docs/capitals.js';
 import {League,digest,internal,newCode as code,validKey} from './board.js';
 import {journeys} from '../docs/journeys.js';
 import {GREAT_OCEAN,SUMMIT,MOON,RING,isClassic,trackId,trimDesign,lapsAllowed,nick,points} from '../docs/courses.js';
-import {validCode,ringsServerVersion} from '../docs/net.js';
+import {LONDON_LAYOUT} from '../docs/capitals.js';
+import {validCode,londonServerVersion} from '../docs/net.js';
 import {grid,neutral,simulate,order,frame} from './race.js';
 const endpoint='https://script.google.com/macros/s/AKfycbxzTkNxF-XN3BnWv8Fra2xjYwnKdA4Lu6Xjdmx2RYS86Ed-jfrzNuqaMyJIHYr_kIUU/exec';
 const random=()=>crypto.randomUUID().replaceAll('-','');
@@ -35,7 +36,7 @@ export default {
  async fetch(req,env){
   const url=new URL(req.url),origin=req.headers.get('Origin');
   if(url.pathname==='/health')return Response.json(
-   {game:'Ned’s Car',version:ringsServerVersion,social:1,seats:8,scores:!!env.MATCH_KEY},
+   {game:'Ned’s Car',version:londonServerVersion,social:1,seats:8,scores:!!env.MATCH_KEY},
    {headers:allowed(origin,url)?{'Access-Control-Allow-Origin':origin,'Vary':'Origin'}:{}}
   );
   if(!allowed(origin,url))return new Response('Origin unavailable',{status:403});
@@ -149,6 +150,7 @@ export class RaceRoom {
   const deny=reason=>{close(ws,reason);return null};
   if(m.t!=='join'||!this.owner)return deny('Room expired');
   const circuit=this.publicMatch?0:this.players.length?this.track:trackId(m.track,m.night);
+  if(circuit===29&&m.london!==LONDON_LAYOUT)return deny('Refresh to race the new London circuit');
   if(ringsFormat(circuit)&&m.rings!==RINGS_LAYOUT)return deny('Refresh the game to race Lord of the Rings');
   if(circuit===48&&m.series!==16)return deny('Refresh the game to race Monaco');
   if((circuit>=45||[29,30,31,36,37,38].includes(circuit))&&![15,16].includes(m.series))return deny('Refresh to race the new tracks and shorter city circuits');

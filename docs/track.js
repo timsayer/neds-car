@@ -97,7 +97,7 @@ export function chooseTrack(id){
    const data=courses[current];
    // Filter the close-spaced corner controls over a fixed world distance.
    // Redistribute samples by arc length to keep the speed and HUD honest.
-   const radius=current===POZNAN?25.5:12;
+   const radius=current===POZNAN?25.5:current===29?11.4:12;
    const windowSize=current===POZNAN?Math.ceil(3*radius*count/length):40;
    const smooth=path.map((_,i)=>{
     const p=V();let total=0;
@@ -119,6 +119,8 @@ export function chooseTrack(id){
    for(const e of [...data.stops,...data.bridges]){
     let distance=Infinity;
     for(let j=0;j<count;j++){
+     // At a shared entry/exit use travel order to disambiguate the two passes.
+     if(e.fraction!=null&&Math.abs(j/count-e.fraction)>.016)continue;
      const d=(path[j].x-e.anchor[0])**2+(path[j].z+e.anchor[1])**2;
      if(d<distance){distance=d;e.s=j*length/count}
     }

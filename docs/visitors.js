@@ -1,7 +1,7 @@
 import {group,batch,box,ball,cyl,rod,shade,PI} from './render.js';
 import {along,frame,separation} from './track.js';
 import {stamp} from './ribbons.js';
-import {lettering} from './londonstreet.js';
+import {lettering,londonProp} from './londonstreet.js';
 
 const both=[-1,1],blue=0x173859,red=0xe84633,ivory=0xfff4dd,lemon=0xffdf28,rubber=0x202332;
 const people=[];
@@ -126,13 +126,16 @@ function island(city,{s,side,police}){
  }
 }
 export function visitors(city){
- for(const place of city.data.junctions)island(city,place);
+ for(const place of city.data.junctions){
+  if(city.uk&&!place.police)streetEvent(city,place);else island(city,place)
+ }
  const promenades=[];
  for(let s=45,i=0;s<city.data.length-24;s+=city.uk?14+(i*17)%9:39,i++){
   const side=i%2?1:-1;
   if(city.pl&&Math.abs(s-city.data.greetingS)<30)continue;
   if(city.pl&&city.tram&&s>=city.tram.from-8&&s<=city.tram.to+8&&side===city.tram.side)continue;
   if(city.bridgeAt(s,12)||city.pl&&city.wet(frame(s).pos,13))continue;
+  if(city.uk&&(city.overlap(s,side)||city.data.slowZones.some(z=>s>z.start-6&&s<z.end+6)||Math.abs(s-city.data.stops.find(a=>a.name==='Borough Market').s-16)<9))continue;
   const home=along(city.root,s,10.68*side,.236);
   home.name='visitors';
   const guests=[];
@@ -151,4 +154,59 @@ export function visitors(city){
    })
   }
  })
+}
+
+// A walking group always has the same half of the crossing. Even on
+// independent multiplayer clocks the opposite lane stays clear.
+function streetEvent(city,{s,side,kind}){
+ const home=along(city.root,s);home.name='London obstacle · '+kind;
+ if(kind==='Crossing'){
+  const zebra=group(home);
+  for(let j=-6;j<=6;j++)box(zebra,ivory,j*1.24,.033,0,.62,.027,5.22,0,-1);
+  for(const k of both){
+   for(let i=0;i<7;i++)box(zebra,i%2?ivory:rubber,k*8.91,.36+i*.45,2.8,.13,.47,.13);
+   ball(zebra,0xffb71e,k*8.91,3.56,2.8,.36,.36,.36,.06,8)
+  }
+  batch(zebra);
+  const party=[0,1,2].map(i=>walker(home,side*5.2,(i-1)*1.52,(i+Math.floor(s))%6,0,1.13));
+  city.events.push((t,q)=>{
+   if(q&&Math.abs(separation(s,q.s))>186)return;
+   party.forEach((w,i)=>{
+    const phase=1.12*t+1.08*i;
+    w.g.position.x=side*(6.3+2.53*Math.cos(phase));
+    w.g.rotation.y=-side*PI*.5*Math.tanh(Math.sin(phase)*5);
+    w.walk(t*7.62+i,Math.abs(Math.sin(phase)))
+   })
+  });return
+ }
+ const g=group(home,5.16*side,0,0);
+ if(kind==='Taxi'||kind==='Bus'){
+  londonProp(g,kind.toLowerCase());
+  g.scale.setScalar(kind==='Taxi'?1.32:1.12);g.rotation.y=kind==='Taxi'?.34*side:.075*side
+ }else if(kind==='Delivery van'){
+  box(g,ivory,0,1.77,0,3.16,2.86,5.8);
+  box(g,0x348893,0,1.1,-3.47,3,1.59,2.64);
+  box(g,blue,0,2.22,-3.39,2.8,1.22,2.26);
+  box(g,ivory,0,2.85,-3.39,2.91,.19,2.42);
+  for(let k of both){
+   for(const z of [1.86,-3.65])cyl(g,rubber,k*1.46,.53,z,.54,.44,.54,10).rotation.z=PI/2;
+   box(g,red,k*1.26,.78,2.94,.26,.62,.11);
+   box(g,0x357777,k*.733,1.93,2.91,1.42,2.28,.06)
+  }
+  lettering(g,'BAKERY',0,2.23,3,2.66,.66,blue,ivory);
+  for(const k of both)box(g,0xc0884b,k*.65,.48,3.88+k*.43,1.17,.94,1.26)
+ }else{
+  box(g,0x217449,0,1.13,0,3.76,.84,2.24);
+  for(const k of both){
+   cyl(g,rubber,k*1.84,.64,0,.65,.24,.65,11).rotation.z=PI/2;
+   box(g,0x763e2b,k*1.73,2,0,.16,3.67,.16)
+  }
+  for(let i=-4;i<=4;i++){
+   box(g,i%2?ivory:red,i*.47,3.52,0,.47,.25,3.18);
+   for(let j=-2;j<3;j++)ball(g,[0xfdac22,0xa6c537,red][Math.floor((i+4)/3)],i*.391,1.61,j*.38,.214,.26,.219,.04,6)
+  }
+  lettering(g,'FRESH FRUIT',0,1.14,1.16,3.2,.62,0x217449,ivory)
+ }
+ shade(g,0,.048,0,2.36,kind==='Bus'?6.24:3.74,.4);
+ batch(g)
 }

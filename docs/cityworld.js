@@ -1,3 +1,4 @@
+import {londonCourtyards} from './london-courtyards.js';
 import {promenades} from './londonriver.js';
 import {euroWater,euroCity} from './eurocity.js';
 import {nyWater,nyCity} from './newyork.js';
@@ -57,6 +58,7 @@ function deck(city){
   else if(i%6<=2)band(-.095,.095,.021,.021,ivory);
   for(const k of [-1,1]){
    const strip=(x,w,h,c,spec=-1)=>band(k*x,k*(x+w),h,h,c,spec);
+   if(uk&&city.overlap(s,k))continue;
    const edge=bridge?10.6:13.75;
    strip(7.62,.13,.024,ivory);
    if(!bridge&&uk){strip(7.88,.092,.022,gold);strip(8.06,.092,.023,gold)}
@@ -128,7 +130,7 @@ export function cityWorld(root,surveyOnly=false){
   }
   if(!x||!z)x=z=radius*data.scale;
   const closest=nearest(target,400);
-  if(closest&&name!=='HMS Belfast'){
+  if(closest&&!['HMS Belfast','Golden Hinde','Shakespeare’s Globe','Tower of London'].includes(name)){
    const margin=11.8;
    for(let step=0;step<6;step++){
     let moved=false,mx=0,mz=0;
@@ -147,10 +149,15 @@ export function cityWorld(root,surveyOnly=false){
    }
   }
   reserved.push({p:p.position,c,t,x:x+2,z:z+2});
-  sights.push({name,s:closest?.s,d:closest?.d,move:p.position.distanceTo(target),x,z,pos:p.position});
+  sights.push({name,yaw,s:closest?.s,d:closest?.d,move:p.position.distanceTo(target),x,z,pos:p.position});
   return p
  }
- const city={uk,pl,geo:pl?geographic:undefined,root,project,events,animate,data,nearest,free,landmark,bridge,bridgeAt,sights};
+ // Drop raised kerbs and pavement props where a one-way loop shares a tangent.
+ function overlap(s,k){
+  const other=nearest(frame(s).at(11*k),12.1);
+  return other&&Math.abs(separation(s,other.s))>32
+ }
+ const city={uk,pl,reserved,overlap,geo:pl?geographic:undefined,root,project,events,animate,data,nearest,free,landmark,bridge,bridgeAt,sights};
  const ny=data.id===38,central=data.id===36||data.id===37;
  if(ny)nyWater(city);else if(central)euroWater(city);else if(pl)poznanWater(city);else waterfront(city);
  deck(city);
@@ -162,13 +169,13 @@ export function cityWorld(root,surveyOnly=false){
   pozStreets.poznanStreets(city);
   suburb(city);supporters(city);visitors(city)
  }else{
-  if(uk){londonArt.london(city);moreLondon(city);
+  if(uk){londonArt.london(city);moreLondon(city);londonCourtyards(city);
    if(surveyOnly)return {reserved,sights,water:data.mapWater[0]};
    londonWorldBuilder(city,vista(city));promenades(city)}else parisArt.paris(city);
   dressStreets(city,parisArt.parisStand)
  }
  const markers=pl?Object.fromEntries(data.stops.map(a=>[a.name,a.s])):{};
- const citySky={tour:true,city:true,sky:pl?[[22,92,161],[93,176,230],[225,239,240],[255,225,175]]:uk?[[31,96,173],[122,180,221],[206,222,234],[249,226,191]]:
+ const citySky={tour:true,city:true,london:uk,sky:pl?[[22,92,161],[93,176,230],[225,239,240],[255,225,175]]:uk?[[31,96,173],[122,180,221],[206,222,234],[249,226,191]]:
   [[28,86,178],[106,166,232],[255,223,194],[255,213,155]]};
  function preview(s,f){
   let pan=0,tilt=0,broad=0;
@@ -202,8 +209,23 @@ export function cityWorld(root,surveyOnly=false){
    tilt=Math.max(tilt,.95*market,.23*garden,.12*water);
    broad=Math.max(broad,clamp(left),right);rise=water*3.84+park*1.46-1.17*garden
   }
+  if(uk){
+   const ship=sights.find(a=>a.name==='Golden Hinde');
+   const dock=clamp(1-Math.abs(s-ship.s+19)/27);
+   pan+=(1.4-pan)*dock;broad=Math.max(broad,dock);
+   for(const [i,zone] of data.slowZones.entries()){
+    const weight=clamp(Math.min(s-zone.start+27,zone.end+21-s)/28);
+    if(!weight)continue;
+    const direction=i===2?.69:i===1?-1.14+1.69*clamp(1-Math.abs(s-zone.start-72)/21):-1.14;
+    pan+=(direction-pan)*weight;broad=Math.max(broad,weight);
+    rise=weight*(i===2?.28:1.39);tilt=Math.max(tilt,.56*weight)
+   }
+  }
   const tower=uk?clamp((95-Math.abs(s-58))/53):0;
   return {rise,pan:pan*(1-tower),tilt:Math.max(tilt,tower*.64),broad:Math.max(broad,tower)}
  }
- return {citySky,sights,preview,isWater:city.wet,circuitLength:length,mappedSceneryStats:city.mappedScenery?.stats,mappedScenery:city.mappedScenery,update(t,q){for(const fn of events)fn(t,q)}}
+ return {citySky,sights,preview,isWater:city.wet,circuitLength:length,mappedSceneryStats:city.mappedScenery?.stats,mappedScenery:city.mappedScenery,update(t,q){
+  if(uk&&q&&!q.observer)city.mappedScenery.focus(point(q.s));
+  for(const fn of events)fn(t,q)
+ }}
 }

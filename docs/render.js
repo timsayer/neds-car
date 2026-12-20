@@ -117,6 +117,7 @@ export function renderer(canvas,forceSoftware=false){
   uniform mat4 skyRays;
   uniform float altitude0;
   uniform bool city;
+  uniform bool london;
   uniform vec4 coastBox;
   out vec3 wp;
   out float road;
@@ -332,6 +333,7 @@ export function renderer(canvas,forceSoftware=false){
   // A fixed sun vector keeps the sky, sunlight on the river and the
   // shade under the bridges in the same world as the turning camera.
   uniform bool city;
+  uniform bool london;
   uniform vec3 skyTop;
   uniform vec3 skyMiddle;
   uniform vec3 hazeColour;
@@ -664,7 +666,7 @@ export function renderer(canvas,forceSoftware=false){
         }
       }
       if(mountain>4.5){
-        float fog=city?smoothstep(42.,555.,dist-max(0.,eye.y-35.)*.72):smoothstep(22.,471.,dist);
+        float fog=city?smoothstep(42.,london?733.:555.,dist-max(0.,eye.y-35.)*.72):smoothstep(22.,471.,dist);
         if(mountain>5.3&&mountain<5.5)fog=.8*smoothstep(75.,840.,dist);
         // Preserve the far silhouettes but keep the road easy to read.
         c=mix(c,hazeColour/255.,.92*fog);
@@ -694,7 +696,7 @@ export function renderer(canvas,forceSoftware=false){
    idx:new Uint32Array([0,1,2]),sh:[]
   });
   const mountainU=loc("mountain"),rayU=loc("skyRays"),realmU=loc('realm');
-  const cityU=loc('city');
+  const cityU=loc('city'),londonU=loc('london');
   const skyTopU=loc('skyTop'),skyMiddleU=loc('skyMiddle'),climateU=loc('climate');
   const hazeU=loc('hazeColour'),timeU=loc('time');
   // Bake the coast once on entry. Player karts, moving rivals and their
@@ -827,7 +829,7 @@ export function renderer(canvas,forceSoftware=false){
      // omit the expensive directional daylight shadow pass there.
      districtLight(backdrop?.cinemaLighting>.55?null:terrain,eye)
    }
-   gl.uniform1i(cityU,backdrop?.city?1:0);
+   gl.uniform1i(cityU,backdrop?.city?1:0);gl.uniform1i(londonU,backdrop?.london?1:0);
    gl.uniform4f(climateU,threshold,warmth,east,north);
    gl.uniform3f(skyTopU,...high);
    gl.uniform3f(skyMiddleU,...middle);
