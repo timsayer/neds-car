@@ -40,6 +40,7 @@ import {journeyWorld,journeySky} from './journeyworld.js';
 import {journeys} from './journeys.js';
 import {summitWorld,terrainDisplay} from './summit.js';
 import {friends} from './online.js';
+import {socialHub} from './social.js';
 import {darkWorld} from './night.js';
 import {reaperKart} from './monsters.js';
 import {weather} from './weather.js';
@@ -624,7 +625,7 @@ function tick(time){
    }catch{}
    document.body.classList.remove('boost');
    // Save at the flag. Leaving the page mid-celebration cannot lose the run.
-   reward(run);record(run);menu.garage.finish(run);if(run.online)menu.garage.ranked(run);flash=0;startFinish(run);change('coast');
+   reward(run);record(run);hub.finish(run);menu.garage.finish(run);if(run.online)menu.garage.ranked(run);flash=0;startFinish(run);change('coast');
    fx('boost',0,.57,1.21);render(0);
    requestAnimationFrame(tick);return;
   }
@@ -675,4 +676,8 @@ menu=season({choose:selectTrack,remodel,boosts:setBoosts,mode:()=>mode(level),tr
  refreshResult:r=>{if(state==='finish'&&run===r)screens.refresh(r)},
  rotate:angle=>{rotation+=angle;dirty=true},
  turn:v=>{rotation=v===false?0:rotation+Math.PI;dirty=true}});
-size();render(0);net.invite();$('drive').disabled=false;$('loading').hidden=true;requestAnimationFrame(tick);
+const hub=socialHub({driver,setName:(s)=>menu.setName(s),state:()=>state,
+ race:mode=>{if(mode==='close'){net.stop();goHome()}else net.open()},
+ rankings:()=>menu.rankings()});
+$('league').onclick=()=>hub.open();
+size();render(0);net.invite();hub.invite();$('drive').disabled=false;$('loading').hidden=true;requestAnimationFrame(tick);
