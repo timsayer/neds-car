@@ -1,5 +1,6 @@
 // An old client on the longer Poznań course or the old shared-road pads
 // cannot mix with this server, even when joining an existing host by code.
+import {ringsFormat} from '../docs/rings.js';
 import assert from 'node:assert/strict';
 import {RaceRoom} from '../multiplayer/worker.js';
 import {courses} from '../docs/courses.js';
@@ -13,17 +14,25 @@ for(const track of courses.keys()){
  if(changed)revised++;
  const room=new RaceRoom({},{});
  room.owner='host';
- function join(series,host){
+ function join(series,host,rings=false){
   let issue;
   const ws={send(){},close(code,reason){issue=reason}};
   const player=room.join(ws,{t:'join',ticket:host?room.owner:'new'+series,track:host?track:0,
-   secret:(host?'aa':series.toString(16).padStart(2,'0')).repeat(16),name:host?'RED':series===11?'BLUE':series===12?'LIME':series===13?'GOLD':series===14?'PINK':series===15?'JADE':'SILVER',level:0,night:track===6,count:1,boosts:true,series});
+   secret:(host?'aa':rings?'ab':series.toString(16).padStart(2,'0')).repeat(16),name:host?'RED':rings?'OLIVE':series===11?'BLUE':series===12?'LIME':series===13?'GOLD':series===14?'PINK':series===15?'JADE':'SILVER',level:0,night:track===6,count:1,boosts:true,series,rings});
   return {player,issue}
  }
  try{
   if(changed||track>=32||fresh)assert.match(join(11,true).issue,/Refresh/);
   if(fresh)assert.match(join(13,true).issue,/Refresh/);
   if(sprint)assert.match(join(14,true).issue,/Refresh/);
+  if(ringsFormat(track)){
+   assert.match(join(16,true).issue,/Refresh/);
+   assert(join(16,true,true).player);
+   assert.equal(room.track,track);
+   assert.match(join(16,false).issue,/Refresh/);
+   assert(join(16,false,true).player);
+   continue
+  }
   if(track===48)assert.match(join(15,true).issue,/Refresh/);
   assert(join(16,true).player,'current client can host '+track);
   assert.equal(room.track,track);
@@ -38,7 +47,8 @@ for(const track of courses.keys()){
   else assert(join(14,false).player);
   if(track===48)assert.match(join(15,false).issue,/Refresh/);
   else assert(join(15,false).player,'previous client can join '+track);
-  assert(join(16,false).player,'current client can join '+track)
+  assert(join(16,false).player,'previous client can join '+track);
+  assert(join(16,false,true).player,'current client can join '+track)
  }finally{clearInterval(room.timer)}
 }
 assert.equal(revised,5);

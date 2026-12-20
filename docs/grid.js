@@ -27,6 +27,94 @@ function sleigh(level3, boosts2, count3, length2, line8) {
   return rival2;
 }
 
+// docs/rings.js
+import { CatmullRomCurve3, Vector3 } from "./three.js";
+var RINGS = 49;
+var RINGS_JOURNEY = 50;
+var ringsFormat = (id) => id === RINGS || id === RINGS_JOURNEY;
+var outbound = [
+  [0, 0, 0],
+  [0, 180, 0],
+  [-90, 410, 6],
+  [-40, 680, 13],
+  [210, 900, 22],
+  [270, 1160, 31],
+  [70, 1420, 49],
+  [140, 1690, 77],
+  [430, 1840, 104],
+  [730, 1750, 124],
+  [1040, 1850, 155],
+  [1220, 2120, 169],
+  [1530, 2230, 146],
+  [1850, 2110, 105],
+  [2030, 1850, 72],
+  [1900, 1570, 55],
+  [2080, 1320, 62],
+  [2090, 1080, 82],
+  [1830, 870, 96],
+  [1550, 910, 112],
+  [1330, 740, 135],
+  [1400, 480, 161],
+  [1540, 230, 186],
+  [1510, 30, 205]
+];
+var homeward = [
+  [1400, -210, 178],
+  [1180, -380, 127],
+  [900, -365, 77],
+  [680, -495, 36],
+  [420, -544, 12],
+  [185, -412, 2],
+  [30, -220, 0],
+  [0, -105, 0]
+];
+var curve = (coords, closed) => {
+  const line8 = new CatmullRomCurve3(coords.map(([x, n, h]) => new Vector3(x, h, -n)), closed);
+  line8.arcLengthDivisions = 8192;
+  return line8;
+};
+var ringsCurves = {
+  [RINGS]: curve([...outbound, ...homeward], true),
+  [RINGS_JOURNEY]: curve(outbound, false)
+};
+var places = [
+  ["The Shire", 0, "shire"],
+  ["The Old Forest", 0.105, "forest"],
+  ["Rivendell", 0.218, "valley"],
+  ["The Mines of Moria", 0.318, "mine"],
+  ["Rohan", 0.438, "plains"],
+  ["Minas Tirith", 0.551, "city"],
+  ["The Black Gate", 0.67, "gate"],
+  ["The Plains of Mordor", 0.784, "ash"],
+  ["Mount Doom", 0.896, "doom"]
+];
+var title = "Lord of the Rings";
+var distance = (id) => ringsCurves[id].getLength();
+var outboundLength = distance(RINGS_JOURNEY);
+function route(id, journey) {
+  const length2 = distance(id);
+  const stops = places.map(([name, u, realm2]) => ({ name, realm: realm2, s: u * outboundLength }));
+  if (!journey) stops.push({ name: "The road home", realm: "return", s: outboundLength + 95 });
+  stops.push({ name: journey ? "Mount Doom finish" : "The Shire finish", s: length2 + 14 });
+  return {
+    id,
+    name: title,
+    slug: journey ? "lord-of-the-rings-one-way" : "lord-of-the-rings",
+    journey,
+    length: length2,
+    banks: 9,
+    stops,
+    feature: journey ? "One way \xB7 The Shire to Mount Doom" : "Loop \xB7 The Shire, Mount Doom and back"
+  };
+}
+var ringsRoutes = {
+  [RINGS]: route(RINGS, false),
+  [RINGS_JOURNEY]: route(RINGS_JOURNEY, true)
+};
+function ringsStops(id) {
+  return ringsRoutes[id].stops.slice(0, -1);
+}
+
 // docs/eight.js
 var EIGHT = 45;
 var eight = {
@@ -843,7 +931,7 @@ function ireland(o, i2) {
 }
 function drive(id, name, slug, length2, feature, points) {
   const irish = id === WILD;
-  const route2 = points.map(([name2, lat2, lon2, county, kind, value, water7, elevation2], i2) => {
+  const route3 = points.map(([name2, lat2, lon2, county, kind, value, water7, elevation2], i2) => {
     const p = { name: name2, lat: lat2, lon: lon2, county, kind, passport: irish ? value || 0 : 0, sea: water7 ?? -1, height: irish ? 0 : value || 0 };
     if (irish) {
       ireland(p, i2);
@@ -852,30 +940,30 @@ function drive(id, name, slug, length2, feature, points) {
     }
     return p;
   });
-  if (!irish) route2.push({ ...route2[0], kind: "finish", name: "Inverness Castle" });
-  const weights = route2.slice(1).map((p, i2) => {
-    const prev = route2[i2], km2 = hypot(...delta2(prev, p));
+  if (!irish) route3.push({ ...route3[0], kind: "finish", name: "Inverness Castle" });
+  const weights = route3.slice(1).map((p, i2) => {
+    const prev = route3[i2], km2 = hypot(...delta2(prev, p));
     const scenic = (a2) => a2.kind === "signature" ? 2 : a2.kind === "bridge" ? 3 : 0;
     return (irish ? 1.65 : 1) + Math.min(6, sqrt(km2)) * 0.62 + Math.max(scenic(p), scenic(prev)) * 0.46 + abs(prev.height - p.height) * 0.046;
   });
   const multiplier = length2 / weights.reduce((a2, b2) => a2 + b2);
   let s2 = 14, stamp2 = 0;
-  for (const [i2, p] of route2.entries()) {
+  for (const [i2, p] of route3.entries()) {
     if (i2) s2 += weights[i2 - 1] * multiplier;
     p.u = (s2 - 14) / length2;
-    p.s = i2 === route2.length - 1 ? length2 + 14 : s2;
+    p.s = i2 === route3.length - 1 ? length2 + 14 : s2;
     if (p.passport) stamp2++;
     p.index = stamp2;
     p.biome = p.kind === "town" ? "city" : p.height > 18 ? "highland" : p.sea ? "coast" : "farm";
   }
-  const stops = route2.filter((p) => p.name && p.kind !== "waypoint");
+  const stops = route3.filter((p) => p.name && p.kind !== "waypoint");
   const bridges5 = stops.filter((p) => p.kind === "bridge");
   for (const p of bridges5) {
     const i2 = stops.indexOf(p), radius = Math.min(p.s - stops[i2 - 1].s, stops[i2 + 1].s - p.s);
     p.span = Math.round(Math.min(radius * 1.3, /kessock|cromarty|dornoch|tongue/i.test(p.name) ? 124 : /kylesku/i.test(p.name) ? 88 : 54));
     p.open = p.span * 0.5 + 9;
   }
-  return { id, name, slug, feature, banks: 5.5, coastline: true, length: length2, stops, route: route2, bridges: bridges5, pumps: [], journey: irish };
+  return { id, name, slug, feature, banks: 5.5, coastline: true, length: length2, stops, route: route3, bridges: bridges5, pumps: [], journey: irish };
 }
 var atlantic = drive(WILD, "Wild Atlantic Way", "wild-atlantic-way", 15480, "Muff to Kinsale \u2022 9 counties \u2022 188 passport stops \u2022 6 min", wildRoute);
 var north = drive(NORTH, "North Coast 500", "north-coast-500", 12600, "Inverness \u2022 Applecross \u2022 John o\u2019 Groats \u2022 5 min loop", northRoute);
@@ -894,9 +982,9 @@ function chart(data, s2) {
   return { x: (a2.lon + (b2.lon - a2.lon) * t) * cos(data.id === NORTH ? 1.012 : 0.932), y: -a2.lat - (b2.lat - a2.lat) * t, angle: atan2(dx, dy) };
 }
 function coastSamples(data, count3, T2) {
-  const { length: length2, route: route2, id } = data, ds = length2 / count3, island4 = id === WILD;
+  const { length: length2, route: route3, id } = data, ds = length2 / count3, island4 = id === WILD;
   const elevation2 = (s2) => {
-    const i2 = indexAt(data, s2), a2 = route2[i2], b2 = route2[i2 + 1];
+    const i2 = indexAt(data, s2), a2 = route3[i2], b2 = route3[i2 + 1];
     const left = a2.span ? a2.span * 0.5 + 4 : 0, right = b2.span ? b2.span * 0.5 + 4 : 0;
     const t = smooth2((s2 - a2.s - left) / Math.max(1, b2.s - a2.s - left - right));
     return a2.height + (b2.height - a2.height) * t;
@@ -922,17 +1010,17 @@ function coastSamples(data, count3, T2) {
       y[i2] = y[start] + drop * (10 / 6) * (t - t * t * 0.5);
     }
   }
-  for (const p of route2) p.height = y[Math.min(count3, Math.round(p.s / ds))];
+  for (const p of route3) p.height = y[Math.min(count3, Math.round(p.s / ds))];
   const v = T2.Vector3, points = [new v(0, y[0], 0)];
-  const raw = route2.map((p, i2) => {
-    const [x, z] = delta2(p, route2[i2 + 1] || p);
+  const raw = route3.map((p, i2) => {
+    const [x, z] = delta2(p, route3[i2 + 1] || p);
     return island4 ? Math.atan2(x, -z || 0.01) : Math.atan2(x, z);
   });
-  let northEnd = route2.find((p) => /Durness/i.test(p.name))?.u ?? 0.5;
+  let northEnd = route3.find((p) => /Durness/i.test(p.name))?.u ?? 0.5;
   const corners = [[0, -2.13], [0.095, -1.72], [0.135, -0.52], [0.178, 0.12], [0.238, -0.64], [0.29, 0.35], [0.34, 1.16], [0.394, -0.55], [0.45, 0.51], [northEnd, 0.77], [0.61, 1.47], [0.697, 1.47], [0.744, 2.15], [0.806, 3.5], [0.873, 3.73], [0.945, 3.48], [1, 2 * PI - 2.13]].sort((a2, b2) => a2[0] - b2[0]);
   for (let i2 = 1; i2 <= count3; i2++) {
     const s2 = (i2 - 0.5) * ds, t = s2 / length2, prev = points[i2 - 1], j = indexAt(data, s2), taper2 = smooth2((Math.min(s2, length2 - s2) - 42) / 58);
-    const local3 = route2[j], next = route2[j + 1], u = norm((s2 - local3.s) / (next.s - local3.s));
+    const local3 = route3[j], next = route3[j + 1], u = norm((s2 - local3.s) / (next.s - local3.s));
     const heading = (k2) => sin(raw[Math.max(0, Math.min(k2, raw.length - 1))]);
     const offset = heading(j - 1) * 0.5 * (1 - smooth2(u)) + heading(j) * 0.5 + heading(j + 1) * 0.5 * smooth2(u);
     let angle;
@@ -962,7 +1050,7 @@ function coastSamples(data, count3, T2) {
     p.z *= k;
     output.push(p);
   }
-  for (const p of route2) {
+  for (const p of route3) {
     const a2 = norm(p.s / length2) * count3, i2 = Math.min(count3 - 1, Math.floor(a2));
     p.s = p.s >= length2 ? length2 + 14 : p.s <= 14 ? 14 : (dist[i2] + (a2 - i2) * (dist[i2 + 1] - dist[i2])) * k;
   }
@@ -1054,10 +1142,10 @@ function smooth3(x) {
 }
 function runnerAt(i2, k, time) {
   const [a2, b2, side] = escapes[i2], span2 = b2 - a2;
-  const distance2 = ((time * 4.63 + k * span2 * 0.5 + i2 * 13.3 + 16) % span2 + span2) % span2;
-  const s2 = b2 - distance2;
+  const distance3 = ((time * 4.63 + k * span2 * 0.5 + i2 * 13.3 + 16) % span2 + span2) % span2;
+  const s2 = b2 - distance3;
   const verge2 = 1 - smooth3(Math.min(s2 - a2, b2 - s2) / 16);
-  const x = side * ((k ? 4.75 : 2.66) + 0.44 * Math.sin(distance2 * 0.19 + i2) + verge2 * (k ? 6.8 : 8.9));
+  const x = side * ((k ? 4.75 : 2.66) + 0.44 * Math.sin(distance3 * 0.19 + i2) + verge2 * (k ? 6.8 : 8.9));
   return { s: s2, x, side, verge: verge2 };
 }
 function lavaEdge(i2, time, d) {
@@ -10696,12 +10784,12 @@ var newYork = { name: "New York", slug: "new-york", feature: "Brooklyn Bridge \u
 
 // docs/poznanroute.js
 function axis(origin, k, segments) {
-  let distance2 = 0, prev = 0;
+  let distance3 = 0, prev = 0;
   const stops = segments.map(([end, scale]) => {
-    const start = prev, base4 = distance2;
-    distance2 += (end - start) * k * scale;
+    const start = prev, base4 = distance3;
+    distance3 += (end - start) * k * scale;
     prev = end;
-    return { start, end, base: base4, scale: k * scale, distance: distance2 };
+    return { start, end, base: base4, scale: k * scale, distance: distance3 };
   });
   const abs34 = (v) => {
     const p = stops.find((s2) => v <= s2.end) || stops.at(-1);
@@ -11060,15 +11148,15 @@ function build(id, name, slug, feature, line8, scale) {
   const [lat2, lon2] = line8[0], kx = 111320 * Math.cos(lat2 * Math.PI / 180) * scale, kn = 111195 * scale;
   const project = id === POZNAN ? projectPoznan : (a2, b2) => [(b2 - lon2) * kx, (a2 - lat2) * kn];
   const points = line8.map(([a2, b2]) => project(a2, b2));
-  const distance2 = (a2, b2) => Math.hypot(a2[0] - b2[0], a2[1] - b2[1]);
+  const distance3 = (a2, b2) => Math.hypot(a2[0] - b2[0], a2[1] - b2[1]);
   const mix4 = (a2, b2, t) => [a2[0] + (b2[0] - a2[0]) * t, a2[1] + (b2[1] - a2[1]) * t];
   const path4 = [points[0]], stops = [], bridges5 = [];
   function add(p) {
-    if (distance2(p, path4.at(-1)) > 0.08) path4.push(p);
+    if (distance3(p, path4.at(-1)) > 0.08) path4.push(p);
   }
   for (let i2 = 0; i2 < points.length; i2++) {
     const a2 = points.at(i2 - 1), b2 = points[i2], c2 = points[(i2 + 1) % points.length];
-    const [, , title2, metres] = line8[i2], l = distance2(a2, b2), r3 = distance2(b2, c2);
+    const [, , title3, metres] = line8[i2], l = distance3(a2, b2), r3 = distance3(b2, c2);
     const reach = Math.min(52, l * (line8[i2 - 1]?.[3] ? 0.27 : 0.46), r3 * (line8[i2 + 1]?.[3] ? 0.27 : 0.46));
     const start = mix4(b2, a2, reach / l), end = mix4(b2, c2, reach / r3);
     let anchor = b2;
@@ -11084,8 +11172,8 @@ function build(id, name, slug, feature, line8, scale) {
         }
       }
     }
-    if (title2 && (title2 !== stops[0]?.name || !i2)) stops.push({ name: title2, anchor });
-    if (metres) bridges5.push({ name: title2, anchor, span: metres * scale });
+    if (title3 && (title3 !== stops[0]?.name || !i2)) stops.push({ name: title3, anchor });
+    if (metres) bridges5.push({ name: title3, anchor, span: metres * scale });
   }
   return { id, name, slug, feature, path: path4, project, scale, bridges: bridges5, stops, banks: 0, city: true };
 }
@@ -11277,9 +11365,9 @@ var LAKE = 26;
 var ARC = 194;
 var ANGLE = 1.995;
 function minePath(s2, stops) {
-  const karoo = stops[1], mine4 = stops[2], city2 = stops[3], d = s2 - mine4.s, u = Math.abs(d);
-  if (s2 <= karoo.s + 85 || s2 >= city2.s - 85) return;
-  const end = d < 0 ? karoo : city2, dir = Math.sign(d);
+  const karoo = stops[1], mine4 = stops[2], city3 = stops[3], d = s2 - mine4.s, u = Math.abs(d);
+  if (s2 <= karoo.s + 85 || s2 >= city3.s - 85) return;
+  const end = d < 0 ? karoo : city3, dir = Math.sign(d);
   const run2 = Math.abs(end.s - mine4.s) - 85;
   const rise = RIM + (end.height - RIM) * ease(Math.max(0, (u - 253) / (run2 - 253)));
   const y = rise - (RIM - LAKE - 1.85) * (0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, u / 221)));
@@ -11471,7 +11559,7 @@ var NULLARBOR = 17;
 var SILK_ROAD = 18;
 var CAPE_CAIRO = 22;
 var stages2 = { ...westStops, ...europeStops, ...caravanStops, ...arcticStops };
-function route(id, name, slug, feature, length2, heights, turns2, locations = stages2[id]) {
+function route2(id, name, slug, feature, length2, heights, turns2, locations = stages2[id]) {
   const relief = id >= 39 || id === VENICE_DOLOMITES ? 0.8 : id === NULLARBOR ? 0.86 : id === ARCTIC || id === ROUTE66 ? 0.68 : 0.5;
   const stops = locations.map(([u, name2, biome, border, fuel], i2) => ({
     u,
@@ -11487,9 +11575,10 @@ function route(id, name, slug, feature, length2, heights, turns2, locations = st
 }
 var journeys = {
   ...sprintRoutes,
+  [RINGS_JOURNEY]: ringsRoutes[RINGS_JOURNEY],
   [WILD]: atlantic,
-  ...Object.fromEntries([...pacificRoutes, ...andesRoutes].map((args) => [args[0], route(...args)])),
-  [ROUTE66]: route(
+  ...Object.fromEntries([...pacificRoutes, ...andesRoutes].map((args) => [args[0], route2(...args)])),
+  [ROUTE66]: route2(
     13,
     "Route 66",
     "route-66",
@@ -11498,7 +11587,7 @@ var journeys = {
     [0, 4, 17, 11, 0, 54, 31, 43, 24, 9, 4, 30, 46, 68, 96, 139, 100, 86, 154, 69, 10, 61, 3, 0],
     [0, 22, 6, 28, 9, -30, -10, 24, 32, 12, 36, 2, -17, 8, 48, 6, -23, 14, 49, -18, -34, 21, -6, 0]
   ),
-  [ARCTIC]: route(
+  [ARCTIC]: route2(
     14,
     "Arctic Ice Road",
     "arctic",
@@ -11507,7 +11596,7 @@ var journeys = {
     [0, 0, 37, 20, 21, 34, 103, 162, 48, 105, 117, 179, 114, 23, 24, 17, 15, 1, 1],
     [0, -25, -9, 42, 18, -38, 14, -42, -24, 9, 47, -35, 13, -22, 21, 2, -27, 14, 0]
   ),
-  [VENICE_DOLOMITES]: route(
+  [VENICE_DOLOMITES]: route2(
     15,
     "Venice to the Dolomites",
     "venice",
@@ -11516,7 +11605,7 @@ var journeys = {
     [0, 0, 12, 50, 86, 68, 133, 160, 195, 262, 220, 294, 328, 420, 522, 617],
     [0, 16, -24, 12, -43, -4, 27, -36, 32, -27, 38, -30, 22, -55, 38, 0]
   ),
-  [LANDS_END]: route(
+  [LANDS_END]: route2(
     16,
     "Land\u2019s End to John o\u2019 Groats",
     "lands-end",
@@ -11525,7 +11614,7 @@ var journeys = {
     [0, 5, 76, 112, 16, 7, 32, 43, 6, 21, 28, 7, 21, 4, 74, 155, 12, 4, 33, 16],
     [0, -21, 25, 51, -7, 24, 8, -23, -40, 27, 5, -36, 13, 28, -30, 34, -26, 31, 4, 0]
   ),
-  [NULLARBOR]: route(
+  [NULLARBOR]: route2(
     17,
     "Nullarbor Run",
     "nullarbor",
@@ -11534,7 +11623,7 @@ var journeys = {
     [0, 11, 26, 10, 4, 19, 26, 23, 10, 6, 47, 54, 48, 46, 46, 81, 51],
     [0, 10, 6, -17, 4, 12, -1, 24, 3, -16, 5, -3, 0, 0, 0, 27, 0]
   ),
-  [SILK_ROAD]: route(
+  [SILK_ROAD]: route2(
     18,
     "Silk Road",
     "silk-road",
@@ -11543,7 +11632,7 @@ var journeys = {
     [0, 63, 127, 103, 201, 88, 154, 67, 41, 14, 28, 76, 54, 97, 113, 240, 116, 94, 45, 31, 85, 37, 110, 48],
     [0, 35, -4, -33, 39, -19, 17, 53, 5, -13, 16, 31, -13, 29, -48, 12, -29, 24, 52, 34, -17, 22, -31, 0]
   ),
-  [CAPE_CAIRO]: route(
+  [CAPE_CAIRO]: route2(
     22,
     "Cape Town to Cairo",
     "cape-to-cairo",
@@ -11553,7 +11642,7 @@ var journeys = {
     [0, 35, 8, -25, 12, 41, -8, -13, 24, 6, -38, 24, 2, 43, 13, -19, 12, -32, 35, -27, 0, 33, 15, -31, 18, -8, 0]
   )
 };
-var journeyList = Object.values(journeys).filter((r3) => !sprintRoutes[r3.id]);
+var journeyList = Object.values(journeys).filter((r3) => !sprintRoutes[r3.id] && r3.id !== RINGS_JOURNEY);
 function district(data, s2) {
   const i2 = data.stops.findIndex((stop) => s2 < stop.s);
   if (i2 < 0) return data.stops.at(-1);
@@ -11563,6 +11652,7 @@ function district(data, s2) {
 }
 var smooth4 = (x) => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
 function journeySamples(data, count3, T2) {
+  if (data.id === RINGS_JOURNEY) return Array.from({ length: count3 + 1 }, (_, i2) => ringsCurves[data.id].getPointAt(i2 / count3));
   if (data.id === WILD) return coastSamples(data, count3, T2);
   const ds = data.length / count3, out = [new T2.Vector3()], { stops, id } = data;
   let k = 0;
@@ -11749,15 +11839,17 @@ var courses = tours.concat(
   lava,
   ...Object.values(gpCourses).filter((c2) => c2.id !== MONACO),
   ...Object.values(capitals).filter((c2) => c2.id > 31),
-  ...Object.values(journeys).filter((c2) => c2.id >= 39),
+  ...Object.values(journeys).filter((c2) => c2.id >= 39 && c2.id < RINGS),
   north,
   eight,
   pamplona,
   santa,
-  monaco
+  monaco,
+  ringsRoutes[RINGS],
+  ringsRoutes[RINGS_JOURNEY]
 );
 var tourIds = courses.map((_, i2) => i2).filter((i2) => i2 !== 5 && i2 !== 6);
-var menuIds = [...tourIds.filter((i2) => !expeditions[i2]?.journey), 5, 6];
+var menuIds = [...tourIds.filter((i2) => !expeditions[i2]?.journey && i2 !== RINGS_JOURNEY), 5, 6];
 var isClassic = (id) => id === 5 || id === 6;
 var trackId = (track2, night3) => Number.isInteger(track2) && courses[track2] ? track2 : night3 ? 6 : 5;
 var nick = (s2) => String(s2 || "").toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 12);
@@ -11785,9 +11877,9 @@ import * as T from "./three.js";
 // docs/round.js
 import {
   BoxGeometry,
-  Vector3
+  Vector3 as Vector32
 } from "./three.js";
-var _tempNormal = new Vector3();
+var _tempNormal = new Vector32();
 function getUv(faceDirVector, normal, uvAxis, projectionAxis, radius, sideLength) {
   const totArcLength = 2 * Math.PI * radius / 4;
   const centerLength = Math.max(sideLength - 2 * radius, 0);
@@ -11815,14 +11907,14 @@ var RoundedBoxGeometry = class extends BoxGeometry {
     this.attributes.position = geometry2.attributes.position;
     this.attributes.normal = geometry2.attributes.normal;
     this.attributes.uv = geometry2.attributes.uv;
-    const position = new Vector3();
-    const normal = new Vector3();
-    const box2 = new Vector3(width, height, depth).divideScalar(2).subScalar(radius);
+    const position = new Vector32();
+    const normal = new Vector32();
+    const box2 = new Vector32(width, height, depth).divideScalar(2).subScalar(radius);
     const positions = this.attributes.position.array;
     const normals = this.attributes.normal.array;
     const uvs = this.attributes.uv.array;
     const faceTris = positions.length / 6;
-    const faceDirVector = new Vector3();
+    const faceDirVector = new Vector32();
     const halfSegmentSize = 0.5 / segments;
     for (let i2 = 0, j = 0; i2 < positions.length; i2 += 3, j += 2) {
       position.fromArray(positions, i2);
@@ -13199,7 +13291,7 @@ function renderer(canvas, forceSoftware = false) {
 // docs/track.js
 var day = new T.CatmullRomCurve3([[0, 0], [0, -38], [19, -76], [57, -89], [96, -73], [135, -69], [173, -85], [210, -75], [228, -40], [215, 0], [169, 15], [137, 51], [91, 79], [42, 81], [7, 57], [0, 29]].map(([x, z]) => V(x, 0, z)), true);
 var dark = new T.CatmullRomCurve3([[0, 0], [0, -52], [-26, -104], [10, -143], [57, -115], [77, -64], [113, -45], [153, -74], [158, -132], [203, -147], [246, -104], [226, -55], [191, -15], [207, 33], [174, 76], [122, 58], [91, 39], [60, 52], [27, 66], [3, 50], [0, 26]].map(([x, z]) => V(x, 0, z)), true);
-var curves = courses.map(({ path: path4, journey }, id) => journey || northern[id] || expeditions[id] ? {} : path4 ? new T.CatmullRomCurve3(path4.map(([x, n, h = 0]) => V(x, h, -n)), true) : id === 5 ? day : dark);
+var curves = courses.map(({ path: path4, journey }, id) => ringsCurves[id] ?? (journey || northern[id] || expeditions[id] ? {} : path4 ? new T.CatmullRomCurve3(path4.map(([x, n, h = 0]) => V(x, h, -n)), true) : id === 5 ? day : dark));
 var length;
 var current;
 var openRoad;
@@ -13259,11 +13351,11 @@ function chooseTrack(id) {
   if (current === NORTH) count = northern[current].length / 2;
   if (current === NED) count = 8192;
   if (courses[current].city) count = 6144;
-  const curve = curves[current];
-  curve.arcLengthDivisions = courses[current].city ? 12e3 : current === RING || gpCourses[current] || current === NED ? 8192 : 2e3;
-  length = northern[current]?.length ?? (trip ? trip.length : current === RING ? 20832 : gpCourses[current]?.length || ukCourses[current]?.length || (current === GREAT_OCEAN ? greatOcean.length : journeys[current]?.length || curve.getLength()));
-  if (!paths.has(curve)) {
-    path2 = current === NORTH ? coastSamples(northern[current], count, T) : trip ? expeditionSamples(trip, T) : openRoad ? journeySamples(journeys[current], count, T) : current === GREAT_OCEAN ? coastSamples2(count, T) : Array.from({ length: count }, (_, i2) => curve.getPointAt(i2 / count));
+  const curve2 = curves[current];
+  curve2.arcLengthDivisions = ringsCurves[current] ? 8192 : courses[current].city ? 12e3 : current === RING || gpCourses[current] || current === NED ? 8192 : 2e3;
+  length = northern[current]?.length ?? (trip ? trip.length : current === RING ? 20832 : gpCourses[current]?.length || ukCourses[current]?.length || (current === GREAT_OCEAN ? greatOcean.length : journeys[current]?.length || curve2.getLength()));
+  if (!paths.has(curve2)) {
+    path2 = current === NORTH ? coastSamples(northern[current], count, T) : trip ? expeditionSamples(trip, T) : openRoad ? journeySamples(journeys[current], count, T) : current === GREAT_OCEAN ? coastSamples2(count, T) : Array.from({ length: count }, (_, i2) => curve2.getPointAt(i2 / count));
     ramps = [];
     lip = Infinity;
     peak = null;
@@ -13301,7 +13393,7 @@ function chooseTrack(id) {
       }
     }
     if (ukCourses[current] || gpCourses[current]) {
-      const scale = courses[current].length / curve.getLength();
+      const scale = courses[current].length / curve2.getLength();
       path2.forEach((p) => {
         p.x *= scale;
         p.z *= scale;
@@ -13332,11 +13424,11 @@ function chooseTrack(id) {
         return smooth8[k].clone().lerp(smooth8[(k + 1) % count], (t - acc[k]) / (acc[k + 1] - acc[k]));
       });
       for (const e2 of [...data.stops, ...data.bridges]) {
-        let distance2 = Infinity;
+        let distance3 = Infinity;
         for (let j = 0; j < count; j++) {
           const d = (path2[j].x - e2.anchor[0]) ** 2 + (path2[j].z + e2.anchor[1]) ** 2;
-          if (d < distance2) {
-            distance2 = d;
+          if (d < distance3) {
+            distance3 = d;
             e2.s = j * length / count;
           }
         }
@@ -13382,8 +13474,8 @@ function chooseTrack(id) {
       if (openRoad) return -clamp3(roll * 9, -0.42, 0.42) * clamp3((d - 54) / 32);
       return -clamp3(roll * (courses[current]?.banks || 0), -0.245, 0.245) * clamp3((d - 32) / 21) * (1 - clamp3((27 - fordDistance(i2 / count * length)) / 12));
     });
-    paths.set(curve, { path: path2, turns, banks, slopes, lip, ramps, peak });
-  } else ({ path: path2, turns, banks, slopes, lip, ramps, peak } = paths.get(curve));
+    paths.set(curve2, { path: path2, turns, banks, slopes, lip, ramps, peak });
+  } else ({ path: path2, turns, banks, slopes, lip, ramps, peak } = paths.get(curve2));
   if (courses[current].city) length = courses[current].length;
 }
 function fordDistance(s2) {
@@ -13784,15 +13876,15 @@ var alphabet = {
   "?": "0e110102040004"
 };
 var letters = Object.fromEntries(Object.entries(alphabet).map(([c2, v]) => [c2, v.match(/../g).map((n) => parseInt(n, 16))]));
-function sign(parent, text2, w2, h, bg = 810068, ink45 = 16775653) {
+function sign(parent, text2, w2, h, bg = 810068, ink46 = 16775653) {
   const g = group(parent);
   const rect8 = (col2, x, y, d, e2, z) => quad(g, col2, [x, y, z], [d, y, z], [d, e2, z], [x, e2, z]);
   rect8(bg, -w2 / 2, -h / 2, w2 / 2, h / 2, 0);
   const inset = Math.min(h * 0.046, w2 * 0.022);
   const a2 = w2 / 2 - inset, b2 = h / 2 - inset;
   for (const j of [-1, 1]) {
-    rect8(ink45, -a2, j * b2, a2, j * (b2 - inset), 0.069);
-    rect8(ink45, j * a2, -b2, j * (a2 - inset), b2, 0.069);
+    rect8(ink46, -a2, j * b2, a2, j * (b2 - inset), 0.069);
+    rect8(ink46, j * a2, -b2, j * (a2 - inset), b2, 0.069);
   }
   const lines = String(text2).toUpperCase().replace(/Ø/g, "O").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/’/g, "'").split("\n");
   const verts = [], idx = [];
@@ -13816,7 +13908,7 @@ function sign(parent, text2, w2, h, bg = 810068, ink45 = 16775653) {
       }
     });
   });
-  if (idx.length) faces(g, ink45, verts, idx);
+  if (idx.length) faces(g, ink46, verts, idx);
   return batch(g);
 }
 
@@ -15097,7 +15189,7 @@ function arch(g, x, y, z, r3, h, c2) {
 function street(root) {
   const waves = [];
   const rand3 = seeded(724), home2 = Array.from({ length: 12 }, (_, i2) => facade(i2));
-  const tree5 = [0, 1, 2, 3].map(trees);
+  const tree6 = [0, 1, 2, 3].map(trees);
   const people2 = Array.from({ length: 7 }, (_, i2) => {
     const p = group();
     let z;
@@ -15127,7 +15219,7 @@ function street(root) {
       const garden3 = s2 < 59 || s2 > 1830 || s2 > 1029 && s2 < 1198 && k === 1;
       const landmark = s2 > 292 && s2 < 381 && k < 0 || s2 > 1366 && s2 < 1507 && k > 0 || s2 > 1670 && s2 < 1780 && k < 0;
       const wall3 = s2 > 1010 && s2 < 1260 && k === -1;
-      if (garden3 || wall3) stamp(root, tree5[Math.floor(rand3() * 4)], f.at(k * (15 + rand3() * 6)), yaw, 0.79 + rand3() * 0.44, 182);
+      if (garden3 || wall3) stamp(root, tree6[Math.floor(rand3() * 4)], f.at(k * (15 + rand3() * 6)), yaw, 0.79 + rand3() * 0.44, 182);
       if (!garden3 && !wall3 && !landmark) {
         const dist = plaza ? 26.67 : 13.51;
         const house2 = stamp(root, home2[Math.floor(rand3() * home2.length)], f.at(k * dist), yaw, 1, 210);
@@ -15243,20 +15335,20 @@ function arena2(root) {
   for (const k of sides2) {
     const gate6 = group(g, 0, 0, 62 * k);
     if (k > 0) gate6.rotation.y = PI2;
-    const portal2 = group(gate6);
-    box(portal2, 15849131, 0, 10.523, 0, 27.221, 6.62, 9.827);
-    box(portal2, stone, 0, 13.888, 0, 28.531, 0.513, 10.411);
-    box(portal2, tile, 0, 14.66, 0, 28.698, 1.148, 10.624);
-    for (let j = -3; j <= 3; j++) arch(portal2, j * 3.569, 9.963, 4.981, 0.873, 1.93, wine2);
+    const portal3 = group(gate6);
+    box(portal3, 15849131, 0, 10.523, 0, 27.221, 6.62, 9.827);
+    box(portal3, stone, 0, 13.888, 0, 28.531, 0.513, 10.411);
+    box(portal3, tile, 0, 14.66, 0, 28.698, 1.148, 10.624);
+    for (let j = -3; j <= 3; j++) arch(portal3, j * 3.569, 9.963, 4.981, 0.873, 1.93, wine2);
     for (const side of sides2) {
-      box(portal2, cream, side * 11.456, 3.414, 0, 4.394, 8.284, 9.97);
-      box(portal2, stone, side * 9.461, 6.682, 0, 3.91, 1.412, 9.821).rotation.z = -side * 0.851;
-      box(portal2, red5, side * 10.933, 1.221, 0, 3.897, 2.16, 10.061);
-      cyl(portal2, iron, side * 10.911, 16.827, 0, 0.068, 4.711, 0.074, 7);
-      box(portal2, red5, side * 10.911 + 1.704, 18.049, 0, 3.454, 1.95, 0.109);
-      box(portal2, gold7, side * 10.911 + 1.704, 18.049, 0.07, 3.454, 0.769, 0.067);
+      box(portal3, cream, side * 11.456, 3.414, 0, 4.394, 8.284, 9.97);
+      box(portal3, stone, side * 9.461, 6.682, 0, 3.91, 1.412, 9.821).rotation.z = -side * 0.851;
+      box(portal3, red5, side * 10.933, 1.221, 0, 3.897, 2.16, 10.061);
+      cyl(portal3, iron, side * 10.911, 16.827, 0, 0.068, 4.711, 0.074, 7);
+      box(portal3, red5, side * 10.911 + 1.704, 18.049, 0, 3.454, 1.95, 0.109);
+      box(portal3, gold7, side * 10.911 + 1.704, 18.049, 0.07, 3.454, 0.769, 0.067);
     }
-    batch(portal2);
+    batch(portal3);
     for (const side of sides2) {
       const p = sign(gate6, k < 0 ? "Pamplona" : "Plaza de Toros", 16.25, 2.31, red5, ivory);
       p.position.set(0, 8.8, side * 5.16);
@@ -15265,8 +15357,8 @@ function arena2(root) {
   }
 }
 function town(root) {
-  const hall = site(root, 340, -24.38, 0.81);
-  const g = group(hall);
+  const hall2 = site(root, 340, -24.38, 0.81);
+  const g = group(hall2);
   box(g, 15190178, 0, 8.131, -6.5, 33.61, 18.948, 13);
   for (let j = 0; j < 3; j++) {
     const y = j * 5.37;
@@ -15447,7 +15539,7 @@ var olive = [5337904, 5863725, 7902005, 8094770];
 var green3 = [3562805, 4680751, 4415530, 4548917];
 var chunkLength = 60;
 function heath(root, data) {
-  const { route: route2, stops, id, length: length2 } = data, irish = id === WILD, N = Math.ceil(length2 / chunkLength);
+  const { route: route3, stops, id, length: length2 } = data, irish = id === WILD, N = Math.ceil(length2 / chunkLength);
   const reserved = new Uint8Array(length2);
   function reserve2(s2, r3, mask2 = 3) {
     for (let i2 = floor(s2 - r3); i2 <= s2 + r3; i2++) {
@@ -15525,7 +15617,7 @@ function heath(root, data) {
         ix.push(i2, i2 + 1, j, j, i2 + 1, j + 1);
       }
     }
-    function tree5(k) {
+    function tree6(k) {
       const h = (irish ? 3.7 : 5.6) + random() * 2.9, lean = k * (0.27 + 0.54 * random()), bark3 = irish ? 5590073 : 9786165;
       branch(5523255, 0, -0.6, 0, lean * 0.35, h * 0.43, 0, 0.28, 0.19);
       branch(bark3, lean * 0.35, h * 0.41, 0, lean, h * 0.92, 0, 0.2, 0.09);
@@ -15610,7 +15702,7 @@ function heath(root, data) {
       let flock = 0;
       for (let s2 = start + 1; s2 < min(length2, start + chunkLength); s2 += 3) {
         if (reserved[s2] & landMask) continue;
-        const i2 = indexAt(data, s2), a2 = route2[i2], b2 = route2[i2 + 1], p = s2 - a2.s < b2.s - s2 ? a2 : b2;
+        const i2 = indexAt(data, s2), a2 = route3[i2], b2 = route3[i2 + 1], p = s2 - a2.s < b2.s - s2 ? a2 : b2;
         const sea11 = p.sea === k || p.sea === 2, high = p.height > 32, urban = p.kind === "town";
         const f = frame(s2), u = random(), x = 12.5 + random() * 2.34;
         if (!urban && blades() < 0.44) {
@@ -15629,7 +15721,7 @@ function heath(root, data) {
           continue;
         }
         if (!sea11 && !urban && choice > 0.72 && p.height < 40 && u < 0.41 && safe(centre3, 4.15) && !reserved[s2 + 3] && !reserved[s2 - 3]) {
-          tree5(k);
+          tree6(k);
           continue;
         }
         if (!sea11 && !urban && choice > 0.46 && choice < 0.77 && !high && (flock || u < 0.12)) {
@@ -15700,11 +15792,11 @@ function finish(root, s2, irish) {
   batch(g).range = 410;
 }
 function northLand(root, data) {
-  const { length: length2, route: route2, bridges: bridges5 } = data, irish = data.id === WILD, span2 = length2 / 120;
+  const { length: length2, route: route3, bridges: bridges5 } = data, irish = data.id === WILD, span2 = length2 / 120;
   const station5 = (s2) => irish ? s2 : wrap(s2);
   function vicinity(s2) {
     s2 = station5(s2);
-    const i2 = indexAt(data, s2), a2 = route2[i2], b2 = route2[i2 + 1];
+    const i2 = indexAt(data, s2), a2 = route3[i2], b2 = route3[i2 + 1];
     return s2 - a2.s <= b2.s - s2 ? a2 : b2;
   }
   const hints = [];
@@ -15769,7 +15861,7 @@ function northLand(root, data) {
     return g;
   }
   function edge2(f, s2, k) {
-    const i2 = indexAt(data, station5(s2)), a2 = route2[i2], b2 = route2[i2 + 1], t = smooth5((station5(s2) - a2.s) / (b2.s - a2.s));
+    const i2 = indexAt(data, station5(s2)), a2 = route3[i2], b2 = route3[i2 + 1], t = smooth5((station5(s2) - a2.s) / (b2.s - a2.s));
     const coast2 = (p) => seaAt(p, k) ? 1 : 0;
     const wet = coast2(a2) * (1 - t) + coast2(b2) * t;
     const w2 = shore(a2) * (1 - t) + shore(b2) * t;
@@ -15863,8 +15955,8 @@ function rect(p, c2, x, y, z, w2, h) {
   const l = x - w2 * 0.5, r3 = x + w2 * 0.5, b2 = y - h * 0.5, t = y + h * 0.5;
   quad(p, c2, [l, b2, z], [r3, b2, z], [r3, t, z], [l, t, z]);
 }
-function lettering(p, label6, x, y, z, w2, h, bg, ink45) {
-  const { v, idx } = sign(null, label6, w2, h, bg, ink45).data, coords = [], colors = [];
+function lettering(p, label6, x, y, z, w2, h, bg, ink46) {
+  const { v, idx } = sign(null, label6, w2, h, bg, ink46).data, coords = [], colors = [];
   for (let i2 = 0; i2 < v.length; i2 += 11) {
     coords.push([v[i2], v[i2 + 1], v[i2 + 2] * 0.24]);
     colors.push(v[i2 + 6] << 16 | v[i2 + 7] << 8 | v[i2 + 8]);
@@ -16131,16 +16223,16 @@ function wrap2(name, stamp2) {
   const alt = wildPassport[stamp2 - 1];
   if (gaeltacht.has(stamp2) && Math.max(name.length, alt.length) <= 15) return alt + "\n" + name;
   if (name.length < 15) return name;
-  const places2 = [...name.matchAll(/ /g)].map((m) => m.index);
-  if (!places2.length) return name;
+  const places3 = [...name.matchAll(/ /g)].map((m) => m.index);
+  if (!places3.length) return name;
   const mid = name.length / 2;
-  const i2 = places2.reduce((a2, b2) => Math.abs(mid - a2) < Math.abs(mid - b2) ? a2 : b2);
+  const i2 = places3.reduce((a2, b2) => Math.abs(mid - a2) < Math.abs(mid - b2) ? a2 : b2);
   return name.slice(0, i2) + "\n" + name.slice(i2 + 1);
 }
-function nameplate(board5, text2, w2, h, bg, ink45) {
-  if (!/[áéíóú]/i.test(text2)) return sign(board5, text2, w2, h, bg, ink45);
+function nameplate(board5, text2, w2, h, bg, ink46) {
+  if (!/[áéíóú]/i.test(text2)) return sign(board5, text2, w2, h, bg, ink46);
   const g = group(board5), lines = text2.split("\n");
-  lettering(g, text2, 0, 0, 0, w2, h, bg, ink45);
+  lettering(g, text2, 0, 0, 0, w2, h, bg, ink46);
   lines.forEach((line8, j) => {
     const x = Math.min(w2 * 0.91 / (line8.length * 6 - 1), h * 0.113 / lines.length);
     const y = Math.min(h * 0.1 / lines.length, x * 1.43);
@@ -16148,7 +16240,7 @@ function nameplate(board5, text2, w2, h, bg, ink45) {
     const rise = Math.min(0.74 * y, h * 0.405 - top);
     for (const m of line8.matchAll(/[áéíóú]/ig)) {
       const a2 = (m.index * 6 - 3 * (line8.length - 1)) * x;
-      quad(g, ink45, [a2 - x, top + 0.01, 0.03], [a2, top + 0.01, 0.03], [a2 + x, top + rise, 0.03], [a2, top + rise, 0.03]);
+      quad(g, ink46, [a2 - x, top + 0.01, 0.03], [a2, top + 0.01, 0.03], [a2 + x, top + rise, 0.03], [a2, top + rise, 0.03]);
     }
   });
   return batch(g);
@@ -16180,7 +16272,7 @@ function wildSigns(root, stops) {
 }
 
 // docs/northsigns.js
-var places = {
+var places2 = {
   "Muir of Ord": "Am Bl\xE0r Dubh",
   Contin: "Cunndainn",
   Garve: "Gairbh",
@@ -16242,7 +16334,7 @@ function rect2(g, c2, x, y, w2, h, z = 0.15) {
 function triangle(g, c2, x, y, w2, h, z = 0.15) {
   faces(g, c2, [[x - w2 / 2, y, z], [x + w2 / 2, y, z], [x, y + h, z]], [0, 1, 2]);
 }
-function words(g, label6, x, y, w2, h, ink45, fit = label6.length, z = 0.155) {
+function words(g, label6, x, y, w2, h, ink46, fit = label6.length, z = 0.155) {
   const line8 = label6.toUpperCase(), cols = 6 * line8.length - 1;
   const width = w2 * cols / (fit * 6 - 1), dx = Math.min(width * 0.91 / cols, h * 0.113), dy = Math.min(h * 0.1, dx * 1.43);
   const { v } = sign(null, label6, width, h).data, verts = [], idx = [];
@@ -16254,9 +16346,9 @@ function words(g, label6, x, y, w2, h, ink45, fit = label6.length, z = 0.155) {
   }
   for (let i2 = 0; i2 < line8.length; i2++) if (/[ÀÈÌÒÙ]/.test(line8[i2])) {
     const a2 = x + (i2 * 6 + 2.5 - cols / 2) * dx, b2 = y + dy * 3.88;
-    quad(g, ink45, [a2, b2, z], [a2 + 1.25 * dx, b2, z], [a2 - 0.45 * dx, b2 + 1.45 * dy, z], [a2 - 1.83 * dx, b2 + 1.45 * dy, z]);
+    quad(g, ink46, [a2, b2, z], [a2 + 1.25 * dx, b2, z], [a2 - 0.45 * dx, b2 + 1.45 * dy, z], [a2 - 1.83 * dx, b2 + 1.45 * dy, z]);
   }
-  faces(g, ink45, verts, idx);
+  faces(g, ink46, verts, idx);
 }
 function post(root, s2, side, w2, y, one = false) {
   const f = frame(s2), g = along(root, s2, side * (10 + w2 * 0.5));
@@ -16277,36 +16369,36 @@ function post(root, s2, side, w2, y, one = false) {
   }
   return g;
 }
-function panel2(root, s2, side, w2, h, bg, ink45) {
+function panel2(root, s2, side, w2, h, bg, ink46) {
   const y = (side < 0 ? 0.83 : 1.55) + h * 0.5, g = post(root, s2, side, w2, y);
   box(g, iron2, 0, y, 0, w2, h, 0.14);
   rect2(g, bg, 0, y, w2, h, 0.08);
   for (const k of sides4) {
-    rect2(g, ink45, 0, y + k * (h * 0.5 - 0.135), w2 - 0.18, 0.09, 0.107);
-    rect2(g, ink45, k * (w2 * 0.5 - 0.135), y, 0.09, h - 0.18, 0.107);
+    rect2(g, ink46, 0, y + k * (h * 0.5 - 0.135), w2 - 0.18, 0.09, 0.107);
+    rect2(g, ink46, k * (w2 * 0.5 - 0.135), y, 0.09, h - 0.18, 0.107);
   }
   return group(g, 0, y, 0);
 }
 function place(root, s2, side, name) {
-  const gd = places[name], n = Math.max(gd?.length || 0, name.length), w2 = clamp3(1.05 + n * 0.65, 5.3, 11.7);
+  const gd = places2[name], n = Math.max(gd?.length || 0, name.length), w2 = clamp3(1.05 + n * 0.65, 5.3, 11.7);
   const g = panel2(root, s2, side, w2, gd ? 3.04 : 1.95, white7, black4);
   if (gd) words(g, gd, 0, 0.52, w2 - 0.35, 1.28, green4, n);
   words(g, name, 0, gd ? -0.59 : 0, w2 - 0.35, 1.28, black4, n);
   batch(g.parent).range = 194;
 }
-function arrow2(g, x, dir, ink45 = white7) {
+function arrow2(g, x, dir, ink46 = white7) {
   const q2 = group(g, x, 0, 0);
   q2.rotation.z = -dir * Math.PI / 2;
-  rect2(q2, ink45, 0, -0.26, 0.22, 0.98);
-  triangle(q2, ink45, 0, 0.16, 0.96, 0.63);
+  rect2(q2, ink46, 0, -0.26, 0.22, 0.98);
+  triangle(q2, ink46, 0, 0.16, 0.96, 0.63);
 }
 function direction(root, s2, side, name, road9) {
-  const primary = ["A835", "A9", "A99"].includes(road9), ink45 = primary ? white7 : black4;
-  const gd = places[name], n = Math.max(gd?.length || 0, name.length);
-  const w2 = clamp3(2.7 + 0.61 * n, 7.6, 11.8), g = panel2(root, s2, side, w2, gd ? 3.85 : 3.04, primary ? green4 : white7, ink45);
-  arrow2(g, -w2 * 0.5 + 1, 0, ink45);
+  const primary = ["A835", "A9", "A99"].includes(road9), ink46 = primary ? white7 : black4;
+  const gd = places2[name], n = Math.max(gd?.length || 0, name.length);
+  const w2 = clamp3(2.7 + 0.61 * n, 7.6, 11.8), g = panel2(root, s2, side, w2, gd ? 3.85 : 3.04, primary ? green4 : white7, ink46);
+  arrow2(g, -w2 * 0.5 + 1, 0, ink46);
   if (gd) words(g, gd, 0.79, 1.02, w2 - 2, 1.15, primary ? gold9 : green4, n);
-  words(g, name, 0.79, gd ? -0.06 : 0.52, w2 - 2, 1.15, ink45, n);
+  words(g, name, 0.79, gd ? -0.06 : 0.52, w2 - 2, 1.15, ink46, n);
   words(g, road9, 0.79, gd ? -1.1 : -0.6, w2 - 2, 1.15, primary ? gold9 : black4);
   batch(g.parent).range = 199;
 }
@@ -17937,16 +18029,16 @@ function cabin(g) {
   box(g, slate2, 0, 4, 0, 1.18, 0.62, 3.24);
 }
 function fastnet(g) {
-  const lead3 = 4670024, stone19 = 13814197;
+  const lead3 = 4670024, stone20 = 13814197;
   for (let i2 = 0; i2 < 5; i2++) {
     const x = 6 * i2 - 10, h = [3, 8, 12, 17, 7][i2];
     reef(g, x, h, i2 % 2 * 3, 8, h + 3, 9, shale[2], shale, i2 + 341);
   }
   cyl(g, lead3, 8, 19, 2, 3.66, 4.2, 3.29, 10);
-  cyl(g, stone19, -3, 14, 1, 6.1, 10, 4.1, 18);
-  cyl(g, stone19, -3, 29, 1, 4.1, 20, 3.22, 18);
+  cyl(g, stone20, -3, 14, 1, 6.1, 10, 4.1, 18);
+  cyl(g, stone20, -3, 29, 1, 4.1, 20, 3.22, 18);
   for (let j = 0; j < 4; j++) box(g, dark2, -3, 20.8 + j * 4.6, 5.02 - j * 0.2, 0.9, 1.67, 0.25);
-  cyl(g, stone19, -3, 39, 1, 3.22, 1.81, 4.67, 18);
+  cyl(g, stone20, -3, 39, 1, 3.22, 1.81, 4.67, 18);
   cyl(g, lead3, -3, 40.21, 1, 4.74, 0.71, 4.72, 18);
   cyl(g, lead3, -3, 40.93, 1, 3.29, 1.11, 3.29, 18);
   cyl(g, 16768902, -3, 43.44, 1, 2.81, 4.02, 2.81, 18, -1);
@@ -18147,7 +18239,7 @@ function countryHouse(g, bantry = false) {
   for (let x of [-3, -1, 1, 3]) cyl(g, white10, x, 2.15, 8, 0.26, 4.2, 0.26, 8);
   for (let k of both7) for (let i2 = 0; i2 < 4; i2++) ball(g, i2 % 2 ? 3433014 : 5276732, k * (6 + i2 * 2.67), 0.23, 9, 1.71, 1.4, 1.85, 0, 7);
 }
-function village2(g, variant = 0, title2 = "") {
+function village2(g, variant = 0, title3 = "") {
   const walls = [14771538, 6270635, 16040029, 11748210, 8698586, 14782806, 15325095];
   for (let j = 0; j < 3; j++) {
     const c2 = walls[(j + variant) % walls.length], trim3 = j % 2 ? 2118473 : 6959162;
@@ -18162,7 +18254,7 @@ function village2(g, variant = 0, title2 = "") {
       box(p, white10, k * 2.66, 4.16, 3.16, 1.64, 0.17, 0.28);
       box(p, trim3, k * 3.94, 1.02, 3.16, 0.31, 2.26, 0.32);
     }
-    if (j === 1 && title2) lettering(p, title2, 0, 2.77, 3.51, 7.9, 0.95, trim3, white10);
+    if (j === 1 && title3) lettering(p, title3, 0, 2.77, 3.51, 7.9, 0.95, trim3, white10);
     if ((variant + j) % 3 === 1) {
       for (let i2 = 0; i2 < 11; i2++) {
         const col2 = i2 % 2 ? white10 : trim3;
@@ -18479,10 +18571,10 @@ var ash5 = 7629404;
 var blue5 = 2258861;
 var gold12 = 16757057;
 function wildSouth(root, stops) {
-  const places2 = /* @__PURE__ */ new Map(), cache8 = /* @__PURE__ */ new Map(), updates = [], created = /* @__PURE__ */ new Set();
-  for (const p of stops) if (["Clare", "Limerick", "Kerry", "Cork"].includes(p.county)) places2.set(p.passport || p.name, p);
+  const places3 = /* @__PURE__ */ new Map(), cache8 = /* @__PURE__ */ new Map(), updates = [], created = /* @__PURE__ */ new Set();
+  for (const p of stops) if (["Clare", "Limerick", "Kerry", "Cork"].includes(p.county)) places3.set(p.passport || p.name, p);
   function at(id, draw, open = 24) {
-    const p = places2.get(id);
+    const p = places3.get(id);
     if (!p) return;
     created.add(id);
     p.open = Math.max(open, p.open || 0);
@@ -18543,7 +18635,7 @@ function wildSouth(root, stops) {
     }
     draw({ p, art, live, boat: boat4, island: island4, surfLine });
   }
-  const scene2 = { at, places: places2, created };
+  const scene2 = { at, places: places3, created };
   clare(scene2);
   kerry(scene2);
   cork(scene2);
@@ -18841,9 +18933,9 @@ function cork({ at }) {
     boat4(37, 12, sunSails);
   }, 40);
 }
-function villages({ at, places: places2, created }) {
+function villages({ at, places: places3, created }) {
   let k = 0;
-  for (const [id, p] of places2) {
+  for (const [id, p] of places3) {
     if (created.has(id)) continue;
     if ([107, 111, 112, 125, 127, 128, 131, 140, 141, 186].includes(id)) {
       at(id, ({ art, boat: boat4 }) => {
@@ -18991,22 +19083,22 @@ function battlements(p, x, y, z, w2, d, c2) {
     for (let i2 = 1; i2 < nd; i2++) box(p, c2, x + s2 * w2 / 2, y + 0.39, z + (i2 / nd - 0.5) * d, 0.69, 1.31, 1.18);
   }
 }
-function turret(p, x, y, z, r3, h, c2, spire2 = 0) {
+function turret(p, x, y, z, r3, h, c2, spire3 = 0) {
   cyl(p, c2, x, y + h * 0.5, z, r3, h, r3, 12);
   cyl(p, c2, x, y + h - 1.2, z, r3, 0.94, r3 + 0.4, 12);
   cyl(p, c2, x, y + h - 0.4, z, r3 + 0.4, 0.85, r3 + 0.4, 12);
   for (let i2 = 0; i2 < 10; i2++) {
     const a2 = i2 * TAU / 10;
-    if (!spire2) box(p, c2, x + Math.sin(a2) * r3, y + h + 0.55, z + Math.cos(a2) * r3, r3 * 0.36, 1.13, 0.68).rotation.y = a2;
+    if (!spire3) box(p, c2, x + Math.sin(a2) * r3, y + h + 0.55, z + Math.cos(a2) * r3, r3 * 0.36, 1.13, 0.68).rotation.y = a2;
     if (i2 % 2 === 0 && h >= 5) for (let j = 3; j < h - 1; j += 4) {
       box(p, glass6, x + Math.sin(a2) * r3 * 0.98, y + h - j, z + Math.cos(a2) * r3 * 0.98, r3 * 0.32, 1.75, 0.12).rotation.y = a2;
     }
   }
-  if (spire2) {
+  if (spire3) {
     cyl(p, slate5, x, y + h + 0.59, z, r3 + 0.57, 1.31, r3 + 0.21, 12);
-    cyl(p, slate5, x, y + h + 1 + spire2 / 2, z, r3 + 0.23, spire2, 0.14, 12);
-    cyl(p, slate5, x, y + h + spire2 + 2, z, 0.075, 2, 0.055, 5);
-    ball(p, brass, x, y + h + spire2 + 2.1, z, 0.24, 0.24, 0.24, 0, 7);
+    cyl(p, slate5, x, y + h + 1 + spire3 / 2, z, r3 + 0.23, spire3, 0.14, 12);
+    cyl(p, slate5, x, y + h + spire3 + 2, z, 0.075, 2, 0.055, 5);
+    ball(p, brass, x, y + h + spire3 + 2.1, z, 0.24, 0.24, 0.24, 0, 7);
   }
 }
 function ness(p) {
@@ -19953,11 +20045,11 @@ function bridge(root, { name, s: s2, span: span2, height }) {
     a2.rotation.y = frame(s2 + d).yaw;
     return a2;
   };
-  const kessock = name === "Kessock Bridge", kylesku = name === "Kylesku Bridge", stone19 = name === "Laxford Bridge";
-  const n = kessock || kylesku ? 2 : stone19 ? 3 : 6, step = span2 / n;
+  const kessock = name === "Kessock Bridge", kylesku = name === "Kylesku Bridge", stone20 = name === "Laxford Bridge";
+  const n = kessock || kylesku ? 2 : stone20 ? 3 : 6, step = span2 / n;
   for (let j = 0; j < n; j++) {
     const d = (j - (n - 1) * 0.5) * step, a2 = trial(d, 0, -depth);
-    if (stone19) {
+    if (stone20) {
       box(a2, 8746341, 0, depth * 0.42, 0, 16.5, depth * 0.86, 3.47);
       for (const k of both12) for (let i2 = 0; i2 < 12; i2++) {
         const pt = (i3, r3) => [k * 8.63, depth - 9 + r3 * Math.sin(i3 * Math.PI / 12), step * 0.5 + r3 * Math.cos(i3 * Math.PI / 12)];
@@ -19986,12 +20078,12 @@ function bridge(root, { name, s: s2, span: span2, height }) {
   }
   for (const k of both12) for (let j = 0; j < 16; j++) {
     const d = -span2 * 0.5 + j * span2 / 16;
-    rod(g, stone19 ? 9468520 : kessock ? steel2 : concrete, at(d, 9.4 * k, -0.98), at(d + span2 / 16, 9.4 * k, -0.98), 0.83, 0, 5);
+    rod(g, stone20 ? 9468520 : kessock ? steel2 : concrete, at(d, 9.4 * k, -0.98), at(d + span2 / 16, 9.4 * k, -0.98), 0.83, 0, 5);
   }
   batch(g);
   g.range = 450;
 }
-function pavement(root, s2, width, side, city2 = false) {
+function pavement(root, s2, width, side, city3 = false) {
   const p = frame(s2).pos, g = group(root, ...p.toArray()), iron28 = 1783100;
   const at = (u, x, y) => frame(s2 + u).at(x * side, y).sub(p).toArray();
   const n = Math.ceil(width / 2.4), h = width / n;
@@ -20007,7 +20099,7 @@ function pavement(root, s2, width, side, city2 = false) {
     const d = width * 0.5 * k;
     quad(g, 7958625, at(d, 9.37, 0.16), at(d, 20.8, 0.14), at(d, 20.8, -3.55), at(d, 9.37, -3.55));
   }
-  const count3 = city2 ? 7 : 2;
+  const count3 = city3 ? 7 : 2;
   for (let i2 = 0; i2 < count3; i2++) {
     const u = (i2 - (count3 - 1) / 2) * (width - 8) / (count3 - 1), f = frame(s2 + u);
     const lamp5 = group(g, ...at(u, 11.23, 0));
@@ -20020,7 +20112,7 @@ function pavement(root, s2, width, side, city2 = false) {
     if (i2 === count3 - 1) continue;
     const bench3 = group(g, ...at(u + 4.12, 12, 0.15));
     bench3.rotation.y = f.yaw;
-    if (i2 % 2 && city2) {
+    if (i2 % 2 && city3) {
       for (const j of [-1, 1]) box(bench3, iron28, 0, 0.45, j * 1.47, 1.02, 0.96, 0.21);
       box(bench3, 7949876, 0, 0.94, 0, 1.27, 0.28, 4.19);
       box(bench3, 7949876, side * 0.56, 1.47, 0, 0.19, 0.99, 4.17);
@@ -20136,11 +20228,11 @@ function highlands(root, stops) {
   landmark("Berriedale", -26, 10, 5, 4.41, candlesticks);
   landmark("The Emigrants", -18, 5, 5, 0.89, emigrants, { scale: 1.24 });
   landmark("Golspie", 48, 16, 14, 18, (g) => {
-    const stone19 = 8088937;
-    box(g, stone19, 0, 4, 0, 7, 8.12, 6.8);
+    const stone20 = 8088937;
+    box(g, stone20, 0, 4, 0, 7, 8.12, 6.8);
     for (const y of [0.91, 8.1]) box(g, 10654084, 0, y, 0, 7.9, 1.21, 7.82);
-    cyl(g, stone19, 0, 11.73, 0, 2.46, 7.42, 1.12, 7);
-    ball(g, stone19, 0, 16.41, 0, 0.91, 1.28, 1.11, 0, 7);
+    cyl(g, stone20, 0, 11.73, 0, 2.46, 7.42, 1.12, 7);
+    ball(g, stone20, 0, 16.41, 0, 0.91, 1.28, 1.11, 0, 7);
   });
   landmark("Carn Liath", -26, 10, 10, 1.34, (g) => broch(g));
   landmark("Dunrobin Castle", -46, 25, 21, 1.48, dunrobin);
@@ -20405,17 +20497,17 @@ function trackside(root, s2, x, h = 0) {
   return g;
 }
 function boards(root, id, p) {
-  for (const [s2, title2] of gpCourses[id].corners) {
+  for (const [s2, title3] of gpCourses[id].corners) {
     const side = bend(s2) < 0 ? 1 : -1;
     for (let j = 0; j < 3; j++) {
       if (j && Math.abs(bend(s2)) < 4e-3) continue;
-      const w2 = j ? 2.35 : Math.max(5, title2.length * 0.92), h = j ? 1.55 : 2.18;
-      const g = along(root, s2 - [132, 80, 40][j], (title2 === "Raidillon" ? 1 : side) * (11.18 + w2 / 2));
+      const w2 = j ? 2.35 : Math.max(5, title3.length * 0.92), h = j ? 1.55 : 2.18;
+      const g = along(root, s2 - [132, 80, 40][j], (title3 === "Raidillon" ? 1 : side) * (11.18 + w2 / 2));
       for (const k of [-1, 1]) box(g, steel3, k * w2 * 0.32, 0.8, 0, 0.13, 4, 0.16);
       box(g, slate7, 0, 2.3, 0, w2 + 0.17, h + 0.16, 0.17);
       batch(g);
       g.range = 185;
-      label(g, j ? j === 1 ? "80" : "40" : title2, 0, 2.3, 0.1, w2, h, j ? white16 : p.accent, j ? navy6 : white16, 185);
+      label(g, j ? j === 1 ? "80" : "40" : title3, 0, 2.3, 0.1, w2, h, j ? white16 : p.accent, j ? navy6 : white16, 185);
     }
   }
 }
@@ -20690,14 +20782,14 @@ function lombardy(root, p, model5, moves, view2) {
   for (let k = 0; k < 3; k++) cyl(win, [white16, gold14, red13][k], 1.9 * k - 0.9, 9.64, 0, 0.72, k === 1 ? 1.52 : 1.21, 0.72, 8);
   batch(win);
   label(win, "MONZA", 1, 8.09, 4.18, 7.55, 1.53, red13);
-  const tower9 = trackside(root, 148, 18);
-  cyl(tower9, cream5, 0, 6.8, 0, 2, 19, 1.42, 9);
-  cyl(tower9, white16, 0, 16, 0, 4.72, 0.63, 4.72, 12);
-  cyl(tower9, glass7, 0, 17.6, 0, 4.24, 2.75, 4.72, 12);
-  cyl(tower9, white16, 0, 19.31, 0, 5, 0.62, 5, 12);
-  rod(tower9, white16, [0, 19, 0], [0, 24, 0], 0.15, 0, 6);
-  batch(tower9);
-  label(tower9, "MONZA", 0, 14, 2.6, 7.5, 1.83, p.accent);
+  const tower10 = trackside(root, 148, 18);
+  cyl(tower10, cream5, 0, 6.8, 0, 2, 19, 1.42, 9);
+  cyl(tower10, white16, 0, 16, 0, 4.72, 0.63, 4.72, 12);
+  cyl(tower10, glass7, 0, 17.6, 0, 4.24, 2.75, 4.72, 12);
+  cyl(tower10, white16, 0, 19.31, 0, 5, 0.62, 5, 12);
+  rod(tower10, white16, [0, 19, 0], [0, 24, 0], 0.15, 0, 6);
+  batch(tower10);
+  label(tower10, "MONZA", 0, 14, 2.6, 7.5, 1.83, p.accent);
   const bank = along(root, 3219, 0, 1.35);
   bank.range = 390;
   const v = (x, z, h) => [x, 8.4 + (0.22 + 1e-3 * x) * z + h, z + x * x * 192e-5];
@@ -20921,23 +21013,23 @@ function festival(root, view2, moves, p) {
   }
 }
 function blossoms(root, view2) {
-  const tree5 = group();
-  cyl(tree5, 6375224, 0, 0.65, 0, 0.51, 10, 0.37, 7);
+  const tree6 = group();
+  cyl(tree6, 6375224, 0, 0.65, 0, 0.51, 10, 0.37, 7);
   for (const k of [-1, 1]) {
-    rod(tree5, 6375224, [0, 3, 0], [3.7 * k, 7, 1], 0.29, 0, 6);
-    ball(tree5, 15634090, k * 3.2, 7.46, 0.3, 3.95, 2.8, 3.6, 0.02, 7);
-    ball(tree5, 16761037, k * 2.72, 8.53, -1.2, 3.26, 2.68, 3.31, 0.02, 7);
-    ball(tree5, 16756159, k * 1.71, 7.08, 2.94, 2.72, 2.04, 2.51, 0.02, 7);
+    rod(tree6, 6375224, [0, 3, 0], [3.7 * k, 7, 1], 0.29, 0, 6);
+    ball(tree6, 15634090, k * 3.2, 7.46, 0.3, 3.95, 2.8, 3.6, 0.02, 7);
+    ball(tree6, 16761037, k * 2.72, 8.53, -1.2, 3.26, 2.68, 3.31, 0.02, 7);
+    ball(tree6, 16756159, k * 1.71, 7.08, 2.94, 2.72, 2.04, 2.51, 0.02, 7);
   }
-  ball(tree5, 16766935, 0, 9.54, 0, 4.78, 2.85, 4.5, 0.02, 8);
-  batch(tree5);
+  ball(tree6, 16766935, 0, 9.54, 0, 4.78, 2.85, 4.5, 0.02, 8);
+  batch(tree6);
   for (const [s2, k] of [[355, 1], [1430, -1], [3130, -1], [4190, 1], [5540, -1]]) {
     view2.push([s2, 80]);
     for (let j = -4; j <= 4; j++) {
       const g = trackside(root, s2 + j * 14, k * (s2 === 5540 ? 44 : 23 + Math.cos(j) * 2), -1);
       g.scale.setScalar(1.05 + 0.21 * Math.sin(j * 4.1));
       g.rotation.y += j;
-      g.data = tree5.data;
+      g.data = tree6.data;
       g.range = 235;
     }
   }
@@ -21543,8 +21635,8 @@ var light6 = 16771410;
 var { sin: sin13, cos: cos13, abs: abs6 } = Math;
 function warning2(root, s2, k) {
   const g = group(root);
-  for (const distance2 of [33, 24, 15]) {
-    const a2 = along(g, s2 - distance2, 8.7 * k);
+  for (const distance3 of [33, 24, 15]) {
+    const a2 = along(g, s2 - distance3, 8.7 * k);
     a2.rotateY(-k * 0.34);
     box(a2, coal2, 0, 1.92, 0, 0.28, 3.84, 0.28);
     box(a2, coal2, 0, 3.5, 0, 2.36, 2.36, 0.32).rotation.z = 0.785;
@@ -21893,11 +21985,11 @@ function suspension(root) {
   for (const [a2, b2] of bridges2) {
     const g = group(root), n = Math.round((b2 - a2) / 7), h = (b2 - a2) / n;
     const truss2 = a2 > 3e3 || a2 === 1022, gate6 = Math.round(0.21 * n), height = truss2 ? 9.5 : 16.3;
-    const pillar2 = (i2) => i2 === gate6 || i2 === n - gate6;
+    const pillar3 = (i2) => i2 === gate6 || i2 === n - gate6;
     const top = (i2) => height * (1 - (i2 <= gate6 ? 0.89 * (gate6 - i2) / gate6 : i2 >= n - gate6 ? 0.89 * (i2 - n + gate6) / gate6 : 0.8 * (1 - ((2 * i2 - n) / (n - 2 * gate6)) ** 2)));
     for (let i2 = 0; i2 <= n; i2++) {
       const s2 = a2 + i2 * h, f = frame(s2), p = along(g, s2);
-      if (pillar2(i2)) {
+      if (pillar3(i2)) {
         box(p, ore, 0, height - 0.38, 0, 20.7, 1.7, 2.55);
         box(p, dark3, 0, height - 1.12, 0, 21, 0.44, 2.69);
         for (let j = -5; j <= 5; j++) box(p, yellow2, j * 1.7, height - 0.37, 1.32, 0.62, 0.52, 0.08, 0, -1);
@@ -21906,7 +21998,7 @@ function suspension(root) {
         const x = k * 8.97;
         box(p, dark3, k * 8.51, 0.24, 0, 1.08, 1.6, 0.48);
         box(p, yellow2, k * 8.51, 0.94, 0.28, 0.62, 0.22, 0.12, 0, -1);
-        if (pillar2(i2)) {
+        if (pillar3(i2)) {
           const y = f.pos.y + 22;
           box(p, ore, x, (height - y) / 2, 0, 2.17, height + y + 5, 2.67);
           for (const m of [-1, 1]) {
@@ -21922,7 +22014,7 @@ function suspension(root) {
           const cable = (a3, b3, y, w2, r3, c2) => rod(g, c2, a3.at(x, y).toArray(), b3.at(x, w2).toArray(), r3, 0.04, 5);
           cable(f, next, -0.3, -1.97, 0.29, ore);
           cable(f, next, top(i2), top(i2 + 1), 0.2, truss2 ? ore : cream7);
-          if (!pillar2(i2)) cable(f, truss2 && i2 < n - gate6 && i2 >= gate6 ? next : f, top(i2), 0.2, truss2 ? 0.18 : 0.085, truss2 ? ore : steel5);
+          if (!pillar3(i2)) cable(f, truss2 && i2 < n - gate6 && i2 >= gate6 ? next : f, top(i2), 0.2, truss2 ? 0.18 : 0.085, truss2 ? ore : steel5);
         }
       }
     }
@@ -22129,10 +22221,10 @@ function workshop({ driver: driver2, local: local3, save: save3, setName: setNam
     const ids = slot ? Array.from({ length: 10 }, (_, i2) => i2) : [28, 29, ...Array.from({ length: 8 }, (_, i2) => 20 + i2), ...Array.from({ length: 20 }, (_, i2) => i2)];
     const columns2 = slot ? 2 : 5, rows = ids.length / columns2;
     for (const id of ids) {
-      const title2 = features[slot][id + 1];
-      const b2 = el("button"), img = el("i"), text2 = el("span", title2), label6 = el("small"), tag2 = el("em");
+      const title3 = features[slot][id + 1];
+      const b2 = el("button"), img = el("i"), text2 = el("span", title3), label6 = el("small"), tag2 = el("em");
       b2.dataset.id = id;
-      b2.title = slot ? title2 : title2 + " \xB7 " + bio(id);
+      b2.title = slot ? title3 : title3 + " \xB7 " + bio(id);
       img.style.backgroundPosition = id % columns2 * 100 / (columns2 - 1) + "% " + Math.floor(id / columns2) * 100 / (rows - 1) + "%";
       tag2.innerHTML = lock;
       b2.append(img, text2, label6, tag2);
@@ -22444,18 +22536,18 @@ function chart2(svg, data) {
       const fs = Math.max(10, Math.min(15, w2 * 0.035, h * 0.062));
       const occupied = [[0, 0, 36, 39], [0, h - 34, dist * scale + 20, h], [w2 - 56, h - 56, w2, h], [x - 12, y - 12, x + 12, y + 12]];
       let text2 = "";
-      const places2 = zoom ? [selected, ...landmarks, ...dots.map((a2) => a2.p)] : [selected, ...landmarks];
-      for (const p of new Set(places2)) {
+      const places3 = zoom ? [selected, ...landmarks, ...dots.map((a2) => a2.p)] : [selected, ...landmarks];
+      for (const p of new Set(places3)) {
         const dot4 = coords.get(p);
         if (dot4.y < 11 || dot4.y > h - 11 || dot4.x < 8 || dot4.x > w2 - 8) continue;
-        const title2 = p.name === "Inverness Castle" ? "Inverness" : p.name;
-        const tw = title2.length * fs * 0.65, side = dot4.x < w2 / 2 ? -1 : 1;
+        const title3 = p.name === "Inverness Castle" ? "Inverness" : p.name;
+        const tw = title3.length * fs * 0.65, side = dot4.x < w2 / 2 ? -1 : 1;
         for (const dir of [side, -side]) {
           const tx = dot4.x + dir * (p === selected ? 16 : 9), ty = dot4.y;
           const left = dir < 0 ? tx - tw : tx, right = left + tw, bottom = ty + 0.74 * fs, top = ty - 0.74 * fs;
           if (left < 5 || right > w2 - 5 || occupied.some(([a2, b2, c2, d]) => a2 < right && c2 > left && b2 < bottom && d > top)) continue;
           occupied.push([left, top, right, bottom]);
-          text2 += '<text x="' + tx + '" y="' + (ty + fs * 0.32) + '" fill="' + (p === selected ? "#ffe367" : "white") + '" text-anchor="' + (dir < 0 ? "end" : "start") + '">' + title2 + "</text>";
+          text2 += '<text x="' + tx + '" y="' + (ty + fs * 0.32) + '" fill="' + (p === selected ? "#ffe367" : "white") + '" text-anchor="' + (dir < 0 ? "end" : "start") + '">' + title3 + "</text>";
           break;
         }
       }
@@ -22641,15 +22733,15 @@ function showAtlas(track2) {
 }
 
 // docs/catalogue.js
-var baseId = (id) => expeditions[id]?.base ?? id;
+var baseId = (id) => id === RINGS_JOURNEY ? RINGS : expeditions[id]?.base ?? id;
 var categories = [
   { key: "theme", label: "Themed", ids: [...tours.keys(), SUMMIT, MOON, LAVA, EIGHT, SANTA] },
   { key: "classic", label: "Classics", ids: menuIds.filter(isClassic) },
   { key: "circuit", label: "Race circuits", ids: [RING, SILVERSTONE, GOODWOOD, SPA, MONZA, SUZUKA] },
   { key: "city", label: "City races", ids: menuIds.filter((id) => courses[id].city || id === PAMPLONA || id === MONACO) },
-  { key: "road", label: "Road trips", ids: menuIds.filter((id) => id === NORTH || journeys[id] && id !== NULLARBOR) },
+  { key: "road", label: "Road trips", ids: menuIds.filter((id) => id === NORTH || journeys[id] && id !== NULLARBOR && !ringsFormat(id)) },
   { key: "australia", label: "Australia", ids: [GREAT_OCEAN, NULLARBOR, ...menuIds.filter((id) => expeditions[id])] },
-  { key: "family", label: "Family", ids: family }
+  { key: "family", label: "Family Race", ids: [...family, RINGS] }
 ];
 var trackOrder = categories.flatMap((category) => category.ids);
 var previews = [...menuIds].sort((a2, b2) => a2 - b2);
@@ -22672,6 +22764,7 @@ function description(id) {
 }
 function subtitle(id) {
   if (isClassic(id)) return id === 5 ? "Original kart" : "Original Reaper kart";
+  if (id === RINGS) return "Tim \xB7 Loop or one way";
   if (expeditions[id]) return "Loop or one way";
   if (id === NORTH) return "Scotland \u2022 Loop";
   if (id === WILD) return "Ireland \u2022 One way";
@@ -22746,7 +22839,7 @@ function trackBrowser(current2, choose) {
     list.setAttribute("aria-label", group2.label);
     for (const id of group2.ids) {
       const { name, number: number2, preview } = listing(id);
-      const card = tag("button"), image = tag("i"), title2 = tag("span", name);
+      const card = tag("button"), image = tag("i"), title3 = tag("span", name);
       card.dataset.track = id;
       card.setAttribute("aria-pressed", id === active);
       const rows = Math.ceil(previews.length / 5);
@@ -22754,10 +22847,10 @@ function trackBrowser(current2, choose) {
       image.style.backgroundPosition = preview % 5 * 25 + "% " + Math.floor(preview / 5) * 100 / (rows - 1) + "%";
       if (group2.key === "australia") {
         const trip = expeditions[id];
-        title2.append(tag("em", trip ? trip.from + " to " + trip.to : id === NULLARBOR ? "Ceduna to Norseman" : "Aireys Inlet to the Twelve Apostles"));
+        title3.append(tag("em", trip ? trip.from + " to " + trip.to : id === NULLARBOR ? "Ceduna to Norseman" : "Aireys Inlet to the Twelve Apostles"));
       }
-      title2.append(tag("small", subtitle(id)));
-      card.append(image, tag("b", number2), title2);
+      title3.append(tag("small", subtitle(id)));
+      card.append(image, tag("b", number2), title3);
       card.onclick = () => {
         dialog.close();
         choose(id === active ? current2() : id);
@@ -23496,7 +23589,9 @@ function directionalStrips(scene2, id) {
   return (s2) => meetingAt(id, s2) == null ? scene2 : s2 < turn3 ? out : back;
 }
 function pads(scene2, boosts2 = true) {
-  const layout = current === LAVA ? lavaPads() : roadPads() ?? familyPads(current) ?? (current === MOON ? lunarPads() : current === RING ? ringPads() : current === SUMMIT ? summitPads() : regularPads());
+  const layout = ringsFormat(current) ? ringsStops(current).flatMap(
+    ({ s: s2 }, i2) => [78, 274, 462].map((offset, j) => ({ s: s2 + offset, x: j === 1 ? i2 % 2 ? 1.3 : -1.3 : 0, type: "boost", lanes: 2, span: 3.15 })).filter((item) => item.s < length - 45)
+  ) : current === LAVA ? lavaPads() : roadPads() ?? familyPads(current) ?? (current === MOON ? lunarPads() : current === RING ? ringPads() : current === SUMMIT ? summitPads() : regularPads());
   const list = boosts2 ? layout : layout.filter((p) => p.type !== "boost");
   if (!scene2) return list;
   delete scene2.showLeg;
@@ -23544,6 +23639,7 @@ function turnLoss(loss) {
   return current === SUMMIT || current === MOON ? loss * 0.75 : loss;
 }
 function topSpeed(mode2, night3) {
+  if (ringsFormat(current)) return [28, 34, 41][mode2];
   if (current === LAVA) return [34, 40, 47][mode2];
   if (gpCourses[current]) return gpCourses[current].speeds[mode2];
   if (current === WILD || current === NORTH) return [40, 45, 49][mode2];
@@ -23568,13 +23664,14 @@ function ringPace(s2, cap) {
   const turn3 = Math.max(Math.abs(bend(s2 + 15)), Math.abs(bend(s2 + 43)) * 0.84, Math.abs(bend(s2 + 75)) * 0.62);
   return cap * (1 - 0.43 * clamp3((turn3 - 2e-3) * 29));
 }
-function advancedTurn(q2, h, curve, scale, friction, support, night3) {
+function advancedTurn(q2, h, curve2, scale, friction, support, night3) {
   const speed2 = Math.abs(q2.speed), lock2 = Math.abs(q2.steer);
-  const steer = q2.steer * (0.39 + 0.61 * lock2);
+  const steer = q2.steer * (0.28 + 0.72 * lock2);
   const edge2 = clamp3((Math.abs(q2.x) - limitAt(q2.s, night3, q2.x) + 2.15) / 2.15);
-  const load = (speed2 / scale) ** 2 * Math.abs(curve) - 9.81 * support;
-  const drift = clamp3((load / friction - 3) / 20) * Math.sign(curve) * 3.1;
-  const centre3 = (0.36 - 0.19 * lock2) * q2.x + Math.sign(q2.x) * edge2 * 4.2;
+  const load = (speed2 / scale) ** 2 * Math.abs(curve2) - 9.81 * support;
+  const drift = clamp3((load / friction - 3) / 20) * Math.sign(curve2) * 3.1;
+  const corner = clamp3(Math.abs(curve2) * 280);
+  const centre3 = (0.36 - 0.19 * lock2) * q2.x * corner + Math.sign(q2.x) * edge2 * 4.2;
   const side = (steer * Math.min(12, 7.8 + 0.08 * speed2) - centre3 - drift) * clamp3(speed2 / 20);
   const sliding = !q2.spinLock && !q2.bounce && q2.speed > 16 && q2.slide > 0.88 && lock2 > 0.64 && (load > 22 || q2.oil || friction < 0.6);
   q2.slipTime = sliding ? q2.slipTime + h : 0;
@@ -23614,7 +23711,7 @@ function advance(q2, input, dt, mode2 = 0, night3 = false, gas = false, brake2 =
   const trip = expeditions[current], shared = twoWay(current), aus = current === GREAT_OCEAN, nullarbor2 = current === NULLARBOR, arctic2 = current === ARCTIC;
   const before = q2.lap, pro = mode2 === 2, easy = mode2 === 0, ned2 = current === NED, polly2 = current === POLLY;
   for (let t = dt; t > 0; t -= 1 / 90) {
-    const h = Math.min(t, 1 / 90), curve = bend(q2.s), turn3 = bend(q2.s + 6), ahead = bend(q2.s + 17);
+    const h = Math.min(t, 1 / 90), curve2 = bend(q2.s), turn3 = bend(q2.s + 6), ahead = bend(q2.s + 17);
     if (ned2 && q2.fall) {
       recover(q2, h, items2);
       continue;
@@ -23629,10 +23726,10 @@ function advance(q2, input, dt, mode2 = 0, night3 = false, gas = false, brake2 =
     const ramp = moon ? nearestRamp(q2.s) : lip;
     const laneAssist = loop2 || moon && (ramp === lip || q2.s > ramp - 153) && q2.s <= ramp;
     const bay2 = nullarbor2 ? bayWidth(q2.s) : 0, ice9 = arctic2 && icy(q2.s), empty2 = nullarbor2 && !q2.fuel;
-    const scale = current === EIGHT ? 1.95 : current === SANTA ? 1.76 : current === PAMPLONA ? 1.55 : current === NORTH ? 2.06 : current === LAVA ? 1.8 : capitals[current] ? 2.86 * capitals[current].length / 4250 : trip ? openRoad ? 1.94 : 2.55 : openRoad ? 2.06 : ned2 ? 2.03 : polly2 || current === JESSE ? 1.34 : ring3 ? 2.85 : uk || aus ? 2.35 : 1;
-    const incline = ned2 ? grade(q2.s) * 0.68 : summit2 || current === NORTH || current === LAVA || ring3 || uk || aus || trip || openRoad ? grade(q2.s) : 0, bank = banking(q2.s);
+    const scale = ringsFormat(current) ? 2.1 : current === EIGHT ? 1.95 : current === SANTA ? 1.76 : current === PAMPLONA ? 1.55 : current === NORTH ? 2.06 : current === LAVA ? 1.8 : capitals[current] ? 2.86 * capitals[current].length / 4250 : trip ? openRoad ? 1.94 : 2.55 : openRoad ? 2.06 : ned2 ? 2.03 : polly2 || current === JESSE ? 1.34 : ring3 ? 2.85 : uk || aus ? 2.35 : 1;
+    const incline = ned2 ? grade(q2.s) * 0.68 : summit2 || ringsFormat(current) || current === NORTH || current === LAVA || ring3 || uk || aus || trip || openRoad ? grade(q2.s) : 0, bank = banking(q2.s);
     const slope = incline > 0 && Math.abs(q2.s - lip) > 20 ? incline * 0.78 : incline;
-    const support = Math.max(0, -Math.sign(curve) * Math.sin(bank));
+    const support = Math.max(0, -Math.sign(curve2) * Math.sin(bank));
     for (let k of ["landing", "boost", "grit", "oil", "spin", "bounce", "hit", "spinLock", "shock", "drag", "fall"]) q2[k] = Math.max(0, q2[k] - h);
     const cap = topSpeed(mode2, night3);
     let target2 = q2.bot ? q2.bot.targetSpeed : ring3 || uk || aus || trip ? ringPace(q2.s, cap) : cap - turnLoss(Math.min(easy ? 8 : 4, Math.max(Math.abs(ahead), Math.abs(turn3)) * 165));
@@ -23676,7 +23773,7 @@ function advance(q2, input, dt, mode2 = 0, night3 = false, gas = false, brake2 =
       const decel = ring3 || uk ? 35 : goo2 ? 32 : summit2 && !q2.grit && !q2.drag ? 9 : 15;
       q2.speed += clamp3((cruise3 - q2.speed) * 1.42, -decel, scale * (q2.boost ? 21 : q2.bot ? q2.bot.accel : pro ? 9 : 7.5)) * h;
     }
-    if (!airborne && !empty2 && (summit2 || current === NORTH || current === LAVA || ring3 || uk || ned2 || openRoad || aus || trip) && !pedal && !backing && !q2.spin && q2.speed >= 0)
+    if (!airborne && !empty2 && (summit2 || ringsFormat(current) || current === NORTH || current === LAVA || ring3 || uk || ned2 || openRoad || aus || trip) && !pedal && !backing && !q2.spin && q2.speed >= 0)
       q2.speed = Math.max(0, q2.speed - 9.81 * slope * h);
     if (loop2) q2.speed = Math.max(27, q2.speed);
     if (goo2) q2.speed *= Math.exp(-0.52 * goo2 * h);
@@ -23685,7 +23782,7 @@ function advance(q2, input, dt, mode2 = 0, night3 = false, gas = false, brake2 =
     if (q2.wall > 0) q2.wall = Math.max(0, q2.wall - h);
     if (!manual || airborne || laneAssist) q2.slipTime = 0;
     const unwind = input * q2.steer < 0 || Math.abs(input) < Math.abs(q2.steer);
-    const response = q2.oil ? 3.6 : ice9 ? 4.4 : manual ? unwind ? 18 : 6.5 : 10;
+    const response = q2.oil ? 3.6 : ice9 ? 4.4 : manual ? unwind ? 22 : 5.8 : 10;
     q2.steer += (input - q2.steer) * (1 - Math.exp(-response * h));
     let edge2 = clamp3((Math.abs(q2.x) - 4.33) / 2.5);
     let push = (easy ? 7.45 : 9.16) * q2.steer - (easy ? 1.06 : 0.52) * q2.x - (easy ? 65 : 104) * turn3;
@@ -23698,8 +23795,8 @@ function advance(q2, input, dt, mode2 = 0, night3 = false, gas = false, brake2 =
     }
     if (beach4 && easy) push += 1.18 * tideLine(outward(q2.s)) * (q2.s < HALF ? 1 : -1);
     else if (shared && easy) push -= 1.85;
-    push += Math.sign(curve) * support * 2.4;
-    let demand = (q2.speed / scale) ** 2 * (Math.abs(curve) * 0.64 + Math.abs(q2.steer) * 0.021) - 9.81 * support;
+    push += Math.sign(curve2) * support * 2.4;
+    let demand = (q2.speed / scale) ** 2 * (Math.abs(curve2) * 0.64 + Math.abs(q2.steer) * 0.021) - 9.81 * support;
     q2.slide = clamp3((demand / friction - 13) / 13);
     if (airborne) {
       q2.slide = 0;
@@ -23710,7 +23807,7 @@ function advance(q2, input, dt, mode2 = 0, night3 = false, gas = false, brake2 =
       if (!q2.bounce) q2.side += (requested - q2.side) * (1 - Math.exp(-5.2 * friction * h));
       q2.yaw += (Math.atan2(q2.side, Math.max(6, q2.speed)) - q2.yaw) * (1 - Math.exp(-6 * h));
     } else if (pro && !laneAssist) {
-      if (advancedTurn(q2, h, curve, scale, friction, support, night3)) crash = true;
+      if (advancedTurn(q2, h, curve2, scale, friction, support, night3)) crash = true;
     } else {
       if (laneAssist) push = 1.85 * (4.24 * q2.steer - q2.x);
       if (!q2.bounce) q2.side += (push * (q2.speed / (17.7 * scale)) - q2.side) * (1 - Math.exp(-4.62 * friction * h));
@@ -23748,7 +23845,7 @@ function advance(q2, input, dt, mode2 = 0, night3 = false, gas = false, brake2 =
       }
     }
     const oldS = q2.s;
-    const ds = h * q2.speed * Math.cos(q2.yaw) / clamp3(1 - curve * q2.x, 0.76, 1.24);
+    const ds = h * q2.speed * Math.cos(q2.yaw) / clamp3(1 - curve2 * q2.x, 0.76, 1.24);
     q2.dist += ds;
     q2.s = station(q2.s + ds);
     if (openRoad) {
@@ -24327,6 +24424,7 @@ function finishOrder(run2) {
 }
 
 // docs/net.js
+var ringsServerVersion = 19;
 var fields = "dist s x side speed steer yaw lap spin boost grit hit oil throttle slide bounce jolt shock air vy landing charge fall shield webMask fuel checkpoint railHit bullId bullKick spinDir".split(" ");
 var alphabet2 = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 var validCode = (s2) => typeof s2 === "string" && s2.length === 6 && (/^[0-9]{6}$/.test(s2) || [...s2].every((c2) => alphabet2.includes(c2)));
@@ -24558,6 +24656,11 @@ function friends(api) {
       await api.prepare();
       if (id !== session) return;
       if (create) {
+        if (ringsFormat(api.settings().track)) {
+          const supported = await fetch(service + "/health", { signal: waitFor(5e3) }).then((r3) => r3.json()).then((r3) => r3.version >= ringsServerVersion).catch(() => false);
+          if (id !== session) return;
+          if (!supported) return fail("The race server needs the Lord of the Rings update. You can drive both routes in Solo.");
+        }
         const m = await post2("create");
         if (id !== session) return;
         if (!validCode(m.code) || !m.ticket) throw Error();
@@ -24773,16 +24876,21 @@ function season(api) {
   };
   function choose(i2) {
     const laps = $3("lapChoice"), journey = journeys[i2], trip = expeditions[i2], before = expeditions[api.track()];
-    if (!laps.disabled && !before && !extended(api.track()) && !sprint(api.track()) && ![EIGHT, SANTA].includes(api.track())) savedLaps = laps.value;
+    if (!laps.disabled && !ringsFormat(api.track()) && !before && !extended(api.track()) && !sprint(api.track()) && ![EIGHT, SANTA].includes(api.track())) savedLaps = laps.value;
     const format = $3("format");
-    $3("formatChoice").hidden = !trip;
+    $3("formatChoice").hidden = !trip && !ringsFormat(i2);
     if (trip) {
       format.replaceChildren();
       option(format, "Loop \xB7 5 min \xB7 Back to " + trip.from, trip.base);
       option(format, "One way \xB7 3\xBD min \xB7 To " + trip.to, trip.base + 3);
       format.value = i2;
+    } else if (ringsFormat(i2)) {
+      format.replaceChildren();
+      option(format, "Loop \xB7 Back to the Shire", RINGS);
+      option(format, "One way \xB7 To Mount Doom", RINGS_JOURNEY);
+      format.value = i2;
     }
-    laps.value = journey ? "1" : page === "story" ? "3" : trip ? local2("aussieLaps", "1") : i2 === EIGHT ? local2("eightLaps", "10") : i2 === SANTA ? local2("santaLaps", "1") : sprint(i2) ? local2("cityLaps", "3") : extended(i2) ? local2("longLaps", "1") : savedLaps;
+    laps.value = journey ? "1" : page === "story" ? "3" : trip ? local2("aussieLaps", "1") : i2 === EIGHT ? local2("eightLaps", "10") : i2 === SANTA ? local2("santaLaps", "1") : i2 === RINGS ? local2("ringsLaps", "1") : sprint(i2) ? local2("cityLaps", "3") : extended(i2) ? local2("longLaps", "1") : savedLaps;
     laps.disabled = !!journey || page === "story";
     laps.options[0].textContent = journey ? "One way" : "1 lap";
     $3("practice").textContent = journey ? "Practice" : "Practice \u221E";
@@ -24863,6 +24971,7 @@ function season(api) {
     if (expeditions[api.track()]) save2("aussieLaps", e2.target.value);
     else if (api.track() === EIGHT) save2("eightLaps", e2.target.value);
     else if (api.track() === SANTA) save2("santaLaps", e2.target.value);
+    else if (api.track() === RINGS) save2("ringsLaps", e2.target.value);
     else if (sprint(api.track())) save2("cityLaps", e2.target.value);
     else if (extended(api.track())) save2("longLaps", e2.target.value);
   };
@@ -25143,12 +25252,12 @@ function bridge2(root, start, end, id) {
       const f = i2 / 24, s2 = start + (end - start) * f, arch16 = 2 + 10 * (2 * f - 1) ** 2;
       let p = frame(s2).at(k * 7.92, arch16).toArray();
       if (i2 % 12 === 0 || i2 === 24) {
-        const tower9 = along(root, s2, k * 7.92);
-        box(tower9, c2, 0, -6, 0, 1.08, i2 === 12 ? 18 : 39, 1.35);
+        const tower10 = along(root, s2, k * 7.92);
+        box(tower10, c2, 0, -6, 0, 1.08, i2 === 12 ? 18 : 39, 1.35);
         if (i2 !== 12) {
-          box(tower9, c2, -k * 7.92, 10.32, 0, 16, 0.78, 1.1);
-          box(tower9, ivory4, 0, 12.54, 0, 1.13, 0.69, 1.39);
-          ball(tower9, gold15, 0, 13.71, 0, 0.42, 0.42, 0.42, -1, 9);
+          box(tower10, c2, -k * 7.92, 10.32, 0, 16, 0.78, 1.1);
+          box(tower10, ivory4, 0, 12.54, 0, 1.13, 0.69, 1.39);
+          ball(tower10, gold15, 0, 13.71, 0, 0.42, 0.42, 0.42, -1, 9);
         }
       }
       if (last2) rod(root, c2, last2, p, 0.17);
@@ -25214,10 +25323,10 @@ function landscape2(root, id) {
   batch(water7);
   for (let i2 = 0; i2 < 65; i2++) {
     const a2 = i2 * 2.39996, x = 115 + (187 + 92 * r3()) * cos16(a2), z = -30 + (162 + 91 * r3()) * sin16(a2);
-    const distance2 = Math.sqrt(d2(x, z));
-    if (distance2 < 28) continue;
+    const distance3 = Math.sqrt(d2(x, z));
+    if (distance3 < 28) continue;
     const g = group(root, x, -6, z);
-    cliff(g, id, 22 + r3() * (id === 2 ? 34 : 91), Math.min(distance2 - 8, 31 + r3() * 38), r3);
+    cliff(g, id, 22 + r3() * (id === 2 ? 34 : 91), Math.min(distance3 - 8, 31 + r3() * 38), r3);
     batch(g);
   }
   for (let i2 = 0; i2 < 24; i2++) {
@@ -25563,12 +25672,12 @@ function flights(root) {
       cone2.position.copy(o.position);
       cone2.position.y -= 2.17;
       cone2.scale.y = bob + 0.1;
-      rocks2.forEach((stone19, j) => {
+      rocks2.forEach((stone20, j) => {
         const lift3 = (t * 0.23 + j / 3) % 1;
-        stone19.position.copy(cone2.position);
-        stone19.position.y -= bob * (1 - lift3);
-        stone19.position.x += 1.58 * cos17(a2 + j) * (1 - lift3);
-        stone19.rotation.set(a2, j + 2 * lift3, a2 * 0.49);
+        stone20.position.copy(cone2.position);
+        stone20.position.y -= bob * (1 - lift3);
+        stone20.position.x += 1.58 * cos17(a2 + j) * (1 - lift3);
+        stone20.rotation.set(a2, j + 2 * lift3, a2 * 0.49);
       });
     });
   }
@@ -25772,13 +25881,13 @@ function bridges3(root) {
     for (const k of sides8) {
       const start = f.at(k * 6.36, -1.24), base4 = start.clone().setY(water2);
       feet.push(start);
-      const tower9 = group(g, start.x, water2, start.z);
-      tower9.rotation.y = f.yaw;
+      const tower10 = group(g, start.x, water2, start.z);
+      tower10.rotation.y = f.yaw;
       const h = start.y - water2;
-      box(tower9, 11750709, 0, h / 2, 0, 2.15, h, 2.8);
-      box(tower9, steel6, 0, 3, 0, 3.67, 6, 3.64);
-      box(tower9, red16, 0, h - 3.3, 0, 2.76, 4.66, 3.42);
-      for (let j = 0; j < h - 6; j += 11) box(tower9, ink7, 0, h - 5 - j, 0, 2.27, 0.55, 2.91);
+      box(tower10, 11750709, 0, h / 2, 0, 2.15, h, 2.8);
+      box(tower10, steel6, 0, 3, 0, 3.67, 6, 3.64);
+      box(tower10, red16, 0, h - 3.3, 0, 2.76, 4.66, 3.42);
+      for (let j = 0; j < h - 6; j += 11) box(tower10, ink7, 0, h - 5 - j, 0, 2.27, 0.55, 2.91);
     }
     for (let j = 4; j < feet[0].y - water2 - 6; j += 12) {
       const a2 = feet[0].clone(), b2 = feet[1].clone();
@@ -26280,12 +26389,12 @@ function regolith(root, r3) {
   const crystals = [5758703, 12420863, 16679101].map((tint3, i2) => {
     const g = group(null);
     for (const k of [-1, 0, 1]) {
-      const spire2 = group(g, k * 1.74, 0, 1.06 * k);
-      spire2.rotation.z = -0.31 * k;
+      const spire3 = group(g, k * 1.74, 0, 1.06 * k);
+      spire3.rotation.z = -0.31 * k;
       const h = 9.1 - 0.87 * i2 + 1.1 * k - (k ? 3 : 0);
-      cyl(spire2, tint3, 0, h * 0.5, 0, 1.61, h, 1.14, 5, 0.16);
-      cyl(spire2, 13561599, 0, h + 0.96, 0, 1.14, 1.93, 0.01, 5, 0.23);
-      box(spire2, white20, 0, h * 0.5, 1.38, 0.17, h * 0.72, 0.13, 0, -1);
+      cyl(spire3, tint3, 0, h * 0.5, 0, 1.61, h, 1.14, 5, 0.16);
+      cyl(spire3, 13561599, 0, h + 0.96, 0, 1.14, 1.93, 0.01, 5, 0.23);
+      box(spire3, white20, 0, h * 0.5, 1.38, 0.17, h * 0.72, 0.13, 0, -1);
     }
     return batch(g);
   });
@@ -26717,8 +26826,8 @@ function lot(root, s2, x) {
   g.range = 450;
   return g;
 }
-function label3(g, text2, x, y, z, w2, h, bg, ink45) {
-  const plate4 = sign(g, text2, w2, h, bg, ink45);
+function label3(g, text2, x, y, z, w2, h, bg, ink46) {
+  const plate4 = sign(g, text2, w2, h, bg, ink46);
   plate4.position.set(x, y, z);
   plate4.range = 175;
 }
@@ -26782,7 +26891,7 @@ function pits2(root, gp) {
   batch(g);
   for (let i2 = -1; i2 <= 1; i2++) label3(g, gp ? "SILVERSTONE" : "GOODWOOD", i2 * half * 0.7, 7.18, 9.4, 16, 1.4, col2, white22);
 }
-function flyover(root, s2, title2) {
+function flyover(root, s2, title3) {
   const g = along(root, s2);
   for (let x of [-13, 13]) box(g, metal2, x, 2, 0, 1.6, 10, 4);
   box(g, navy8, 0, 7.9, 0, 28, 3.6, 4.4);
@@ -26792,7 +26901,7 @@ function flyover(root, s2, title2) {
     rod(g, silver, [x, 6.3, 2.36], [x + 4, 9.5, 2.36], 0.1, 0, 6);
   }
   batch(g);
-  label3(g, title2, 0, 7.96, 2.55, 17, 2.68, navy8, white22);
+  label3(g, title3, 0, 7.96, 2.55, 17, 2.68, navy8, white22);
 }
 function controlTower(root) {
   const g = lot(root, 173, 32);
@@ -26870,16 +26979,16 @@ function wood6(root, gp, random) {
     }
   }
 }
-function boards2(root, s2, title2, gp) {
+function boards2(root, s2, title3, gp) {
   const side = bend(s2) > 0 ? -1 : 1, colour2 = gp ? navy8 : pine3;
   for (let i2 = 0; i2 < 3; i2++) {
-    const w2 = i2 ? 2.6 : Math.max(7, title2.length * 0.86), h = i2 ? 1.68 : 2.1;
+    const w2 = i2 ? 2.6 : Math.max(7, title3.length * 0.86), h = i2 ? 1.68 : 2.1;
     const g2 = along(root, s2 - [118, 75, 30][i2], side * (11.6 + w2 * 0.5));
     box(g2, metal2, 0, 0.8, 0, 0.14, 3, 0.24);
     box(g2, colour2, 0, 2.16, 0, w2, h, 0.21);
     batch(g2);
     g2.range = 210;
-    label3(g2, [title2, "75", "30"][i2], 0, 2.16, 0.14, w2, h, i2 ? white22 : colour2, i2 ? navy8 : white22);
+    label3(g2, [title3, "75", "30"][i2], 0, 2.16, 0.14, w2, h, i2 ? white22 : colour2, i2 ? navy8 : white22);
   }
   for (let t = s2 - 27; t < s2 + 28; t += 3) if (Math.abs(bend(t)) > 0.016) return;
   const g = group(root);
@@ -26988,7 +27097,7 @@ function ukWorld(root) {
     [5618, "VALE"],
     [5730, "CLUB"]
   ] : [[454, "MADGWICK"], [1e3, "FORDWATER"], [1317, "ST MARY'S"], [1819, "LAVANT"], [3126, "WOODCOTE"], [3572, "CHICANE"]];
-  for (const [s2, title2] of corners) boards2(root, s2, title2, gp);
+  for (const [s2, title3] of corners) boards2(root, s2, title3, gp);
   if (gp) {
     flyover(root, 1660, "WELLINGTON STRAIGHT");
     flyover(root, 2950, "SILVERSTONE");
@@ -27229,7 +27338,7 @@ function ice3(r3) {
   return batch(g);
 }
 function settlements(root, r3) {
-  const hall = temple(), stupa = shrine(), plots = [];
+  const hall2 = temple(), stupa = shrine(), plots = [];
   for (const [s2, side, scale, main] of [
     [49, -1, 0.85, true],
     [97, 1, 0.91],
@@ -27261,7 +27370,7 @@ function settlements(root, r3) {
     const tile5 = ribbonBatch(root, 455);
     outcrop(tile5, r3, p, w2);
     tile5.finish();
-    stamp(root, main ? hall : stupa, p, f.yaw - side * PI2 * 0.37, scale, 435);
+    stamp(root, main ? hall2 : stupa, p, f.yaw - side * PI2 * 0.37, scale, 435);
     plots.push({ p, w: w2 });
   }
   return plots;
@@ -27481,12 +27590,12 @@ function makeYeti(root, s2, side) {
     g.scale.y = axis3.length();
     g.quaternion.setFromUnitVectors(up2, axis3.normalize());
   }
-  function update(distance2) {
-    base4.visible = Math.abs(distance2) < 168;
+  function update(distance3) {
+    base4.visible = Math.abs(distance3) < 168;
     if (!base4.visible) return;
-    const wind = ease2((55 - distance2) / 41), slam = ease2((14 - distance2) / 11);
-    const recover2 = ease2((-distance2 - 3) / 23), raised = wind * (1 - slam), down = slam * (1 - recover2);
-    const hit = clamp3((3 - distance2) / 13);
+    const wind = ease2((55 - distance3) / 41), slam = ease2((14 - distance3) / 11);
+    const recover2 = ease2((-distance3 - 3) / 23), raised = wind * (1 - slam), down = slam * (1 - recover2);
+    const hit = clamp3((3 - distance3) / 13);
     head2.rotation.y = -0.23 - wind * 0.32 + recover2 * 0.6;
     head2.rotation.x = 0.16 + down * 0.41;
     head2.rotation.z = 0.12 * raised - 0.15 * down;
@@ -31118,8 +31227,8 @@ function familyCamera(camera2, q2, f, track2, cockpit, rear, high) {
     const liftAt = Math.max(avon, mine4, mississippi2, bazaar2 * 0.48);
     const reveal = liftAt * liftAt * (3 - 2 * liftAt);
     const pit2 = mine4 * mine4 * (3 - 2 * mine4);
-    const distance2 = pit2 * 1.4 + reveal * 4 + (high ? 10.5 : 6.75) + speed2 * 0.7 + fly4 * 2.25;
-    const from = frame(q2.s - distance2);
+    const distance3 = pit2 * 1.4 + reveal * 4 + (high ? 10.5 : 6.75) + speed2 * 0.7 + fly4 * 2.25;
+    const from = frame(q2.s - distance3);
     const arch16 = openRoad ? 1 : clamp3((43 - Math.min(wrap(q2.s - 20), wrap(20 - q2.s))) / 22);
     const boom = track2 === PAMPLONA && high ? 5.2 - 0.91 * arch16 : pit2 * 2.5 + reveal * (high ? 6.6 : 5.2) + (high ? expeditions[track2] || northern[track2] || track2 === SANTA ? 5.64 : openRoad ? 6.12 : 10.5 - arch16 * 6 : 3.55 + speed2 * 0.54 + fly4 * 1.12);
     const bay2 = track2 === NULLARBOR ? clamp3((-q2.x - 7) / 6) : 0;
@@ -31213,7 +31322,7 @@ function stroke2(path4, verts, idx, x, y, sx, sy) {
     ay = by;
   }
 }
-function sign3(parent, text2, w2, h, bg = 810068, ink45 = 16775653) {
+function sign3(parent, text2, w2, h, bg = 810068, ink46 = 16775653) {
   const g = group(parent), verts = [], idx = [];
   const edge2 = Math.min(w2, h) * 0.038;
   function panel9(inset, z, colour2) {
@@ -31229,7 +31338,7 @@ function sign3(parent, text2, w2, h, bg = 810068, ink45 = 16775653) {
     faces(g, colour2, v, ix);
   }
   panel9(0, 0, bg);
-  panel9(edge2, 0.024, ink45);
+  panel9(edge2, 0.024, ink46);
   panel9(edge2 * 1.85, 0.047, bg);
   const lines = text2.toUpperCase().split("\n");
   const sy = h * (lines.length === 1 ? 0.057 : 0.028);
@@ -31243,7 +31352,7 @@ function sign3(parent, text2, w2, h, bg = 810068, ink45 = 16775653) {
       x += advance2(c2) * sx;
     }
   });
-  if (idx.length) faces(g, ink45, verts, idx);
+  if (idx.length) faces(g, ink46, verts, idx);
   return batch(g);
 }
 
@@ -31268,10 +31377,10 @@ function shoulder(root, s2, x) {
 function cloth(patrol3) {
   const white60 = 16777215, blue34 = 74862, scarlet3 = 15405621;
   const vertices = [], colours4 = [], indices = [];
-  const clip = (polygon2, distance2) => {
+  const clip = (polygon2, distance3) => {
     const result = [];
     polygon2.forEach((a2, i2) => {
-      const b2 = polygon2[(i2 + 1) % polygon2.length], u = distance2(...a2), v = distance2(...b2);
+      const b2 = polygon2[(i2 + 1) % polygon2.length], u = distance3(...a2), v = distance3(...b2);
       if (u >= 0) result.push(a2);
       if (u * v < 0) result.push(a2.map((p, j) => p + (b2[j] - p) * u / (u - v)));
     });
@@ -31998,7 +32107,7 @@ function coastCast(root, r3, place2, mirror) {
       }]);
     }
   }
-  function tree5(s2, k, turn3, scale, index, h, child2 = false, sleep = false) {
+  function tree6(s2, k, turn3, scale, index, h, child2 = false, sleep = false) {
     const base4 = place2(root, s2, k, s2 === 1974 ? 5.32 : k > 0 ? 3.6 : 3.08);
     const stem = group(base4);
     stem.rotation.y = turn3;
@@ -32032,10 +32141,10 @@ function coastCast(root, r3, place2, mirror) {
       if (d < 145) animate(t, d);
     }
   }
-  return { roo, tree: tree5, update };
+  return { roo, tree: tree6, update };
 }
 function coastFauna(root) {
-  const r3 = seeded(4658), { roo, tree: tree5, update } = coastCast(root, r3, verge, 5824);
+  const r3 = seeded(4658), { roo, tree: tree6, update } = coastCast(root, r3, verge, 5824);
   roo(419, 1, -1.14, 1.38, 0, "mum", 3.88);
   roo(425, 1, -0.74, 0.97, 2, "graze", 4.14);
   roo(436, -1, 1.16, 1.14, 1, "look", 3.62);
@@ -32046,15 +32155,15 @@ function coastFauna(root) {
   roo(479, 1, -1.48, 1.37, 0, "look", 3.31);
   roo(488, -1, 1.95, 1.169, 1, "mum", 2.91);
   roo(502, 1, -0.062, 1.318, 2, "hop", 3.21);
-  tree5(1454, 1, -0.784, 1.63, 0, 1.76, true);
-  tree5(1473, -1, 2.213, 1.48, 1, 2.15);
-  tree5(1494, 1, -2.17, 1.44, 0, 1.39, false, true);
-  tree5(1974, 1, -0.983, 1.65, 1, 1.51);
-  tree5(1989, -1, 1.221, 1.51, 0, 2.35, true);
-  tree5(2003, 1, -2.141, 1.32, 1, 1.76, false, true);
-  tree5(2018, -1, 0.88, 1.69, 0, 1.64);
-  tree5(2034, 1, -0.983, 1.645, 0, 1.9, true);
-  tree5(2052, -1, 2.34, 1.476, 1, 1.77);
+  tree6(1454, 1, -0.784, 1.63, 0, 1.76, true);
+  tree6(1473, -1, 2.213, 1.48, 1, 2.15);
+  tree6(1494, 1, -2.17, 1.44, 0, 1.39, false, true);
+  tree6(1974, 1, -0.983, 1.65, 1, 1.51);
+  tree6(1989, -1, 1.221, 1.51, 0, 2.35, true);
+  tree6(2003, 1, -2.141, 1.32, 1, 1.76, false, true);
+  tree6(2018, -1, 0.88, 1.69, 0, 1.64);
+  tree6(2034, 1, -0.983, 1.645, 0, 1.9, true);
+  tree6(2052, -1, 2.34, 1.476, 1, 1.77);
   margins(root, r3);
   return update;
 }
@@ -32544,8 +32653,8 @@ function coast(root, r3) {
         const tall = otway || s2 < 156 || s2 > 340 && s2 < 480 || s2 > 1040 && s2 < 1540;
         if (s2 < 490 || s2 > 695 && s2 < 1540 || s2 > 1780) {
           const at = right[1].clone().lerp(right[2], 0.42);
-          const tree5 = tall && r3() < 0.74;
-          stamp(root, pick2(r3, tree5 ? gums : shrubs), at, r3() * TAU, tree5 ? 0.7 + r3() * (1 + otway * 1.2) : 0.45 + r3() * 0.37, 260);
+          const tree6 = tall && r3() < 0.74;
+          stamp(root, pick2(r3, tree6 ? gums : shrubs), at, r3() * TAU, tree6 ? 0.7 + r3() * (1 + otway * 1.2) : 0.45 + r3() * 0.37, 260);
         }
         if (otway || r3() < 0.39 && s2 < 2200) stamp(root, pick2(r3, otway ? gums : shrubs), left[1], r3() * TAU, otway ? 1.3 + r3() * 1.24 : 0.55 + r3() * 0.53, 265);
       }
@@ -32961,11 +33070,11 @@ function scrub(root, r3) {
     if (r3() < 0.13 || roadside(s2) > 0.34 || clearing(s2)) continue;
     for (const k of both18) {
       const f = frame(s2), p = f.at(k * 11, 0), height = 13.5 + r3() * 4;
-      const tree5 = group(root, ...p.toArray());
-      tree5.rotation.y = f.yaw;
-      rod(tree5, wood7, [0, -3, 0], [0, height * 0.7, 0], 0.42, 0, 6);
-      rod(tree5, wood7, [0, height * 0.61, 0], [-k * 5, height, 0], 0.33, 0, 6);
-      batch(tree5).range = 195;
+      const tree6 = group(root, ...p.toArray());
+      tree6.rotation.y = f.yaw;
+      rod(tree6, wood7, [0, -3, 0], [0, height * 0.7, 0], 0.42, 0, 6);
+      rod(tree6, wood7, [0, height * 0.61, 0], [-k * 5, height, 0], 0.33, 0, 6);
+      batch(tree6).range = 195;
       stamp(root, crown4, f.at(k * (4 + r3() * 3), height), r3() * TAU, 1.06 + r3() * 0.35, 235);
     }
   }
@@ -33503,17 +33612,17 @@ function site2(root, s2, x, y = 0, yaw = 0) {
   g.rotation.y = f.yaw + yaw;
   return g;
 }
-function label4(g, title2, x, y, z, w2, h, c2, angle = 0) {
-  const t = sign3(g, title2, w2, h, c2, white32);
+function label4(g, title3, x, y, z, w2, h, c2, angle = 0) {
+  const t = sign3(g, title3, w2, h, c2, white32);
   t.position.set(x, y, z);
   t.rotation.y = angle;
   t.range = 185;
 }
-function plaque(g, title2, x, y, w2, h, c2) {
+function plaque(g, title3, x, y, w2, h, c2) {
   box(g, c2, x, y, 0, w2 + 0.14, h + 0.15, 0.27);
   for (const k of sides20) box(g, iron9, x + k * w2 * 0.32, (y - 2) / 2, 0, 0.18, y + 2, 0.17);
   batch(g).range = 245;
-  for (const k of sides20) label4(g, title2, x, y, 0.16 * k, w2, h, c2, k < 0 ? PI2 : 0);
+  for (const k of sides20) label4(g, title3, x, y, 0.16 * k, w2, h, c2, k < 0 ? PI2 : 0);
 }
 function waterfront(root) {
   const quay5 = site2(root, 103, -40, -0.06, 0.15);
@@ -34372,13 +34481,13 @@ function arch4(g, x, bottom, z, w2, h, edge2, fill) {
 }
 function cathedral3(root) {
   const g = site3(root, 3294, 33, -0.78);
-  const stone19 = 12947556, pale2 = 15188118, dark12 = 8671544;
+  const stone20 = 12947556, pale2 = 15188118, dark12 = 8671544;
   box(g, 13806471, 0, -1.4, -2, 37, 3.48, 32);
-  box(g, stone19, 0, 7.22, -4, 20.48, 15.4, 24);
+  box(g, stone20, 0, 7.22, -4, 20.48, 15.4, 24);
   box(g, pale2, 0, 5.34, -7, 31, 11.67, 10.2);
   for (const k of both21) {
     const x = k * 9.1;
-    box(g, stone19, x, 10.62, 6.55, 6.13, 22.34, 6.31);
+    box(g, stone20, x, 10.62, 6.55, 6.13, 22.34, 6.31);
     for (const h of [1, 6.44, 11.91, 15.2, 20.91, 21.71])
       box(g, h === 20.91 ? dark12 : pale2, x, h, 6.55, 6.59, 0.36, 6.75);
     for (const orientation of [0, k * PI2 / 2, PI2]) {
@@ -34399,13 +34508,13 @@ function cathedral3(root) {
       side.rotation.y = k * PI2 / 2;
       arch4(side, 0, 3.28, 0, 1.13, 5.66, pale2, ink22);
     }
-    for (let j = -2; j <= 2; j++) box(g, stone19, x + j * 1.28, 22.2, 9.3, 0.76, 0.83, 0.89);
+    for (let j = -2; j <= 2; j++) box(g, stone20, x + j * 1.28, 22.2, 9.3, 0.76, 0.83, 0.89);
     for (let i2 = 0; i2 < 3; i2++) box(g, pale2, k * (3.2 + i2 * 1.02), 3.79, 8.69, 0.82, 7.52, 0.9);
     box(g, dark12, k * 3.39, 15.12, 8, 8.45, 0.47, 1.28).rotation.z = -k * 0.45;
   }
   for (let j = 0; j < 5; j++) box(g, pale2, 0, 0.48 + j * 0.22, 11.71 - j * 0.67, 11.8, 0.27, 1.26);
   for (let j = 0; j < 5; j++) {
-    arch4(g, 0, 1.25, 8.28 + j * 0.18, 9 - j * 1.25, 10.37 - j * 0.64, j % 2 ? dark12 : pale2, j === 4 ? 2122823 : stone19);
+    arch4(g, 0, 1.25, 8.28 + j * 0.18, 9 - j * 1.25, 10.37 - j * 0.64, j % 2 ? dark12 : pale2, j === 4 ? 2122823 : stone20);
   }
   box(g, timber4, 0, 4.36, 9.16, 0.15, 5.89, 0.21);
   dot2(g, golden, 0.57, 4.23, 9.32, 0.19);
@@ -34416,7 +34525,7 @@ function cathedral3(root) {
     side.rotation.y = PI2 / 2 - a2 - 0.314;
     arch4(side, 0, 15.45, 0, 1.51, 3.08, pale2, glaze);
   }
-  cyl(g, stone19, 0, 16.47, -4, 7.74, 5.54, 7.74, 24);
+  cyl(g, stone20, 0, 16.47, -4, 7.74, 5.54, 7.74, 24);
   cyl(g, pale2, 0, 19.07, -4, 8.1, 0.61, 8.1, 24);
   dot2(g, 14727326, 0, 19.44, -4, 7.86, 6.09, 7.86, 22);
   cyl(g, dark12, 0, 25.91, -4, 0.74, 1.31, 0.56, 10);
@@ -34480,13 +34589,13 @@ function memorial(root, updates) {
   dot2(person, bronze6, 0, 2.99, 0.1, 0.31, 0.41, 0.34);
   for (const k of both21) line6(person, bronze6, [k * 0.39, 2.39, 0], [k * 0.61, 1.48, 0.26], 0.18);
   bake(g, 332);
-  const fire2 = group(g, 0, 7.32, 0);
-  ball(fire2, 16751136, 0, 0.57, 0, 0.59, 1.03, 0.58, -1, 9);
-  ball(fire2, 16772225, 0, 0.29, 0.31, 0.32, 0.73, 0.34, -1, 9);
-  bake(fire2, 125);
+  const fire3 = group(g, 0, 7.32, 0);
+  ball(fire3, 16751136, 0, 0.57, 0, 0.59, 1.03, 0.58, -1, 9);
+  ball(fire3, 16772225, 0, 0.29, 0.31, 0.32, 0.73, 0.34, -1, 9);
+  bake(fire3, 125);
   updates.push((t) => {
-    fire2.scale.y = 1 + 0.15 * sin39(t * 12);
-    fire2.rotation.y = t * 3;
+    fire3.scale.y = 1 + 0.15 * sin39(t * 12);
+    fire3.rotation.y = t * 3;
   });
   plaque2(root, 3471, 14.3, "HMAS SYDNEY II\nMEMORIAL", blue13, 9.78);
 }
@@ -34586,11 +34695,11 @@ function harbour3(root, updates) {
   for (const k of both21) {
     const b2 = site3(root, 3215 + k * 15, -33.5, k * 0.41, true);
     const c2 = k < 0 ? red27 : teal7;
-    const pillar2 = (n, h, side) => [(n < 3 ? 2.54 : 0) * side * (1 + 0.08 * h), h + 0.19 * n, n * 4 - 5.37];
+    const pillar3 = (n, h, side) => [(n < 3 ? 2.54 : 0) * side * (1 + 0.08 * h), h + 0.19 * n, n * 4 - 5.37];
     for (let j = 0; j < 3; j++) for (const side of both21) {
       for (const [y, h, paint7] of [[-0.45, 1.3, white33], [1.3, 1.63, c2]])
-        quad(b2, paint7, pillar2(j, y, side), pillar2(j + 1, y, side), pillar2(j + 1, h, side), pillar2(j, h, side));
-      quad(b2, timber4, pillar2(j, 1.63, 0), pillar2(j + 1, 1.63, 0), pillar2(j + 1, 1.63, side), pillar2(j, 1.63, side));
+        quad(b2, paint7, pillar3(j, y, side), pillar3(j + 1, y, side), pillar3(j + 1, h, side), pillar3(j, h, side));
+      quad(b2, timber4, pillar3(j, 1.63, 0), pillar3(j + 1, 1.63, 0), pillar3(j + 1, 1.63, side), pillar3(j, 1.63, side));
     }
     box(b2, white33, 0, 3.27, 1.72, 4.23, 2.71, 3.88);
     box(b2, glaze, 0, 3.93, 1.72, 4.37, 1.13, 3.99);
@@ -34680,20 +34789,20 @@ function esplanade(root) {
     box(g, white33, x - 1.58, 1.83, k * 2.06, 3.22, 0.16, 0.18);
     box(g, zinc, x - 1.58, 1.42, k * 2.06, 3.22, 0.093, 0.094);
   }
-  const tower9 = group(g, -31.5, 0.59, 0);
+  const tower10 = group(g, -31.5, 0.59, 0);
   for (let i2 = 0; i2 < 10; i2++) {
     const a2 = i2 * TAU / 10, b2 = (i2 + 1) * TAU / 10;
     const p = (t, y, r3 = 4.74) => [r3 * cos39(t), y, r3 * sin39(t)];
-    line6(tower9, oak2, p(a2, -6), p(a2, 8.68), 0.29);
-    line6(tower9, zinc, p(a2, 7.2), p(a2, 9.2), 0.16);
-    for (const y of [8, 8.57, 9.2]) line6(tower9, white33, p(a2, y), p(b2, y), 0.081);
-    line6(tower9, pearl2, p(a2, 0.21), p(b2, 7.02), 0.102);
+    line6(tower10, oak2, p(a2, -6), p(a2, 8.68), 0.29);
+    line6(tower10, zinc, p(a2, 7.2), p(a2, 9.2), 0.16);
+    for (const y of [8, 8.57, 9.2]) line6(tower10, white33, p(a2, y), p(b2, y), 0.081);
+    line6(tower10, pearl2, p(a2, 0.21), p(b2, 7.02), 0.102);
   }
-  cyl(tower9, timber4, 0, 0.07, 0, 5.11, 0.66, 5.11, 16);
-  cyl(tower9, teal7, 0, 7.07, 0, 5.11, 0.91, 5.11, 16);
+  cyl(tower10, timber4, 0, 0.07, 0, 5.11, 0.66, 5.11, 16);
+  cyl(tower10, teal7, 0, 7.07, 0, 5.11, 0.91, 5.11, 16);
   for (let i2 = 0; i2 < 31; i2++) {
     const a2 = i2 * 0.227;
-    const step = box(tower9, white33, 2.85 * cos39(a2), i2 * 0.223, 2.85 * sin39(a2), 1.96, 0.152, 0.83);
+    const step = box(tower10, white33, 2.85 * cos39(a2), i2 * 0.223, 2.85 * sin39(a2), 1.96, 0.152, 0.83);
     step.rotation.y = -a2;
   }
   bake(g, 267);
@@ -34791,7 +34900,7 @@ function promenade2(root, r3) {
     f = next;
   }
   walk.finish();
-  const tree5 = palm();
+  const tree6 = palm();
   function plant3(s2, x, model5, size2, range = 226) {
     const f2 = frame(s2), p = f2.at(x);
     p.y = f2.at(Math.sign(x) * 8).y;
@@ -34799,8 +34908,8 @@ function promenade2(root, r3) {
   }
   const left = [3040, 3115, 3131, 3219, 3254, 3394, 3450, 3508, 3545, 3648, 3722, 3807];
   const right = [3052, 3103, 3149, 3228, 3320, 3449, 3550, 3585, 3678, 3711, 3759, 3802];
-  for (const s2 of left) plant3(s2, -13.32, tree5, 0.8 + r3() * 0.42);
-  for (const s2 of right) plant3(s2, 13.58, tree5, 0.8 + r3() * 0.42);
+  for (const s2 of left) plant3(s2, -13.32, tree6, 0.8 + r3() * 0.42);
+  for (const s2 of right) plant3(s2, 13.58, tree6, 0.8 + r3() * 0.42);
   const scrub2 = group();
   for (let j = 0; j < 5; j++) dot2(
     scrub2,
@@ -34815,7 +34924,7 @@ function promenade2(root, r3) {
   );
   batch(scrub2);
   for (let s2 = 3036; s2 < 3810; s2 += 14 + r3() * 18) {
-    plant3(s2, 43 + r3() * 9, tree5, 0.78 + r3() * 0.78, 280);
+    plant3(s2, 43 + r3() * 9, tree6, 0.78 + r3() * 0.78, 280);
     if (Math.abs(s2 - 3425) > 6) plant3(s2, -15.3, scrub2, 0.55 + r3() * 0.47, 127);
   }
   for (let s2 = 3043; s2 < 3810; s2 += 18 + r3() * 29) plant3(s2, 12.8, scrub2, 0.63 + r3() * 0.27, 139);
@@ -34980,12 +35089,12 @@ function siding(root) {
   const board5 = sign3(p, "MANGURI", 9.61, 1.92, 3556691, white34);
   board5.position.set(-3.3, 3.49, 14);
   board5.rotation.y = -0.71;
-  const fire2 = group(p, 1.44, 0.38, 0);
-  for (let i2 = 0; i2 < 10; i2++) cyl(fire2, i2 % 2 ? 16740661 : 16764448, 0.67 * cos40(i2 * 2.4), 1.26, 0.67 * sin40(i2 * 2.4), 0.6, 2.52 + 0.33 * cos40(i2), 0.03, 6, -1).rotation.z = 0.27 * sin40(i2 * 2.6);
-  batch(fire2).range = 170;
+  const fire3 = group(p, 1.44, 0.38, 0);
+  for (let i2 = 0; i2 < 10; i2++) cyl(fire3, i2 % 2 ? 16740661 : 16764448, 0.67 * cos40(i2 * 2.4), 1.26, 0.67 * sin40(i2 * 2.4), 0.6, 2.52 + 0.33 * cos40(i2), 0.03, 6, -1).rotation.z = 0.27 * sin40(i2 * 2.6);
+  batch(fire3).range = 170;
   return (t) => {
-    fire2.scale.y = 0.84 + 0.17 * cos40(17 * t) + 0.072 * sin40(31 * t);
-    fire2.rotation.y = t * 1.71;
+    fire3.scale.y = 0.84 + 0.17 * cos40(17 * t) + 0.072 * sin40(31 * t);
+    fire3.rotation.y = t * 1.71;
   };
 }
 function paddocks(root) {
@@ -35253,7 +35362,7 @@ function mill(root, s2, x, animate) {
   batch(wheel4).range = 260;
   animate.push((t) => wheel4.rotation.z = t * 0.42 + s2);
 }
-function station3(root, s2, k, title2, colour2, r3) {
+function station3(root, s2, k, title3, colour2, r3) {
   const g = base2(root, s2, k * 20);
   g.rotation.y -= k * 1.29;
   box(g, 13871223, 0, 1, 0, 24, 7, 8);
@@ -35280,8 +35389,8 @@ function station3(root, s2, k, title2, colour2, r3) {
     faces(g, pick3(r3, [rust2, cream11, gold30, blue14]), [[x, y, 7.41], [x + 0.87, y, 7.41], [x + 0.4, y - 0.72, 7.42]], [0, 1, 2]);
   }
   batch(g).range = 300;
-  board3(g, title2, 18, 2.47, colour2, 0, 5.6, 4.37);
-  board3(g, title2, 7.5, 2, colour2, 12.06 * k, 2.53, 0, k * PI2 / 2);
+  board3(g, title3, 18, 2.47, colour2, 0, 5.6, 4.37);
+  board3(g, title3, 7.5, 2, colour2, 12.06 * k, 2.53, 0, k * PI2 / 2);
 }
 function mining(root, s2, k, opal, r3) {
   const g = base2(root, s2, k * 23);
@@ -35650,7 +35759,7 @@ function locomotive() {
   return batch(g);
 }
 function panorama(g, k, diner2) {
-  const gold57 = 16170581;
+  const gold58 = 16170581;
   for (let i2 = 0; i2 < 5; i2++) {
     const z = i2 * 2.16 - 4.76;
     box(g, claret, k * 1.953, 3.1, z, 0.064, 1.54, 2.18);
@@ -35663,7 +35772,7 @@ function panorama(g, k, diner2) {
     }
     if (diner2) {
       box(g, white36, k * 2.071, 2.67, z, 0.047, 0.196, 1.26);
-      cyl(g, gold57, k * 2.09, 2.93, z, 0.032, 0.43, 0.042, 5);
+      cyl(g, gold58, k * 2.09, 2.93, z, 0.032, 0.43, 0.042, 5);
       cyl(g, 16772764, k * 2.091, 3.13, z, 0.239, 0.236, 0.106, 7, -1);
       for (const side of both24) box(g, 16773079, k * 2.08, 2.84, z + 0.422 * side, 0.054, 0.122, 0.127);
     } else {
@@ -35772,10 +35881,10 @@ function portal(root, section, station5) {
   for (const [j, h] of [-4, 0, 2.3, 2.77, 4.5, 5.51, 6.3, 6.63, 7.23, 8.12, 8.62, 10.3, 10.7, 11.35].entries()) {
     const f = clamp3((h - 6.2) / 5.2);
     const edge2 = footprint.map(([x, z], i2) => {
-      const entrance = (i2 === 9 || i2 === 10) && j <= 5;
-      const a2 = entrance ? 0 : rng();
+      const entrance2 = (i2 === 9 || i2 === 10) && j <= 5;
+      const a2 = entrance2 ? 0 : rng();
       const w2 = x * (1 - f * 0.59) + a2 * (0.32 + f) + (x < 0 ? 1 : 0) * f;
-      return [w2 * away, h + a2 * (0.29 + f * 0.47), z + (entrance ? 0 : (rng() - 0.56) * (1 + f)) - (z + 4) * f * 0.57];
+      return [w2 * away, h + a2 * (0.29 + f * 0.47), z + (entrance2 ? 0 : (rng() - 0.56) * (1 + f)) - (z + 4) * f * 0.57];
     });
     if (prev) for (let i2 = 0; i2 < edge2.length; i2++) {
       if (i2 === 9 && j <= 5) continue;
@@ -36013,31 +36122,31 @@ function melbourne(root) {
     }
   }
   for (let y of [5.48, 11.42, 13.17]) box(g, cream12, 10.54, y, 0, 1, 0.49, 51.5);
-  const hall = group(g, 11, 0, 0);
-  hall.rotation.y = PI2 / 2;
-  box(hall, wall3, 0, 7.7, 0, 15.3, 17.2, 5.84);
-  box(hall, slate9, 0, 3.77, 3, 11.82, 7.66, 0.52);
-  cyl(hall, glass15, 0, 8.14, 3.03, 5.71, 0.32, 5.71, 28).rotation.x = PI2 / 2;
+  const hall2 = group(g, 11, 0, 0);
+  hall2.rotation.y = PI2 / 2;
+  box(hall2, wall3, 0, 7.7, 0, 15.3, 17.2, 5.84);
+  box(hall2, slate9, 0, 3.77, 3, 11.82, 7.66, 0.52);
+  cyl(hall2, glass15, 0, 8.14, 3.03, 5.71, 0.32, 5.71, 28).rotation.x = PI2 / 2;
   for (let i2 = 0; i2 < 13; i2++) {
     const a2 = i2 * PI2 / 12;
-    bevel(hall, cream12, [0, 8.1, 3.33], [5.81 * cos42(a2), 8.1 + 5.81 * sin42(a2), 3.33], 0.095);
+    bevel(hall2, cream12, [0, 8.1, 3.33], [5.81 * cos42(a2), 8.1 + 5.81 * sin42(a2), 3.33], 0.095);
   }
-  box(hall, brick7, 0, 6.18, 3.39, 12.11, 3.83, 0.34);
+  box(hall2, brick7, 0, 6.18, 3.39, 12.11, 3.83, 0.34);
   for (const k of both25) {
-    box(hall, cream12, 6.72 * k, 8.1, 2.83, 1.62, 16, 2.54);
-    cyl(hall, roof7, 6.72 * k, 17.08, 2.83, 1.21, 3.28, 0.18, 8);
+    box(hall2, cream12, 6.72 * k, 8.1, 2.83, 1.62, 16, 2.54);
+    cyl(hall2, roof7, 6.72 * k, 17.08, 2.83, 1.21, 3.28, 0.18, 8);
   }
   for (let i2 = -4; i2 <= 4; i2++) {
-    cyl(hall, slate9, i2 * 1.31, 5.51, 3.67, 0.636, 0.14, 0.636, 12).rotation.x = PI2 / 2;
-    cyl(hall, white37, i2 * 1.31, 5.51, 3.78, 0.505, 0.12, 0.505, 12).rotation.x = PI2 / 2;
-    bevel(hall, slate9, [i2 * 1.31, 5.51, 3.87], [i2 * 1.31 + 0.41 * cos42(i2), 5.51 + 0.41 * sin42(i2), 3.87], 0.043);
+    cyl(hall2, slate9, i2 * 1.31, 5.51, 3.67, 0.636, 0.14, 0.636, 12).rotation.x = PI2 / 2;
+    cyl(hall2, white37, i2 * 1.31, 5.51, 3.78, 0.505, 0.12, 0.505, 12).rotation.x = PI2 / 2;
+    bevel(hall2, slate9, [i2 * 1.31, 5.51, 3.87], [i2 * 1.31 + 0.41 * cos42(i2), 5.51 + 0.41 * sin42(i2), 3.87], 0.043);
   }
-  box(hall, roof7, 0, 4.28, 4.68, 15.22, 0.38, 3);
-  cyl(hall, roof7, 0, 16.44, 0, 6.93, 1.51, 7.15, 20);
-  ball(hall, roof7, 0, 17, 0, 6.73, 6.41, 6.73, 0.22, 18);
-  cyl(hall, cream12, 0, 23.59, 0, 1.63, 2.7, 1.63, 10);
-  cyl(hall, roof7, 0, 25.15, 0, 1.84, 2.21, 0.12, 10);
-  cyl(hall, gold32, 0, 26.89, 0, 0.12, 2.57, 0.12, 6);
+  box(hall2, roof7, 0, 4.28, 4.68, 15.22, 0.38, 3);
+  cyl(hall2, roof7, 0, 16.44, 0, 6.93, 1.51, 7.15, 20);
+  ball(hall2, roof7, 0, 17, 0, 6.73, 6.41, 6.73, 0.22, 18);
+  cyl(hall2, cream12, 0, 23.59, 0, 1.63, 2.7, 1.63, 10);
+  cyl(hall2, roof7, 0, 25.15, 0, 1.84, 2.21, 0.12, 10);
+  cyl(hall2, gold32, 0, 26.89, 0, 0.12, 2.57, 0.12, 6);
   batch(g).range = 310;
   plate2(g, "FLINDERS STREET", 14.89, 7.32, 0, 11.43, 1.48, 7684134, PI2 / 2);
   const tram = station4(root, 161, -12.73), pine4 = 611406;
@@ -36192,14 +36301,14 @@ function sydney(root) {
     [2306, -41, 32, 85],
     [2270, -78, 32, 123, 3]
   ]);
-  const tower9 = station4(root, 1906, -48);
-  cyl(tower9, 12964038, 0, 47, 0, 2.12, 101, 1.83, 10);
+  const tower10 = station4(root, 1906, -48);
+  cyl(tower10, 12964038, 0, 47, 0, 2.12, 101, 1.83, 10);
   for (let j = 0; j < 4; j++) {
-    cyl(tower9, gold32, 0, 82 + j * 3.88, 0, 10.23, 2.2, 10.56, 18, 0.3);
-    cyl(tower9, slate9, 0, 83.9 + j * 3.88, 0, 10.49, 1.73, 10.51, 18);
+    cyl(tower10, gold32, 0, 82 + j * 3.88, 0, 10.23, 2.2, 10.56, 18, 0.3);
+    cyl(tower10, slate9, 0, 83.9 + j * 3.88, 0, 10.49, 1.73, 10.51, 18);
   }
-  cyl(tower9, white37, 0, 106, 0, 1, 31, 0.43, 8);
-  batch(tower9).range = 490;
+  cyl(tower10, white37, 0, 106, 0, 1, 31, 0.43, 8);
+  batch(tower10).range = 490;
 }
 function canberra(root) {
   const h = station4(root, 908, -59);
@@ -36637,9 +36746,9 @@ function reef3(root) {
     f.rotation.y = -1.23 + 0.33 * sin42(i2);
     cyl(f, steel15, 0, -3.96, 0, 0.107, 8.51, 0.107, 6);
     for (let k of both25) {
-      const curve = (t) => [5.43 * t, 2.26 * k * sin42(0.89 * (t + 1) * PI2 / 2), 0.24 * sin42(t * PI2)];
-      for (let j = -8; j < 8; j++) bevel(f, white37, curve(j / 8), curve((j + 1) / 8), 0.15);
-      bevel(f, white37, curve(1), [8, 2.08 * k, 0.2], 0.17);
+      const curve2 = (t) => [5.43 * t, 2.26 * k * sin42(0.89 * (t + 1) * PI2 / 2), 0.24 * sin42(t * PI2)];
+      for (let j = -8; j < 8; j++) bevel(f, white37, curve2(j / 8), curve2((j + 1) / 8), 0.15);
+      bevel(f, white37, curve2(1), [8, 2.08 * k, 0.2], 0.17);
       bevel(f, white37, [8, 2.08 * k, 0.2], [7.44, 0, 0.23], 0.14);
     }
     for (let j = -6; j <= 7; j++) bevel(f, steel15, [j * 0.69, -1.96 * sin42(PI2 * (j + 7) / 16), 0], [j * 0.69 + 0.49, 2 * sin42(PI2 * (j + 7) / 16), 0], 0.083);
@@ -37491,9 +37600,9 @@ function ground2(root, data) {
     }
     const d = tame ? 207 : r3 === "west" && s2 > 3e3 && s2 < 3830 ? 82 : 62;
     let taper2 = clamp3(min5(s2, LEG - s2) / 170);
-    if (k === coast2 && !red52) for (const distance2 of [24, 50, 80, 115, 150, 200]) {
-      if (!inland(r3, s2 - distance2) || !inland(r3, s2 + distance2)) {
-        taper2 = min5(taper2, (distance2 - 24) / 176);
+    if (k === coast2 && !red52) for (const distance3 of [24, 50, 80, 115, 150, 200]) {
+      if (!inland(r3, s2 - distance3) || !inland(r3, s2 + distance3)) {
+        taper2 = min5(taper2, (distance3 - 24) / 176);
         break;
       }
     }
@@ -37556,7 +37665,7 @@ function ground2(root, data) {
     island4.finish();
   }
 }
-var title = (s2) => s2.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f’']/g, "");
+var title2 = (s2) => s2.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f’']/g, "");
 function signage(root, data) {
   const { region: r3, journey } = data, theme = r3 === "red" ? 10172199 : r3 === "east" ? 21896 : green15;
   const pennants3 = flags5();
@@ -37574,10 +37683,10 @@ function signage(root, data) {
     batch(g).range = 368;
     for (const k of both26) {
       pennants3.mast(g, k * 11.36, 0, 0, 8.64, 2.04, k * 0.11);
-      const panel9 = sign3(g, title(heading), 17.43, 2.99, theme, ivory9);
+      const panel9 = sign3(g, title2(heading), 17.43, 2.99, theme, ivory9);
       panel9.position.set(0, 8.54, k * 0.55);
       panel9.rotation.y = k > 0 ? 0 : PI2;
-      const top = sign3(g, title(sub), 11.55, 1.98, ink24, orange3);
+      const top = sign3(g, title2(sub), 11.55, 1.98, ink24, orange3);
       top.position.set(0, 11.11, k * 0.21);
       top.rotation.y = panel9.rotation.y;
     }
@@ -37596,7 +37705,7 @@ function signage(root, data) {
     box(g, ink24, 0, 3.67, 0, w2 + 0.1, 2.56, 0.18);
     batch(g).range = 245;
     for (const k of both26) {
-      const face9 = sign3(g, title(k < 0 && reverse ? reverse : text2), w2, 2.48, colour2, colour2 === orange3 ? ink24 : ivory9);
+      const face9 = sign3(g, title2(k < 0 && reverse ? reverse : text2), w2, 2.48, colour2, colour2 === orange3 ? ink24 : ivory9);
       face9.position.set(0, 3.67, 0.133 * k);
       face9.rotation.y = k > 0 ? 0 : PI2;
     }
@@ -37638,11 +37747,11 @@ var clearings = {
   red: [[0, 200], [475, 601], [893, 1490], [1610, 1720], [2420, 2540], [2770, 2910], [3420, 3600], [3780, 4170], [4640, 5070], [5710, 5950], [6260, 6430], [6700, 6820], [7340, 8e3]]
 };
 function resortPalm(r3) {
-  const tree5 = group(null), h = 5.8 + r3() * 4.2, tilt2 = 0.85 + r3();
+  const tree6 = group(null), h = 5.8 + r3() * 4.2, tilt2 = 0.85 + r3();
   let last2 = [0, -1, 0];
   for (let i2 = 1; i2 <= 8; i2++) {
     const u = i2 / 8, next = [u * u * tilt2, h * u, 0.34 * sin44(u * PI2)];
-    rod(tree5, i2 % 2 ? 9267010 : 11305820, last2, next, 0.29 - 0.109 * u, 0, 6);
+    rod(tree6, i2 % 2 ? 9267010 : 11305820, last2, next, 0.29 - 0.109 * u, 0, 6);
     last2 = next;
   }
   for (let i2 = 0; i2 < 12; i2++) {
@@ -37651,7 +37760,7 @@ function resortPalm(r3) {
     for (let j = 0; j < 6; j++) {
       const u = j / 6, v = (j + 1) / 6, w2 = sin44(PI2 * (u + 0.08)) * 0.57;
       for (const k of both26) quad(
-        tree5,
+        tree6,
         i2 % 2 ? k === 1 ? 6656053 : 6719037 : k === 1 ? 2913350 : 5145657,
         point2(u, 0),
         point2(v, 0.97 * w2 * k),
@@ -37660,7 +37769,7 @@ function resortPalm(r3) {
       ).gloss = 0;
     }
   }
-  return batch(tree5);
+  return batch(tree6);
 }
 function spinifex(r3, dry) {
   const g = group(null);
@@ -37677,13 +37786,13 @@ function plant(root, data) {
   const r3 = data.region, rnd = seeded(34654 + data.base), coast2 = r3 === "east" ? 1 : -1;
   const gums = [bush(rnd, true), bush(rnd, true)], shrubs = [bush(rnd, false), bush(rnd, false)];
   const palms2 = [resortPalm(rnd), resortPalm(rnd)], grass7 = [spinifex(rnd, false), spinifex(rnd, true)];
-  const stone19 = group(null);
+  const stone20 = group(null);
   for (let i2 = 0; i2 < 4; i2++) {
-    const b2 = ball(stone19, [12080179, 11162422, 8995370, 13663301][i2], cos44(i2 * 2.4) * 1.8, 0.32, sin44(i2 * 2.4), 1.45, 1.42 - 0.22 * i2, 1.3, 0, 7);
+    const b2 = ball(stone20, [12080179, 11162422, 8995370, 13663301][i2], cos44(i2 * 2.4) * 1.8, 0.32, sin44(i2 * 2.4), 1.45, 1.42 - 0.22 * i2, 1.3, 0, 7);
     b2.rotation.y = i2;
     b2.rotation.z = 0.18 * i2;
   }
-  batch(stone19);
+  batch(stone20);
   for (let s2 = 54; s2 < 7950; s2 += 7 + rnd() * 8) {
     const f = frame(s2), dry = arid(r3, s2), train3 = r3 === "red" && railSections.some((t) => s2 >= t.start - 45 && s2 <= t.end + 45);
     if (bridge4(r3, s2) || gorge2(r3, s2) || beach3(r3, s2) || train3 && rail(s2) || r3 === "west" && near(s2, [[3020, 3830], [4470, 4930]])) continue;
@@ -37696,7 +37805,7 @@ function plant(root, data) {
       const beyond2 = k !== coast2 || inland(r3, s2);
       if (!clear && !inTown && !train3) {
         const pt = f.at(k * (9.85 + rnd() * 1.28), -0.13);
-        const plant3 = rnd() < 0.7 ? grass7[+dry] : dry ? stone19 : shrubs[(s2 | 0) & 1];
+        const plant3 = rnd() < 0.7 ? grass7[+dry] : dry ? stone20 : shrubs[(s2 | 0) & 1];
         stamp(root, plant3 || shrubs[0], pt, rnd() * TAU, 0.44 + rnd() * 0.46, 140);
         if ((warm2 || forest || rnd() < 0.23) && rnd() < (beyond2 ? 0.84 : 0.22)) {
           stamp(root, (low ? shrubs : warm2 ? palms2 : gums)[rnd() < 0.5 ? 0 : 1], f.at(k * (warm2 ? 15.2 : 12.64), -0.22), rnd() * TAU, 0.67 + rnd() * 0.56, 246);
@@ -37708,7 +37817,7 @@ function plant(root, data) {
         const d = layer === 0 ? 22 + rnd() * 13 : layer === 1 ? 48 + rnd() * 17 : 86 + rnd() * 30;
         if (clear && layer < 2 || dry && rnd() < 0.39 || train3 && layer === 0 && d < 26) continue;
         if (r3 === "red" && s2 > 3700 && s2 < 5050 && layer > 0) continue;
-        const choice = dry ? rnd() < 0.61 ? stone19 : rnd() < 0.59 ? shrubs[1] : gums[0] : (warm2 && layer === 0 ? palms2 : gums)[rnd() < 0.5 ? 1 : 0];
+        const choice = dry ? rnd() < 0.61 ? stone20 : rnd() < 0.59 ? shrubs[1] : gums[0] : (warm2 && layer === 0 ? palms2 : gums)[rnd() < 0.5 ? 1 : 0];
         const scale = dry ? 0.84 + rnd() * 1.58 : 0.75 + rnd() * 1.15 + layer * 0.31;
         const pt = V(p.x + k * d, p.y - 0.81 + (layer === 2 && !dry ? 8 : 0), p.z);
         stamp(root, low && choice === gums[0] ? shrubs[0] : choice, pt, rnd() * TAU, scale, layer === 2 ? 385 : 277);
@@ -37796,7 +37905,7 @@ var coastStops = [
 var set = (el2, v) => {
   if (el2.textContent !== v) el2.textContent = v;
 };
-var distance = (m) => m >= 1e3 ? (m / 1e3).toFixed(1) + " km" : Math.ceil(Math.max(0, m) / 5) * 5 + " m";
+var distance2 = (m) => m >= 1e3 ? (m / 1e3).toFixed(1) + " km" : Math.ceil(Math.max(0, m) / 5) * 5 + " m";
 function coastAlert(s2, q2, run2) {
   if (q2.fall > 0) return "Splash! Back to shore";
   const [a2, b2] = greatOcean.glass;
@@ -37805,7 +37914,7 @@ function coastAlert(s2, q2, run2) {
   if (across != null && run2.field.some((car2) => car2 !== q2 && !car2.dnf && car2.finish == null && !car2.fall && opposite(car2.s) != null && car2.s < greatOcean.checkpoint !== s2 < greatOcean.checkpoint && across >= car2.s && across - car2.s < 172)) return glass32 ? "Traffic on glass! Keep left" : "Oncoming! Keep left";
   if (glass32) return "Glass bridge \u2022 No rails";
   const gate6 = greatOcean.checkpoint - s2;
-  if (gate6 > 0 && gate6 < 285) return "Checkpoint in " + distance(gate6);
+  if (gate6 > 0 && gate6 < 285) return "Checkpoint in " + distance2(gate6);
   if (gate6 <= 0 && gate6 > -160) return "Checkpoint passed";
   return "";
 }
@@ -37825,13 +37934,13 @@ function tripAlert(trip, s2, q2, run2) {
   if (trip.journey) return "";
   const across = meetingAt(trip.id, s2);
   if (across != null && run2.field.some((c2) => c2 !== q2 && !c2.dnf && c2.finish == null && meetingAt(trip.id, c2.s) != null && across >= c2.s && across - c2.s < 205)) return "Oncoming! Keep left";
-  if (s2 > HALF - 310 && s2 < HALF) return "Turnaround in " + distance(HALF - s2);
+  if (s2 > HALF - 310 && s2 < HALF) return "Turnaround in " + distance2(HALF - s2);
   if (s2 >= HALF && s2 < HALF + 140) return "Checkpoint passed";
   return "";
 }
 function roadbook() {
   const cue = document.getElementById("houseCue");
-  const title2 = cue.querySelector("span");
+  const title3 = cue.querySelector("span");
   const box2 = document.createElement("aside");
   box2.id = "roadbook";
   box2.hidden = true;
@@ -37851,16 +37960,16 @@ function roadbook() {
   const region = $7(".rb-head span"), remaining = $7(".rb-head b"), place2 = $7(".rb-place"), milestones = $7(".rb-track div"), progress = $7(".rb-track i"), next = $7(".rb-next span"), away = $7(".rb-next b"), petrol = $7(".rb-petrol"), meter = $7(".rb-fuel i"), gauge = $7(".rb-fuel b"), status = $7(".rb-fuel span"), pump = $7(".rb-pump"), alert = $7(".rb-alert");
   let previous = -1, lastCar, lastFuel = 100, filledUntil = -1;
   return (id, q2, run2) => {
-    const coast2 = id === GREAT_OCEAN, trip = expeditions[id], route2 = id === PAMPLONA ? encierro : trip || northern[id] || journeys[id] || capitals[id];
-    const d = route2?.greetingS - q2.s;
-    const showHouse = !!(run2 && route2?.greeting && d < 186 && d >= -22);
+    const coast2 = id === GREAT_OCEAN, trip = expeditions[id], route3 = id === PAMPLONA ? encierro : trip || ringsRoutes[id] || northern[id] || journeys[id] || capitals[id];
+    const d = route3?.greetingS - q2.s;
+    const showHouse = !!(run2 && route3?.greeting && d < 186 && d >= -22);
     if (cue.hidden === showHouse) cue.hidden = !showHouse;
-    if (showHouse) set(title2, route2.greeting);
-    if (!run2 || !coast2 && !route2) {
+    if (showHouse) set(title3, route3.greeting);
+    if (!run2 || !coast2 && !route3) {
       if (!box2.hidden) box2.hidden = true;
       return;
     }
-    const stops = coast2 ? coastStops : route2.stops, finish3 = stops.at(-1).s;
+    const stops = coast2 ? coastStops : route3.stops, finish3 = stops.at(-1).s;
     if (box2.hidden || previous !== id || lastCar !== q2) {
       previous = id;
       lastCar = q2;
@@ -37877,27 +37986,27 @@ function roadbook() {
         milestones.append(dot4);
       }
     }
-    const s2 = q2.dist < 0 ? 0 : (coast2 || id === PAMPLONA || route2?.coastline && !route2.journey || route2?.city || trip && !trip.journey) && q2.s < 14 && q2.dist > 14 ? q2.s + (route2?.length ?? greatOcean.length) : q2.s;
+    const s2 = q2.dist < 0 ? 0 : (coast2 || ringsRoutes[id] && !ringsRoutes[id].journey || id === PAMPLONA || route3?.coastline && !route3.journey || route3?.city || trip && !trip.journey) && q2.s < 14 && q2.dist > 14 ? q2.s + (route3?.length ?? greatOcean.length) : q2.s;
     const i2 = Math.max(0, stops.findLastIndex((t) => townEntry(id, t) <= s2)), here = stops[i2], to = stops[i2 + 1];
     const welcome = !!(i2 && here.border && s2 >= here.s && s2 - here.s < 82);
     const heading = trip ? !trip.journey && s2 >= HALF ? "To " + trip.from : trip.region === "east" ? "Port Douglas" : "To " + trip.to : coast2 ? s2 >= greatOcean.checkpoint ? "Return" : "Outbound" : stops.findLast((t) => t.s <= here.s && t.border)?.border;
     const country = heading === "Northwest Territories" ? "N.W.T." : heading === "South Australia" ? "S. Australia" : heading === "Western Australia" ? "W. Australia" : heading;
     box2.classList.toggle("rb-welcome", welcome);
     const trail = northern[id] ? here.county + (id === WILD ? " \xB7 " + here.index + "/188" : "") : "";
-    set(region, trail ? trail : welcome ? "Welcome to" : country || route2.name);
-    set(remaining, distance(finish3 - s2));
+    set(region, trail ? trail : welcome ? "Welcome to" : country || route3.name);
+    set(remaining, distance2(finish3 - s2));
     set(place2, welcome ? here.border : here.name);
     place2.classList.toggle("rb-long", place2.textContent.length > 16);
     progress.style.width = (Math.min(1, Math.max(0, s2 / finish3)) * 100).toFixed(2) + "%";
     set(next, to?.name || "Finish line");
-    set(away, to ? distance(townEntry(id, to) - s2) : "");
+    set(away, to ? distance2(townEntry(id, to) - s2) : "");
     next.classList.toggle("rb-long", next.textContent.length > 16);
     let warning6 = trip ? tripAlert(trip, s2, q2, run2) : coast2 ? coastAlert(s2, q2, run2) : id === ARCTIC && icy(s2) ? "Ice \u2022 Steer gently" : "";
     if (here.kind === "signature") warning6 = "\u2605 Signature Point";
     if (here.kind === "detour") warning6 = "Viewpoint or side trip";
-    if (route2?.city) {
-      if (showHouse) warning6 = d > 45 ? "On the left in " + distance(d) : "\u2190 Wave to Logan!";
-      const obstacle = route2.junctions.find((h) => h.s - s2 > 0 && h.s - s2 < 113);
+    if (route3?.city) {
+      if (showHouse) warning6 = d > 45 ? "On the left in " + distance2(d) : "\u2190 Wave to Logan!";
+      const obstacle = route3.junctions.find((h) => h.s - s2 > 0 && h.s - s2 < 113);
       if (obstacle) warning6 = (obstacle.police ? "Police" : "Tourists") + (obstacle.side > 0 ? " \xB7 Keep left" : " \xB7 Keep right");
     }
     if (id === NULLARBOR) {
@@ -37905,7 +38014,7 @@ function roadbook() {
       if (fuel > lastFuel + 2) filledUntil = s2 + 96;
       lastFuel = fuel;
       const filled = s2 <= filledUntil && s2 > filledUntil - 120;
-      const station5 = route2.pumps.find((t) => t.s >= s2 + (q2.x < -9.7 ? -2 : 45));
+      const station5 = route3.pumps.find((t) => t.s >= s2 + (q2.x < -9.7 ? -2 : 45));
       const d3 = station5 ? station5.s - s2 : Infinity;
       const inLane = q2.x < -9.7 && d3 < 120;
       const last2 = station5 === lastPump;
@@ -37923,7 +38032,7 @@ function roadbook() {
       set(gauge, Math.ceil(fuel) + "%");
       const canFinish = fuel * fuelRange / 100 >= finish3 - s2;
       const guide2 = !station5 ? "To Norseman" : canFinish ? "Enough to finish" : !near2 ? "Next fuel" : last2 ? "\u2190 Last fuel" : needsFuel ? "\u2190 Refuel now" : "\u2190 Fuel or skip";
-      set(pump, filled ? "Full tank \xB7 Merge right" : inLane ? "Fuel lane \xB7 Slow" : !station5 || canFinish ? guide2 : guide2 + " \xB7 " + distance(d3));
+      set(pump, filled ? "Full tank \xB7 Merge right" : inLane ? "Fuel lane \xB7 Slow" : !station5 || canFinish ? guide2 : guide2 + " \xB7 " + distance2(d3));
       petrol.classList.toggle("rb-empty", fuel <= 0);
       petrol.classList.toggle("rb-urgent", needsFuel && !filled);
     }
@@ -38705,8 +38814,8 @@ var navy14 = 1322064;
 var coral3 = 14957152;
 var ivory10 = 16775647;
 var lemon2 = 16763955;
-function fans2(city2, s2, scale, start) {
-  const p = along(city2.root, s2, -10.91, 0.245);
+function fans2(city3, s2, scale, start) {
+  const p = along(city3.root, s2, -10.91, 0.245);
   p.name = start ? "Start and finish crowd" : "Friends on the pavement";
   const stage = group(p);
   stage.scale.setScalar(scale);
@@ -38714,7 +38823,7 @@ function fans2(city2, s2, scale, start) {
   const wave2 = couple(stage), dog = group(stage, 0, 0.015, 0.24);
   dog.scale.setScalar(1.38);
   const wag = bulldog(dog);
-  city2.events.push((t, q2) => {
+  city3.events.push((t, q2) => {
     const d = separation(q2.s, s2);
     stage.visible = Math.abs(d) < 164;
     if (!stage.visible) return;
@@ -38739,8 +38848,8 @@ function ribbons(p) {
   batch(p);
   p.range = 136;
 }
-function invitation(city2, s2) {
-  const p = along(city2.root, s2, -12.28, 0.241);
+function invitation(city3, s2) {
+  const p = along(city3.root, s2, -12.28, 0.241);
   p.name = "House sign";
   p.rotation.y += 0.46;
   const trim3 = group(p);
@@ -38752,13 +38861,13 @@ function invitation(city2, s2) {
   box(trim3, navy14, 0, 3.24, -0.07, 7.29, 3.33, 0.19);
   batch(trim3);
   trim3.range = 218;
-  const label6 = city2.data.greeting;
+  const label6 = city3.data.greeting;
   const board5 = sign(p, label6 === "Edd & Marta\u2019s House" ? "EDD & MARTA'S\nHOUSE" : label6, 7.18, 3.23, 479821, ivory10);
   board5.position.set(0, 3.24, 0.04);
   board5.range = 214;
 }
-function billboard(city2, s2, side, variant) {
-  const p = along(city2.root, s2, side * 16.88, 0.2);
+function billboard(city3, s2, side, variant) {
+  const p = along(city3.root, s2, side * 16.88, 0.2);
   p.name = "Logan " + (variant + 1);
   p.rotation.y -= side * 0.41;
   const panel9 = group(p, 0, 6.75, 0);
@@ -38779,8 +38888,8 @@ function posterSites(data) {
   const stop = (name) => data.stops.find((a2) => a2.name === name).s;
   return [{ s: stop("Jezioro Malta\u0144skie") + 25, side: -1 }, { s: stop("Las Gol\u0119ci\u0144ski") - 125, side: 1 }];
 }
-function flags6(city2) {
-  const barrier = along(city2.root, gridStop, -13.51, 0.23);
+function flags6(city3) {
+  const barrier = along(city3.root, gridStop, -13.51, 0.23);
   for (const k of [-1, 1]) {
     const mast2 = group(barrier, 0, 0, k * 4);
     cyl(mast2, navy14, 0, 2.42, 0, 0.048, 4.84, 0.048, 7);
@@ -38798,17 +38907,17 @@ function flags6(city2) {
   batch(barrier);
   barrier.range = 176;
 }
-function supporters(city2) {
-  const { data } = city2;
-  flags6(city2);
+function supporters(city3) {
+  const { data } = city3;
+  flags6(city3);
   const home2 = data.greetingS;
-  fans2(city2, gridStop, 1.53, true);
-  fans2(city2, home2, 1.64, false);
-  invitation(city2, home2 + 7.46);
-  const party = along(city2.root, home2 + 1.85, -13.15, 0.234);
+  fans2(city3, gridStop, 1.53, true);
+  fans2(city3, home2, 1.64, false);
+  invitation(city3, home2 + 7.46);
+  const party = along(city3.root, home2 + 1.85, -13.15, 0.234);
   party.rotation.y = 1.34;
   ribbons(group(party));
-  posterSites(data).forEach(({ s: s2, side }, i2) => billboard(city2, s2, side, i2));
+  posterSites(data).forEach(({ s: s2, side }, i2) => billboard(city3, s2, side, i2));
 }
 function welcomeShot(camera2, time, practice, look) {
   const n = clamp3((time - (practice ? 0.49 : 1.45)) / (practice ? 0.57 : 0.86));
@@ -38883,11 +38992,11 @@ function polygon(root, outer, holes, level3, colour2, spec) {
   faces(part2, colour2, v, tri2.flat(), spec);
   batch(part2);
 }
-function cruise(city2, points, flip, phase, barge) {
+function cruise(city3, points, flip, phase, barge) {
   const path4 = new T.CatmullRomCurve3(points, false), len = path4.getLength();
-  const ship2 = group(city2.root), p = group(ship2), both51 = [-1, 1];
-  ship2.scale.setScalar(city2.uk ? 0.92 : 0.69);
-  const stripe = city2.uk ? 1207210 : 12465457, hull = 16711660;
+  const ship2 = group(city3.root), p = group(ship2), both51 = [-1, 1];
+  ship2.scale.setScalar(city3.uk ? 0.92 : 0.69);
+  const stripe = city3.uk ? 1207210 : 12465457, hull = 16711660;
   box(p, 2504522, 0, 0.38, 0, 5.73, 1.14, 18.1);
   box(p, hull, 0, 1.13, 0, 5.86, 0.91, 18.3);
   for (const k of both51) {
@@ -38920,21 +39029,21 @@ function cruise(city2, points, flip, phase, barge) {
   batch(p);
   p.moving = true;
   p.range = 435;
-  city2.events.push((t) => {
+  city3.events.push((t) => {
     const a2 = (t * (barge ? 3 : 5.7) / len + phase) % 1, u = flip ? 1 - a2 : a2;
     const v = path4.getPointAt(u), d = path4.getTangentAt(u);
     ship2.position.copy(v);
-    ship2.position.y = city2.sea + 0.1 * Math.sin(t * 2 + phase);
+    ship2.position.y = city3.sea + 0.1 * Math.sin(t * 2 + phase);
     ship2.rotation.y = Math.atan2(-d.x, -d.z) + (flip ? PI2 : 0);
     ship2.rotation.z = 0.012 * Math.sin(t + phase);
-    ship2.visible = a2 > 0.018 && a2 < 0.982 && city2.wet(v);
+    ship2.visible = a2 > 0.018 && a2 < 0.982 && city3.wet(v);
   });
 }
-function backdropSpan(city2, a2, b2, type) {
+function backdropSpan(city3, a2, b2, type) {
   const centre3 = a2.clone().lerp(b2, 0.5), f = b2.clone().sub(a2), span2 = f.length();
-  const p = group(city2.root, centre3.x, 0, centre3.z);
+  const p = group(city3.root, centre3.x, 0, centre3.z);
   p.rotation.y = Math.atan2(-f.z, f.x);
-  const foot2 = type === "millennium", rail2 = type === "jubilee", paris3 = !city2.uk;
+  const foot2 = type === "millennium", rail2 = type === "jubilee", paris3 = !city3.uk;
   const colour2 = foot2 ? 8886170 : rail2 ? 4280150 : paris3 ? 13614241 : 13946045;
   const thick = foot2 ? 2.45 : rail2 ? 7 : 6, steps2 = foot2 ? 3 : paris3 ? 5 : 3;
   const y = -0.99;
@@ -38942,7 +39051,7 @@ function backdropSpan(city2, a2, b2, type) {
   for (const side of [-1, 1]) box(p, foot2 ? 8427926 : 6446169, 0, 0.12, side * thick * 0.46, span2, 0.44, 0.22);
   for (let j = 1; j < steps2; j++) {
     const x = span2 * (j / steps2 - 0.5);
-    box(p, colour2, x, city2.sea * 0.5 - 1, 0, foot2 ? 1.34 : 2.36, 1 - city2.sea, thick + 0.33);
+    box(p, colour2, x, city3.sea * 0.5 - 1, 0, foot2 ? 1.34 : 2.36, 1 - city3.sea, thick + 0.33);
     for (const k of [-1, 1]) {
       rod(p, colour2, [x, -4, 0], [x + k * span2 / (steps2 * 3), -1.18, 0], 0.75, 0.05, 6);
       if (rail2) {
@@ -38960,9 +39069,9 @@ function backdropSpan(city2, a2, b2, type) {
   p.range = 473;
   p.name = type;
 }
-function waterfront2(city2) {
-  const { root, uk, data, project } = city2;
-  city2.sea = uk ? -8 : -6.2;
+function waterfront2(city3) {
+  const { root, uk, data, project } = city3;
+  city3.sea = uk ? -8 : -6.2;
   const coast2 = (name) => {
     const b2 = data.bridges.find((t) => t.name === name);
     return [frame(b2.s - b2.span * 0.48).pos, frame(b2.s + b2.span * 0.48).pos];
@@ -38997,7 +39106,7 @@ function waterfront2(city2) {
   const edge2 = ribbonBatch(root, 9500);
   for (let i2 = 1; i2 < sections2.length; i2++) {
     const [a2, b2] = sections2[i2 - 1], [c2, d] = sections2[i2];
-    const water7 = (p) => V(p.x, city2.sea, p.z);
+    const water7 = (p) => V(p.x, city3.sea, p.z);
     edge2.face(water7(a2), water7(b2), water7(d), water7(c2), uk ? 3767179 : 3642517, -1.42);
   }
   for (const bank of [north2, south3, ...islands2.map((i2) => [...i2, i2[0]])]) for (let i2 = 1; i2 < bank.length; i2++) {
@@ -39007,8 +39116,8 @@ function waterfront2(city2) {
         edge2.face(pos(j / n, y), pos((j + 1) / n, y), pos((j + 1) / n, y + h), pos(j / n, y + h), c2);
       };
       const pos = (u, h) => V(a2.x + (b2.x - a2.x) * u, h, a2.z + (b2.z - a2.z) * u);
-      face9(city2.sea - 0.1, 1.6, 4741203);
-      face9(city2.sea + 1.5, -city2.sea - 1.78, j % 3 ? 11114619 : 12299143);
+      face9(city3.sea - 0.1, 1.6, 4741203);
+      face9(city3.sea + 1.5, -city3.sea - 1.78, j % 3 ? 11114619 : 12299143);
       face9(-1, 0.32, 14075031);
     }
   }
@@ -39022,16 +39131,16 @@ function waterfront2(city2) {
     return wet;
   }
   const inundated = (p) => inside2(p, river2) && !islands2.some((i2) => inside2(p, i2));
-  city2.wet = (p, r3 = 0) => inundated(p) || !!r3 && [[-r3, 0], [r3, 0], [0, -r3], [0, r3]].some(([x, z]) => inundated({ x: x + p.x, z: z + p.z }));
+  city3.wet = (p, r3 = 0) => inundated(p) || !!r3 && [[-r3, 0], [r3, 0], [0, -r3], [0, r3]].some(([x, z]) => inundated({ x: x + p.x, z: z + p.z }));
   const other = uk ? [[6.02, "jubilee"], [13.62, "millennium"], [17, "london"]] : [[5.15, "alma"], [8.34, "concorde"], [14, "arts"]];
   for (const [index, type] of other) {
     const i2 = Math.floor(index);
     const pair4 = sections2[i2].map((edge3, j) => edge3.clone().lerp(sections2[i2 + 1][j], index - i2));
-    backdropSpan(city2, ...pair4, type);
+    backdropSpan(city3, ...pair4, type);
   }
   const fairway = sections2.slice(0, uk ? sections2.length : 15);
-  for (let i2 = 0; i2 < (uk ? 8 : 6); i2++) cruise(city2, fairway.map(([a2, b2]) => a2.clone().lerp(b2, i2 % 2 ? 0.473 : 0.539)), i2 % 2, i2 / (uk ? 8 : 6), i2 % 3 === 1);
-  if (!uk) for (let i2 = 0; i2 < 2; i2++) cruise(city2, sections2.slice(12).map(([a2, b2], k) => a2.clone().lerp(b2, k < 4 ? 0.44 : k === 4 ? 0.2 : 0.117)), !!i2, 0.29 + i2 * 0.51, false);
+  for (let i2 = 0; i2 < (uk ? 8 : 6); i2++) cruise(city3, fairway.map(([a2, b2]) => a2.clone().lerp(b2, i2 % 2 ? 0.473 : 0.539)), i2 % 2, i2 / (uk ? 8 : 6), i2 % 3 === 1);
+  if (!uk) for (let i2 = 0; i2 < 2; i2++) cruise(city3, sections2.slice(12).map(([a2, b2], k) => a2.clone().lerp(b2, k < 4 ? 0.44 : k === 4 ? 0.2 : 0.117)), !!i2, 0.29 + i2 * 0.51, false);
 }
 
 // docs/romeforms.js
@@ -39144,8 +39253,8 @@ function palace2(p, w2, h, d, c2, columns2, floors, roof7 = tile2) {
     }
   }
 }
-function cityGate(city2, name, s2, rome3) {
-  const f = frame(s2), p = group(city2.root, ...f.pos.toArray());
+function cityGate(city3, name, s2, rome3) {
+  const f = frame(s2), p = group(city3.root, ...f.pos.toArray());
   p.rotation.y = f.yaw;
   p.name = name;
   const brick7 = rome3 ? 11491649 : 13938559, edge2 = rome3 ? stone9 : trim2;
@@ -39415,17 +39524,17 @@ function vatican(p) {
   }
   obelisk(group(p, 0, 0, 161), 32);
 }
-function rome2(city2) {
-  const { bridge: bridge6, data } = city2;
+function rome2(city3) {
+  const { bridge: bridge6, data } = city3;
   const L = (name, lat2, lon2, angle, r3, build3) => {
     const wide = name === "Villa Farnesina" || name === "Circo Massimo" || name === "Basilica di San Pietro" ? 1 : name === "Colosseo" ? 1.39 : r3 > 44 ? 1.19 : 1.42;
-    return city2.landmark(name, lat2, lon2, angle, r3, (p) => {
+    return city3.landmark(name, lat2, lon2, angle, r3, (p) => {
       const g = group(p);
       g.scale.set(wide, name === "Circo Massimo" ? 1.6 : name === "Basilica di San Pietro" ? 1.35 : wide * 1.22, wide);
       build3(g);
     });
   };
-  antiquities(city2, L);
+  antiquities(city3, L);
   L("Colosseo", 41.89022, 12.49226, 215, 94, colosseum);
   L("Arco di Costantino", 41.8898, 12.49051, 164, 14, constantine);
   L("Foro Romano", 41.89243, 12.48534, 40, 48, forum);
@@ -39450,7 +39559,7 @@ function rome2(city2) {
   });
   L("Vittoriano", 41.89461, 12.48283, 0, 60, altar);
   const trevi = L("Fontana di Trevi", 41.90097, 12.48329, 144, 30, (p) => fountain(p, true));
-  spray2(city2, trevi, 1.42, 3.9, 1.69);
+  spray2(city3, trevi, 1.42, 3.9, 1.69);
   L("Trinit\xE0 dei Monti", 41.90591, 12.48391, 234, 22, steps);
   L("Obelisco Flaminio", 41.91067, 12.47635, 0, 6, (p) => obelisk(p, 33));
   for (const k of sides23) L(k === 1 ? "Santa Maria in Montesanto" : "Santa Maria dei Miracoli", 41.9099, 12.47636 + k * 53e-5, 345, 21, (p) => {
@@ -39467,7 +39576,7 @@ function rome2(city2) {
   });
   L("Pantheon", 41.89861, 12.47685, 6, 31, pantheon);
   const navona = L("Fontana dei Quattro Fiumi", 41.89914, 12.47307, 219, 12, (p) => fountain(p, false));
-  spray2(city2, navona, 1.42, 1.5, 1.69);
+  spray2(city3, navona, 1.42, 1.5, 1.69);
   L("Sant\u2019Agnese in Agone", 41.89891, 12.47226, 86, 25, (p) => {
     palace2(p, 39, 20, 20, 15382669, 7, 2);
     drum(p, 0, 21, -3, 11);
@@ -39584,7 +39693,7 @@ function rome2(city2) {
     }
   });
 }
-function antiquities(city2, L) {
+function antiquities(city3, L) {
   L("Acquedotto Neroniano", 41.88629, 12.48811, 98, 48, (p) => {
     for (let i2 = -5; i2 <= 5; i2++) {
       const x = 9 * i2, h = i2 < 3 ? 22 : 13;
@@ -39669,7 +39778,7 @@ function antiquities(city2, L) {
     box(a2, tile2, 0, 12, 0, 14, 0.74, 14);
     for (const k of sides23) for (const j of [-1, 0, 1]) arch5(turn(a2, k > 0 ? 0 : PI2), ink27, j * 3.8, 5.7, 6.73, 2.77, 4.14);
   });
-  cityGate(city2, "Porta Santo Spirito", city2.data.stops.find((v) => v.name === "Borgo").s + 40, true);
+  cityGate(city3, "Porta Santo Spirito", city3.data.stops.find((v) => v.name === "Borgo").s + 40, true);
   const faro = L("Faro del Gianicolo", 41.89682, 12.46045, 57, 23, (p) => {
     cyl(p, 5537089, 0, 5, 0, 23, 14, 13, 12);
     cyl(p, stone9, 0, 13, 0, 11, 3, 11, 16);
@@ -39684,7 +39793,7 @@ function antiquities(city2, L) {
   ball(light13, 16776412, 0, 0, 0, 6, 6, 6, -1, 9);
   batch(light13);
   light13.moving = true;
-  city2.events.push((t) => light13.scale.setScalar(0.96 + 0.32 * sin48(t * 5)));
+  city3.events.push((t) => light13.scale.setScalar(0.96 + 0.32 * sin48(t * 5)));
   L("Monumento a Garibaldi", 41.89183, 12.46178, 48, 23, (p) => {
     cyl(p, 7377735, 0, 9, 0, 50, 21, 21, 12);
     for (let i2 = 0; i2 < 4; i2++) box(p, i2 % 2 ? stone9 : trim2, 0, 20 + i2 * 2, 0, 23 - 3 * i2, 2.5, 17 - i2 * 2);
@@ -39713,7 +39822,7 @@ function antiquities(city2, L) {
     cyl(a2, trim2, 0, 0.64, 0, 1, 1.3, 1, 32);
     cyl(a2, water5, 0, 1.33, 0, 0.94, 0.22, 0.94, 32, -1.42);
   });
-  spray2(city2, paola, 1.42, 5.56, 1.69);
+  spray2(city3, paola, 1.42, 5.56, 1.69);
   L("Santa Maria in Trastevere", 41.88946, 12.46982, 70, 34, (p) => {
     palace2(p, 32, 19, 38, 13334857, 5, 3);
     pediment(p, 0, 19.61, 19, 34, 6);
@@ -39769,16 +39878,16 @@ function antiquities(city2, L) {
       } else slab(p, ink27, x, 10.63, 2.62, 0.81, 2.86);
     }
   });
-  city2.landmark("San Bartolomeo all\u2019Isola", 41.89071, 12.47579, 196, 18, (p) => {
+  city3.landmark("San Bartolomeo all\u2019Isola", 41.89071, 12.47579, 196, 18, (p) => {
     palace2(p, 27, 16, 11, 15779739, 5, 2);
     pediment(p, 0, 17, 6, 24, 5);
     const q2 = group(p, 8, 0, 0);
     palace2(q2, 7, 34, 7, 12017972, 2, 6);
     for (let k = 0; k < 4; k++) for (let j = -1; j <= 1; j++) arch5(turn(q2, k * PI2 / 2), ink27, j * 2, 29, 3.91, 1.44, 3.76);
   });
-  flypast(city2);
+  flypast(city3);
 }
-function spray2(city2, p, width, pitch3, y) {
+function spray2(city3, p, width, pitch3, y) {
   const pool = group(p);
   pool.scale.set(width, 1.22 * width, width);
   const droplets = [];
@@ -39790,14 +39899,14 @@ function spray2(city2, p, width, pitch3, y) {
     f.range = 130;
     droplets.push(f);
   }
-  city2.events.push((t) => droplets.forEach((f, i2) => {
+  city3.events.push((t) => droplets.forEach((f, i2) => {
     const u = (t * 1.34 + i2 / 3) % 1;
     f.position.set(0, y + u * (1 - u) * 18.72, 2.42 + 4.69 * u);
   }));
 }
-function flypast(city2) {
-  const s2 = city2.data.stops.find((v) => v.name === "Piazza Venezia").s;
-  const f = frame(s2 - 125), wing3 = group(city2.root);
+function flypast(city3) {
+  const s2 = city3.data.stops.find((v) => v.name === "Piazza Venezia").s;
+  const f = frame(s2 - 125), wing3 = group(city3.root);
   wing3.rotation.y = f.yaw;
   wing3.name = "Frecce Tricolori";
   for (let j = -1; j <= 1; j++) {
@@ -39816,7 +39925,7 @@ function flypast(city2) {
   batch(wing3);
   wing3.moving = true;
   wing3.range = 525;
-  city2.events.push((t, q2) => {
+  city3.events.push((t, q2) => {
     const d = (q2?.s ?? 0) - (s2 - 316);
     wing3.visible = d > -72 && d < 268;
     if (wing3.visible) wing3.position.copy(f.at((d - 96) * 1.53, 39 + 0.023 * d)).addScaledVector(f.dir, 103 - 0.28 * d);
@@ -39905,8 +40014,8 @@ function turul(p) {
     for (let j = 0; j < 4; j++) bead4(p, steel16, (1.4 + j * 0.17) * k, 0.77 + j * 0.19, 0, 0.41, 0.13, 0.27).rotation.z = k * (0.23 + j * 0.17);
   }
 }
-function bridges4(city2) {
-  for (const b2 of city2.data.bridges) city2.bridge(b2.name, (p, d) => {
+function bridges4(city3) {
+  for (const b2 of city3.data.bridges) city3.bridge(b2.name, (p, d) => {
     const chain = b2.name === "Sz\xE9chenyi l\xE1nch\xEDd", h = d / 2, pier3 = d * (chain ? 0.278 : 0.257);
     const f = frame(b2.s), xAt = (z) => point(b2.s - z).sub(f.pos).dot(f.right);
     for (const k of sides23) {
@@ -40140,18 +40249,18 @@ function cathedral4(p) {
   arch5(p, ink27, 0, 0, 19.04, 9.33, 16.55);
   pediment(p, 0, 29, 25, 36, 9);
 }
-function budapest2(city2) {
+function budapest2(city3) {
   const L = (name, lat2, lon2, angle, r3, build3) => {
     const wide = name === "Millennium Monument" ? 1.11 : name === "Rudas f\xFCrd\u0151" ? 0.97 : name === "Gell\xE9rt-hegy" || name === "Orsz\xE1gh\xE1z" ? 1.08 : r3 > 65 ? 1.31 : name === "Hal\xE1szb\xE1stya" ? 1.13 : 1.58;
-    return city2.landmark(name, lat2, lon2, angle, r3, (p) => {
+    return city3.landmark(name, lat2, lon2, angle, r3, (p) => {
       const g = group(p);
       g.scale.set(wide, wide * (r3 > 65 ? 1.41 : 1.28), wide);
       build3(g);
     });
   };
-  bridges4(city2);
-  cityGate(city2, "B\xE9csi kapu", city2.data.stops.find((v) => v.name === "B\xE9csi kapu").s, false);
-  pestBoulevards(city2, L);
+  bridges4(city3);
+  cityGate(city3, "B\xE9csi kapu", city3.data.stops.find((v) => v.name === "B\xE9csi kapu").s, false);
+  pestBoulevards(city3, L);
   L("Gresham-palota", 47.49989, 19.04862, 255, 37, (p) => {
     palace2(p, 69, 26, 24, 14400662, 15, 5, slate10);
     for (const x of [-26, 26]) {
@@ -40223,8 +40332,8 @@ function budapest2(city2) {
   L("Orsz\xE1gh\xE1z", 47.50718, 19.04588, 279, 113, parliament);
   L("Szent Istv\xE1n-bazilika", 47.50087, 19.05398, 275, 37, cathedral4);
 }
-function funicular(city2) {
-  const p = city2.landmark("Budav\xE1ri Sikl\xF3", 47.49789, 19.03838, 78, 58, (q2) => {
+function funicular(city3) {
+  const p = city3.landmark("Budav\xE1ri Sikl\xF3", 47.49789, 19.03838, 78, 58, (q2) => {
     const g2 = group(q2);
     g2.scale.set(1.22, 1.15, 0.84);
     for (let i2 = 0; i2 < 24; i2++) {
@@ -40265,13 +40374,13 @@ function funicular(city2) {
     trolley.range = 325;
     return trolley;
   });
-  city2.events.push((t) => cars.forEach((c2, i2) => {
+  city3.events.push((t) => cars.forEach((c2, i2) => {
     const z = 38 * sin49(t * 0.54) * sides23[i2];
     c2.position.set(sides23[i2] * 5.15, 29 - z * 0.543, z);
   }));
 }
-function eye2(city2) {
-  const p = city2.landmark("Budapest Eye", 47.49847, 19.05269, 123, 55, (q2) => {
+function eye2(city3) {
+  const p = city3.landmark("Budapest Eye", 47.49847, 19.05269, 123, 55, (q2) => {
     box(q2, 3307404, 0, 2.1, 0, 94, 4.71, 21);
     box(q2, trim2, 0, 4.73, 0, 98, 1.27, 22);
     for (const k of sides23) for (const h of sides23) {
@@ -40309,13 +40418,13 @@ function eye2(city2) {
     g.range = 400;
     cabins.push(g);
   }
-  city2.events.push((t) => {
+  city3.events.push((t) => {
     wheel4.rotation.z = 0.21 * t;
     for (const q2 of cabins) q2.rotation.z = -wheel4.rotation.z;
   });
 }
-function balloon2(city2) {
-  const p = city2.landmark("BalloonFly", 47.51754, 19.08568, 224, 27, (q2) => {
+function balloon2(city3) {
+  const p = city3.landmark("BalloonFly", 47.51754, 19.08568, 224, 27, (q2) => {
     cyl(q2, 7445318, 0, 1, 0, 25, 2, 24, 16);
     cyl(q2, stone9, 0, 2, 0, 18, 1.34, 18, 22);
     for (let j = 0; j < 14; j++) cyl(turn(q2, TAU * j / 14), trim2, 0, 3, 16, 0.42, 4, 0.42, 6);
@@ -40338,16 +40447,16 @@ function balloon2(city2) {
   batch(g);
   g.moving = true;
   g.range = 445;
-  city2.events.push((t) => {
+  city3.events.push((t) => {
     g.position.y = 57 + 47 * sin49(0.277 * t);
     wire2.scale.y = g.position.y;
   });
 }
-function railway2(city2) {
-  const station5 = city2.data.stops.find((v) => v.name === "Nyugati p\xE1lyaudvar").s;
+function railway2(city3) {
+  const station5 = city3.data.stops.find((v) => v.name === "Nyugati p\xE1lyaudvar").s;
   const start = frame(station5 - 291).at(23), end = frame(station5 - 66).at(27);
   const d = start.distanceTo(end), yaw = Math.atan2(end.x - start.x, end.z - start.z);
-  const base4 = group(city2.root, ...start.toArray());
+  const base4 = group(city3.root, ...start.toArray());
   base4.rotation.y = yaw;
   const way = group(base4);
   box(way, 8550770, 0, -0.16, d * 0.5, 11, 0.28, d);
@@ -40382,17 +40491,17 @@ function railway2(city2) {
   train3.moving = true;
   train3.range = 320;
   train3.name = "Nyugati \u2022 train";
-  city2.events.push((t, q2) => {
+  city3.events.push((t, q2) => {
     const u = (q2?.s ?? 0) - (station5 - 291);
     train3.position.z = d * 0.5 + (d * 0.5 - 30) * (u >= -120 && u < 350 ? cos49(PI2 * Math.max(0, Math.min(1, (u + 34) / (d + 27)))) : sin49(0.39 * t));
   });
 }
-function pestBoulevards(city2, L) {
-  funicular(city2);
-  eye2(city2);
-  balloon2(city2);
-  railway2(city2);
-  gardenSquares(city2, L);
+function pestBoulevards(city3, L) {
+  funicular(city3);
+  eye2(city3);
+  balloon2(city3);
+  railway2(city3);
+  gardenSquares(city3, L);
   L("Szil\xE1gyi Dezs\u0151 t\xE9ri reform\xE1tus templom", 47.5034, 19.03851, 237, 32, (p) => {
     palace2(p, 37, 21, 32, 12744007, 5, 2);
     roof2(p, 39, 33, 22, 19);
@@ -40462,8 +40571,8 @@ function pestBoulevards(city2, L) {
     pediment(p, 0, 20.5, 12, 24, 4.4);
   });
 }
-function gardenSquares(city2, L) {
-  const fountain4 = city2.landmark("Szabads\xE1g t\xE9r", 47.50321, 19.05091, 122, 29, (p) => {
+function gardenSquares(city3, L) {
+  const fountain4 = city3.landmark("Szabads\xE1g t\xE9r", 47.50321, 19.05091, 122, 29, (p) => {
     box(p, 6326085, 0, 0.37, 0, 57, 1.11, 42);
     box(p, cream15, 0, 1.24, 0, 47, 1.43, 35);
     box(p, 3048595, 0, 2, 0, 43, 0.33, 31);
@@ -40489,7 +40598,7 @@ function gardenSquares(city2, L) {
     wave2.range = 165;
     jets.push(wave2);
   }
-  city2.events.push((t) => jets.forEach((wave2, j) => wave2.scale.y = 1.4 + 1.24 * sin49(t * 4.7 + j * 1.24)));
+  city3.events.push((t) => jets.forEach((wave2, j) => wave2.scale.y = 1.4 + 1.24 * sin49(t * 4.7 + j * 1.24)));
   L("S\xE1ndor-palota", 47.4981, 19.03668, 240, 34, (p) => {
     palace2(p, 56, 17, 24, ivory11, 11, 2, patina);
     for (let j = -2; j <= 2; j++) pillar(p, j * 5.72, 0, 12.74, 0.77, 17, trim2);
@@ -40576,9 +40685,9 @@ var danube = [
   [47.462, 19.0601, 19.066]
 ];
 var sides24 = [-1, 1];
-function cruise2(city2, course4, i2, n, italy3) {
+function cruise2(city3, course4, i2, n, italy3) {
   const dir = i2 % 2 ? 1 : -1, path4 = new T.CatmullRomCurve3(course4.map(([l, r3]) => l.clone().lerp(r3, 0.5 + dir * (italy3 ? 0.13 : 0.095))));
-  const extent = path4.getLength(), ship2 = group(city2.root), shell2 = group(ship2), white60 = 16776165, blue34 = 2313836;
+  const extent = path4.getLength(), ship2 = group(city3.root), shell2 = group(ship2), white60 = 16776165, blue34 = 2313836;
   ship2.scale.setScalar(italy3 ? 0.55 : 0.88);
   const stripe = italy3 ? 13847860 : 1535893;
   box(shell2, blue34, 0, 0.27, 0, 5.6, 1.15, 23);
@@ -40599,16 +40708,16 @@ function cruise2(city2, course4, i2, n, italy3) {
   batch(shell2);
   shell2.range = 445;
   shell2.moving = true;
-  city2.events.push((t) => {
+  city3.events.push((t) => {
     const a2 = (t * (italy3 ? 3.6 : 5) / extent + i2 / n + 0.045) % 1, u = dir === 1 ? a2 : 1 - a2;
     ship2.position.copy(path4.getPointAt(u));
-    ship2.position.y = city2.sea + 0.05 * Math.cos(t * 2 + i2);
+    ship2.position.y = city3.sea + 0.05 * Math.cos(t * 2 + i2);
     const v = path4.getTangentAt(u);
     ship2.rotation.y = Math.atan2(-dir * v.x, -dir * v.z);
   });
 }
-function backdrop2(city2, a2, b2, italy3) {
-  const d = a2.distanceTo(b2), v = a2.clone().lerp(b2, 0.5), g = group(city2.root, v.x, -0.96, v.z);
+function backdrop2(city3, a2, b2, italy3) {
+  const d = a2.distanceTo(b2), v = a2.clone().lerp(b2, 0.5), g = group(city3.root, v.x, -0.96, v.z);
   g.rotation.y = Math.atan2(b2.x - a2.x, b2.z - a2.z);
   const c2 = italy3 ? 13411194 : 15657175;
   box(g, c2, 0, 0, 0, 8, 1, d + 12);
@@ -40637,15 +40746,15 @@ function backdrop2(city2, a2, b2, italy3) {
   g.name = italy3 ? "Ponte Sisto" : "Erzs\xE9bet h\xEDd";
   g.range = 520;
 }
-function euroWater(city2) {
-  const { root, project, data } = city2, it = data.id === 36;
-  city2.sea = it ? -5.52 : -7.1;
+function euroWater(city3) {
+  const { root, project, data } = city3, it = data.id === 36;
+  city3.sea = it ? -5.52 : -7.1;
   const pairs = (it ? tiber : danube).map((p) => {
     if (typeof p !== "string") return [project(p[0], p[1]), project(p.length === 3 ? p[0] : p[2], p.at(-1))];
     const b2 = data.bridges.find((b3) => b3.name === p);
     return sides24.map((k) => frame(b2.s + b2.span * 0.475 * k).pos).sort((a2, b3) => a2.x - b3.x);
   });
-  city2.riverPairs = pairs;
+  city3.riverPairs = pairs;
   const west2 = pairs.map((p) => p[0]), east = pairs.map((p) => p[1]);
   const river2 = west2.concat(east.slice().reverse());
   const islands2 = it ? [[
@@ -40657,7 +40766,7 @@ function euroWater(city2) {
   ]] : [];
   const floor4 = it ? 14272158 : 13352100;
   polygon(root, [V(-4500, 0, -4500), V(4500, 0, -4500), V(4500, 0, 4500), V(-4500, 0, 4500)], [river2], -0.29, floor4, -0.88);
-  polygon(root, river2, [], city2.sea, it ? 4231044 : 3770531, -1.42);
+  polygon(root, river2, [], city3.sea, it ? 4231044 : 3770531, -1.42);
   for (const island4 of islands2) polygon(root, island4, [], -0.29, floor4, -0.91);
   data.mapWater = [river2, ...islands2].map((poly) => poly.map((p) => ({ x: p.x, y: p.z })));
   const wall3 = ribbonBatch(root, 9300);
@@ -40667,8 +40776,8 @@ function euroWater(city2) {
       for (let k = 0; k < n2; k++) {
         const v = (i2, y) => V(a2.x + (b2.x - a2.x) * i2 / n2, y, a2.z + (b2.z - a2.z) * i2 / n2);
         const strip3 = (y, h, c2) => wall3.face(v(k, y), v(k + 1, y), v(k + 1, h), v(k, h), c2);
-        strip3(city2.sea - 0.1, city2.sea + 1.7, 4745572);
-        strip3(city2.sea + 1.7, -0.88, k % 3 ? 11967357 : 11376253);
+        strip3(city3.sea - 0.1, city3.sea + 1.7, 4745572);
+        strip3(city3.sea + 1.7, -0.88, k % 3 ? 11967357 : 11376253);
         strip3(-0.88, -0.27, 15453350);
       }
     }
@@ -40683,25 +40792,25 @@ function euroWater(city2) {
     return wet;
   };
   const water7 = (v) => inside2(v, river2) && !islands2.some((i2) => inside2(v, i2));
-  city2.wet = (p, r3 = 0) => water7(p) || !!r3 && [[0, r3], [0, -r3], [r3, 0], [-r3, 0]].some(([x, z]) => water7({ x: p.x + x, z: p.z + z }));
+  city3.wet = (p, r3 = 0) => water7(p) || !!r3 && [[0, r3], [0, -r3], [r3, 0], [-r3, 0]].some(([x, z]) => water7({ x: p.x + x, z: p.z + z }));
   const n = it ? 6 : 9;
-  for (let i2 = 0; i2 < n; i2++) cruise2(city2, it ? pairs.slice(0, 16) : pairs, i2, n, it);
-  backdrop2(city2, ...pairs[it ? 15 : 10], it);
+  for (let i2 = 0; i2 < n; i2++) cruise2(city3, it ? pairs.slice(0, 16) : pairs, i2, n, it);
+  backdrop2(city3, ...pairs[it ? 15 : 10], it);
 }
-function euroCity(city2) {
-  const it = city2.data.id === 36;
-  if (it) rome2(city2);
+function euroCity(city3) {
+  const it = city3.data.id === 36;
+  if (it) rome2(city3);
   else {
-    budapest2(city2);
-    riversideTram(city2);
+    budapest2(city3);
+    riversideTram(city3);
   }
-  skyline4(city2, it);
-  promenade3(city2, it);
-  plazaFlocks(city2, it);
+  skyline4(city3, it);
+  promenade3(city3, it);
+  plazaFlocks(city3, it);
 }
-function riversideTram(city2) {
-  const { project, root, events } = city2;
-  const rail2 = group(root), car2 = group(root), yellow9 = 16758555, milk2 = 16775135, ink45 = 2439752;
+function riversideTram(city3) {
+  const { project, root, events } = city3;
+  const rail2 = group(root), car2 = group(root), yellow9 = 16758555, milk2 = 16775135, ink46 = 2439752;
   const points = [
     [47.49821, 19.04698],
     [47.49606, 19.04739],
@@ -40710,16 +40819,16 @@ function riversideTram(city2) {
     [47.48841, 19.05463],
     [47.48704, 19.05535]
   ].map((p) => project(...p));
-  const curve = new T.CatmullRomCurve3(points), length2 = curve.getLength();
+  const curve2 = new T.CatmullRomCurve3(points), length2 = curve2.getLength();
   for (let i2 = 0; i2 < 60; i2++) {
-    const a2 = curve.getPointAt(i2 / 60), b2 = curve.getPointAt((i2 + 1) / 60), u = a2.clone().lerp(b2, 0.5);
+    const a2 = curve2.getPointAt(i2 / 60), b2 = curve2.getPointAt((i2 + 1) / 60), u = a2.clone().lerp(b2, 0.5);
     const q2 = group(rail2, u.x, -0.18, u.z);
     q2.rotation.y = Math.atan2(b2.x - a2.x, b2.z - a2.z);
     box(q2, 9471347, 0, 0, 0, 3.98, 0.13, length2 / 60 + 0.18);
-    for (const k of sides24) box(q2, ink45, k * 0.79, 0.11, 0, 0.095, 0.1, length2 / 60 + 0.14);
-    if (i2 % 3 === 0) rod(q2, ink45, [2.3, 0.1, 0], [2.3, 6.29, 0], 0.081, 0.08, 5);
-    box(q2, ink45, 0, 5.91, 0, 0.054, 0.054, length2 / 60 + 0.11);
-    if (i2 % 3 === 0) box(q2, ink45, 1.06, 5.92, 0, 2.9, 0.074, 0.074);
+    for (const k of sides24) box(q2, ink46, k * 0.79, 0.11, 0, 0.095, 0.1, length2 / 60 + 0.14);
+    if (i2 % 3 === 0) rod(q2, ink46, [2.3, 0.1, 0], [2.3, 6.29, 0], 0.081, 0.08, 5);
+    box(q2, ink46, 0, 5.91, 0, 0.054, 0.054, length2 / 60 + 0.11);
+    if (i2 % 3 === 0) box(q2, ink46, 1.06, 5.92, 0, 2.9, 0.074, 0.074);
   }
   batch(rail2);
   rail2.range = 465;
@@ -40729,19 +40838,19 @@ function riversideTram(city2) {
     const f = group(car2);
     sections2.push(f);
     box(f, yellow9, 0, 1.33, 0, 2.92, 1.85, 7.58);
-    box(f, ink45, 0, 2.81, 0, 2.91, 1.59, 7.58);
+    box(f, ink46, 0, 2.81, 0, 2.91, 1.59, 7.58);
     box(f, milk2, 0, 3.79, 0, 3.09, 0.5, 7.81);
-    box(f, ink45, 0, 0.33, 0, 2.49, 0.52, 6.11);
+    box(f, ink46, 0, 0.33, 0, 2.49, 0.52, 6.11);
     for (let i2 = -2; i2 <= 2; i2++) box(f, milk2, 0, 2.83, i2 * 1.83, 2.94, 1.58, 0.14);
     for (const k of sides24) {
       box(f, milk2, k * 1.46, 1.19, 1.7, 0.072, 1.55, 1.37);
-      box(f, ink45, k * 1.51, 1.19, 1.7, 0.052, 1.54, 0.064);
+      box(f, ink46, k * 1.51, 1.19, 1.7, 0.052, 1.54, 0.064);
       beadLight(f, milk2, k * 0.98, 1.34, j * 3.81);
     }
     if (!j) {
       for (const k of sides24) {
-        rod(f, ink45, [0, 4.01, 0], [0, 4.98, 1.69 * k], 0.078, 0.08, 5);
-        rod(f, ink45, [0, 4.98, 1.69 * k], [0, 5.86, 0], 0.078, 0.08, 5);
+        rod(f, ink46, [0, 4.01, 0], [0, 4.98, 1.69 * k], 0.078, 0.08, 5);
+        rod(f, ink46, [0, 4.98, 1.69 * k], [0, 5.86, 0], 0.078, 0.08, 5);
       }
     }
     batch(f);
@@ -40755,14 +40864,14 @@ function riversideTram(city2) {
   events.push((t) => {
     const d = (Math.sin(t * 0.067 + 0.71) * 0.5 + 0.5) * (length2 - 30) + 15;
     for (let j = 0; j < 3; j++) {
-      const u = (d + (j - 1) * 7.84) / length2, f = sections2[j], v = curve.getTangentAt(u);
-      f.position.copy(curve.getPointAt(u));
+      const u = (d + (j - 1) * 7.84) / length2, f = sections2[j], v = curve2.getTangentAt(u);
+      f.position.copy(curve2.getPointAt(u));
       f.rotation.y = Math.atan2(v.x, v.z);
     }
   });
 }
-function skyline4(city2, it) {
-  const { root, free, nearest } = city2, used = [], cache8 = [], palette3 = it ? [14385747, 16767886, 15648408, 16166521, 15781549] : [15585182, 15911570, 14790576, 14602436, 16377272];
+function skyline4(city3, it) {
+  const { root, free, nearest } = city3, used = [], cache8 = [], palette3 = it ? [14385747, 16767886, 15648408, 16166521, 15781549] : [15585182, 15911570, 14790576, 14602436, 16377272];
   for (let j = 0; j < 5; j++) {
     const p = group(null), w2 = 26, h = (it ? 12 : 14) + j * 1.86;
     box(p, palette3[j], 0, h / 2, 0, w2, h, 17);
@@ -40788,7 +40897,7 @@ function skyline4(city2, it) {
   const zones = it ? [[0, 498], [2137, 3165], [3470, 4128]] : [[0, 1306], [1361, 1564], [2507, 2980], [3421, 3967]];
   for (const [a2, b2] of zones) for (const k of sides24) for (let s2 = a2; s2 < b2; s2 += 31.3) {
     const f = frame(s2), v = f.at((164 + 9 * Math.sin(s2 * 0.017)) * k, -0.29);
-    if (!free(v, 22) || nearest(v, 144) || city2.wet(v, 26) || used.some((p) => p.distanceToSquared(v) < 27 * 27)) continue;
+    if (!free(v, 22) || nearest(v, 144) || city3.wet(v, 26) || used.some((p) => p.distanceToSquared(v) < 27 * 27)) continue;
     const j = (s2 * 3.42 | 0) % 5;
     used.push(v);
     const g = group(root, v.x, v.y, v.z);
@@ -40798,7 +40907,7 @@ function skyline4(city2, it) {
     g.range = 440;
   }
   const ridge3 = group(root);
-  const centre3 = city2.project(...it ? [41.8996, 12.474] : [47.499, 19.055]);
+  const centre3 = city3.project(...it ? [41.8996, 12.474] : [47.499, 19.055]);
   for (let i2 = 0; i2 < 36; i2++) {
     const a2 = i2 * PI2 / 18;
     if (!it && Math.sin(a2) > -0.42) continue;
@@ -40820,7 +40929,7 @@ function skyline4(city2, it) {
   ridge3.range = 2400;
   ridge3.name = it ? "Monti" : "Budai-hegys\xE9g";
 }
-function promenade3(city2, it) {
+function promenade3(city3, it) {
   const variants2 = [];
   for (let j = 0; j < 3; j++) {
     const p = group(null);
@@ -40848,14 +40957,14 @@ function promenade3(city2, it) {
   const groves = it ? [[68, 190, 1], [1081, 1196, 1], [2682, 2812, -1], [2848, 3236, 1], [3718, 3960, 1]] : [[780, 966, 1], [1043, 1316, 1], [2345, 2522, -1], [2644, 2860, 1], [2933, 3157, 1], [3490, 3620, 1]];
   for (const [a2, b2, side] of groves) for (let i2 = 0, s2 = a2; s2 < b2; i2++, s2 += 10.21) {
     const f = frame(s2), p = f.at(side * (57 + 16 * Math.cos(9 * i2)));
-    if (!city2.free(p, 7) || city2.nearest(p, 35)) continue;
-    const g = group(city2.root, p.x, -0.27, p.z);
+    if (!city3.free(p, 7) || city3.nearest(p, 35)) continue;
+    const g = group(city3.root, p.x, -0.27, p.z);
     g.range = 320;
     g.name = it ? "Pineta" : "Liget";
     g.data = variants2[i2 % 3].data;
     g.scale.setScalar(0.94 + i2 % 4 * 0.24);
   }
-  const pairs = city2.riverPairs;
+  const pairs = city3.riverPairs;
   for (let j = 2; j < pairs.length - 1; j++) for (const s2 of [0, 1]) {
     const a2 = pairs[j - 1][s2], b2 = pairs[j][s2], length2 = a2.distanceTo(b2);
     const n = Math.floor(length2 / 10.5), sign5 = s2 ? -1 : 1;
@@ -40863,8 +40972,8 @@ function promenade3(city2, it) {
       const p = a2.clone().lerp(b2, (i2 + 0.5) / n);
       p.x -= sign5 * (b2.z - a2.z) * 5.5 / length2;
       p.z += sign5 * (b2.x - a2.x) * 5.5 / length2;
-      if (!city2.free(p, 4.2) || city2.nearest(p, 30) || !city2.nearest(p, 285)) continue;
-      const g = group(city2.root, p.x, -0.31, p.z);
+      if (!city3.free(p, 4.2) || city3.nearest(p, 30) || !city3.nearest(p, 285)) continue;
+      const g = group(city3.root, p.x, -0.31, p.z);
       g.name = "Promenade";
       g.range = 350;
       g.scale.setScalar(0.91 + (j + i2) % 5 * 0.115);
@@ -40872,7 +40981,7 @@ function promenade3(city2, it) {
     }
   }
 }
-function plazaFlocks(city2, it) {
+function plazaFlocks(city3, it) {
   const stops = it ? ["Piazza di Spagna", "Piazza Navona", "Trastevere"] : ["Batthy\xE1ny t\xE9r", "H\u0151s\xF6k tere", "Olimpia park"];
   const body4 = group(null), wing3 = group(null);
   ball(body4, 9475499, 0, 0, 0, 0.25, 0.26, 0.48, 0.04, 7);
@@ -40884,10 +40993,10 @@ function plazaFlocks(city2, it) {
   batch(body4);
   batch(wing3);
   for (const [n, name] of stops.entries()) {
-    const s2 = city2.data.stops.find((a2) => a2.name === name).s - 21, side = n === 1 ? 1 : -1;
+    const s2 = city3.data.stops.find((a2) => a2.name === name).s - 21, side = n === 1 ? 1 : -1;
     const birds3 = [];
     for (let j = 0; j < 7; j++) {
-      const f = frame(s2 - j * 1.51), p = group(city2.root);
+      const f = frame(s2 - j * 1.51), p = group(city3.root);
       p.name = "Pigeon";
       p.moving = true;
       p.visible = false;
@@ -40907,7 +41016,7 @@ function plazaFlocks(city2, it) {
       p.rotation.y = f.yaw - side * 1.31;
       birds3.push({ p, wings: wings3, f, j });
     }
-    city2.events.push((t, q2) => {
+    city3.events.push((t, q2) => {
       for (const { p, wings: wings3, f, j } of birds3) {
         const d = s2 - (q2?.s ?? 0) - j * 1.51;
         p.visible = d < 88 && d > -21;
@@ -41020,11 +41129,11 @@ function patrol2(parent, uk, pl, id) {
   });
   return { g, light: (t) => lamps2.forEach((l, i2) => l.visible = Math.floor(t * 4) % 2 === i2) };
 }
-function island3(city2, { s: s2, side, police }) {
-  const parent = along(city2.root, s2);
+function island3(city3, { s: s2, side, police }) {
+  const parent = along(city3.root, s2);
   parent.name = "island";
   const p = group(parent);
-  const wall3 = city2.uk ? 15354679 : 2643885;
+  const wall3 = city3.uk ? 15354679 : 2643885;
   for (const k of both28) {
     for (let j = -3; j <= 3; j++) {
       box(p, j % 2 === 0 ? wall3 : ivory12, side * (5.44 + j * 0.76), 0.47, k * 6.68, 0.756, 0.74, 0.42);
@@ -41046,11 +41155,11 @@ function island3(city2, { s: s2, side, police }) {
   batch(p);
   p.range = 225;
   if (police) {
-    const car2 = patrol2(parent, city2.uk, city2.pl, city2.data.id);
+    const car2 = patrol2(parent, city3.uk, city3.pl, city3.data.id);
     car2.g.position.set(5.67 * side, 0, -0.32);
     car2.g.rotation.y = side * 0.168;
     const officer = walker(parent, 5.65 * side, 3.79, 6, -0.41 * side, 1.16);
-    city2.events.push((t, q2) => {
+    city3.events.push((t, q2) => {
       if (Math.abs(separation(s2, q2.s)) < 218) {
         car2.light(t);
         officer.walk(t * 2, 0.23);
@@ -41058,7 +41167,7 @@ function island3(city2, { s: s2, side, police }) {
     });
   } else {
     const pair4 = [0, 1, 2].map((i2) => walker(parent, 6 * side, (i2 - 1) * 2.08, (i2 + Math.floor(s2)) % 6, 0, i2 === 1 ? 0.94 : 1.11));
-    city2.events.push((t, q2) => {
+    city3.events.push((t, q2) => {
       if (Math.abs(separation(s2, q2.s)) > 175) return;
       pair4.forEach((w2, j) => {
         const a2 = t * 0.6 + j * 0.81;
@@ -41069,22 +41178,22 @@ function island3(city2, { s: s2, side, police }) {
     });
   }
 }
-function visitors2(city2) {
-  for (const place2 of city2.data.junctions) island3(city2, place2);
+function visitors2(city3) {
+  for (const place2 of city3.data.junctions) island3(city3, place2);
   const promenades2 = [];
-  for (let s2 = 45, i2 = 0; s2 < city2.data.length - 24; s2 += 39, i2++) {
+  for (let s2 = 45, i2 = 0; s2 < city3.data.length - 24; s2 += 39, i2++) {
     const side = i2 % 2 ? 1 : -1;
-    if (city2.pl && Math.abs(s2 - city2.data.greetingS) < 30) continue;
-    if (city2.pl && city2.tram && s2 >= city2.tram.from - 8 && s2 <= city2.tram.to + 8 && side === city2.tram.side) continue;
-    if (city2.bridgeAt(s2, 12) || city2.pl && city2.wet(frame(s2).pos, 13)) continue;
-    const home2 = along(city2.root, s2, 10.68 * side, 0.236);
+    if (city3.pl && Math.abs(s2 - city3.data.greetingS) < 30) continue;
+    if (city3.pl && city3.tram && s2 >= city3.tram.from - 8 && s2 <= city3.tram.to + 8 && side === city3.tram.side) continue;
+    if (city3.bridgeAt(s2, 12) || city3.pl && city3.wet(frame(s2).pos, 13)) continue;
+    const home2 = along(city3.root, s2, 10.68 * side, 0.236);
     home2.name = "visitors";
     const guests2 = [];
     for (let j = 0; j < 1 + (i2 % 3 === 0 ? 1 : 0); j++) guests2.push(walker(home2, j * 1.13 * side, 0, (i2 + j) % 6, 0, 0.89 + i2 % 4 * 0.066));
     promenades2.push({ s: s2, home: home2, guests: guests2 });
     home2.visible = false;
   }
-  city2.events.push((t, q2) => {
+  city3.events.push((t, q2) => {
     for (const row2 of promenades2) {
       row2.home.visible = Math.abs(separation(row2.s, q2.s)) < 142;
       if (!row2.home.visible) continue;
@@ -41244,8 +41353,8 @@ function spire(p, x, y, z, r3, h, c2) {
   cyl(p, c2, x, y + h * 0.69, z, r3, h * 0.62, 0.2, 6);
   cyl(p, gold35, x, y + h + 1.2, z, 0.47, 3, 0.26);
 }
-function portals2(city2, s2, formal) {
-  const g = along(city2.root, s2), r3 = 9.88, base4 = 6;
+function portals2(city3, s2, formal) {
+  const g = along(city3.root, s2), r3 = 9.88, base4 = 6;
   for (const k of both29) {
     box(g, stone10, 12.72 * k, 7, 0, 5.7, 14, 5.4);
     for (const d of both29) {
@@ -41282,8 +41391,8 @@ function portals2(city2, s2, formal) {
   batch(g);
   g.range = 430;
 }
-function parkFeatures(city2) {
-  const { root, landmark: L } = city2;
+function parkFeatures(city3) {
+  const { root, landmark: L } = city3;
   L("City Hall", 40.71279, -74.00596, 163, 39, (p) => {
     box(p, mortar, 0, 10.5, 0, 76, 21, 32);
     box(p, stone10, 0, 21.25, 0, 78, 1.66, 35);
@@ -41312,7 +41421,7 @@ function parkFeatures(city2) {
     }
     lettering(p, "STATEN ISLAND FERRY", 0, 17, 27, 82, 6.63, blue17, white40);
   });
-  const bull = along(root, city2.data.stops.find((q2) => q2.name === "Bowling Green").s - 10, 15.46, 0.07);
+  const bull = along(root, city3.data.stops.find((q2) => q2.name === "Bowling Green").s - 10, 15.46, 0.07);
   bull.rotation.y -= 0.92;
   const patina3 = 8802358;
   cyl(bull, 8878444, 0, 0.12, 0, 3.12, 0.51, 3.08, 16);
@@ -41357,9 +41466,9 @@ function parkFeatures(city2) {
     p.range = 159;
   }
 }
-function monuments(city2) {
-  parkFeatures(city2);
-  const { landmark: L, data } = city2;
+function monuments(city3) {
+  parkFeatures(city3);
+  const { landmark: L, data } = city3;
   const s2 = (name) => data.stops.find((q2) => q2.name === name).s;
   L("One World Trade Center", 40.71274, -74.01338, 258, 43, oneWorld);
   L("Oculus", 40.71165, -74.01148, 256, 55, (p) => {
@@ -41440,8 +41549,8 @@ function monuments(city2) {
   L("Chrysler Building", 40.75162, -73.97551, 209, 34, chrysler);
   L("Grand Central Terminal", 40.75258, -73.97715, 209, 63, terminal);
   L("Flatiron Building", 40.74105, -73.9897, 22, 35, flatiron);
-  portals2(city2, s2("Washington Square") - 6, false);
-  portals2(city2, s2("Bowery") + 49, true);
+  portals2(city3, s2("Washington Square") - 6, false);
+  portals2(city3, s2("Bowery") + 49, true);
 }
 
 // docs/nystreets.js
@@ -41480,7 +41589,7 @@ var shops = [
 function building(index, far = false) {
   const i2 = index % shops.length, residential = index >= shops.length;
   const p = group(null), glazed = i2 >= 5 && i2 <= 9, tall = i2 >= 4 && i2 < 10;
-  const [title2, accent] = shops[i2], w2 = 19.9, d = 14, F = d / 2;
+  const [title3, accent] = shops[i2], w2 = 19.9, d = 14, F = d / 2;
   const n = [4, 5, 6, 6, 9, 16, 12, 10, 15, 20, 3, 5, 4, 4, 5, 6][i2];
   const h = n * 3.28 + 5, brown7 = [
     10044976,
@@ -41584,7 +41693,7 @@ function building(index, far = false) {
     box(p, color, j * 1.145, 4.06, F + 0.92, 1.154, 0.18, 1.91).rotation.x = 0.31;
     rect4(p, color, j * 1.145, 3.61, F + 1.864, 1.154, 0.31);
   }
-  if (!far) lettering(p, title2, 0, 4.52, F + 1.21, 10, 1.43, accent, white41);
+  if (!far) lettering(p, title3, 0, 4.52, F + 1.21, 10, 1.43, accent, white41);
   return batch(p);
 }
 function tower5(i2) {
@@ -41676,8 +41785,8 @@ function lanterns() {
   }
   return batch(g);
 }
-function theatre(city2, s2, side, i2) {
-  const p = along(city2.root, s2, 12.96 * side, 1.82);
+function theatre(city3, s2, side, i2) {
+  const p = along(city3.root, s2, 12.96 * side, 1.82);
   p.rotation.y -= side * 0.61;
   p.scale.set(0.83, 0.91, 1);
   const facade6 = group(p), w2 = 11, h = 20 + i2 % 3 * 7;
@@ -41727,17 +41836,17 @@ function theatre(city2, s2, side, i2) {
   batch(pin);
   batch(facade6);
   pin.range = facade6.range = 330;
-  city2.events.push((t) => {
+  city3.events.push((t) => {
     if (i2 % 3 === 0) pin.rotation.z = t * 1.4;
     else if (i2 % 3 === 1) pin.rotation.z = 0.15 * Math.sin(t * 3 + i2);
     else pin.scale.setScalar(0.89 + 0.09 * Math.cos(t * 6));
   });
 }
-function onShore(city2, b2) {
+function onShore(city3, b2) {
   const a2 = b2.rotation.y, c2 = Math.cos(a2), s2 = Math.sin(a2), v = b2.data.v;
   for (let i2 = 0; i2 < v.length; i2 += 11) {
     if (v[i2 + 1] > 1) continue;
-    if (city2.wet({ x: b2.position.x + c2 * v[i2] + s2 * v[i2 + 2], z: b2.position.z - s2 * v[i2] + c2 * v[i2 + 2] })) {
+    if (city3.wet({ x: b2.position.x + c2 * v[i2] + s2 * v[i2 + 2], z: b2.position.z - s2 * v[i2] + c2 * v[i2 + 2] })) {
       b2.removeFromParent();
       return false;
     }
@@ -41745,9 +41854,9 @@ function onShore(city2, b2) {
   b2.facade = true;
   return true;
 }
-function skyline5(city2, random) {
+function skyline5(city3, random) {
   const towers = Array.from({ length: 13 }, (_, i2) => tower5(i2));
-  const { root, project, free } = city2;
+  const { root, project, free } = city3;
   const cores = [
     [40.7086, -74.0099, 369, 200, 235, 1],
     [40.7152, -74.0044, 312, 172, 180, 0.69],
@@ -41763,25 +41872,25 @@ function skyline5(city2, random) {
     for (let i2 = 0; i2 < count3; i2++) {
       const x = Math.floor((o.x + (random() - 0.5) * dx * 1.53) / 25), z = Math.floor((o.z + (random() - 0.5) * dz * 1.53) / 25);
       const pos = V(25 * x, -0.46, 25 * z), key2 = x + z * 200;
-      if (occupied.has(key2) || !free(pos, 18) || city2.nearest(pos, 43)) continue;
+      if (occupied.has(key2) || !free(pos, 18) || city3.nearest(pos, 43)) continue;
       const i1 = random() * towers.length | 0;
       const t = stamp(root, towers[i1], pos, lat2 > 40.729 ? -0.506 : -0.342, 1, 520);
       t.scale.y = k * (0.37 + random() * 0.42);
-      if (onShore(city2, t)) occupied.add(key2);
+      if (onShore(city3, t)) occupied.add(key2);
     }
   }
   for (let i2 = 0; i2 < 74; i2++) {
     const z = 90 - i2 * 29, x = -663 + Math.max(0, -z - 431) * 0.224;
-    const b2 = group(root, x, city2.sea * 0.5 - 0.25, z);
-    box(b2, steel17, -80, 0, 0, 225, -city2.sea, 30);
+    const b2 = group(root, x, city3.sea * 0.5 - 0.25, z);
+    box(b2, steel17, -80, 0, 0, 225, -city3.sea, 30);
     batch(b2);
     b2.range = 592;
     const g = stamp(root, towers[random() * 13 | 0], V(x - 37 + random() * 56, -0.47, z), 0, 1, 595);
     g.scale.y = 0.45 + 0.43 * random();
   }
 }
-function piers(city2) {
-  const { root, sea: sea11 } = city2;
+function piers(city3) {
+  const { root, sea: sea11 } = city3;
   const dock = (s2, w2, depth, name) => {
     const p = along(root, s2, -14, 0);
     box(p, steel17, -depth / 2, -1.41, 0, depth, 1.65, w2);
@@ -41816,8 +41925,8 @@ function piers(city2) {
   dock(1413, 17, 52);
   dock(1605, 36, 70, "CHELSEA PIERS");
 }
-function riverside(city2) {
-  const { root, free } = city2;
+function riverside(city3) {
+  const { root, free } = city3;
   function bench3() {
     const g = group(null);
     for (const d of both30) {
@@ -41868,13 +41977,13 @@ function riverside(city2) {
     }
   }
 }
-function avenues(city2) {
-  const { root, free, sights } = city2, random = seeded(7166);
+function avenues(city3) {
+  const { root, free, sights } = city3, random = seeded(7166);
   const choose = (a2, b2) => a2 + Math.floor((b2 - a2 + 1) * random());
   const lod = [], distant = [], blocks = [], trees4 = [0, 1, 2].map(tree2), taxi2 = cab(), cart = hotdogs(), lamp5 = signal2(), wire2 = lanterns();
-  skyline5(city2, random);
-  piers(city2);
-  riverside(city2);
+  skyline5(city3, random);
+  piers(city3);
+  riverside(city3);
   const crossroads = [
     248,
     380,
@@ -41920,7 +42029,7 @@ function avenues(city2) {
       if (random() > 0.79) continue;
       const v = stamp(road9, taxi2, V(k * 22, 0.07, 1.82 * k), -k * PI2 / 2, 1, 184), phase = random() * 8;
       v.moving = true;
-      city2.events.push((t) => {
+      city3.events.push((t) => {
         const q2 = (t + phase) % 12 / 12, a2 = q2 * TAU;
         v.position.x = k * (27.55 + 9.84 * Math.cos(a2));
         v.position.z = 2.51 * k * Math.sin(a2);
@@ -41948,7 +42057,7 @@ function avenues(city2) {
       const f = frame(s2), sq = s2 > 2122 && s2 < 2240, park3 = parks(s2, k);
       const off = 22.01 + (sq ? 3.26 : 0);
       const at = f.at(off * k);
-      if (city2.bridgeAt(s2, 10) || nearPortal(s2) || Math.abs(bend(s2)) > 0.018) continue;
+      if (city3.bridgeAt(s2, 10) || nearPortal(s2) || Math.abs(bend(s2)) > 0.018) continue;
       if (park3) {
         if (free(at, 8.3) && !corridor(s2, k) && !(k < 0 && docks.some((u) => Math.abs(u - s2) < 31))) {
           const patch2 = along(root, s2, k * 24.5, -0.187);
@@ -41975,16 +42084,16 @@ function avenues(city2) {
         distant[index] = building(index, true);
       }
       const b2 = stamp(root, blocks[index], at, f.yaw - k * PI2 / 2, 1, 313);
-      if (!onShore(city2, b2)) continue;
+      if (!onShore(city3, b2)) continue;
       lod.push([b2, blocks[index].data, distant[index].data]);
       if (sq) {
         b2.scale.y = 1.05 + random() * 0.28;
-        theatre(city2, s2, k, screen2++);
+        theatre(city3, s2, k, screen2++);
       }
     }
   }
   let last2 = -350;
-  city2.events.push((t, q2) => {
+  city3.events.push((t, q2) => {
     if (!q2 || Math.abs(q2.s - last2) < 6) return;
     last2 = q2.s;
     const pos = frame(q2.s).pos;
@@ -41996,7 +42105,7 @@ function avenues(city2) {
   });
   let lastVendor = -350;
   for (let s2 = 206; s2 < length - 14; s2 += 15) {
-    if (city2.bridgeAt(s2, 10) || nearPortal(s2) || Math.abs(bend(s2)) > 0.018) continue;
+    if (city3.bridgeAt(s2, 10) || nearPortal(s2) || Math.abs(bend(s2)) > 0.018) continue;
     const f = frame(s2);
     for (const k of both30) {
       if (crossroads.some((u) => Math.abs(u - s2) < 7)) continue;
@@ -42039,17 +42148,17 @@ var silver4 = 11979220;
 var glass18 = 2639974;
 var wood11 = 9590838;
 var both31 = [-1, 1];
-function mooring(city2, name, s2, off, fn) {
-  const p = along(city2.root, s2, -off);
+function mooring(city3, name, s2, off, fn) {
+  const p = along(city3.root, s2, -off);
   p.name = name;
   const h = group(p);
   fn(h);
   batch(h);
   h.range = 356;
-  city2.sights.push({ name, s: s2, d: off, pos: p.position, x: 16, z: 22 });
+  city3.sights.push({ name, s: s2, d: off, pos: p.position, x: 16, z: 22 });
 }
-function boats(city2, stop) {
-  mooring(city2, "Sherman Zwicker \xB7 Pier 25", stop("Tribeca") + 7, 39, (p) => {
+function boats(city3, stop) {
+  mooring(city3, "Sherman Zwicker \xB7 Pier 25", stop("Tribeca") + 7, 39, (p) => {
     for (const k of both31) {
       const a2 = k * 6;
       quad(p, dark9, [a2 * 0.74, -11, -22], [a2 * 0.74, -11, 15], [a2, 1, 18], [a2, 1, -24]);
@@ -42080,7 +42189,7 @@ function boats(city2, stop) {
     for (let j = -3; j <= 3; j++) cyl(p, wood11, 17, -5.47, j * 6, 0.41, 11, 0.54, 7);
     lettering(p, "PIER 25", 13, 1, 22, 13, 3.11, 1139022, white42);
   });
-  mooring(city2, "John J. Harvey \xB7 Pier 66a", stop("Chelsea Piers") + 77, 35, (p) => {
+  mooring(city3, "John J. Harvey \xB7 Pier 66a", stop("Chelsea Piers") + 77, 35, (p) => {
     box(p, red32, 0, -4, 0, 12, 13, 34);
     box(p, dark9, 0, 1.58, 0, 12.4, 0.66, 34.54);
     box(p, white42, 0, 3.6, -2, 9, 4.41, 19);
@@ -42112,15 +42221,15 @@ function boats(city2, stop) {
       batch(spray4);
       spray4.range = 226;
       spray4.moving = true;
-      city2.events.push((t) => {
+      city3.events.push((t) => {
         nozzle.rotation.y = 0.54 * Math.sin(t * 1.46 + k);
         spray4.position.y = 0.29 * Math.sin(14 * t + k);
       });
     }
   });
 }
-function flightDeck(city2, stop) {
-  mooring(city2, "USS Intrepid \xB7 Pier 86", stop("Twelfth Avenue") - 32, 61, (p) => {
+function flightDeck(city3, stop) {
+  mooring(city3, "USS Intrepid \xB7 Pier 86", stop("Twelfth Avenue") - 32, 61, (p) => {
     const g = group(p);
     g.rotation.y = PI2 * 0.49;
     box(g, steel18, 0, -3, 0, 21, 16, 76);
@@ -42133,21 +42242,21 @@ function flightDeck(city2, stop) {
     box(g, steel18, 0, 9, 1, 30, 1.35, 88);
     box(g, dark9, 0, 9.67, 1, 28, 0.15, 87);
     for (let j = -6; j <= 6; j++) box(g, white42, -2, 9.81, j * 6, 0.37, 0.08, 3);
-    const tower9 = group(g, 10, 9.55, 0);
-    box(tower9, steel18, 0, 7, 0, 7, 15, 19);
-    box(tower9, silver4, 0, 15, 0, 9, 3.42, 17);
-    box(tower9, glass18, 0, 15, 0, 9.11, 1.61, 17.14);
-    box(tower9, steel18, 0, 18, 1, 7, 3, 10);
-    lettering(tower9, "11", 0, 8, 9.6, 6.6, 7, steel18, white42);
-    cyl(tower9, silver4, 0, 25, 0, 0.91, 17, 0.36, 7);
-    for (const y of [21, 25, 28]) box(tower9, steel18, 0, y, 0, 10, 0.52, 6);
+    const tower10 = group(g, 10, 9.55, 0);
+    box(tower10, steel18, 0, 7, 0, 7, 15, 19);
+    box(tower10, silver4, 0, 15, 0, 9, 3.42, 17);
+    box(tower10, glass18, 0, 15, 0, 9.11, 1.61, 17.14);
+    box(tower10, steel18, 0, 18, 1, 7, 3, 10);
+    lettering(tower10, "11", 0, 8, 9.6, 6.6, 7, steel18, white42);
+    cyl(tower10, silver4, 0, 25, 0, 0.91, 17, 0.36, 7);
+    for (const y of [21, 25, 28]) box(tower10, steel18, 0, y, 0, 10, 0.52, 6);
     const aerial = group(p.parent, 0, 43, -10);
     box(aerial, dark9, 0, 0, 0, 8, 0.37, 1.04);
     box(aerial, silver4, 0, 1, 0, 8.3, 1.6, 0.26);
     batch(aerial);
     aerial.moving = true;
     aerial.range = 285;
-    city2.events.push((t) => aerial.rotation.y = t * 2.58);
+    city3.events.push((t) => aerial.rotation.y = t * 2.58);
     for (let i2 = 0; i2 < 5; i2++) {
       const a2 = group(g, i2 === 0 ? 2 : -6, 11.41, 36 - i2 * 16);
       a2.rotation.y = i2 % 2 ? 0.41 : -0.29;
@@ -42208,9 +42317,9 @@ function market2(p) {
   }
   lettering(p, "GREENMARKET", 0, 12.5, 9.51, 43, 4.51, 2123330, white42);
 }
-function carousel(city2) {
-  const s2 = city2.data.stops.find((v) => v.name === "DUMBO").s + 10;
-  const site5 = along(city2.root, s2, 25);
+function carousel(city3) {
+  const s2 = city3.data.stops.find((v) => v.name === "DUMBO").s + 10;
+  const site5 = along(city3.root, s2, 25);
   site5.name = "Jane\u2019s Carousel";
   const roof7 = group(site5), turn3 = group(site5);
   for (const k of both31) for (const j of both31) box(roof7, silver4, 9 * k, 6, 9 * j, 0.34, 12, 0.34);
@@ -42236,12 +42345,12 @@ function carousel(city2) {
   batch(turn3);
   turn3.moving = true;
   roof7.range = turn3.range = 226;
-  city2.events.push((t) => turn3.rotation.y = t * 0.83);
-  city2.sights.push({ name: site5.name, s: s2, pos: site5.position, d: 25, x: 11, z: 11 });
+  city3.events.push((t) => turn3.rotation.y = t * 0.83);
+  city3.sights.push({ name: site5.name, s: s2, pos: site5.position, d: 25, x: 11, z: 11 });
 }
-function subway(city2) {
-  const { s: s2, span: span2 } = city2.data.bridges.find((b2) => b2.name === "Manhattan Bridge");
-  const track2 = along(city2.root, s2, -15.9, -0.06), bed = group(track2), train3 = group(track2);
+function subway(city3) {
+  const { s: s2, span: span2 } = city3.data.bridges.find((b2) => b2.name === "Manhattan Bridge");
+  const track2 = along(city3.root, s2, -15.9, -0.06), bed = group(track2), train3 = group(track2);
   track2.name = "Manhattan Bridge subway";
   box(bed, steel18, 0, -0.75, 0, 5.22, 1.48, span2);
   for (const k of both31) box(bed, silver4, k * 1.1, 0.12, 0, 0.24, 0.31, span2);
@@ -42261,23 +42370,23 @@ function subway(city2) {
   train3.moving = true;
   batch(bed);
   bed.range = 345;
-  city2.events.push((t, q2) => {
+  city3.events.push((t, q2) => {
     if (!q2) return;
     const d = q2.s - s2;
     train3.position.z = Math.max(-span2 * 0.5 + 37, Math.min(span2 * 0.5 - 8, d * 0.56 + 20));
     train3.visible = d > -span2 * 0.91 && d < span2 * 0.81;
   });
 }
-function cityLife(city2) {
-  const stop = (name) => city2.data.stops.find((e2) => e2.name === name).s;
-  boats(city2, stop);
-  flightDeck(city2, stop);
-  gate3(city2, stop("Little Island") - 18);
+function cityLife(city3) {
+  const stop = (name) => city3.data.stops.find((e2) => e2.name === name).s;
+  boats(city3, stop);
+  flightDeck(city3, stop);
+  gate3(city3, stop("Little Island") - 18);
   const onStreet = (name, s2, side, k, build3) => {
-    const f = frame(s2), v = f.at(side), [lat2, lon2] = newYork.line[0], scale = city2.data.scale;
+    const f = frame(s2), v = f.at(side), [lat2, lon2] = newYork.line[0], scale = city3.data.scale;
     const north2 = lat2 - v.z / (111195 * scale), east = lon2 + v.x / (111320 * scale * Math.cos(lat2 * PI2 / 180));
     const heading = 180 - (f.yaw - Math.sign(side) * 1.14) * 180 / PI2;
-    city2.landmark(name, north2, east, heading, 32, (p) => {
+    city3.landmark(name, north2, east, heading, 32, (p) => {
       const g = group(p);
       g.scale.setScalar(k);
       build3(g);
@@ -42285,21 +42394,21 @@ function cityLife(city2) {
   };
   onStreet("Ladder 8", stop("Tribeca") + 68, 22, 1.81, firehouse);
   onStreet("DUMBO Clocktower", stop("DUMBO") + 50, 41, 1.83, clock);
-  city2.landmark("New York Public Library", 40.75342, -73.98214, 180 - (frame(stop("Bryant Park")).yaw - 0.83) * 180 / PI2, 65, (p) => {
+  city3.landmark("New York Public Library", 40.75342, -73.98214, 180 - (frame(stop("Bryant Park")).yaw - 0.83) * 180 / PI2, 65, (p) => {
     const g = group(p);
     g.scale.setScalar(1.42);
     library(g);
   });
-  city2.landmark("Union Square Greenmarket", 40.73655, -73.99178, 306, 43, (p) => {
+  city3.landmark("Union Square Greenmarket", 40.73655, -73.99178, 306, 43, (p) => {
     const g = group(p);
     g.scale.setScalar(1.46);
     market2(g);
   });
-  carousel(city2);
-  subway(city2);
+  carousel(city3);
+  subway(city3);
 }
-function gate3(city2, s2) {
-  const g = along(city2.root, s2, -14.68);
+function gate3(city3, s2) {
+  const g = along(city3.root, s2, -14.68);
   g.rotation.y += PI2 / 2;
   const iron28 = 8209193;
   for (const k of both31) {
@@ -42415,10 +42524,10 @@ var otherBank = [
   [40.774, -73.93],
   [40.69, -73.915]
 ];
-function nyWater(city2) {
-  const { root, project, data } = city2;
+function nyWater(city3) {
+  const { root, project, data } = city3;
   const land3 = [cityBank, otherBank].map((l) => l.map((pair4) => project(...pair4)));
-  const sea11 = city2.sea = -10.5;
+  const sea11 = city3.sea = -10.5;
   function inside2(x, z, line8) {
     let value = false;
     for (let i2 = 0, j = line8.length - 1; i2 < line8.length; j = i2++) {
@@ -42428,7 +42537,7 @@ function nyWater(city2) {
     return value;
   }
   const wet = (x, z) => !land3.some((b2) => inside2(x, z, b2));
-  city2.wet = ({ x, z }, r3 = 0) => wet(x, z) || !!r3 && (wet(x - r3, z) || wet(x + r3, z) || wet(x, z - r3) || wet(x, z + r3));
+  city3.wet = ({ x, z }, r3 = 0) => wet(x, z) || !!r3 && (wet(x - r3, z) || wet(x + r3, z) || wet(x, z - r3) || wet(x, z + r3));
   data.mapWater = [[project(40.788, -74.048), ...land3[0], ...land3[1].slice(0, -1).reverse(), project(40.674, -74.048)].map((p) => ({ x: p.x, y: p.z }))];
   const edge2 = ribbonBatch(root, 9e3);
   edge2.face(V(-3200, sea11, 2300), V(-3200, sea11, -3800), V(3e3, sea11, -3800), V(3e3, sea11, 2300), 2520465, -1.42);
@@ -42450,12 +42559,12 @@ function flag4(p, x, y, z) {
   box(p, 1652333, x + 0.65, y + 3.61, z, 1.3, 0.913, 0.092, 0, -1);
   for (let i2 = 0; i2 < 5; i2++) for (let j = 0; j < 3; j++) box(p, cream17, x + i2 * 0.24 + 0.17, y + 3.38 + j * 0.24, z, 0.082, 0.078, 0.11, 0, -1);
 }
-function bridge5(city2, brooklyn) {
-  const title2 = brooklyn ? "Brooklyn Bridge" : "Manhattan Bridge";
+function bridge5(city3, brooklyn) {
+  const title3 = brooklyn ? "Brooklyn Bridge" : "Manhattan Bridge";
   const blue34 = 3568027, steel27 = brooklyn ? 6438968 : blue34, light13 = brooklyn ? 12354930 : 9421537;
-  const stone19 = 13874580, dark12 = 9992034, ivory20 = 16178097;
-  city2.bridge(title2, (p, span2) => {
-    const end = span2 / 2, mid = city2.data.scale * (brooklyn ? 243 : 224), high = brooklyn ? 23 : 30;
+  const stone20 = 13874580, dark12 = 9992034, ivory21 = 16178097;
+  city3.bridge(title3, (p, span2) => {
+    const end = span2 / 2, mid = city3.data.scale * (brooklyn ? 243 : 224), high = brooklyn ? 23 : 30;
     const bar5 = (a2, b2, r3, c2 = steel27) => rod(p, c2, a2, b2, r3, 0.05, 5);
     if (brooklyn) {
       box(p, 6510946, 22, -0.81, 0, 22, 1.44, span2);
@@ -42466,11 +42575,11 @@ function bridge5(city2, brooklyn) {
       if (brooklyn) {
         box(p, dark12, 11, -6.15, z, 49, 10, 8.5);
         for (const x of [-11, 11, 33]) {
-          box(p, stone19, x, 11, z, 4.7, 25, 6);
+          box(p, stone20, x, 11, z, 4.7, 25, 6);
           for (let i2 = 0; i2 < 22; i2++) box(p, i2 % 4 ? 12228725 : dark12, x, i2 + 0.5, z, 4.73, 0.08, 6.08);
           box(p, dark12, x, 11, z, 5.05, 0.43, 6.4);
-          box(p, ivory20, x, 11.31, z, 5.15, 0.21, 6.48);
-          box(p, stone19, x, 23.97, z, 5.5, 1.1, 6.5);
+          box(p, ivory21, x, 11.31, z, 5.15, 0.21, 6.48);
+          box(p, stone20, x, 23.97, z, 5.5, 1.1, 6.5);
         }
         for (const x of [0, 22]) for (const d of both32) {
           const edge2 = (t) => [x + d * 8.68 * (1 - t * t), 11.22 + 9.4 * t];
@@ -42478,13 +42587,13 @@ function bridge5(city2, brooklyn) {
             const [a2, b2] = edge2(j / 10), [u, v] = edge2((j + 1) / 10);
             for (const s2 of both32) {
               const f = z + s2 * 3;
-              quad(p, stone19, [a2, b2, f], [u, v, f], [u, 22, f], [a2, 22, f]);
-              bar5([a2, b2, f], [u, v, f], 0.28, j % 2 ? ivory20 : 15058327);
+              quad(p, stone20, [a2, b2, f], [u, v, f], [u, 22, f], [a2, 22, f]);
+              bar5([a2, b2, f], [u, v, f], 0.28, j % 2 ? ivory21 : 15058327);
             }
             quad(p, dark12, [a2, b2, z - 3], [u, v, z - 3], [u, v, z + 3], [a2, b2, z + 3]);
           }
         }
-        for (const [h, w2, c2] of [[21.47, 1.4, stone19], [22.23, 0.27, dark12], [22.68, 0.67, ivory20], [23.17, 0.36, stone19]])
+        for (const [h, w2, c2] of [[21.47, 1.4, stone20], [22.23, 0.27, dark12], [22.68, 0.67, ivory21], [23.17, 0.36, stone20]])
           box(p, c2, 11, h, z, 49, w2, h === 22.68 ? 6.68 : 6.18);
         flag4(p, 11, 24.52, z);
       } else {
@@ -42529,8 +42638,8 @@ function bridge5(city2, brooklyn) {
     }
   });
 }
-function harbor(city2) {
-  const { root, project, sea: sea11 } = city2;
+function harbor(city3) {
+  const { root, project, sea: sea11 } = city3;
   const statue2 = project(40.69765, -74.0214), p = group(root, statue2.x, sea11, statue2.z), green24 = 6861982;
   p.rotation.y = 2.36;
   p.scale.setScalar(1.12);
@@ -42552,7 +42661,7 @@ function harbor(city2) {
   batch(p);
   p.range = 630;
   function ferry5(coords, tint3, phase) {
-    const curve = new T.CatmullRomCurve3(coords.map((c2) => project(...c2))), len = curve.getLength(), h = group(root);
+    const curve2 = new T.CatmullRomCurve3(coords.map((c2) => project(...c2))), len = curve2.getLength(), h = group(root);
     box(h, iron14, 0, 0.57, 0, 7.6, 1.8, 25);
     box(h, tint3, 0, 2.13, 0, 7.63, 1.46, 23);
     for (const y of [3.3, 4.7]) {
@@ -42569,9 +42678,9 @@ function harbor(city2) {
     batch(h);
     h.range = 520;
     h.moving = true;
-    city2.events.push((t) => {
-      const a2 = (phase + t * 5.5 / len) % 1, d = curve.getTangentAt(a2);
-      h.position.copy(curve.getPointAt(a2));
+    city3.events.push((t) => {
+      const a2 = (phase + t * 5.5 / len) % 1, d = curve2.getTangentAt(a2);
+      h.position.copy(curve2.getPointAt(a2));
       h.position.y = sea11 + 0.13 * Math.sin(t * 2);
       h.rotation.y = Math.atan2(-d.x, -d.z);
     });
@@ -42579,14 +42688,14 @@ function harbor(city2) {
   ferry5([[40.69, -74.011], [40.698, -74.012], [40.702, -74.004], [40.7061, -73.997], [40.7077, -73.988], [40.707, -73.974]], cream17, 0.51);
   for (let i2 = 0; i2 < 3; i2++) ferry5([[40.766, -74.006], [40.75, -74.0126], [40.73, -74.0185], [40.71, -74.0225], [40.699, -74.0196], [40.695, -74.01], [40.683, -74.006]], i2 === 2 ? orange4 : cream17, 0.14 + 0.274 * i2);
 }
-function nyCity(city2) {
-  bridge5(city2, true);
-  bridge5(city2, false);
-  harbor(city2);
-  monuments(city2);
-  cityLife(city2);
-  avenues(city2);
-  visitors2(city2);
+function nyCity(city3) {
+  bridge5(city3, true);
+  bridge5(city3, false);
+  harbor(city3);
+  monuments(city3);
+  cityLife(city3);
+  avenues(city3);
+  visitors2(city3);
 }
 
 // docs/poznanwater.js
@@ -42646,8 +42755,8 @@ var rusalka = [
   [52.42697, 16.87461],
   [52.4286, 16.87056]
 ];
-function regatta(city2) {
-  const { root, project, sea: sea11 } = city2, scene2 = group(root), start = project(52.40441, 16.96042), end = project(52.404, 16.98587);
+function regatta(city3) {
+  const { root, project, sea: sea11 } = city3, scene2 = group(root), start = project(52.40441, 16.96042), end = project(52.404, 16.98587);
   function mark(u, l) {
     return start.clone().lerp(end, u).add(V(0, sea11 + 0.24, l));
   }
@@ -42684,7 +42793,7 @@ function regatta(city2) {
     for (const k of [-1, 1]) box(boat4, 10609644, -8, 0.023, k * 1.23, 7, 0.03, 0.26, 0, -1).rotation.y = 0.18 * k;
     batch(boat4);
     shell2.moving = true;
-    city2.events.push((t) => {
+    city3.events.push((t) => {
       const u = (t * (0.014 + i2 * 65e-5) + 0.31 + i2 * 0.055) % 1;
       shell2.position.copy(mark(u, 4.75 + i2 * 9.5));
       shell2.position.y = sea11 + 0.086 * Math.sin(t * 4 + i2);
@@ -42697,9 +42806,9 @@ function regatta(city2) {
     });
   }
 }
-function roch(city2) {
-  const a2 = city2.project(52.4027, 16.94425), b2 = city2.project(52.4017, 16.94648);
-  const p = group(city2.root, (a2.x + b2.x) / 2, 0, (a2.z + b2.z) / 2);
+function roch(city3) {
+  const a2 = city3.project(52.4027, 16.94425), b2 = city3.project(52.4017, 16.94648);
+  const p = group(city3.root, (a2.x + b2.x) / 2, 0, (a2.z + b2.z) / 2);
   p.rotation.y = Math.atan2(a2.z - b2.z, b2.x - a2.x);
   const L = a2.distanceTo(b2) + 8;
   box(p, 11385023, 0, 0.5, 0, L, 1.6, 10);
@@ -42714,9 +42823,9 @@ function roch(city2) {
   batch(p);
   p.range = 462;
 }
-function poznanWater(city2) {
-  const { root, data, project } = city2;
-  city2.sea = -4.1;
+function poznanWater(city3) {
+  const { root, data, project } = city3;
+  city3.sea = -4.1;
   function river2(pairs) {
     const banks2 = pairs.map((row2) => {
       if (typeof row2 !== "string") return [project(row2[0], row2[1]), project(row2[0], row2[2])];
@@ -42745,11 +42854,11 @@ function poznanWater(city2) {
   polygon(root, town4, [], -0.26, 13220258, -0.88);
   for (const [idx, poly] of wet.entries()) {
     const rim4 = ribbonBatch(root, 5e3);
-    polygon(root, poly, [], city2.sea, idx < 2 ? 3374997 : 2327701, -1.42);
+    polygon(root, poly, [], city3.sea, idx < 2 ? 3374997 : 2327701, -1.42);
     for (let j = 0; j < poly.length; j++) {
       const a2 = poly[j], b2 = poly[(j + 1) % poly.length];
       const p = (v, y) => V(v.x, y, v.z);
-      for (const [low, high, c2] of [[city2.sea - 0.3, -3.2, 4283735], [-3.2, -0.28, idx < 2 ? 7639367 : 11575676]])
+      for (const [low, high, c2] of [[city3.sea - 0.3, -3.2, 4283735], [-3.2, -0.28, idx < 2 ? 7639367 : 11575676]])
         rim4.face(p(a2, low), p(b2, low), p(b2, high), p(a2, high), c2);
     }
     rim4.finish();
@@ -42764,9 +42873,9 @@ function poznanWater(city2) {
       return inWater;
     });
   }
-  city2.wet = (p, r3 = 0) => test(p) || !!r3 && [[1, 0], [-1, 0], [0, 1], [0, -1], [0.71, 0.71], [-0.71, 0.71], [0.71, -0.71], [-0.71, -0.71]].some(([x, z]) => test({ x: p.x + r3 * x, z: p.z + r3 * z }));
-  regatta(city2);
-  roch(city2);
+  city3.wet = (p, r3 = 0) => test(p) || !!r3 && [[1, 0], [-1, 0], [0, 1], [0, -1], [0.71, 0.71], [-0.71, 0.71], [0.71, -0.71], [-0.71, -0.71]].some(([x, z]) => test({ x: p.x + r3 * x, z: p.z + r3 * z }));
+  regatta(city3);
+  roch(city3);
 }
 
 // docs/strzeszyn.js
@@ -42891,8 +43000,8 @@ function car(p, c2) {
   }
   shade(p, 0, 0.025, 0, 1.45, 2.9, 0.48);
 }
-function camus(city2, tree5) {
-  const { root, project } = city2;
+function camus(city3, tree6) {
+  const { root, project } = city3;
   const park3 = project(52.45398, 16.86746);
   const p = group(root, park3.x, -0.227, park3.z);
   p.name = "Park Alberta Camusa";
@@ -42919,11 +43028,11 @@ function camus(city2, tree5) {
     const dx = random() * 85 - 43, dz = random() * 91 - 45;
     if (Math.abs(dx * 0.71 - dz * 0.7) < 5 || Math.abs(dx * 0.71 + dz * 0.7) < 5 || Math.abs(dz) < 6 || dx > 23 && Math.abs(dz) < 16) continue;
     const pos = V(park3.x + dx, -0.26, park3.z + dz);
-    if (city2.free(pos, 3)) tree5(pos, 0.87 + random() * 0.59, j > 20);
+    if (city3.free(pos, 3)) tree6(pos, 0.87 + random() * 0.59, j > 20);
   }
   for (let j = -5; j <= 5; j++) {
     const pos = V(park3.x + 46 + random() * 5, -0.26, park3.z + j * 8);
-    if (city2.free(pos, 3.7) && Math.abs(j) !== 1) tree5(pos, 0.86 + random() * 0.35);
+    if (city3.free(pos, 3.7) && Math.abs(j) !== 1) tree6(pos, 0.86 + random() * 0.35);
     if (Math.abs(j) > 1) box(p, 5537324, 49, 0.38, j * 8, 2, 0.96, 7.97);
   }
   for (let i2 = 0; i2 < 4; i2++) {
@@ -42938,8 +43047,8 @@ function camus(city2, tree5) {
   p.scale.x = 0.411;
   p.scale.z = 0.758;
 }
-function nameplate2(parent, title2, width, h, y, colour2 = azure2) {
-  const board5 = sign(parent, title2, width, h, colour2);
+function nameplate2(parent, title3, width, h, y, colour2 = azure2) {
+  const board5 = sign(parent, title3, width, h, colour2);
   board5.position.set(0, y, 0);
   for (let k of sides25) {
     const post2 = group(parent);
@@ -42961,17 +43070,17 @@ if (typeof window !== "undefined") {
     history.replaceState(history.state, "", location.pathname + location.search);
   }
 }
-function suburb(city2) {
-  const { data, root, project } = city2;
+function suburb(city3) {
+  const { data, root, project } = city3;
   const at = (n) => data.stops.find((a2) => a2.name === n).s;
   const first2 = at("Nowy Strzeszyn"), corner = at("Plac Bystrzyckiego"), exit = at("Podolany") - 44;
   const start = at("Strzeszyn") + 53;
   const rand3 = seeded(303), placed = [], fronts = [];
-  function tree5(pos, k, far = false) {
+  function tree6(pos, k, far = false) {
     const n = Math.floor(rand3() * 3), g = stamp(root, model("b" + n + far, (p) => birch(p, n, far)), pos, rand3() * PI2, k, far ? 237 : 160);
     g.name = "Brzoza";
   }
-  camus(city2, tree5);
+  camus(city3, tree6);
   const streets2 = [];
   const square2 = project(52.4561, 16.86661), central = group(root, square2.x, -0.23, square2.z);
   central.rotation.y = PI2 * 0.25;
@@ -43016,7 +43125,7 @@ function suburb(city2) {
   const blocked = (p, r3) => street3(p, r3) || p.distanceTo(park3) < r3 + 49 || placed.some((a2) => p.distanceToSquared(a2) < (r3 + a2.r) ** 2);
   function home2(pos, yaw, k, scale, detail2) {
     const dist = 8.35 * scale;
-    if (!city2.free(pos, dist) || blocked(pos, dist)) return;
+    if (!city3.free(pos, dist) || blocked(pos, dist)) return;
     const proto = (near2) => model("pair" + k + near2, (p) => pair2(p, k, near2));
     const o = stamp(root, proto(false), pos, yaw, scale, detail2 ? 245 : 295);
     o.name = "Strzeszyn";
@@ -43035,13 +43144,13 @@ function suburb(city2) {
   for (let i2 = 0; i2 < 9; i2++) {
     for (let j = -5; j < 13; j++) {
       const pos = offset(offset(firstStreet, ne, j * 17.4), nw, 16 + i2 * 16.75);
-      if (city2.geo(pos)[0] < 52.451) continue;
+      if (city3.geo(pos)[0] < 52.451) continue;
       home2(pos, 0.25 * PI2 + (i2 % 2 ? PI2 : 0), j <= 1 ? (i2 + j + 10) % 6 : (i2 + j) % 6, 0.9, false);
     }
   }
   for (const side of sides25) for (let s2 = start; s2 < exit; s2 += 27.6) {
     const f = frame(s2), p = f.at(side * 57, -0.25);
-    if (city2.geo(p)[0] < 52.451) continue;
+    if (city3.geo(p)[0] < 52.451) continue;
     home2(p, f.yaw - side * PI2 / 2, 6 + Math.floor(rand3() * 2), 1.07, false);
   }
   for (let j = -8; j <= 8; j++) {
@@ -43050,13 +43159,13 @@ function suburb(city2) {
     home2(p, -0.75 * PI2, 6 + (j & 1), 0.88, false);
     for (let i2 = 0; i2 < 4; i2++) {
       const v = offset(offset(p, ne, 21 + rand3() * 22), nw, i2 * 3.5);
-      tree5(v, 1 + rand3() * 0.68, true);
+      tree6(v, 1 + rand3() * 0.68, true);
     }
   }
   for (let i2 = 0; i2 < 55; i2++) {
     const p = offset(offset(square2, nw, 26 + rand3() * 169), ne, 24 + rand3() * 76);
     p.y = -0.22;
-    if (!blocked(p, 1.2)) tree5(p, 0.98 + rand3() * 0.59, true);
+    if (!blocked(p, 1.2)) tree6(p, 0.98 + rand3() * 0.59, true);
   }
   const track2 = ribbonBatch(root, 382);
   for (let s2 = start; s2 < first2 - 96; s2 += 3.2) {
@@ -43070,7 +43179,7 @@ function suburb(city2) {
   const greetingS = first2 + 32;
   for (const j of [-1, 1]) for (const s2 of [greetingS - 22, greetingS + 19, corner - 46, corner + 32]) {
     const p = frame(s2).at(j * 14.44, -0.21);
-    if (city2.free(p, 1) && !street3(p, 1.1)) tree5(p, 0.83 + rand3() * 0.19);
+    if (city3.free(p, 1) && !street3(p, 1.1)) tree6(p, 0.83 + rand3() * 0.19);
   }
   for (const side of sides25) for (let s2 = start, i2 = 0; s2 < exit; i2++, s2 += 10 + rand3() * 6) {
     const f = frame(s2), t = f.at(side * 14.66, -0.215);
@@ -43085,12 +43194,12 @@ function suburb(city2) {
     } else if (i2 % 5 === 2 && s2 > first2 - 70 && Math.abs(s2 - corner) > 25 && Math.abs(s2 - first2) > 13) {
       const n = i2 % 3;
       stamp(root, model("car" + n, (p) => car(p, [6387603, 14672869, 8927036][n])), f.at(side * 11.89, 0.241), f.yaw + (side > 0 ? 0 : PI2), 0.9, 155);
-    } else if (city2.free(t, 1.47)) tree5(t, 0.73 + rand3() * 0.43);
+    } else if (city3.free(t, 1.47)) tree6(t, 0.73 + rand3() * 0.43);
   }
   for (let i2 = 0; i2 < 160; i2++) {
     const p = offset(offset(firstStreet, ne, rand3() * 310 - 112), nw, rand3() * 188);
     p.y = -0.224;
-    if (city2.free(p, 2) && !blocked(p, 0.3)) tree5(p, 0.68 + rand3() * 0.71, true);
+    if (city3.free(p, 2) && !blocked(p, 0.3)) tree6(p, 0.68 + rand3() * 0.71, true);
   }
   const plaza = along(root, corner - 9, -10.97, 0.231);
   nameplate2(plaza, "PL. BYSTRZYCKIEGO", 4.87, 0.82, 2.56);
@@ -43099,7 +43208,7 @@ function suburb(city2) {
   const parkSign = along(root, at("Park Alberta Camusa") - 49, 11.13, 0.23);
   parkSign.rotation.y += 0.21;
   nameplate2(parkSign, "PARK ALBERTA CAMUSA", 5.51, 0.96, 1.88, 1528375);
-  city2.events.push((t, q2) => {
+  city3.events.push((t, q2) => {
     if (q2.s < start - 200 || q2.s > exit + 200) return;
     const v = frame(q2.s).pos;
     for (let { o, near: near2, far } of fronts) o.data = o.position.distanceToSquared(v) < 134 ** 2 ? near2 : far;
@@ -43229,7 +43338,7 @@ function billy(p, k) {
   g.moving = true;
   return g;
 }
-function ratusz(city2, p) {
+function ratusz(city3, p) {
   const g = group(p);
   box(g, 14072984, 0, 10.68, -1.79, 26.8, 22.8, 24.36);
   box(g, cream18, 0, 9.94, 11.47, 27.21, 20.2, 5.1);
@@ -43315,7 +43424,7 @@ function ratusz(city2, p) {
   batch(g);
   g.range = 480;
   const pair4 = sides26.map((i2) => billy(p, i2));
-  city2.animate(p, (t) => {
+  city3.animate(p, (t) => {
     const phase = 1 - Math.max(0, Math.sin(t * 5.8)) ** 3;
     pair4.forEach((goat, i2) => {
       goat.position.x = sides26[i2] * (2.48 + phase * 1.41);
@@ -43570,10 +43679,10 @@ function royalCastle(p) {
   box(p, 9597016, 0, 3.07, 0, 70.6, 7.44, 32.4);
   box(p, 11557696, 0, 6.95, 0, 71.02, 1.76, 32.78);
   for (let j = -8; j <= 8; j++) box(p, brick, j * 4, 8.14, 16, 1.86, 1.19, 1.26);
-  const hall = face6(p, 4, 7, -1);
-  box(hall, brick, 0, 7.62, 0, 46.89, 15.34, 18.61);
+  const hall2 = face6(p, 4, 7, -1);
+  box(hall2, brick, 0, 7.62, 0, 46.89, 15.34, 18.61);
   for (const k of sides26) {
-    const wall3 = face6(hall, 0, 0, k * 9.36, k === 1 ? 0 : PI2);
+    const wall3 = face6(hall2, 0, 0, k * 9.36, k === 1 ? 0 : PI2);
     for (let j = -4; j <= 4; j++) {
       const x = j * 5;
       arch6(wall3, red33, x, 1.16, 0.05, 2.97, 5.04, true);
@@ -43584,9 +43693,9 @@ function royalCastle(p) {
   }
   for (let j = -1; j <= 1; j++) {
     const x = 15.67 * j;
-    pitch(face6(hall, x, 15, 0, PI2 / 2), clay2, 0, 0, 0, 19.61, 15.91, 7.32, 19.52);
+    pitch(face6(hall2, x, 15, 0, PI2 / 2), clay2, 0, 0, 0, 19.61, 15.91, 7.32, 19.52);
     for (const k of sides26) {
-      const end = face6(hall, x, 15.1, k * 9.82, k === 1 ? 0 : PI2);
+      const end = face6(hall2, x, 15.1, k * 9.82, k === 1 ? 0 : PI2);
       for (let i2 = 0; i2 < 4; i2++) {
         panel3(end, brick, 0, i2 * 1.94, 0.01, 15.26 - i2 * 3.68, 2.05);
         panel3(end, stone11, 0, 1.74 + i2 * 1.94, 0.1, 15.49 - i2 * 3.68, 0.42);
@@ -43643,7 +43752,7 @@ function yellowTram(p) {
   }
   box(p, iron15, 0, 6.87, -0.12, 1.92, 0.099, 0.19);
 }
-function tramBridge(city2, p, span2, style) {
+function tramBridge(city3, p, span2, style) {
   const chrobry = style === 0, jadwiga = style === 2;
   const deck4 = group(p), col2 = [2520957, 5473922, 6849953][style];
   const n = Math.ceil(span2 / 11), unit2 = span2 / n;
@@ -43682,7 +43791,7 @@ function tramBridge(city2, p, span2, style) {
   if (chrobry) box(deck4, iron15, -12.55, 6.96, 0, 0.08, 0.085, span2 + 12);
   for (const k of sides26) {
     const z = k * span2 * 0.28;
-    box(deck4, 10065551, chrobry ? -2 : 0, city2.sea / 2 - 0.77, z, chrobry ? 25.42 : 20.11, -city2.sea, 1.64);
+    box(deck4, 10065551, chrobry ? -2 : 0, city3.sea / 2 - 0.77, z, chrobry ? 25.42 : 20.11, -city3.sea, 1.64);
     box(deck4, stone11, chrobry ? -2 : 0, -1.51, z, chrobry ? 26.4 : 21.09, 0.68, 2.45);
   }
   if (chrobry) {
@@ -43693,9 +43802,9 @@ function tramBridge(city2, p, span2, style) {
     batch(train3);
     train3.range = 321;
     train3.moving = true;
-    const s2 = city2.data.bridges.find((b2) => b2.name === "Most Boles\u0142awa Chrobrego").s;
+    const s2 = city3.data.bridges.find((b2) => b2.name === "Most Boles\u0142awa Chrobrego").s;
     let start = -20, inSight = false;
-    city2.animate(p, (t, q2) => {
+    city3.animate(p, (t, q2) => {
       const delta4 = s2 - q2.s;
       if (delta4 > 240 || delta4 < -130) {
         inSight = false;
@@ -43712,14 +43821,14 @@ function tramBridge(city2, p, span2, style) {
     });
   }
 }
-function footbridge(city2) {
-  const pos = city2.project(52.411611, 16.950856);
-  const p = group(city2.root, pos.x, 0, pos.z);
+function footbridge(city3) {
+  const pos = city3.project(52.411611, 16.950856);
+  const p = group(city3.root, pos.x, 0, pos.z);
   p.name = "Most Biskupa Jordana";
   p.rotation.y = 0.07;
   const ox = pos.x, oz = pos.z;
   const end = (k) => {
-    for (let j = 0; j < 42; j++) if (!city2.wet({ x: ox + k * j, z: oz - k * j * 0.07 })) return k * j;
+    for (let j = 0; j < 42; j++) if (!city3.wet({ x: ox + k * j, z: oz - k * j * 0.07 })) return k * j;
     return k * 16;
   };
   const a2 = Math.min(-15.62, end(-1)), b2 = Math.max(15.62, end(1)), span2 = b2 - a2;
@@ -43734,7 +43843,7 @@ function footbridge(city2) {
       if (j > 1 && j < 13 && k === 1) rod(p, c2, [u[0], u[1], -z], u, 0.16, 0, 5);
     }
     box(p, c2, (a2 + b2) / 2, 1.04, z, span2, 0.16, 0.16);
-    box(p, stone11, k > 0 ? b2 : a2, city2.sea * 0.5, 0, 2.13, -city2.sea, 7.22);
+    box(p, stone11, k > 0 ? b2 : a2, city3.sea * 0.5, 0, 2.13, -city3.sea, 7.22);
   }
   batch(p);
   p.range = 345;
@@ -43775,9 +43884,9 @@ function flowerBox(p) {
   box(p, 4881465, 0, 1.05, 0, 4.08, 0.61, 1.48);
   for (let i2 = 0; i2 < 7; i2++) ball(p, i2 % 2 ? 15353668 : 16763209, (i2 - 3) * 0.56, 1.32, 0.36 * sin50(i2 * 2.9), 0.38, 0.41, 0.35, 0, 5);
 }
-function marketLife(city2) {
-  const centre3 = city2.project(52.40861, 16.93417);
-  const p = group(city2.root, centre3.x, -0.2, centre3.z);
+function marketLife(city3) {
+  const centre3 = city3.project(52.40861, 16.93417);
+  const p = group(city3.root, centre3.x, -0.2, centre3.z);
   p.name = "Stary Rynek \u2022 kawiarnie";
   for (let row2 = 0; row2 < 5; row2++) {
     const a2 = -20 + 18.65 * row2, b2 = a2 + 18.65;
@@ -43787,9 +43896,9 @@ function marketLife(city2) {
     const v = centre3.clone();
     v.x += x;
     v.z += z;
-    const distance2 = city2.nearest(v, 20)?.d ?? 20;
-    if (distance2 < 9.01 + r3) return;
-    const g = face6(p, x, distance2 <= 13.6 ? 0.424 : 0, z, yaw);
+    const distance3 = city3.nearest(v, 20)?.d ?? 20;
+    if (distance3 < 9.01 + r3) return;
+    const g = face6(p, x, distance3 <= 13.6 ? 0.424 : 0, z, yaw);
     g.scale.setScalar(0.87);
     build3(g);
   };
@@ -43813,13 +43922,13 @@ function marketLife(city2) {
   batch(p);
   p.range = 186;
 }
-function poznanCentre(city2) {
-  city2.bridge("Most Boles\u0142awa Chrobrego", (p, span2) => tramBridge(city2, p, span2, 0));
-  city2.bridge("Most Mieszka I", (p, span2) => tramBridge(city2, p, span2, 1));
-  city2.bridge("Most Kr\xF3lowej Jadwigi", (p, span2) => tramBridge(city2, p, span2, 2));
-  footbridge(city2);
-  const put2 = city2.landmark;
-  put2("Ratusz", 52.40861, 16.93417, 112, 19, (p) => ratusz(city2, p));
+function poznanCentre(city3) {
+  city3.bridge("Most Boles\u0142awa Chrobrego", (p, span2) => tramBridge(city3, p, span2, 0));
+  city3.bridge("Most Mieszka I", (p, span2) => tramBridge(city3, p, span2, 1));
+  city3.bridge("Most Kr\xF3lowej Jadwigi", (p, span2) => tramBridge(city3, p, span2, 2));
+  footbridge(city3);
+  const put2 = city3.landmark;
+  put2("Ratusz", 52.40861, 16.93417, 112, 19, (p) => ratusz(city3, p));
   put2("Domki budnicze", 52.4081, 16.93408, 90, 29, merchants);
   put2("Fara Pozna\u0144ska", 52.40611, 16.93417, 0, 28, fara);
   put2("Zamek Kr\xF3lewski", 52.40917, 16.93111, 105, 35, royalCastle);
@@ -43836,7 +43945,7 @@ function poznanCentre(city2) {
   put2("Wodna", 52.40739, 16.93641, 270, 46, (p) => houses2(p, 10, 1));
   put2("\u015Awi\u0119tos\u0142awska", 52.40689, 16.9347, 270, 21, (p) => houses2(p, 4, 7));
   put2("Stare Jatki", 52.40802, 16.93334, 180, 24, (p) => houses2(p, 5, 4));
-  marketLife(city2);
+  marketLife(city3);
 }
 
 // docs/poznanlife.js
@@ -43968,9 +44077,9 @@ function garden(p) {
     }
   }
 }
-function cycling(city2, start) {
+function cycling(city3, start) {
   for (let j = 0; j < 3; j++) {
-    const rider = group(city2.root), p = group(rider), paint7 = [red34, blue20, gold39][j];
+    const rider = group(city3.root), p = group(rider), paint7 = [red34, blue20, gold39][j];
     rider.name = "Wartostrada";
     rider.moving = true;
     rider.scale.setScalar(1.6);
@@ -44000,7 +44109,7 @@ function cycling(city2, start) {
     }
     batch(p);
     p.range = 172;
-    city2.events.push((t, q2) => {
+    city3.events.push((t, q2) => {
       if (!q2) return;
       const u = (t * 6.7 + j * 34) % 124, s2 = start + u;
       rider.visible = u > 2 && u < 122 && Math.abs(q2.s - s2) < 132;
@@ -44017,12 +44126,12 @@ function cycling(city2, start) {
     });
   }
 }
-function poznanLife(city2) {
-  const stop = (name) => city2.data.stops.find((v) => v.name === name).s;
+function poznanLife(city3) {
+  const stop = (name) => city3.data.stops.find((v) => v.name === name).s;
   const stand4 = (name, s2, side, build3, scale = 1) => {
-    const f = frame(s2), [a2, b2] = city2.geo(f.at(side));
+    const f = frame(s2), [a2, b2] = city3.geo(f.at(side));
     const heading = 180 - (f.yaw - Math.sign(side) * PI2 / 2) * 180 / PI2;
-    return city2.landmark(name, a2, b2, heading, 44, (p) => {
+    return city3.landmark(name, a2, b2, heading, 44, (p) => {
       const g = group(p);
       g.scale.setScalar(scale);
       build3(g);
@@ -44033,7 +44142,7 @@ function poznanLife(city2) {
   stand4("Palmiarnia Pozna\u0144ska", stop("\u015Aniadeckich") + 15, -28, palmHouse);
   stand4("Hala Arena", stop("Rondo Jeziora\u0144skiego") - 36, -37, arena3);
   const fountain4 = stand4("Ogr\xF3d Botaniczny UAM", stop("Ogrody") + 11, 26, garden, 1.35);
-  const streams = group(city2.root, ...fountain4.position.toArray());
+  const streams = group(city3.root, ...fountain4.position.toArray());
   streams.moving = true;
   for (let i2 = 0; i2 < 18; i2++) {
     const a2 = TAU * i2 / 18;
@@ -44041,15 +44150,15 @@ function poznanLife(city2) {
   }
   batch(streams);
   streams.range = 137;
-  city2.events.push((t) => {
+  city3.events.push((t) => {
     streams.rotation.y = t * 0.4;
     streams.position.y = 0.19 * Math.sin(t * 7);
   });
   const training = stand4("Boisko przy Bu\u0142garskiej", stop("Bu\u0142garska") + 74, -30, pitch2, 1.55);
-  football(city2, training);
+  football(city3, training);
   stand4("Rogale \u015Bwi\u0119tomarci\u0144skie", stop("Kr\xF3lowej Jadwigi") - 22, 19, croissants, 1.29);
   stand4("Rogale na Je\u017Cycach", stop("Pozna\u0144ska") + 19, -19, croissants, 1.29);
-  cycling(city2, stop("Rondo Rataje") + 48);
+  cycling(city3, stop("Rondo Rataje") + 48);
 }
 function pitch2(g) {
   for (let j = -5; j <= 5; j++) box(g, j % 2 ? 4230466 : 5547314, j * 8, 0.12, 0, 8, 0.38, 47);
@@ -44085,7 +44194,7 @@ function pitch2(g) {
   }
 }
 var steelGrey = 4744564;
-function football(city2, p) {
+function football(city3, p) {
   const pass = group(p);
   pass.moving = true;
   const ballRoot = group(pass);
@@ -44099,7 +44208,7 @@ function football(city2, p) {
   batch(ballRoot);
   ballRoot.range = 181;
   ballRoot.moving = true;
-  city2.events.push((t) => {
+  city3.events.push((t) => {
     const u = t * 0.77 % 2, v = u % 1;
     pass.position.set(1.55 * 17.5 * (1 - 2 * Math.abs(u - 1)), 1.55 * (2.12 + 22 * v * (1 - v)), 0);
     ballRoot.rotation.z = t * 4.77;
@@ -44559,10 +44668,10 @@ function iglica(p) {
   }
   cyl(p, steel20, 0, 44, 0, 1.78, 40, 0.18, 8);
   ball(p, red35, 0, 64, 0, 0.57, 0.57, 0.57, -1, 6);
-  const entrance = face7(p, 0, 30);
-  box(entrance, ink32, 0, 4.5, 0, 19.1, 9.2, 3.57);
-  lettering(entrance, "MTP", 0, 7.7, 1.86, 13, 4.4, 151972, porcelain);
-  for (let j = -2; j <= 2; j++) rect5(entrance, glaze2, j * 3.24, 0, 1.91, 2.86, 5.25);
+  const entrance2 = face7(p, 0, 30);
+  box(entrance2, ink32, 0, 4.5, 0, 19.1, 9.2, 3.57);
+  lettering(entrance2, "MTP", 0, 7.7, 1.86, 13, 4.4, 151972, porcelain);
+  for (let j = -2; j <= 2; j++) rect5(entrance2, glaze2, j * 3.24, 0, 1.91, 2.86, 5.25);
   for (let k of sides27) for (let i2 = 0; i2 < 3; i2++) flag6(p, k * (14 + 5 * i2), 27, 14 + i2, -0.44);
 }
 function baltyk(p) {
@@ -44652,10 +44761,10 @@ function pio(p) {
     for (let i2 = 0; i2 < 16; i2++) box(fence2, slate11, (3.25 + 0.78 * i2) * k, 0.74, 0, 0.086, 1.54, 0.098);
   }
 }
-function approach(city2) {
-  const stop = city2.data.stops.find((s2) => s2.name === "Polska");
+function approach(city3) {
+  const stop = city3.data.stops.find((s2) => s2.name === "Polska");
   if (!stop) return;
-  const p = group(city2.root), f = frame(stop.s - 16), angle = -103 * PI2 / 180;
+  const p = group(city3.root), f = frame(stop.s - 16), angle = -103 * PI2 / 180;
   const white60 = 16185596, navy20 = 1194337;
   cyl(p, white60, 0, 0, 0, 2, 25, 2, 14).rotation.x = PI2 / 2;
   for (const side of sides27) {
@@ -44694,7 +44803,7 @@ function approach(city2) {
   p.rotation.y = angle;
   p.rotation.x = -0.036;
   let previous = -100, along2 = 0;
-  city2.events.push((t, q2) => {
+  city3.events.push((t, q2) => {
     const d = separation(q2.s, stop.s - 16), dt = t - previous;
     if (d > 355 || d < -140) {
       p.visible = false;
@@ -44709,8 +44818,8 @@ function approach(city2) {
     p.position.set(f.pos.x - along2 * sin51(angle), 23 + 0.037 * along2, f.pos.z - along2 * cos51(angle));
   });
 }
-function poznanOuter(city2) {
-  const add = city2.landmark;
+function poznanOuter(city3) {
+  const add = city3.landmark;
   add("Browar Lech", 52.38518, 16.99512, 274, 63, lechBrewery);
   add("Stary Browar", 52.40085, 16.92773, 165, 62, oldBrewery);
   add("Zamek Cesarski", 52.40799, 16.91875, 173, 56, zamek);
@@ -44724,8 +44833,8 @@ function poznanOuter(city2) {
     p.scale.setScalar(1.32);
     pio(p);
   });
-  approach(city2);
-  poznanLife(city2);
+  approach(city3);
+  poznanLife(city3);
 }
 
 // docs/poznanstreets.js
@@ -45063,8 +45172,8 @@ function shelter(p, name) {
   for (const j of both34) rod(blade, blue22, [0.16 * j, -0.17, 0.078], [0.34 * j, -0.45, 0.078], 0.044, 0.04, 5);
   lettering(p, name, 0, 3.73, 1.156, 6.21, 0.742, white43, blue22);
 }
-function tramline(city2) {
-  const { root, geo, free, bridgeAt } = city2, segments = [];
+function tramline(city3) {
+  const { root, geo, free, bridgeAt } = city3, segments = [];
   let block3 = null;
   for (let s2 = 20; s2 < length - 15; s2 += 4) {
     const f = frame(s2), [lat2, lon2] = geo(f.pos);
@@ -45127,7 +45236,7 @@ function tramline(city2) {
     return g;
   });
   const gap2 = to - from - 39;
-  city2.events.push((t) => {
+  city3.events.push((t) => {
     const phase = t * 19 / gap2, centre3 = from + 19.5 + gap2 * (1 - Math.cos(phase)) * 0.5;
     for (let j = -1; j <= 1; j++) {
       const f = frame(centre3 + j * 10.58), g = cars[j + 1];
@@ -45351,23 +45460,23 @@ function area([a2, b2]) {
   if (a2 > 52.406 && b2 > 16.91 && b2 < 16.92) return "garden";
   return "tenement";
 }
-function poznanStreets(city2) {
-  const signs2 = posterSites(city2.data);
+function poznanStreets(city3) {
+  const signs2 = posterSites(city3.data);
   const inView = (s2, j) => signs2.some((o) => j === o.side && s2 > o.s - 57 && s2 < o.s + 9);
-  const { root, geo, project, wet, free, bridgeAt, nearest, data } = city2;
-  const hall = project(52.40861, 16.93417), square2 = (p) => p.distanceToSquared(hall) < 68 * 68;
+  const { root, geo, project, wet, free, bridgeAt, nearest, data } = city3;
+  const hall2 = project(52.40861, 16.93417), square2 = (p) => p.distanceToSquared(hall2) < 68 * 68;
   const rng = seeded(171041), used = [], fronts = [];
   const size2 = (build3, k = 1) => (p) => {
     const q2 = group(p);
     q2.scale.setScalar(k / data.scale);
     build3(q2);
   };
-  city2.landmark("Maltanka", 52.40858, 16.95748, 281, 34, size2(maltanka, 1.31));
-  city2.landmark("Malta Ski", 52.39907, 16.97932, 35, 104, maltaSki);
-  city2.landmark("Sklepy przy Literackiej", 52.44633, 16.874, 248, 34, size2(literacka));
-  city2.tram = tramline(city2);
-  const lightCone = views(city2.sights);
-  const transit = (s2, j) => city2.tram && s2 > city2.tram.from - 8 && s2 < city2.tram.to + 8 && j === city2.tram.side;
+  city3.landmark("Maltanka", 52.40858, 16.95748, 281, 34, size2(maltanka, 1.31));
+  city3.landmark("Malta Ski", 52.39907, 16.97932, 35, 104, maltaSki);
+  city3.landmark("Sklepy przy Literackiej", 52.44633, 16.874, 248, 34, size2(literacka));
+  city3.tram = tramline(city3);
+  const lightCone = views(city3.sights);
+  const transit = (s2, j) => city3.tram && s2 > city3.tram.from - 8 && s2 < city3.tram.to + 8 && j === city3.tram.side;
   const inUse = (p, r3) => used.some((q2) => (q2.x - p.x) ** 2 + (q2.z - p.z) ** 2 < (r3 + q2.radius) ** 2);
   const occupied = (p, r3) => used.push({ x: p.x, z: p.z, radius: r3 });
   const adjacent = (pos, f, sx, sz) => {
@@ -45396,8 +45505,8 @@ function poznanStreets(city2) {
       const k = Math.floor(rng() * (kind === "block" || kind === "works" ? 4 : 8));
       const scale = row2 === 0 ? 1 : row2 === 1 ? 1.11 : 1.25;
       if (!free(p, 11.2 * scale) || adjacent(p, f, 7 * scale, 9 * scale) || inUse(p, 9.2 * scale) || lightCone(p, 8.31 * scale)) continue;
-      if (row2 === 0 && city2.tram?.stations.some((t) => Math.abs(t - s2) < 16)) continue;
-      if (kind === "town" && where[1] < 16.944 && where[0] > 52.405 && where[0] < 52.41 && p.distanceTo(hall) < 84) continue;
+      if (row2 === 0 && city3.tram?.stations.some((t) => Math.abs(t - s2) < 16)) continue;
+      if (kind === "town" && where[1] < 16.944 && where[0] > 52.405 && where[0] < 52.41 && p.distanceTo(hall2) < 84) continue;
       const prefix = "pl-" + kind + "-" + k;
       const g = place2(s2, j, prefix + (row2 ? "-outline" : ""), (p2) => build3(p2, k, !!row2), x, -0.25, scale, row2 ? 342 : 306);
       g.facade = true;
@@ -45419,14 +45528,14 @@ function poznanStreets(city2) {
     strips++;
   }
   if (strips) path4.finish();
-  const route2 = ribbonBatch(root, 305);
+  const route3 = ribbonBatch(root, 305);
   for (let s2 = 1554; s2 < 1707; s2 += 3) {
-    const strip3 = route2.between(frame(s2), frame(s2 + 3));
+    const strip3 = route3.between(frame(s2), frame(s2 + 3));
     strip3(-14.43, -11.46, 0.242, 0.242, 11227706);
     strip3(-11.56, -11.46, 0.252, 0.252, 16774622);
   }
-  route2.finish();
-  const tree5 = (s2, j, x, k, h, scale, far) => {
+  route3.finish();
+  const tree6 = (s2, j, x, k, h, scale, far) => {
     if (x < 28 && inView(s2, j)) return;
     const f = frame(s2), p = f.at(j * x, h);
     const r3 = (k === 2 ? 1.89 : 3.22) * scale;
@@ -45442,11 +45551,11 @@ function poznanStreets(city2) {
     if (j > 0 && (kind === "lake" || kind === "forest" && geo(f.pos)[1] > 16.879)) continue;
     const forest = kind === "forest";
     const first2 = forest ? 15 : 19;
-    if (forest || rng() < 0.67) tree5(s2, j, first2 + 6 * rng(), Math.floor(rng() * 4), -0.26, 0.85 + rng() * 0.52, false);
+    if (forest || rng() < 0.67) tree6(s2, j, first2 + 6 * rng(), Math.floor(rng() * 4), -0.26, 0.85 + rng() * 0.52, false);
     for (let i2 = 0; i2 < (forest ? 6 : 3); i2++) {
       const x = (forest ? 28 : 34) + i2 * 16 + 13 * rng();
       const where = area(geo(f.at(j * x)));
-      if (landscape3(where)) tree5(s2 + 4 * rng(), j, x, Math.floor(rng() * 4), -0.26, 1.14 + rng() * 1.17, true);
+      if (landscape3(where)) tree6(s2 + 4 * rng(), j, x, Math.floor(rng() * 4), -0.26, 1.14 + rng() * 1.17, true);
     }
   }
   for (const coast2 of data.mapWater.slice(2)) {
@@ -45501,7 +45610,7 @@ function poznanStreets(city2) {
       continue;
     }
     if (!vista2 && (kind === "villa" || kind === "block" || i2 % 4 === 3)) {
-      tree5(s2, j, 13.25, i2 % 4, 0.224, 0.78 + 0.24 * rng(), false);
+      tree6(s2, j, 13.25, i2 % 4, 0.224, 0.78 + 0.24 * rng(), false);
       continue;
     }
     if (!vista2 && central && i2 % 9 === 4) place2(s2, j, "pl-flag", flags7, 11.38, 0.225);
@@ -45509,7 +45618,7 @@ function poznanStreets(city2) {
     else if (i2 % 4 === 2) place2(s2, j, "pl-park-bench", bench2, 12.54, 0.225);
   }
   let previous = -1e6;
-  city2.events.push((t, q2) => {
+  city3.events.push((t, q2) => {
     if (!q2 || Math.abs(q2.s - previous) < 4) return;
     const eye4 = point(q2.s);
     previous = q2.s;
@@ -45718,21 +45827,21 @@ function leadenhall(g) {
   cyl(g, white44, 0, 21.4, 5.88, 2.03, 0.36, 2.03, 16).rotation.x = PI2 / 2;
   for (let s2 of both35) rod(g, iron17, [0, 21.4, 6.13], [s2 * 1.21, 22.43, 6.13], 0.21, 0.01, 4);
 }
-function riverLondon(city2) {
-  city2.landmark("HMS Belfast", 51.50578, -0.0813, 284, 92, belfast);
-  city2.landmark("National Theatre", 51.50696, -0.11407, 303, 46, national2);
-  city2.landmark("Royal Festival Hall", 51.50531, -0.11688, 126, 40, festival3);
-  city2.landmark("Leadenhall Market", 51.51276, -0.08453, 313, 29, leadenhall);
-  city2.landmark("Somerset House", 51.51148, -0.11462, 181, 79, somerset);
-  city2.landmark("Middle Temple Hall", 51.51199, -0.11051, 169, 48, temple2);
-  city2.landmark("The Savoy", 51.51006, -0.12094, 323, 41, savoy);
-  city2.landmark("St Bride\u2019s", 51.51365, -0.10592, 359, 23, bride);
-  city2.landmark("Leadenhall Building", 51.51463, -0.08318, 178, 28, wedge);
-  city2.landmark("One Blackfriars", 51.50784, -0.10461, 0, 34, blackfriars);
-  city2.landmark("South Bank Carousel", 51.50403, -0.11808, 0, 18, (p) => carousel2(city2, p));
-  promenades(city2);
-  const tower9 = city2.sights.find((t) => t.name === "20 Fenchurch Street");
-  tower9.s = city2.data.stops.find((o) => o.name === "Walkie Talkie").s;
+function riverLondon(city3) {
+  city3.landmark("HMS Belfast", 51.50578, -0.0813, 284, 92, belfast);
+  city3.landmark("National Theatre", 51.50696, -0.11407, 303, 46, national2);
+  city3.landmark("Royal Festival Hall", 51.50531, -0.11688, 126, 40, festival3);
+  city3.landmark("Leadenhall Market", 51.51276, -0.08453, 313, 29, leadenhall);
+  city3.landmark("Somerset House", 51.51148, -0.11462, 181, 79, somerset);
+  city3.landmark("Middle Temple Hall", 51.51199, -0.11051, 169, 48, temple2);
+  city3.landmark("The Savoy", 51.51006, -0.12094, 323, 41, savoy);
+  city3.landmark("St Bride\u2019s", 51.51365, -0.10592, 359, 23, bride);
+  city3.landmark("Leadenhall Building", 51.51463, -0.08318, 178, 28, wedge);
+  city3.landmark("One Blackfriars", 51.50784, -0.10461, 0, 34, blackfriars);
+  city3.landmark("South Bank Carousel", 51.50403, -0.11808, 0, 18, (p) => carousel2(city3, p));
+  promenades(city3);
+  const tower10 = city3.sights.find((t) => t.name === "20 Fenchurch Street");
+  tower10.s = city3.data.stops.find((o) => o.name === "Walkie Talkie").s;
 }
 function wings2(g, x, d, floors, h, colour2) {
   for (const s2 of both35) {
@@ -45854,22 +45963,22 @@ function bride(g) {
       panel4(q2, cream20, j * 6, 10, 0.44, 4, 0.31);
     }
   }
-  const tower9 = group(g, -18, 0, 0);
-  tower9.scale.setScalar(1.25);
-  box(tower9, cream20, 0, 15, 0, 12, 31, 12);
+  const tower10 = group(g, -18, 0, 0);
+  tower10.scale.setScalar(1.25);
+  box(tower10, cream20, 0, 15, 0, 12, 31, 12);
   for (let j = 0; j < 4; j++) {
-    const q2 = facade2(tower9, 0, 0, j * PI2 / 2);
+    const q2 = facade2(tower10, 0, 0, j * PI2 / 2);
     panel4(q2, iron17, 0, 20, 6.16, 5.52, 8);
   }
   for (let j = 0; j < 4; j++) {
     const y = 31 + j * 7.91, r3 = 6 - j;
-    cyl(tower9, iron17, 0, y + 4, 0, r3 * 0.73, 8, r3 * 0.73, 8);
-    cyl(tower9, pale, 0, y, 0, r3 * 1.29, 1.6, r3 * 1.23, 8);
-    for (let i2 = 0; i2 < 8; i2++) cyl(tower9, white44, Math.sin(i2 * PI2 / 4) * r3 * 0.84, y + 4, Math.cos(i2 * PI2 / 4) * r3 * 0.84, 0.61, 8, 0.53, 6);
+    cyl(tower10, iron17, 0, y + 4, 0, r3 * 0.73, 8, r3 * 0.73, 8);
+    cyl(tower10, pale, 0, y, 0, r3 * 1.29, 1.6, r3 * 1.23, 8);
+    for (let i2 = 0; i2 < 8; i2++) cyl(tower10, white44, Math.sin(i2 * PI2 / 4) * r3 * 0.84, y + 4, Math.cos(i2 * PI2 / 4) * r3 * 0.84, 0.61, 8, 0.53, 6);
   }
-  cyl(tower9, cream20, 0, 68, 0, 3.7, 13, 0.5, 8);
-  ball(tower9, gold41, 0, 75, 0, 1.03, 1.35, 1.03, 0.29, 8);
-  cyl(tower9, gold41, 0, 77, 0, 0.27, 4, 0.19, 5);
+  cyl(tower10, cream20, 0, 68, 0, 3.7, 13, 0.5, 8);
+  ball(tower10, gold41, 0, 75, 0, 1.03, 1.35, 1.03, 0.29, 8);
+  cyl(tower10, gold41, 0, 77, 0, 0.27, 4, 0.19, 5);
 }
 function wedge(g) {
   const at = (x, t) => [x, 222 * t, 25 - 44 * t];
@@ -45898,7 +46007,7 @@ function blackfriars(g) {
   }
   ball(g, 11854053, 8, 164, 0, 29, 2.11, 24, 0.19, 18);
 }
-function carousel2(city2, g) {
+function carousel2(city3, g) {
   const ring3 = group(g), n = 14;
   cyl(ring3, red36, 0, 1.74, 0, 16, 3.5, 16, 28);
   cyl(ring3, gold41, 0, 3.66, 0, 16.34, 0.66, 16.34, 28);
@@ -45922,32 +46031,32 @@ function carousel2(city2, g) {
   faces(ring3, red36, [[0, 30, 0], [4.47, 28.55, 0], [0, 27.34, 0]], [0, 1, 2]);
   batch(ring3);
   ring3.moving = true;
-  city2.animate(g, (t) => {
+  city3.animate(g, (t) => {
     ring3.rotation.y = t * 0.716;
   });
 }
-function promenades(city2) {
-  const marks = Object.fromEntries(city2.data.stops.map((o) => [o.name, o.s]));
+function promenades(city3) {
+  const marks = Object.fromEntries(city3.data.stops.map((o) => [o.name, o.s]));
   const bed = group(null);
   box(bed, stone13, 0, -0.06, 0, 8, 0.26, 15.77);
   box(bed, 9218378, 0, 0.081, 0, 7.33, 0.11, 15.18);
   box(bed, 4747581, 0, 0.47, 4.64, 7.25, 0.93, 2);
   for (let i2 = 0; i2 < 9; i2++) ball(bed, i2 % 2 ? gold41 : red36, i2 * 0.78 - 3.12, 1.1, 4.64, 0.57, 0.39, 0.62, 0.02, 5);
   batch(bed);
-  const tree5 = group(null);
-  cyl(tree5, 6240295, 0, 1.51, 0, 0.28, 3.41, 0.19, 6);
-  ball(tree5, 4486465, 0, 3.42, 0, 2, 2.11, 1.97, 0.03, 7);
-  ball(tree5, 8432965, 0, 5, 0, 1.66, 1.65, 1.67, 0.03, 7);
-  batch(tree5);
+  const tree6 = group(null);
+  cyl(tree6, 6240295, 0, 1.51, 0, 0.28, 3.41, 0.19, 6);
+  ball(tree6, 4486465, 0, 3.42, 0, 2, 2.11, 1.97, 0.03, 7);
+  ball(tree6, 8432965, 0, 5, 0, 1.66, 1.65, 1.67, 0.03, 7);
+  batch(tree6);
   for (const [start, end] of [["Tooley Street", "The Globe"], ["Upper Thames Street", "Waterloo Bridge"], ["National Theatre", "Big Ben"], ["Trafalgar Square", "Royal Courts"], ["St Bride\u2019s", "Tower of London"]]) {
     for (let i2 = 0, s2 = marks[start]; s2 < marks[end]; i2++, s2 += 17.41) {
-      if (city2.bridgeAt(s2, 15)) continue;
+      if (city3.bridgeAt(s2, 15)) continue;
       const f = frame(s2);
       for (let k of both35) {
         const pos = f.at(22 * k);
-        if (!city2.free(pos, 8) || city2.wet(pos, 9)) continue;
-        stamp(city2.root, bed, pos, f.yaw, 1, 207);
-        if (i2 % 4 === 1) stamp(city2.root, tree5, pos, 0, 1, 195);
+        if (!city3.free(pos, 8) || city3.wet(pos, 9)) continue;
+        stamp(city3.root, bed, pos, f.yaw, 1, 207);
+        if (i2 % 4 === 1) stamp(city3.root, tree6, pos, 0, 1, 195);
       }
     }
   }
@@ -46127,8 +46236,8 @@ function guard(p, skin7) {
     };
   });
 }
-function parade(city2, start) {
-  const company = group(city2.root);
+function parade(city3, start) {
+  const company = group(city3.root);
   company.moving = true;
   company.name = "Changing of the Guard";
   const band = [];
@@ -46145,13 +46254,13 @@ function parade(city2, start) {
       for (const move2 of arms) move2(step);
     });
   }
-  city2.animate(company, (t, q2) => {
+  city3.animate(company, (t, q2) => {
     company.visible = Math.abs(q2.s - start) < 226;
     if (company.visible) for (const step of band) step(t);
   });
 }
-function arch8(city2, s2) {
-  const g = along(city2.root, s2);
+function arch8(city3, s2) {
+  const g = along(city3.root, s2);
   g.name = "Admiralty Arch";
   for (let side of both36) {
     const p = group(g, side * 20, 0, 0);
@@ -46175,25 +46284,25 @@ function arch8(city2, s2) {
   batch(g);
   g.range = 432;
 }
-function royalLondon(city2) {
-  const mark = (name) => city2.data.stops.find((o) => o.name === name).s;
+function royalLondon(city3) {
+  const mark = (name) => city3.data.stops.find((o) => o.name === name).s;
   const arrival = mark("Buckingham Palace"), exit = mark("Admiralty Arch"), mall = mark("The Mall");
-  const front2 = city2.landmark("Buckingham Palace", 51.50109, -0.14208, 59, 74, palace3);
-  city2.landmark("Victoria Memorial", 51.50185, -0.14058, 59, 19, memorial2);
-  city2.landmark("Guards Chapel", 51.49943, -0.13699, 352, 55, chapel);
-  gardens(city2, arrival, mall, exit);
+  const front2 = city3.landmark("Buckingham Palace", 51.50109, -0.14208, 59, 74, palace3);
+  city3.landmark("Victoria Memorial", 51.50185, -0.14058, 59, 19, memorial2);
+  city3.landmark("Guards Chapel", 51.49943, -0.13699, 352, 55, chapel);
+  gardens(city3, arrival, mall, exit);
   const flags8 = [];
   const crown4 = group(front2, 0, 39, 0), pole2 = group(crown4);
   cyl(pole2, ink33, 0, 10, 0, 0.36, 21, 0.36, 6);
   batch(pole2);
   flags8.push(banner2(group(crown4, 0, 15, 0), 16));
-  parade(city2, arrival);
-  arch8(city2, exit - 33);
+  parade(city3, arrival);
+  arch8(city3, exit - 33);
   for (let s2 = mark("Birdcage Walk"); s2 < exit - 55; s2 += 14) for (let side of both36) {
     if (s2 > arrival - 78 && s2 < mall - 88 || s2 < arrival - 189 && side < 0) continue;
     const x = side * 18;
-    if (!city2.free(frame(s2).at(x), 3.1)) continue;
-    const p = along(city2.root, s2, x, -0.23);
+    if (!city3.free(frame(s2).at(x), 3.1)) continue;
+    const p = along(city3.root, s2, x, -0.23);
     box(p, 8102476, 3 * side, 0, 0, 14, 0.21, 16);
     box(p, 4418609, -3.56 * side, 0.64, 0, 1.21, 1.36, 14);
     cyl(p, 6570027, 0, 3.24, 0, 0.52, 6.62, 0.28, 7);
@@ -46203,7 +46312,7 @@ function royalLondon(city2) {
     p.range = 332;
   }
   for (let s2 = mall - 78; s2 < exit - 56; s2 += 29) for (let side of both36) {
-    const p = along(city2.root, s2, 11.62 * side, 0.22), post2 = group(p);
+    const p = along(city3.root, s2, 11.62 * side, 0.22), post2 = group(p);
     cyl(post2, ink33, 0, 5.74, 0, 0.147, 11.7, 0.101, 6);
     ball(post2, brass3, 0, 11.7, 0, 0.26, 0.31, 0.26, 0.16, 7);
     batch(post2);
@@ -46211,7 +46320,7 @@ function royalLondon(city2) {
     f.rotation.y = side > 0 ? PI2 : 0;
     flags8.push(banner2(f, 4.71));
   }
-  city2.animate(crown4, (t, q2) => {
+  city3.animate(crown4, (t, q2) => {
     if (q2.s > arrival - 420 && q2.s < exit + 60) flags8.forEach((wave2, i2) => wave2(t + 0.312 * i2));
   });
 }
@@ -46241,14 +46350,14 @@ function chapel(g) {
   box(g, ink33, 17, 42, 8, 4, 0.64, 0.5);
   lettering(g, "WELLINGTON BARRACKS", -3, 3.22, 15.88, 32, 3.93, ink33, white45);
 }
-function gardens(city2, arrival, mall, exit) {
-  const garden3 = group(city2.root, ...frame(arrival).pos.toArray());
+function gardens(city3, arrival, mall, exit) {
+  const garden3 = group(city3.root, ...frame(arrival).pos.toArray());
   garden3.name = "St James\u2019s Park";
-  const tree5 = group(null);
-  cyl(tree5, 7357486, 0, 2, 0, 0.48, 5, 0.24, 6);
-  for (let side of both36) ball(tree5, side === 1 ? 4354105 : 6394430, side * 1.74, 5.1, 0, 4.3, 4.76, 4.11, 0.03, 6);
-  ball(tree5, 8891713, 0, 8, 0, 4.41, 4.55, 4.3, 0.02, 7);
-  batch(tree5);
+  const tree6 = group(null);
+  cyl(tree6, 7357486, 0, 2, 0, 0.48, 5, 0.24, 6);
+  for (let side of both36) ball(tree6, side === 1 ? 4354105 : 6394430, side * 1.74, 5.1, 0, 4.3, 4.76, 4.11, 0.03, 6);
+  ball(tree6, 8891713, 0, 8, 0, 4.41, 4.55, 4.3, 0.02, 7);
+  batch(tree6);
   const lawn = group(garden3);
   let seed3 = 918;
   const rng = () => (seed3 = Math.imul(seed3, 1664525) + 1013904223 >>> 0) / 4294967296;
@@ -46256,14 +46365,14 @@ function gardens(city2, arrival, mall, exit) {
     const pos = garden3.position.clone();
     pos.x += dx;
     pos.z += dz;
-    const road9 = city2.nearest(pos, 550);
+    const road9 = city3.nearest(pos, 550);
     if (!road9 || road9.s < arrival - 275 || road9.s > exit - 19) continue;
     if (road9.d > 23) {
       box(lawn, (dx + dz) % 36 ? 8891724 : 8826700, dx, -0.214, dz, 18.1, 0.08, 18.1);
-      if (road9.d > 36 && city2.free(pos, 9) && (road9.d > 96 || rng() < 0.49)) {
+      if (road9.d > 36 && city3.free(pos, 9) && (road9.d > 96 || rng() < 0.49)) {
         let t = group(garden3, dx + rng() * 6, -0.15, dz + rng() * 6);
         t.scale.setScalar(0.84 + rng() * 0.86);
-        t.data = tree5.data;
+        t.data = tree6.data;
         t.range = 339;
       }
     }
@@ -46272,8 +46381,8 @@ function gardens(city2, arrival, mall, exit) {
   for (let s2 = arrival - 61; s2 < mall - 76; s2 += 12.6) for (let side of both36) {
     if (side < 0 && s2 < arrival + 26 && s2 > arrival - 38) continue;
     const loc = frame(s2).at(15.76 * side);
-    if (!city2.free(loc, 3.73)) continue;
-    const p = along(city2.root, s2, side * 15.76);
+    if (!city3.free(loc, 3.73)) continue;
+    const p = along(city3.root, s2, side * 15.76);
     box(p, stone14, 0, 0.13, 0, 3.56, 0.59, 11.6);
     box(p, 4550959, 0, 0.48, 0, 3.18, 0.68, 11.2);
     for (let j = 0; j < 13; j++) for (let k of both36) ball(p, k === side ? brass3 : red37, 0.67 * k, 0.84, j * 0.81 - 4.86, 0.81, 0.46, 0.76, 0, 5);
@@ -46534,8 +46643,8 @@ var sand4 = 16176788;
 var ochre5 = 11432001;
 var lead = 3621464;
 function clockDial(p) {
-  const ink45 = 535910;
-  disk2(p, ink45, 0, 0, 0.15, 5.71, 32);
+  const ink46 = 535910;
+  disk2(p, ink46, 0, 0, 0.15, 5.71, 32);
   disk2(p, gold42, 0, 0, 0.19, 5.31, 32);
   disk2(p, 16775908, 0, 0, 0.23, 4.94, 32);
   for (let i2 = 0; i2 < 12; i2++) {
@@ -46544,16 +46653,16 @@ function clockDial(p) {
     const numeral = ["XII", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"][i2];
     for (let k = 0; k < numeral.length; k++) {
       const x = (k - (numeral.length - 1) / 2) * 0.45;
-      if (numeral[k] === "I") panel5(q2, ink45, x, 3.41, 0.01, 0.21, 1.12);
+      if (numeral[k] === "I") panel5(q2, ink46, x, 3.41, 0.01, 0.21, 1.12);
       else for (const s2 of sides28) {
         const w2 = (numeral[k] === "V" ? 0 : -s2 * 0.25) + x;
-        quad(q2, ink45, [w2 - 0.093, 3.41, 0.01], [w2 + 0.093, 3.41, 0.01], [x + s2 * 0.25 + 0.093, 4.53, 0.01], [x + s2 * 0.25 - 0.093, 4.53, 0.01]);
+        quad(q2, ink46, [w2 - 0.093, 3.41, 0.01], [w2 + 0.093, 3.41, 0.01], [x + s2 * 0.25 + 0.093, 4.53, 0.01], [x + s2 * 0.25 - 0.093, 4.53, 0.01]);
       }
     }
     panel5(q2, 10663870, 0, 0.5, 0.03, 0.098, 2.62);
-    panel5(q2, ink45, 0, 4.67, 0.03, 0.21, 0.26);
+    panel5(q2, ink46, 0, 4.67, 0.03, 0.21, 0.26);
   }
-  disk2(p, ink45, 0, 0, 0.33, 3.24, 24);
+  disk2(p, ink46, 0, 0, 0.33, 3.24, 24);
   disk2(p, 14939893, 0, 0, 0.36, 3.03, 24);
   for (let j = 0; j < 12; j++) {
     const q2 = group(p);
@@ -46563,9 +46672,9 @@ function clockDial(p) {
   for (const [a2, l] of [[0.91, 2.86], [-1.05, 4.31]]) {
     const g = group(p);
     g.rotation.z = a2;
-    faces(g, ink45, [[-0.16, -0.81, 0.44], [0.16, -0.81, 0.44], [0.29, l * 0.69, 0.44], [0, l, 0.44], [-0.29, l * 0.69, 0.44]], [0, 1, 2, 0, 2, 3, 0, 3, 4]);
+    faces(g, ink46, [[-0.16, -0.81, 0.44], [0.16, -0.81, 0.44], [0.29, l * 0.69, 0.44], [0, l, 0.44], [-0.29, l * 0.69, 0.44]], [0, 1, 2, 0, 2, 3, 0, 3, 4]);
   }
-  disk2(p, ink45, 0, 0, 0.47, 0.68, 12);
+  disk2(p, ink46, 0, 0, 0.47, 0.68, 12);
   disk2(p, gold42, 0, 0, 0.51, 0.4, 12);
 }
 function elizabeth(p) {
@@ -46872,7 +46981,7 @@ function whiteTower(p) {
     }
   }
 }
-function eye3(city2, p) {
+function eye3(city3, p) {
   const fixed = group(p), wheel4 = group(p, 0, 72, 0);
   for (const side of sides28) {
     rod(fixed, white46, [side * 25, 0, -22], [0, 72, -6], 1.91, 0.04, 9);
@@ -46902,7 +47011,7 @@ function eye3(city2, p) {
   }
   batch(fixed);
   batch(wheel4);
-  city2.animate(p, (t) => {
+  city3.animate(p, (t) => {
     wheel4.rotation.z = t * 0.039;
   });
 }
@@ -47012,41 +47121,41 @@ function tate(p) {
   box(p, 8633805, 0, 96.72, 18, 15, 3.51, 15);
   box(p, slate12, 0, 98.64, 18, 15.41, 0.36, 15.41);
 }
-function london2(city2) {
-  city2.bridge("Tower Bridge", towerBridge);
-  city2.bridge("Southwark Bridge", (p, s2) => lowBridge(p, s2, "south"));
-  city2.bridge("Waterloo Bridge", (p, s2) => lowBridge(p, s2, "waterloo"));
-  city2.bridge("Westminster Bridge", (p, s2) => lowBridge(p, s2, "west"));
-  city2.landmark("The Shard", 51.5045, -0.0865, 21, 34, shard);
-  city2.landmark("Borough Market", 51.50532, -0.09098, 356, 16, market4);
-  city2.landmark("Shakespeare\u2019s Globe", 51.50721, -0.09698, 120, 23, (p) => {
+function london2(city3) {
+  city3.bridge("Tower Bridge", towerBridge);
+  city3.bridge("Southwark Bridge", (p, s2) => lowBridge(p, s2, "south"));
+  city3.bridge("Waterloo Bridge", (p, s2) => lowBridge(p, s2, "waterloo"));
+  city3.bridge("Westminster Bridge", (p, s2) => lowBridge(p, s2, "west"));
+  city3.landmark("The Shard", 51.5045, -0.0865, 21, 34, shard);
+  city3.landmark("Borough Market", 51.50532, -0.09098, 356, 16, market4);
+  city3.landmark("Shakespeare\u2019s Globe", 51.50721, -0.09698, 120, 23, (p) => {
     const q2 = group(p);
     q2.scale.set(1.61, 2.08, 1.61);
     globe(q2);
   });
-  city2.landmark("Tate Modern", 51.50764, -0.0994, 15, 35, tate);
-  city2.landmark("London Eye", 51.5033, -0.11947, 299, 47, (p) => eye3(city2, p));
-  city2.landmark("Palace of Westminster", 51.49939, -0.12455, 103, 46, palace4);
-  city2.landmark("Big Ben", 51.50066, -0.1246, 103, 9, elizabeth);
-  city2.landmark("Westminster Abbey", 51.49939, -0.12744, 356, 43, abbey2);
-  city2.landmark("Horse Guards", 51.50472, -0.12729, 97, 22, guards);
-  city2.landmark("Nelson\u2019s Column", 51.50782, -0.1275, 168, 11, trafalgar);
-  city2.landmark("West fountain", 51.50818, -0.12762, 168, 12, fountain3);
-  city2.landmark("East fountain", 51.50822, -0.12708, 168, 12, fountain3);
-  city2.landmark("National Gallery", 51.50906, -0.12827, 168, 26, gallery2);
-  city2.landmark("Charing Cross", 51.508, -0.12479, 339, 21, charing);
-  city2.landmark("St Clement Danes", 51.51311, -0.11394, 249, 24, clement);
-  city2.landmark("Royal Courts of Justice", 51.51372, -0.11226, 161, 22, courts);
-  city2.landmark("St Paul\u2019s Cathedral", 51.51388, -0.09834, 259, 43, pauls);
-  city2.landmark("Monument", 51.5101, -0.08594, 160, 6, monument2);
-  city2.landmark("20 Fenchurch Street", 51.51128, -0.08353, 208, 35, walkie);
-  city2.landmark("The Gherkin", 51.51444, -0.08028, 145, 31, gherkin);
-  city2.landmark("Tower of London", 51.50818, -0.07627, 342, 73, whiteTower);
-  const tower9 = city2.sights.find((s2) => s2.name === "Tower of London");
-  tower9.s = city2.data.stops.find((s2) => s2.name === tower9.name).s;
-  royalLondon(city2);
-  riverLondon(city2);
-  forecourts(city2);
+  city3.landmark("Tate Modern", 51.50764, -0.0994, 15, 35, tate);
+  city3.landmark("London Eye", 51.5033, -0.11947, 299, 47, (p) => eye3(city3, p));
+  city3.landmark("Palace of Westminster", 51.49939, -0.12455, 103, 46, palace4);
+  city3.landmark("Big Ben", 51.50066, -0.1246, 103, 9, elizabeth);
+  city3.landmark("Westminster Abbey", 51.49939, -0.12744, 356, 43, abbey2);
+  city3.landmark("Horse Guards", 51.50472, -0.12729, 97, 22, guards);
+  city3.landmark("Nelson\u2019s Column", 51.50782, -0.1275, 168, 11, trafalgar);
+  city3.landmark("West fountain", 51.50818, -0.12762, 168, 12, fountain3);
+  city3.landmark("East fountain", 51.50822, -0.12708, 168, 12, fountain3);
+  city3.landmark("National Gallery", 51.50906, -0.12827, 168, 26, gallery2);
+  city3.landmark("Charing Cross", 51.508, -0.12479, 339, 21, charing);
+  city3.landmark("St Clement Danes", 51.51311, -0.11394, 249, 24, clement);
+  city3.landmark("Royal Courts of Justice", 51.51372, -0.11226, 161, 22, courts);
+  city3.landmark("St Paul\u2019s Cathedral", 51.51388, -0.09834, 259, 43, pauls);
+  city3.landmark("Monument", 51.5101, -0.08594, 160, 6, monument2);
+  city3.landmark("20 Fenchurch Street", 51.51128, -0.08353, 208, 35, walkie);
+  city3.landmark("The Gherkin", 51.51444, -0.08028, 145, 31, gherkin);
+  city3.landmark("Tower of London", 51.50818, -0.07627, 342, 73, whiteTower);
+  const tower10 = city3.sights.find((s2) => s2.name === "Tower of London");
+  tower10.s = city3.data.stops.find((s2) => s2.name === tower10.name).s;
+  royalLondon(city3);
+  riverLondon(city3);
+  forecourts(city3);
 }
 function market4(p) {
   const enamel = 1400128, jade4 = 2654048;
@@ -47411,8 +47520,8 @@ function charing(p) {
   cyl(q2, stone15, 0, 18.27, 0, 2.52, 5.49, 0.39, 8);
   cross3(q2, 0, 20.77, 0, 3.8);
 }
-function forecourts(city2) {
-  for (const sight2 of city2.sights) {
+function forecourts(city3) {
+  for (const sight2 of city3.sights) {
     let paving2 = function(x, z, w2, d, t = 12102552) {
       if (!sides28.every((i2) => sides28.every((j) => ok(x + i2 * w2 * 0.5, z + j * d * 0.5, 0.1)))) return;
       box(p, t, x, -0.12, z, w2, 0.23, d);
@@ -47431,7 +47540,7 @@ function forecourts(city2) {
       for (let i2 = 0; i2 < 3; i2++) box(q2, 10112806, 0, 1, i2 * 0.49 - 0.49, 4.44, 0.28, 0.39);
       for (let i2 = 0; i2 < 2; i2++) box(q2, 10112806, 0, 1.55 + i2 * 0.46, -0.76, 4.31, 0.31, 0.23);
       shade(q2, 0, 0.04, 0, 2.82, 1.35, 0.4);
-    }, tree5 = function(x, z, k = 1) {
+    }, tree6 = function(x, z, k = 1) {
       if (!ok(x, z, 4 * k)) return;
       const q2 = group(p, x, 0, z);
       q2.scale.setScalar(k);
@@ -47468,13 +47577,13 @@ function forecourts(city2) {
         5
       );
     };
-    const parent = city2.root.children.find((c2) => c2.name === sight2.name);
+    const parent = city3.root.children.find((c2) => c2.name === sight2.name);
     if (!parent) continue;
     parent.updateWorldMatrix(true, false);
     const p = group(parent);
     const ok = (x, z, r3 = 2) => {
       const pos = V(x, 0, z).applyMatrix4(parent.matrixWorld);
-      return !city2.nearest(pos, 14 + r3 * city2.data.scale) && !city2.wet(pos, r3 * city2.data.scale);
+      return !city3.nearest(pos, 14 + r3 * city3.data.scale) && !city3.wet(pos, r3 * city3.data.scale);
     };
     switch (sight2.name) {
       case "Tower of London":
@@ -47486,9 +47595,9 @@ function forecourts(city2) {
             bench3(x * s2, 78);
             planter2((x + 6) * s2, 78, x / 2 % 4);
           }
-          for (const x of [25, 62, 83]) tree5(s2 * x, 69.5, 0.83);
-          tree5(82, s2 * 23, 1.25);
-          tree5(-82, s2 * 40, 1.34);
+          for (const x of [25, 62, 83]) tree6(s2 * x, 69.5, 0.83);
+          tree6(82, s2 * 23, 1.25);
+          tree6(-82, s2 * 40, 1.34);
         }
         break;
       case "St Paul\u2019s Cathedral":
@@ -47497,7 +47606,7 @@ function forecourts(city2) {
             const z = 21 + j * 16;
             paving2(35 * s2, z + 4, 26, 15.88, 9676644);
             if (j > 1) {
-              tree5(39 * s2, z, 1.37);
+              tree6(39 * s2, z, 1.37);
               bench3(35 * s2, z + 4, s2 * PI2 / 2);
             }
           }
@@ -47524,19 +47633,19 @@ function forecourts(city2) {
           const x = -89 - j * 13;
           paving2(x, 11, 12.95, 53, 7839306);
           hedge3(x, 37, 13);
-          tree5(x, 33, (j + 3) * 0.28);
-          tree5(x, -9, 1.1);
+          tree6(x, 33, (j + 3) * 0.28);
+          tree6(x, -9, 1.1);
           bench3(x, 41);
         }
         for (let i2 = -1; i2 <= 1; i2++) {
           paving2(-52 + i2 * 22, 59, 21.96, 26, 7443542);
-          tree5(-52 + i2 * 22, 66, 1.31);
+          tree6(-52 + i2 * 22, 66, 1.31);
           hedge3(-52 + i2 * 22, 72, 22);
         }
         for (const s2 of sides28) {
           paving2(42 * s2, 34, 48, 21, 9020750);
           for (const a2 of [26, 46, 62]) {
-            tree5(s2 * a2, 34, 0.92);
+            tree6(s2 * a2, 34, 0.92);
             planter2(s2 * a2, 42);
           }
           fence2(42 * s2, 45, 44);
@@ -47545,7 +47654,7 @@ function forecourts(city2) {
       case "Shakespeare\u2019s Globe":
         for (const s2 of sides28) {
           for (const z of [-14, 0, 13]) {
-            tree5(27 * s2, z, 0.91);
+            tree6(27 * s2, z, 0.91);
             bench3(31 * s2, z, PI2 * s2 / 2);
           }
         }
@@ -47565,14 +47674,14 @@ function forecourts(city2) {
           for (const x of [28, 40, 62, 74]) {
             bench3(s2 * x, 28);
             planter2(s2 * (x - 5), 28);
-            tree5(s2 * x, 22, 0.96);
+            tree6(s2 * x, 22, 0.96);
           }
           paving2(42 * s2, 29, 75, 6.61);
         }
         break;
       case "London Eye":
         for (const s2 of sides28) for (const i2 of [12, 28, 41]) {
-          tree5(s2 * i2, -32, 1.4);
+          tree6(s2 * i2, -32, 1.4);
           bench3(s2 * i2, -37, PI2);
           planter2(s2 * (i2 - 6), -39);
         }
@@ -47580,18 +47689,18 @@ function forecourts(city2) {
       case "The Shard":
         for (const s2 of sides28) {
           for (const x of [14, 26, 37]) planter2(s2 * x, 36);
-          tree5(s2 * 34, 17, 1.37);
+          tree6(s2 * 34, 17, 1.37);
           bench3(s2 * 38, 17, s2 * PI2 / 2);
         }
         break;
       case "Horse Guards":
       case "Charing Cross":
       case "Royal Courts of Justice":
-        for (const s2 of sides28) for (let i2 = 1; i2 <= Math.floor(sight2.x / city2.data.scale / 15); i2++) {
-          const z = sight2.z / city2.data.scale + 3, x = 14 * s2 * i2;
+        for (const s2 of sides28) for (let i2 = 1; i2 <= Math.floor(sight2.x / city3.data.scale / 15); i2++) {
+          const z = sight2.z / city3.data.scale + 3, x = 14 * s2 * i2;
           bench3(x, z);
           planter2(x + s2 * 5, z, i2);
-          if (i2 % 2 === 0) tree5(x - s2 * 5, z, 0.91);
+          if (i2 % 2 === 0) tree6(x - s2 * 5, z, 0.91);
         }
         break;
     }
@@ -47766,7 +47875,7 @@ function arcTriomphe(p) {
   cyl(p, brass5, 0, 0.84, 7, 0.91, 0.4, 0.61, 9);
   cyl(p, 16745509, 0, 1.45, 7, 0.43, 1.2, 0.01, 6, -1);
 }
-function eiffel(p, city2) {
+function eiffel(p, city3) {
   const rust7 = 9786681, warm2 = 12547911, dark12 = 6699304;
   box(p, 14007698, 0, -0.65, 0, 147, 1.32, 147);
   shade(p, 0, 0.13, 0, 101, 88, 0.34, 0.28);
@@ -47834,7 +47943,7 @@ function eiffel(p, city2) {
   cyl(p, stone16, 0, 311, 0, 1.7, 38, 0.53, 7);
   for (let i2 = 0; i2 < 5; i2++) cyl(p, white47, 0, 294 + i2 * 3, 0, 5 - i2 * 0.55, 1.2, 5 - i2 * 0.55, 12);
   globe2(p, red39, 0, 330, 0, 0.81);
-  if (city2.animate) batch(p);
+  if (city3.animate) batch(p);
   const lift3 = group(p);
   box(lift3, red39, 0, 0, 0, 7, 6, 7);
   box(lift3, glass25, 0, 0.8, 0, 7.16, 2.74, 7.16);
@@ -47844,9 +47953,9 @@ function eiffel(p, city2) {
     lift3.position.set(-x, y, x);
   };
   incline(0);
-  if (city2.animate) {
+  if (city3.animate) {
     batch(lift3);
-    city2.animate(p, incline);
+    city3.animate(p, incline);
   }
 }
 function dome(p, c2, trim3, x, y, z, r3, h, n = 16) {
@@ -47873,7 +47982,7 @@ function parade2(p, y, z, n, width, c2 = ink34, h = 6, arched = false) {
   }
 }
 function palaisGarnier(p) {
-  const amber4 = 13275983, green24 = 2393472;
+  const amber5 = 13275983, green24 = 2393472;
   box(p, stone16, 0, 16, -9, 84, 32, 105);
   box(p, sand5, 0, 40, -27, 56, 26, 51);
   hip3(p, slate13, 0, 53, -27, 58, 11, 53, 1, 48);
@@ -47917,7 +48026,7 @@ function palaisGarnier(p) {
     for (let k of two) col(f, x + k * 4.24, 13.8, 10.6, 0.78, 13.8);
     statue(f, x, 17, 10.81, 7.3, ivory16);
     box(f, ivory16, x, 31.73, 5, 13.36, 8, 10);
-    box(f, amber4, x, 35.91, 5, 14.41, 0.8, 11.22);
+    box(f, amber5, x, 35.91, 5, 14.41, 0.8, 11.22);
     panel6(f, sand5, x, 32.2, 10.15, 9.41, 4.25);
     disc(f, gold43, x, 32.23, 10.46, 1.91, 10);
     statue(f, x, 36.3, 6, 7.45, gold43, true);
@@ -47936,7 +48045,7 @@ function palaisGarnier(p) {
     panel6(f, red39, x, 19.63, 3.54, 3.96, 9);
     panel6(f, ink34, x, 19.23, 3.64, 3.1, 8.66);
     disc(f, ivory16, x, 25.27, 6.8, 1.93, 14);
-    disc(f, amber4, x, 25.28, 6.98, 1.64, 14);
+    disc(f, amber5, x, 25.28, 6.98, 1.64, 14);
     globe2(f, lemon4, x, 25.36, 7.34, 0.65, 0.91, 0.63);
   }
   for (let i2 = 0; i2 < 8; i2++) {
@@ -47945,8 +48054,8 @@ function palaisGarnier(p) {
     box(f, gold43, x, 26.57, 9.72, 4, 0.52, 2);
     box(f, sand5, x, 13.6, 9.45, 3.48, 1.47, 2.16);
   }
-  for (const [y, h, w2, c2] of [[11.75, 1.6, 83, ivory16], [13, 0.38, 83.5, amber4], [27.98, 1.14, 83.5, ivory16], [29.21, 1.54, 57, sand5], [30.57, 0.48, 59, ivory16], [32, 2.42, 56, cream21], [33.65, 0.71, 57, gold43]]) box(f, c2, 0, y, 5, w2, h, 11.89);
-  for (let i2 = -9; i2 <= 9; i2++) disc(f, amber4, i2 * 2.85, 32, 11.12, 0.84, 8);
+  for (const [y, h, w2, c2] of [[11.75, 1.6, 83, ivory16], [13, 0.38, 83.5, amber5], [27.98, 1.14, 83.5, ivory16], [29.21, 1.54, 57, sand5], [30.57, 0.48, 59, ivory16], [32, 2.42, 56, cream21], [33.65, 0.71, 57, gold43]]) box(f, c2, 0, y, 5, w2, h, 11.89);
+  for (let i2 = -9; i2 <= 9; i2++) disc(f, amber5, i2 * 2.85, 32, 11.12, 0.84, 8);
   for (let i2 = -3; i2 <= 3; i2++) statue(f, i2 * 7.6, 34, 6, 3.4, bronze5);
 }
 function pavilion(p, x, z, w2 = 23, h = 25) {
@@ -48084,10 +48193,10 @@ function notreDame(p) {
   box(a2, stone16, 0, 17.93, 0, 43.5, 35.86, 18.82);
   for (const i2 of two) {
     const x = i2 * 14.5;
-    const tower9 = group(a2, x, 0, 0);
-    box(tower9, stone16, 0, 50.8, 0, 14.5, 34.1, 18.82);
+    const tower10 = group(a2, x, 0, 0);
+    box(tower10, stone16, 0, 50.8, 0, 14.5, 34.1, 18.82);
     for (let k = 0; k < 4; k++) {
-      const q2 = turn2(tower9, k * PI2 / 2), z = k % 2 ? 7.4 : 9.57, w2 = k % 2 ? 4.33 : 3.38;
+      const q2 = turn2(tower10, k * PI2 / 2), z = k % 2 ? 7.4 : 9.57, w2 = k % 2 ? 4.33 : 3.38;
       if (k % 2) {
         for (let j of two) {
           arch10(q2, sand5, j * 3.62, 1, z, 5.33, 13, true);
@@ -48103,8 +48212,8 @@ function notreDame(p) {
         box(q2, ivory16, j * w2 * 1.92, 56.26, z, 1.5, 22, 1.92);
       }
     }
-    box(tower9, ivory16, 0, 68.33, 0, 15.57, 1.15, 20.56);
-    box(tower9, sand5, 0, 69, 0, 14.74, 0.37, 19.4);
+    box(tower10, ivory16, 0, 68.33, 0, 15.57, 1.15, 20.56);
+    box(tower10, sand5, 0, 69, 0, 14.74, 0.37, 19.4);
   }
   for (let i2 = -1; i2 <= 1; i2++) {
     const x = i2 * 14.14;
@@ -48560,7 +48669,7 @@ function parisStand(p, type) {
     for (let i2 = 0; i2 < 3; i2++) tri(p, i2 % 2 ? gold43 : cream21, [1.04, 1.43, 0.19], [0.96 + i2 * 0.1, 1.95, 0.19], [1.18 + i2 * 0.1, 1.95, 0.18]);
   }
 }
-function tuileries(p, city2) {
+function tuileries(p, city3) {
   const s2 = turn2(p, PI2 / 8);
   box(p, 11058016, 0, -0.27, 0, 97, 0.76, 93);
   cyl(s2, stone16, 0, 0.43, 0, 43, 0.93, 43, 8);
@@ -48582,7 +48691,7 @@ function tuileries(p, city2) {
     box(p, cream21, j * 18, 1, k * 44, 3.22, 2, 3.22);
     statue(p, j * 18, 2.1, k * 44, 4.7, ivory16);
   }
-  if (city2.animate) batch(p);
+  if (city3.animate) batch(p);
   const boats2 = [];
   for (let i2 = 0; i2 < 6; i2++) {
     const g = group(p), c2 = [red39, blue26, gold43, 15892038, 106140, 10694533][i2];
@@ -48592,7 +48701,7 @@ function tuileries(p, city2) {
     tri(g, c2, [0.12, 1, 0], [2.57, 1, 0], [0.12, 6.9, 0]);
     tri(g, white47, [-2.32, 1, 0], [-0.19, 1, 0], [-0.19, 5.73, 0]);
     for (let k of two) beam3(g, white47, [-1.5, 0, 0.51 * k], [-3.71, 0, 1.17 * k], 0.14);
-    if (city2.animate) {
+    if (city3.animate) {
       batch(g);
       g.range = 188;
     }
@@ -48605,7 +48714,7 @@ function tuileries(p, city2) {
     q2.rotation.z = 0.12 * sin53(3 * a2 + t);
   });
   rock5(0);
-  if (city2.animate) city2.animate(p, rock5);
+  if (city3.animate) city3.animate(p, rock5);
 }
 function fontaineSaintMichel(p) {
   const pink6 = 12346962;
@@ -48790,7 +48899,7 @@ function palaisRoyal(p) {
     }
   }
 }
-function grandeRoue(p, city2) {
+function grandeRoue(p, city3) {
   const r3 = 39, h = 44, n = 20;
   box(p, blue26, 0, 1, 0, 35, 2, 15);
   for (const side of two) for (const k of two) {
@@ -48799,7 +48908,7 @@ function grandeRoue(p, city2) {
     beam3(p, red39, [side * 7, 2, k * 6], b2, 0.4);
   }
   cyl(p, ink34, 0, h, 0, 1, 9, 1, 8).rotation.x = PI2 / 2;
-  if (city2.animate) batch(p);
+  if (city3.animate) batch(p);
   const wheel4 = group(p, 0, h, 0), pods = [];
   for (const z of [-2.1, 2.1]) {
     disc(wheel4, red39, 0, 0, z, 4);
@@ -48822,14 +48931,14 @@ function grandeRoue(p, city2) {
     box(cabin2, c2, 0, -0.21, 0, 1.16, 0.58, 5);
     pods.push(cabin2);
   }
-  if (city2.animate) {
+  if (city3.animate) {
     for (const cab2 of pods) {
       wheel4.remove(cab2);
       batch(cab2);
     }
     batch(wheel4);
     wheel4.add(...pods);
-    city2.animate(p, (t) => {
+    city3.animate(p, (t) => {
       wheel4.rotation.z = t * 0.208;
       for (const cab2 of pods) cab2.rotation.z = -wheel4.rotation.z;
     });
@@ -48970,10 +49079,10 @@ function guimet(p) {
   arch10(p, ink34, 0, 0, 16.08, 6, 8);
   dome(p, zinc3, slate13, 0, 28, 0, 16, 6);
 }
-function manege(p, city2) {
+function manege(p, city3) {
   cyl(p, stone16, 0, 0.48, 0, 9.4, 0.96, 9.4, 24);
   cyl(p, red39, 0, 5, 0, 2.66, 9, 2.66, 12);
-  if (city2.animate) batch(p);
+  if (city3.animate) batch(p);
   const g = group(p);
   cyl(g, brass5, 0, 1, 0, 9, 0.51, 9, 24);
   cyl(g, red39, 0, 9.32, 0, 10, 1.85, 10, 24);
@@ -48984,22 +49093,22 @@ function manege(p, city2) {
     if (i2 % 3) continue;
     const h = turn2(g, a2);
     cyl(h, gold43, 0, 5, 6.64, 0.14, 8, 0.14, 7);
-    const horse2 = turn2(h, PI2 / 2, 0, 0, 6.64), y = 1.74 + sin53(a2 * 3) * 0.48;
-    cheval(horse2, i2 % 2 ? white47 : cream21, 0, y, 0, 1.32, false);
-    box(horse2, i2 % 2 ? blue26 : red39, 0, y + 2.7, 0.1, 1.61, 0.6, 1.31);
+    const horse3 = turn2(h, PI2 / 2, 0, 0, 6.64), y = 1.74 + sin53(a2 * 3) * 0.48;
+    cheval(horse3, i2 % 2 ? white47 : cream21, 0, y, 0, 1.32, false);
+    box(horse3, i2 % 2 ? blue26 : red39, 0, y + 2.7, 0.1, 1.61, 0.6, 1.31);
   }
   flag8(g, 0, 14, 0, 1.22);
-  if (city2.animate) {
+  if (city3.animate) {
     batch(g);
-    city2.animate(p, (t) => {
+    city3.animate(p, (t) => {
       g.rotation.y = t * 0.72;
     });
   }
 }
-function varsovie(p, city2) {
+function varsovie(p, city3) {
   box(p, ivory16, 0, 0.47, 0, 22, 0.95, 68);
   box(p, 2993863, 0, 1.03, 0, 20, 0.19, 66, 0, -0.85);
-  if (city2.animate) batch(p);
+  if (city3.animate) batch(p);
   const sets = [];
   for (let j = 0; j < 2; j++) {
     const jets = group(p);
@@ -49010,9 +49119,9 @@ function varsovie(p, city2) {
       for (let n = 0; n < 9; n++) beam3(jets, j ? 11400952 : white47, point2(n / 9), point2((n + 1) / 9), 0.28);
       globe2(jets, white47, 0, 1.35, z + 5, 1.6, 0.69, 1.5);
     }
-    if (city2.animate) batch(jets);
+    if (city3.animate) batch(jets);
   }
-  if (city2.animate) city2.animate(p, (t) => sets.forEach((g, i2) => {
+  if (city3.animate) city3.animate(p, (t) => sets.forEach((g, i2) => {
     g.scale.y = 0.85 + 0.32 * sin53(3.6 * t + i2 * PI2);
     g.position.y = 1 - g.scale.y;
   }));
@@ -49116,10 +49225,10 @@ function cannons(p) {
     cyl(g, ink34, 0, 2.12, 2.8, 0.23, 0.1, 0.23, 9).rotation.x = PI2 / 2 + 0.22;
   }
 }
-function peloton(city2) {
+function peloton(city3) {
   const riders = [];
   for (let i2 = 0; i2 < 8; i2++) {
-    const body4 = group(city2.root), c2 = [gold43, blue26, white47, red39, verdigris2, 16737355, 5977021, 3717599][i2];
+    const body4 = group(city3.root), c2 = [gold43, blue26, white47, red39, verdigris2, 16737355, 5977021, 3717599][i2];
     body4.name = "Peloton " + (i2 + 1);
     const skin7 = [15904638, 9130033, 12349779, 14916449][i2 % 4];
     for (const k of two) {
@@ -49157,10 +49266,10 @@ function peloton(city2) {
     });
     riders.push({ body: body4, legs });
   }
-  city2.events.push((t, q2) => {
+  city3.events.push((t, q2) => {
     const dist = q2?.s ?? 0;
-    if (dist > 480 && dist < city2.data.stops.at(-1).s - 180) return;
-    const start = dist < 480 ? dist : dist - city2.data.stops.at(-1).s + 14;
+    if (dist > 480 && dist < city3.data.stops.at(-1).s - 180) return;
+    const start = dist < 480 ? dist : dist - city3.data.stops.at(-1).s + 14;
     riders.forEach(({ body: body4, legs }, i2) => {
       const s2 = 136 + 0.35 * start - i2 * 4.6, f = frame(s2);
       body4.position.copy(f.at(-10.66 + 0.24 * sin53(i2 * 3 + t), 0.24));
@@ -49207,10 +49316,10 @@ function parterre(p, n) {
     box(g, [15549765, 16771526, 16755512, 15156868][(i2 + n) % 4], 0, 0.77, 0, 2.12, 0.25, 2.12);
   }
 }
-function parisPromenade(city2) {
-  const metres = Object.fromEntries(city2.data.stops.map((a2) => [a2.name, a2.s]));
+function parisPromenade(city3) {
+  const metres = Object.fromEntries(city3.data.stops.map((a2) => [a2.name, a2.s]));
   function side(s2, x, build3, name, scale = 1, angle = 0, base4 = 0.23) {
-    const p = along(city2.root, s2, x, base4);
+    const p = along(city3.root, s2, x, base4);
     p.rotation.y += (x > 0 ? -1 : 1) * PI2 / 2 + angle;
     p.scale.setScalar(scale);
     p.name = name;
@@ -49234,11 +49343,11 @@ function parisPromenade(city2) {
   ];
   for (const [at, k, d, n] of beds) for (let i2 = 0; i2 < n; i2++) {
     const s2 = metres[at] + d + 17 * i2;
-    if (city2.free(frame(s2).at(19.8 * k), 8.5) && !city2.wet(frame(s2).at(19.8 * k), 9))
+    if (city3.free(frame(s2).at(19.8 * k), 8.5) && !city3.wet(frame(s2).at(19.8 * k), 9))
       side(s2, k * 19.8, (p) => parterre(p, i2), "Parterre", 1, 0, -0.165);
   }
   for (const [s2, k, id] of [[122, 1, 0], [634, -1, 2], [896, -1, 1], [979, 1, 2], [2050, -1, 3], [2320, -1, 1], [3535, 1, 0], [4150, -1, 3]]) {
-    if (city2.free(frame(s2).at(13.01 * k), 1.65)) side(s2, k * 13.01, (p) => morris(p, id), "Colonne Morris", 1.03, 0.51 * k);
+    if (city3.free(frame(s2).at(13.01 * k), 1.65)) side(s2, k * 13.01, (p) => morris(p, id), "Colonne Morris", 1.03, 0.51 * k);
   }
   for (const k of two) {
     for (let j = 0; j < 11; j++) {
@@ -49254,7 +49363,7 @@ function parisPromenade(city2) {
       }, "Champs-\xC9lys\xE9es \u2022 tricolore");
     }
   }
-  peloton(city2);
+  peloton(city3);
   const m = (s2, x, j = false) => side(s2, x, (p) => metro(p, j), j ? "Kiosque des Noctambules" : "M\xE9tropolitain", 1.19, x > 0 ? 0.53 : -0.53);
   m(champs - 72, 13.1);
   m(metres["Palais Royal"] - 16, -13.1, true);
@@ -49271,11 +49380,11 @@ function parisPromenade(city2) {
     }, "\xC9toile \u2022 drapeaux");
   }
 }
-function paris2(city2) {
-  const { landmark, bridge: bridge6 } = city2;
-  if (city2.root && city2.free && city2.data) {
-    parisPromenade(city2);
-    city2.arcades = colonnade;
+function paris2(city3) {
+  const { landmark, bridge: bridge6 } = city3;
+  if (city3.root && city3.free && city3.data) {
+    parisPromenade(city3);
+    city3.arcades = colonnade;
   }
   function sight2(name, lat2, lon2, heading, radius, model5, k = 1.32) {
     const g = landmark(name, lat2, lon2, heading, radius, model5);
@@ -49290,9 +49399,9 @@ function paris2(city2) {
   sight2("Tour Saint-Jacques", 48.858, 2.34882, 160, 11, stJacques, 1.47);
   sight2("Chapelle de la Sorbonne", 48.84825, 2.34324, 258, 27, sorbonne);
   sight2("Institut de France", 48.85549, 2.33682, 24, 72, institut, 1.18);
-  sight2("Grande roue des Tuileries", 48.86511, 2.32303, 296, 44, (p) => grandeRoue(p, city2), 1);
-  sight2("Carrousel du quai Branly", 48.85774, 2.29132, 303, 18, (p) => manege(p, city2), 1.52);
-  sight2("Fontaines de Varsovie", 48.86179, 2.28984, 135, 36, (p) => varsovie(p, city2), 1);
+  sight2("Grande roue des Tuileries", 48.86511, 2.32303, 296, 44, (p) => grandeRoue(p, city3), 1);
+  sight2("Carrousel du quai Branly", 48.85774, 2.29132, 303, 18, (p) => manege(p, city3), 1.52);
+  sight2("Fontaines de Varsovie", 48.86179, 2.28984, 135, 36, (p) => varsovie(p, city3), 1);
   sight2("Mus\xE9e Guimet", 48.86512, 2.29372, 194, 44, guimet);
   sight2("Arc de Triomphe", 48.873778, 2.295028, 145, 30, arcTriomphe);
   sight2("Place de la Concorde", 48.865633, 2.321236, 205, 5, obelisk2);
@@ -49306,14 +49415,14 @@ function paris2(city2) {
   sight2("Panth\xE9on", 48.84619, 2.34598, 296, 61, pantheon2);
   sight2("Palais du Luxembourg", 48.84833, 2.33722, 346, 57, luxembourg);
   sight2("Fontaine Saint-Michel", 48.853144, 2.3437, 110, 16, fontaineSaintMichel);
-  sight2("Grand Bassin octogonal", 48.864524, 2.3241, 202, 46, (p) => tuileries(p, city2), 1);
+  sight2("Grand Bassin octogonal", 48.864524, 2.3241, 202, 46, (p) => tuileries(p, city3), 1);
   sight2("\xC9cole Militaire", 48.8525, 2.30361, 314, 96, ecoleMilitaire);
   sight2("Bouquinistes", 48.85203, 2.34706, 322, 17, bouquinistes);
   sight2("Quai Voltaire", 48.85766, 2.33119, 23, 17, bouquinistes);
   sight2("Mus\xE9e d\u2019Orsay", 48.85928, 2.32607, 24, 69, orsay);
   sight2("Grand Palais", 48.8661, 2.3125, 112, 69, grandPalais);
   sight2("Les Invalides", 48.85603, 2.31251, 5, 93, invalides);
-  sight2("Tour Eiffel", 48.858222, 2.2945, 314, 89, (p) => eiffel(p, city2), 1);
+  sight2("Tour Eiffel", 48.858222, 2.2945, 314, 89, (p) => eiffel(p, city3), 1);
   for (const k of two) sight2(k < 0 ? "Mus\xE9e de l\u2019Homme" : "Palais de Chaillot", 48.86234 + k * 68e-5, 2.28807 + k * 101e-5, 134, 80, (g) => chaillot(g, k));
   for (const [name, type] of [["Pont d\u2019Arcole", "arcole"], ["Petit Pont", "petit"], ["Pont Royal", "royal"], ["Pont Alexandre III", "alexandre"], ["Pont d\u2019I\xE9na", "iena"]]) bridge6(name, (p, d) => seineBridge(p, d, type));
 }
@@ -49341,16 +49450,16 @@ function arch11(p, x, y, z, r3, trim3) {
   }
 }
 function elevation(p, rome3, k, far) {
-  const col2 = (rome3 ? italy : hungary)[k], ink45 = [2114105, 7945010, 2112321, 3954251][k % 4];
+  const col2 = (rome3 ? italy : hungary)[k], ink46 = [2114105, 7945010, 2112321, 3954251][k % 4];
   const roof7 = rome3 ? [10833725, 12019524, 12608838][k % 3] : [3888224, 5337709, 5393494, 9196353][k % 4];
-  const stone19 = rome3 ? 15716769 : 15852743, trim3 = rome3 ? 12951930 : 12560263;
+  const stone20 = rome3 ? 15716769 : 15852743, trim3 = rome3 ? 12951930 : 12560263;
   const levels = rome3 ? 2 + k % 3 : 3 + k % 2, step = rome3 ? 3.46 : 3.95, h = 5.05 + levels * step;
   box(p, col2, 0, h / 2 - 0.69, 0, 17.5, h + 1.38, 10);
-  box(p, stone19, 0, 2, 0, 17.63, 5.57, 10.22);
+  box(p, stone20, 0, 2, 0, 17.63, 5.57, 10.22);
   for (const s2 of sides29) {
     const rise = rome3 ? 0.3 : 0.65;
     box(p, roof7, 0, h + rise * 2.5, 2.6 * s2, 17.83, 0.49, 5.62 / Math.cos(rise)).rotation.x = s2 * rise;
-    box(p, stone19, 8.22 * s2, h / 2, 5.056, 0.8, h, 0.19);
+    box(p, stone20, 8.22 * s2, h / 2, 5.056, 0.8, h, 0.19);
     box(p, trim3, s2 * 5.6, h + (rome3 ? 1.53 : 2.48), -1.08, 1, 2.33, 0.89);
     box(p, roof7, s2 * 5.6, h + (rome3 ? 2.74 : 3.66), -1.08, 1.25, 0.22, 1.21);
   }
@@ -49362,7 +49471,7 @@ function elevation(p, rome3, k, far) {
         const x2 = side * (8.75 + dx), l = z - w2 / 2, r3 = z + w2 / 2, a2 = y + dy - h2 / 2, b2 = y + dy + h2 / 2;
         quad(p, c2, [x2, a2, l], [x2, b2, l], [x2, b2, r3], [x2, a2, r3]);
       };
-      end(stone19, 1.67, 2.36, 0.023);
+      end(stone20, 1.67, 2.36, 0.023);
       end(glass26, 1.29, 2.04, 0.052);
       if (!far) {
         end(cream22, 0.073, 2.04, 0.075);
@@ -49376,17 +49485,17 @@ function elevation(p, rome3, k, far) {
     const y = 5.02 + (j + 0.46) * step;
     for (let i2 = -2; i2 <= 2; i2++) {
       const x = i2 * 3.33, w2 = rome3 ? 1.27 : 1.66;
-      panel7(p, stone19, x, y, 5.12, w2 + 0.37, 2.47);
+      panel7(p, stone20, x, y, 5.12, w2 + 0.37, 2.47);
       panel7(p, glass26, x, y, 5.14, w2, 2.14);
-      if (rome3) for (const s2 of sides29) panel7(p, ink45, x + s2 * 1.035, y, 5.18, 0.55, 2.17);
+      if (rome3) for (const s2 of sides29) panel7(p, ink46, x + s2 * 1.035, y, 5.18, 0.55, 2.17);
       if (far) continue;
       panel7(p, cream22, x, y, 5.17, 0.078, 2.14);
       panel7(p, cream22, x, y + 0.49, 5.18, w2, 0.081);
-      box(p, stone19, x, y - 1.18, 5.21, w2 + 0.52, 0.145, 0.48);
+      box(p, stone20, x, y - 1.18, 5.21, w2 + 0.52, 0.145, 0.48);
       if (!rome3) {
         for (const s2 of sides29) box(p, cream22, x + s2 * 0.567, y + 1.42, 5.17, 1.27, 0.159, 0.36).rotation.z = -s2 * 0.34;
         if (j === 0 && i2 === 0) {
-          box(p, stone19, 0, y - 1.04, 5.65, 3.9, 0.25, 1.47);
+          box(p, stone20, 0, y - 1.04, 5.65, 3.9, 0.25, 1.47);
           for (let n = -6; n <= 6; n++) panel7(p, iron20, n * 0.29, y - 0.59, 6.34, 0.075, 0.95);
           box(p, iron20, 0, y - 0.17, 6.34, 3.8, 0.1, 0.1);
         }
@@ -49400,21 +49509,21 @@ function elevation(p, rome3, k, far) {
     const x = i2 * 3.26;
     panel7(p, glass26, x, 1.39, 5.19, 2.53, 2.93);
     arch11(p, x, 2.85, 5.2, 1.265, trim3);
-    panel7(p, ink45, x, 0.52, 5.23, 2.53, 0.63);
-    if (!far) panel7(p, stone19, x, 1.75, 5.24, 0.11, 2.25);
+    panel7(p, ink46, x, 0.52, 5.23, 2.53, 0.63);
+    if (!far) panel7(p, stone20, x, 1.75, 5.24, 0.11, 2.25);
   }
   if (!rome3 && k % 2 === 0) {
     const x = k % 4 ? 6.34 : -6.34;
-    cyl(p, stone19, x, h + 1.1, 2.59, 2.36, 2.8, 2.28, 8);
+    cyl(p, stone20, x, h + 1.1, 2.59, 2.36, 2.8, 2.28, 8);
     cyl(p, roof7, x, h + 3.78, 2.59, 2.64, 2.95, 1.23, 8);
     cyl(p, roof7, x, h + 6.22, 2.59, 1.24, 2.1, 0.14, 8);
     ball(p, 15054407, x, h + 7.41, 2.59, 0.29, 0.35, 0.29, 0, 6);
   }
   if (far) return;
-  lettering(p, shops3[rome3 ? 0 : 1][k], 0, 4.22, 5.47, 8.45, 0.99, ink45, cream22);
+  lettering(p, shops3[rome3 ? 0 : 1][k], 0, 4.22, 5.47, 8.45, 0.99, ink46, cream22);
   if (rome3 || k % 3 !== 0) {
     for (let i2 = -6; i2 <= 6; i2++) {
-      const c2 = i2 % 2 ? cream22 : ink45;
+      const c2 = i2 % 2 ? cream22 : ink46;
       box(p, c2, i2 * 0.82, 3.31, 5.94, 0.83, 0.1, 1.56).rotation.x = 0.36;
       panel7(p, c2, i2 * 0.82, 2.91, 6.68, 0.83, 0.27);
     }
@@ -49633,9 +49742,9 @@ function parkFurniture(p) {
   for (let i2 = 0; i2 < 4; i2++) box(p, 10379315, 0, 0.75, i2 * 0.22 - 0.37, 2.84, 0.1, 0.19);
   for (let i2 = 0; i2 < 3; i2++) box(p, 12416582, 0, 1.036 + i2 * 0.24, -0.39, 2.8, 0.202, 0.12);
 }
-function vista(city2) {
+function vista(city3) {
   const lines = [];
-  for (const a2 of city2.sights) {
+  for (const a2 of city3.sights) {
     if (a2.s === void 0) continue;
     for (const d of /Shard|Gherkin|Fenchurch|Tour Eiffel/.test(a2.name) ? [31, 74, 115, 154, 199, 263, 328] : [31, 59, 96, 128, 162]) {
       const origin = frame(a2.s - d).pos;
@@ -49648,8 +49757,8 @@ function vista(city2) {
     return t > 0 && t < line8.l + 7 && Math.abs(dx * line8.nz - dz * line8.nx) < r3 + line8.extent * t / line8.l;
   });
 }
-function dressStreets(city2, stand4) {
-  const { root, uk, free, data, bridgeAt } = city2, r3 = seeded(data.id * 698), clearView = vista(city2);
+function dressStreets(city3, stand4) {
+  const { root, uk, free, data, bridgeAt } = city3, r3 = seeded(data.id * 698), clearView = vista(city3);
   const inst = (s2, x, y, kind, build3, yaw = 0, k = 1, range = 175) => {
     const f = frame(s2), p = f.at(x, y), a2 = f.yaw + (x > 0 ? -PI2 / 2 : PI2 / 2);
     const g = stamp(root, prototype(kind, build3), p, a2 + yaw, k, range);
@@ -49665,7 +49774,7 @@ function dressStreets(city2, stand4) {
   const used = [], fronts = [];
   function onBank(f, x, scale) {
     for (const dx of [-1, 1]) for (const dz of [-1, 0, 1]) {
-      if (city2.wet(f.at(x + dx * scale * 5.15).addScaledVector(f.dir, dz * scale * 8.91))) return true;
+      if (city3.wet(f.at(x + dx * scale * 5.15).addScaledVector(f.dir, dz * scale * 8.91))) return true;
     }
     return false;
   }
@@ -49675,7 +49784,7 @@ function dressStreets(city2, stand4) {
     const f = frame(s2), park3 = avenue2(s2, side), x = (far ? 65 + r3() * 21 : park3 ? 43 : 21.75) * side, p = f.at(x, -0.21);
     if (park3 && !far) {
       const lawn = f.at(26 * side, -0.195);
-      if (free(lawn, 11) && !city2.wet(lawn, 14)) {
+      if (free(lawn, 11) && !city3.wet(lawn, 14)) {
         const green24 = group(root, lawn.x, lawn.y, lawn.z);
         green24.rotation.y = f.yaw;
         box(green24, i2 % 3 ? 9480789 : 9020500, 0, -0.04, 0, 23, 0.13, 23, 0, -0.95);
@@ -49687,8 +49796,8 @@ function dressStreets(city2, stand4) {
     if (!far && (park3 || (i2 + (side > 0 ? 0 : 2)) % 4 === 0)) continue;
     if (!free(p, far ? 12.66 : 10.45) || onBank(f, x, far ? 1.23 : 1) || clearView(p, 9) || used.some((q2) => (q2.x - p.x) ** 2 + (q2.z - p.z) ** 2 < 16.23 ** 2)) continue;
     used.push(p);
-    if (city2.arcades && !far && side > 0 && s2 > 1e3 && s2 < 1270) {
-      const o2 = inst(s2, x, -0.214, "rue-de-rivoli", city2.arcades, 0, 1, 304);
+    if (city3.arcades && !far && side > 0 && s2 > 1e3 && s2 < 1270) {
+      const o2 = inst(s2, x, -0.214, "rue-de-rivoli", city3.arcades, 0, 1, 304);
       o2.facade = true;
       continue;
     }
@@ -49703,7 +49812,7 @@ function dressStreets(city2, stand4) {
     if (parade3(s2, side) || bridgeAt(s2, 6)) continue;
     const f = frame(s2), park3 = avenue2(s2, side), view2 = clearView(f.at(side * 14), 3.8) || !central && !uk && side === -1 && s2 > 1963 && s2 < 2170;
     const prim = (kind, fn, x, h = 0.235, yaw = 0, scale = 1, range = 157) => inst(s2, x * side, h, kind, fn, yaw, scale, range);
-    if (city2.wet(f.at(side * 13.68), 1.98)) continue;
+    if (city3.wet(f.at(side * 13.68), 1.98)) continue;
     if (data.id === 30 && (side > 0 && ([122, 191, 979, 3535, 4229].some((a2) => Math.abs(s2 - a2) < 6) || s2 > 3435 && s2 < 3484) || side < 0 && ([634, 896, 1110, 2050, 2240, 2320, 4150].some((a2) => Math.abs(s2 - a2) < 6) || Math.abs(s2 - 3278) < 16))) continue;
     if (i2 % 3 === 0) {
       prim("lamp-" + uk, (p) => lamp4(p, uk), 9.17);
@@ -49754,7 +49863,7 @@ function dressStreets(city2, stand4) {
     used.push(p);
   }
   let last2 = -1e5;
-  city2.events.push((t, q2) => {
+  city3.events.push((t, q2) => {
     if (!q2 || Math.abs(last2 - q2.s) < 4) return;
     const eye4 = point(q2.s);
     last2 = q2.s;
@@ -49764,7 +49873,7 @@ function dressStreets(city2, stand4) {
       else if (d < 119 * 119) o.data = near2;
     }
   });
-  visitors2(city2);
+  visitors2(city3);
 }
 
 // docs/cityworld.js
@@ -49798,13 +49907,13 @@ function routeIndex() {
   }
   return { nearest, rows };
 }
-function deck3(city2) {
-  const { root, data, uk, pl } = city2;
+function deck3(city3) {
+  const { root, data, uk, pl } = city3;
   const stop = Object.fromEntries(data.stops.map((t) => [t.name, t.s]));
   const n = Math.ceil(length / 2.2), step = length / n;
   let road9, a2 = frame(0);
   for (let i2 = 1; i2 <= n; i2++) {
-    const s2 = (i2 - 0.5) * step, b2 = frame(step * i2), bridge6 = city2.bridgeAt(s2);
+    const s2 = (i2 - 0.5) * step, b2 = frame(step * i2), bridge6 = city3.bridgeAt(s2);
     if (i2 % 58 === 1) road9 = ribbonBatch(root, 535);
     const band = road9.between(a2, b2);
     band(-8.5, 8.5, 0, 0, pl ? 5462375 : uk ? s2 >= stop["Victoria Memorial"] && s2 < stop["Admiralty Arch"] ? 10044738 : 5396071 : 6446691, -1.23);
@@ -49824,11 +49933,11 @@ function deck3(city2) {
       band(k * edge2, k * edge2, 0.22, -0.74, 8944235);
       strip3(8.31, 0.29, 0.234, ivory17);
       if (bridge6) band(k * edge2, k * edge2, -0.7, -1.5, 6313568);
-      else if (city2.wet(frame(s2).at(k * (edge2 + 1.6)), 2.6)) {
-        band(k * edge2, k * edge2, city2.sea - 0.15, 0.91, i2 % 4 ? 11114882 : 11838605);
+      else if (city3.wet(frame(s2).at(k * (edge2 + 1.6)), 2.6)) {
+        band(k * edge2, k * edge2, city3.sea - 0.15, 0.91, i2 % 4 ? 11114882 : 11838605);
         band(k * (edge2 - 0.48), k * (edge2 - 0.48), 0.2, 0.89, 12363913);
         strip3(edge2 - 0.55, 0.61, 0.92, 15785919);
-        band(k * edge2, k * edge2, city2.sea, city2.sea + 1.66, 4544086);
+        band(k * edge2, k * edge2, city3.sea, city3.sea + 1.66, 4544086);
       }
     }
     if (bridge6) band(-10.6, 10.6, -1.45, -1.45, 5855334);
@@ -49845,9 +49954,9 @@ function deck3(city2) {
   for (let j = 0; j < 5; j++) cyl(p, 4784009, (j - 2) * 1.05, 7.77, 0, 0.33, 1, 0.33, 8, -1).rotation.x = PI2 / 2;
   batch(p);
   for (const k of [-1, 1]) {
-    const title2 = sign(grid, data.name.toUpperCase(), 19, 3.08, uk ? 1321291 : 1461116, ivory17);
-    title2.position.set(0, 9.95, k * 0.55);
-    title2.rotation.y = k < 0 ? PI2 : 0;
+    const title3 = sign(grid, data.name.toUpperCase(), 19, 3.08, uk ? 1321291 : 1461116, ivory17);
+    title3.position.set(0, 9.95, k * 0.55);
+    title3.rotation.y = k < 0 ? PI2 : 0;
   }
 }
 function cityWorld(root) {
@@ -49874,7 +49983,7 @@ function cityWorld(root) {
     p.range = 590;
   }
   function free(p, r3 = 0) {
-    if (nearest(p, r3 + 9.8) || city2.wet(p, r3 * 0.7)) return false;
+    if (nearest(p, r3 + 9.8) || city3.wet(p, r3 * 0.7)) return false;
     for (const l of reserved) {
       const dx = p.x - l.p.x, dz = p.z - l.p.z;
       if (Math.abs(l.c * dx - l.t * dz) < l.x + r3 && Math.abs(l.t * dx + l.c * dz) < l.z + r3) return false;
@@ -49926,28 +50035,28 @@ function cityWorld(root) {
     sights.push({ name, s: closest?.s, d: closest?.d, move: p.position.distanceTo(target2), x, z, pos: p.position });
     return p;
   }
-  const city2 = { uk, pl, geo: pl ? geographic : void 0, root, project, events, animate, data, nearest, free, landmark, bridge: bridge6, bridgeAt, sights };
+  const city3 = { uk, pl, geo: pl ? geographic : void 0, root, project, events, animate, data, nearest, free, landmark, bridge: bridge6, bridgeAt, sights };
   const ny = data.id === 38, central = data.id === 36 || data.id === 37;
-  if (ny) nyWater(city2);
-  else if (central) euroWater(city2);
-  else if (pl) poznanWater(city2);
-  else waterfront2(city2);
-  deck3(city2);
-  if (ny) nyCity(city2);
+  if (ny) nyWater(city3);
+  else if (central) euroWater(city3);
+  else if (pl) poznanWater(city3);
+  else waterfront2(city3);
+  deck3(city3);
+  if (ny) nyCity(city3);
   else if (central) {
-    euroCity(city2);
-    dressStreets(city2, parisStand);
+    euroCity(city3);
+    dressStreets(city3, parisStand);
   } else if (pl) {
-    poznanCentre(city2);
-    poznanOuter(city2);
-    poznanStreets(city2);
-    suburb(city2);
-    supporters(city2);
-    visitors2(city2);
+    poznanCentre(city3);
+    poznanOuter(city3);
+    poznanStreets(city3);
+    suburb(city3);
+    supporters(city3);
+    visitors2(city3);
   } else {
-    if (uk) london2(city2);
-    else paris2(city2);
-    dressStreets(city2, parisStand);
+    if (uk) london2(city3);
+    else paris2(city3);
+    dressStreets(city3, parisStand);
   }
   const markers = pl ? Object.fromEntries(data.stops.map((a2) => [a2.name, a2.s])) : {};
   const citySky = { tour: true, city: true, sky: pl ? [[22, 92, 161], [93, 176, 230], [225, 239, 240], [255, 225, 175]] : uk ? [[31, 96, 173], [122, 180, 221], [206, 222, 234], [249, 226, 191]] : [[28, 86, 178], [106, 166, 232], [255, 223, 194], [255, 213, 155]] };
@@ -49987,10 +50096,10 @@ function cityWorld(root) {
       broad2 = Math.max(broad2, clamp3(left), right);
       rise = water7 * 3.84 + park3 * 1.46 - 1.17 * garden3;
     }
-    const tower9 = uk ? clamp3((95 - Math.abs(s2 - 58)) / 53) : 0;
-    return { rise, pan: pan * (1 - tower9), tilt: Math.max(tilt2, tower9 * 0.64), broad: Math.max(broad2, tower9) };
+    const tower10 = uk ? clamp3((95 - Math.abs(s2 - 58)) / 53) : 0;
+    return { rise, pan: pan * (1 - tower10), tilt: Math.max(tilt2, tower10 * 0.64), broad: Math.max(broad2, tower10) };
   }
-  return { citySky, sights, preview, isWater: city2.wet, circuitLength: length, update(t, q2) {
+  return { citySky, sights, preview, isWater: city3.wet, circuitLength: length, update(t, q2) {
     for (const fn of events) fn(t, q2);
   } };
 }
@@ -50113,7 +50222,7 @@ function pacificSide({ g, id, s: s2, stop, a: a2, b: b2, m, band, k, i: i2, stre
   const ca = id === 39, j = Math.round(stop.u * 16), dist = s2 - stop.s, d = abs29(dist), right = k === 1;
   const town4 = stop.biome === "city" || ca && (j === 15 || j === 14 || j === 4) || !ca && j === 2;
   const valley = !ca && j === 8;
-  const farm = stop.biome === "farm", gold57 = ca && j >= 8 || !ca && farm;
+  const farm = stop.biome === "farm", gold58 = ca && j >= 8 || !ca && farm;
   const lip2 = shoreWidth(ca, right, s2), br = lip2 === 0, sea11 = lip2 < 26, sand9 = lip2 === 25;
   const tunnel4 = !ca && j === 13 && d < 77;
   const crag2 = ca ? j > 3 && j < 8 : j === 1 || j >= 12;
@@ -50125,7 +50234,7 @@ function pacificSide({ g, id, s: s2, stop, a: a2, b: b2, m, band, k, i: i2, stre
     return p;
   };
   const stripe = (x, y, u, v, col2, spec = -0.95) => m.face(where(a2, x, a2.pos.y + y), where(a2, u, a2.pos.y + v), where(b2, u, b2.pos.y + v), where(b2, x, b2.pos.y + y), col2, spec);
-  const edge2 = town4 && !sea11 ? 12234906 : sand9 ? 15385995 : gold57 ? flax : crag2 ? 8029511 : grass6;
+  const edge2 = town4 && !sea11 ? 12234906 : sand9 ? 15385995 : gold58 ? flax : crag2 ? 8029511 : grass6;
   const level3 = ca ? -16.8 : j < 3 ? -3.18 : j === 16 ? -7.9 : j === 6 || j === 7 ? -2.4 : j === 9 ? 16.35 : j === 11 ? 26.6 : j === 4 ? 0.5 : -4.4;
   function cap(f, adjacent) {
     if (adjacent >= lip2) return;
@@ -50148,7 +50257,7 @@ function pacificSide({ g, id, s: s2, stop, a: a2, b: b2, m, band, k, i: i2, stre
     m.face(a2.at(8.27 * k, -0.026), where(a2, lip2, a2.pos.y - 0.18), where(b2, lip2, b2.pos.y - 0.18), b2.at(8.27 * k, -0.026), edge2, gravel2);
     if (!sea11) {
       stripe(26, -0.18, 58, -0.8, edge2);
-      stripe(58, -0.8, 235, -12, gold57 ? 11838292 : 5997896);
+      stripe(58, -0.8, 235, -12, gold58 ? 11838292 : 5997896);
     }
   }
   if (sea11) {
@@ -50191,7 +50300,7 @@ function pacificSide({ g, id, s: s2, stop, a: a2, b: b2, m, band, k, i: i2, stre
   }
   if (ca && i2 % 8 === 0 && !sea11 && !(j === 9 && d < 106 || j === 0 && s2 < 216 || j === 5 && d < 146)) {
     const hill = crag2 ? 74 : town4 ? 25 : 43;
-    put2(gold57 ? "gold" : "hill", 78 + r3() * 29, ground3 - 5, 64, hill + r3() * 27, 69, 0, 66, 425);
+    put2(gold58 ? "gold" : "hill", 78 + r3() * 29, ground3 - 5, 64, hill + r3() * 27, 69, 0, 66, 425);
   }
   if (sea11 && !br && i2 % 10 === 0 && d > 74 && ca && r3() > 0.56) put2("sail", 48 + r3() * 55, level3, 0.91, 1, 1, r3(), 6);
   if (!reserved && !br) {
@@ -50752,10 +50861,10 @@ function shelter2(g) {
   box(g, wood15, 0, 0.36, 0.48, 4, 0.71, 0.64);
 }
 function tunnel3(g) {
-  const stone19 = 4804960, slate19 = 3883600;
+  const stone20 = 4804960, slate19 = 3883600;
   box(g, slate19, 0, 12, 0, 23, 4, 152);
   for (const k of both39) {
-    box(g, stone19, k * 10.61, 5.2, 0, 3.51, 11, 152);
+    box(g, stone20, k * 10.61, 5.2, 0, 3.51, 11, 152);
     box(g, 12631225, k * 8.88, 0.69, 0, 0.77, 1.72, 152);
     box(g, slate19, k * 8.42, 8.43, 0, 5, 1.52, 152).rotation.z = -k * 0.84;
     for (let j = 0; j <= 16; j++) {
@@ -51165,8 +51274,8 @@ function andesSide({ g, id, s: s2, stop, a: a2, b: b2, m, band, k, i: i2, street
     } else if (!reserved || town4) {
       if ((nor && !islands2 && !snow11 || green24) && !wine4) place2(plant2(nor ? "pine" : town4 ? "canopy" : "poplar", 0), 12 + r3() * 6, -0.38, r3(), 0.6 + r3() * 0.71, 222, 11);
       else if (!town4) {
-        const stone19 = place2(crag(nor ? "island" : "ochre", i2 % 4), 14 + r3() * 4, -0.7, r3() * TAU, 1, 180, 12);
-        if (stone19) stone19.scale.set(2.85, 1.5 + r3() * 3.8, 2 + r3() * 2);
+        const stone20 = place2(crag(nor ? "island" : "ochre", i2 % 4), 14 + r3() * 4, -0.7, r3() * TAU, 1, 180, 12);
+        if (stone20) stone20.scale.set(2.85, 1.5 + r3() * 3.8, 2 + r3() * 2);
       }
     }
   }
@@ -51471,9 +51580,9 @@ function norway(at, fix, move2, stops) {
 }
 function argentina(at, fix, move2, stops) {
   const r3 = seeded(98002);
-  const marker2 = (s2, x, caption, w2 = 9, col2 = navy16, ink45 = white51, y = 4.18) => {
+  const marker2 = (s2, x, caption, w2 = 9, col2 = navy16, ink46 = white51, y = 4.18) => {
     const g = at(s2, x, 0, x > 0 ? -0.27 : 0.27);
-    sign(g, caption, w2, 2.62, col2, ink45).position.y = y;
+    sign(g, caption, w2, 2.62, col2, ink46).position.y = y;
     const posts = group(g);
     for (const k of both41) box(posts, steel21, w2 * k * 0.38, y * 0.45, -0.21, 0.27, y + 0.45, 0.24);
     batch(posts);
@@ -52080,8 +52189,8 @@ var irrigated = /* @__PURE__ */ new Set(["Fergana", "Turpan", "Mbeya", "Dodoma",
 var desert = /* @__PURE__ */ new Set(["Merv", "Bukhara", "Turkmenabat", "Dunhuang", "Jiayuguan", "Meroe", "Abu Simbel", "Giza", "Osh", "Marsabit", "Turpan"]);
 var mountain4 = /* @__PURE__ */ new Set(["Irkeshtam Pass", "Mount Ararat", "Mount Kenya", "Kilimanjaro"]);
 var chasm = /* @__PURE__ */ new Set(["Cappadocia", "Maijishan", "Kucha"]);
-function regionalEdge(m, a2, b2, s2, k, name, d, city2, africa) {
-  const town4 = city2 || name === "Istanbul" || name === "Cape Town" && d < 148 || squares.has(name) && d < 144;
+function regionalEdge(m, a2, b2, s2, k, name, d, city3, africa) {
+  const town4 = city3 || name === "Istanbul" || name === "Cape Town" && d < 148 || squares.has(name) && d < 144;
   const coast2 = ["Istanbul", "Cape Town", "Aswan", "Rift Valley"].includes(name);
   if (coast2 && k === 1) {
     if (!town4 && name !== "Aswan") return false;
@@ -52323,19 +52432,19 @@ function streetlight(g, china) {
   }
 }
 function scatterPatch(g, kind, i2) {
-  const r3 = seeded(74711 + i2), snow11 = kind === "scree", dry = kind === "salt" || kind === "dry", gold57 = kind === "grass";
-  const stone19 = kind === "gravel", saline = kind === "salt", grass7 = kind === "lush";
+  const r3 = seeded(74711 + i2), snow11 = kind === "scree", dry = kind === "salt" || kind === "dry", gold58 = kind === "grass";
+  const stone20 = kind === "gravel", saline = kind === "salt", grass7 = kind === "lush";
   for (let j = 0; j < 12; j++) {
     const x = r3() * 3.4 - 1.7, z = (j - 6) * 0.89 + r3() * 0.65;
-    if ((j % 4 === 0 || saline || stone19 || snow11) && (!grass7 || j === 8)) {
-      const w2 = 0.16 + r3() * (snow11 ? 0.82 : saline ? 0.16 : 0.39), boulder = snow11 ? 8024704 : saline ? 16774362 : stone19 ? 11892303 : 9533781;
+    if ((j % 4 === 0 || saline || stone20 || snow11) && (!grass7 || j === 8)) {
+      const w2 = 0.16 + r3() * (snow11 ? 0.82 : saline ? 0.16 : 0.39), boulder = snow11 ? 8024704 : saline ? 16774362 : stone20 ? 11892303 : 9533781;
       const rock5 = cyl(g, boulder, x, -0.02, z, w2, w2 * (saline ? 0.51 : 1.2), w2 * 0.68, 5);
       rock5.rotation.z = r3() - 0.5;
       if (snow11) cyl(g, 16252415, x, w2 * 0.55, z, w2 * 0.87, w2 * 0.48, w2 * 0.53, 6).rotation.z = rock5.rotation.z;
       continue;
     }
-    const h = (0.48 + r3() * 0.74) * (gold57 ? 1.11 : dry ? 0.64 : 1);
-    const blades = gold57 ? [12023341, 15581791, 9140529, 16507009] : dry ? [6846520, 9345099, 11509078, 8950611] : [4159540, 7771187, 5275964, 10270006];
+    const h = (0.48 + r3() * 0.74) * (gold58 ? 1.11 : dry ? 0.64 : 1);
+    const blades = gold58 ? [12023341, 15581791, 9140529, 16507009] : dry ? [6846520, 9345099, 11509078, 8950611] : [4159540, 7771187, 5275964, 10270006];
     for (let v = 0; v < 6; v++) {
       const a2 = 2.4 * v + 1.27 * j, dx = sin57(a2) * h, dz = cos57(a2) * h, t = 0.19 + v * 0.112;
       const p = [x + dx * t, h * (1.1 - t * 0.66), z + dz * t];
@@ -52915,10 +53024,10 @@ function scatter(root, id, stop, s2, r3, free, clear) {
       scatterOne("scrub", side * (10 + r3() * 3), 0.57, 120);
       continue;
     }
-    const city2 = biome === "city";
+    const city3 = biome === "city";
     if (!free) continue;
     const x = side * (14 + r3() * 6);
-    if (city2) {
+    if (city3) {
       if (n % 2 === 0) scatterOne("block", side * 22, 1 + r3() * 0.22, 310, -1, f.yaw);
       if (n % 3 === 0) scatterOne("lamp", side * 9.65, 1, 180, 0, f.yaw + (side === 1 ? PI2 : 0));
       else scatterOne("tree", side * 11, 0.57, 140);
@@ -53091,13 +53200,13 @@ function silo(p, x, z, c2) {
   for (let k of pair3) strut(p, c2, [x + k * 0.45, 0, z + 3.85], [x + k * 0.45, 17, z + 3.85], 0.083);
   for (let j = 0; j < 30; j++) box(p, steel22, x, j * 0.56, z + 3.86, 1, 0.08, 0.12);
 }
-function diner(p, g, title2, c2) {
+function diner(p, g, title3, c2) {
   box(p, ch, 0, 2.08, 0, 17, 5.82, 8);
   box(p, ink35, 0, 2.9, 0, 17.12, 2, 8.1);
   for (let i2 = -4; i2 <= 4; i2++) box(p, white53, 2 * i2, 2.9, 4.1, 0.23, 2, 0.25);
   box(p, c2, 0, 5.12, 0, 18, 0.54, 9);
   for (let y of [1.23, 5.35]) bar2(p, lemon5, 0, y, 0, 18.17, 0.15, 9.2);
-  text(g, title2, 0, 6.96, 1, 14, 3.13, c2, white53);
+  text(g, title3, 0, 6.96, 1, 14, 3.13, c2, white53);
   for (let k of pair3) box(p, steel22, 6 * k, 6, 1, 0.3, 3, 0.4);
   coupe(p, -2, 0.03, 6, gold48, -1.23);
 }
@@ -53345,12 +53454,12 @@ function flypast2(site5, s2, banner3, c2) {
   });
 }
 function intake(p, x, z, turret5) {
-  const g = group(p, x, -3.46, z), stone19 = 15058068;
+  const g = group(p, x, -3.46, z), stone20 = 15058068;
   g.rotation.y = 0.48;
   cyl(g, 9527368, 0, 2, 0, 6, 7, 4.8, 12);
   cyl(g, steel22, 0, 5.4, 0, 5.8, 0.7, 5.8, 14);
   if (turret5) {
-    cyl(g, stone19, 0, 10, 0, 4.52, 9, 4.47, 14);
+    cyl(g, stone20, 0, 10, 0, 4.52, 9, 4.47, 14);
     for (let i2 = 0; i2 < 14; i2++) {
       const f = group(g);
       f.rotation.y = i2 * TAU / 14;
@@ -53362,7 +53471,7 @@ function intake(p, x, z, turret5) {
     cyl(g, green21, 0, 17.68, 0, 5.05, 7.1, 0.35, 14);
     orb2(g, gold48, 0, 21.28, 0, 0.43);
   } else {
-    box(g, stone19, 0, 10, 0, 8.7, 10, 8.7);
+    box(g, stone20, 0, 10, 0, 8.7, 10, 8.7);
     for (let i2 = 0; i2 < 4; i2++) {
       const w2 = group(g);
       w2.rotation.y = i2 * PI2 / 2;
@@ -53419,10 +53528,10 @@ function mississippi(root, s2) {
     }
   }
   for (let d of [-60, 0, 60]) {
-    const portal2 = along(root, s2 + d), g = group(portal2);
+    const portal3 = along(root, s2 + d), g = group(portal3);
     box(g, rail2, 0, 10.28, 0, 17.1, 0.5, 0.7);
     for (let k of pair3) strut(g, light13, [k * 8.35, 6.85, 0], [k * 5.13, 10.28, 0], 0.31);
-    if (d === -60) text(portal2, "CHAIN OF ROCKS", 0, 10.27, 0.45, 13.8, 2.44, 1136457);
+    if (d === -60) text(portal3, "CHAIN OF ROCKS", 0, 10.27, 0.45, 13.8, 2.44, 1136457);
     batch(g).range = 420;
   }
   batch(truss2).range = 440;
@@ -54696,9 +54805,9 @@ function truss(root, s2) {
 function circle(p) {
   const g = group(p);
   for (const k of sides32) {
-    const pillar2 = group(g, k * 10.74);
-    cyl(pillar2, ink36, 0, 4, 0, 1.83, 11, 1.13, 9);
-    for (let j = 0; j < 8; j++) cyl(pillar2, j % 2 ? teal10 : cyan5, 0, 1.89 + j, 0, 1.71 - j * 0.062, 0.33, 1.7 - j * 0.062, 10, -1);
+    const pillar3 = group(g, k * 10.74);
+    cyl(pillar3, ink36, 0, 4, 0, 1.83, 11, 1.13, 9);
+    for (let j = 0; j < 8; j++) cyl(pillar3, j % 2 ? teal10 : cyan5, 0, 1.89 + j, 0, 1.71 - j * 0.062, 0.33, 1.7 - j * 0.062, 10, -1);
     for (let i2 = 0; i2 < 8; i2++) dot3(g, light11, k * (i2 + 2.55), 9.74, 0.11, 0.185);
   }
   box(g, spruce, 0, 11, 0, 24, 3.8, 1.65);
@@ -55556,7 +55665,7 @@ function clock4(g, y, z, r3) {
   beam4(g, ink37, [0, y, z + 0.32], [-0.33 * r3, y + 0.28 * r3, z + 0.32], 0.115);
   orb3(g, gold49, 0, y, z + 0.41, 0.12 * r3);
 }
-function tower7(g, x, z, h, c2, spire2 = true) {
+function tower7(g, x, z, h, c2, spire3 = true) {
   const p = group(g, x, 0, z);
   box(p, c2, 0, h * 0.5 - 2, 0, 5.4, h + 4, 5.4);
   for (let k of sides33) {
@@ -55570,7 +55679,7 @@ function tower7(g, x, z, h, c2, spire2 = true) {
     q2.rotation.y = k * PI2 / 2;
     for (let i2 = -1; i2 <= 1; i2++) arc(q2, i2 * 1.64, h + 0.75, 2.96, 1.29, 3.64);
   }
-  if (spire2) {
+  if (spire3) {
     box(p, ivory18, 0, h + 7, 0, 4.83, 3.5, 4.83);
     cyl(p, copper3, 0, h + 13.25, 0, 4.2, 9.27, 0.1, 4).rotation.y = PI2 * 0.25;
     orb3(p, gold49, 0, h + 18.16, 0, 0.43, 0.78, 0.43);
@@ -57175,11 +57284,11 @@ function whitePagoda(g) {
   }
   cyl(g, 14927730, 0, 31, 0, 2.77, 5, 0.08, 8);
 }
-function watchTower(p, city2) {
-  const roof7 = city2 ? 2319957 : 5264984;
+function watchTower(p, city3) {
+  const roof7 = city3 ? 2319957 : 5264984;
   for (let j = 0; j < 3; j++) {
     const u = group(p, 0, 3.93 * j, 0), w2 = 9.93 - j * 1.14;
-    box(u, city2 ? red47 : brick5, 0, 2, 0, w2 * 1.56, 4.2, 8.3);
+    box(u, city3 ? red47 : brick5, 0, 2, 0, w2 * 1.56, 4.2, 8.3);
     for (let k of both43) for (let i2 = -3; i2 <= 3; i2++) {
       const x = w2 * i2 * 0.216;
       box(u, charcoal2, x, 1.63, k * 4.16, w2 * 0.169, 2.38, 0.19);
@@ -57190,8 +57299,8 @@ function watchTower(p, city2) {
     eaves(u, 0, 3.44, 0, w2 + 1, 5.41, roof7);
   }
 }
-function gate4(g, city2) {
-  const wall3 = city2 ? 5790563 : 11892806, trim3 = city2 ? 9999507 : 14658925;
+function gate4(g, city3) {
+  const wall3 = city3 ? 5790563 : 11892806, trim3 = city3 ? 9999507 : 14658925;
   for (let k of both43) {
     box(g, wall3, k * 16, 3.28, 0, 14, 15.2, 9.22);
     box(g, trim3, k * 9.19, 5, 4.71, 0.36, 10.54, 0.3);
@@ -57204,7 +57313,7 @@ function gate4(g, city2) {
       for (let l = -3; l <= 3; l++) box(wallgroup, wall3, x + l * 2, 10.31, 3.11, 1.12, 1.47, 0.91);
       for (let l = -3; l <= 3; l++) box(wallgroup, trim3, x + l * 2, 7.35, 3.62, 0.29, 0.38, 0.13);
     }
-    watchTower(group(wallgroup, k * 53, 10, 0), city2);
+    watchTower(group(wallgroup, k * 53, 10, 0), city3);
     for (let j = 0; j < 3; j++) {
       box(g, trim3, k * (16 + j * 2.24), 5, 4.71, 1.37, 10.15, 0.28);
       box(g, wood18, k * (16 + j * 2.24), 6.6, 4.92, 0.71, 1.93, 0.21);
@@ -57221,7 +57330,7 @@ function gate4(g, city2) {
   box(g, wall3, 0, 12.27, 0, 46, 1.74, 9.4);
   box(g, trim3, 0, 13.02, 0, 47, 0.84, 10.13);
   for (let j = -10; j <= 10; j++) box(g, wall3, j * 2.15, 13.75, 4.37, 1.27, 1.24, 0.89);
-  watchTower(group(g, 0, 13.51, 0), city2);
+  watchTower(group(g, 0, 13.51, 0), city3);
 }
 function crescentBank(g) {
   for (let j = 0; j < 20; j++) {
@@ -58008,10 +58117,10 @@ function bigHole(root, s2, place2) {
   batch(gem3).range = 325;
   const guide2 = group(root);
   for (let i2 = 0; i2 < 49; i2++) {
-    const u = i2 * 7.72 - 184, stone19 = along(guide2, s2 + u, -11.4);
+    const u = i2 * 7.72 - 184, stone20 = along(guide2, s2 + u, -11.4);
     for (let j = 0; j < 4; j++) {
       const y = 1.14 * j, shade3 = [9392183, 11299660, 14258013, 11894363][(i2 + j) % 4];
-      tower8(stone19, shade3, 0.24 * sin62(i2 * j) - j * 0.42, y + 0.15, 0, 1.66 + sin62(j * i2) * 0.46, 2.2, 1.11, 5).rotation.y = i2;
+      tower8(stone20, shade3, 0.24 * sin62(i2 * j) - j * 0.42, y + 0.15, 0, 1.66 + sin62(j * i2) * 0.46, 2.2, 1.11, 5).rotation.y = i2;
     }
   }
   for (let u = -198; u < 201; u += 23) {
@@ -58322,9 +58431,9 @@ function caravan(root, id, stops) {
     p.moving = true;
     fauna.get(key2)(p, (fn) => animate(s2, fn));
   }
-  function peak3(s2, name, offset, distance2) {
+  function peak3(s2, name, offset, distance3) {
     const p = place2((g) => massif2(g, name), s2, offset, 1, 0, -2, 596);
-    p.position.addScaledVector(frame(s2).dir, distance2);
+    p.position.addScaledVector(frame(s2).dir, distance3);
   }
   function wind(s2, k) {
     place2(windmill3, s2, k * 16, 1, -k * 0.36);
@@ -58788,7 +58897,7 @@ function journeySky(id, s2) {
 function panels(root, data) {
   const { stops, id } = data, arctic2 = id === ARCTIC;
   const shade3 = arctic2 ? 1588327 : id === 15 ? 1198235 : id === 18 ? 7025758 : id === 22 ? 1204317 : 481862;
-  function board5(s2, side, text2, colour2 = shade3, ink45 = ivory19, h = 2.34) {
+  function board5(s2, side, text2, colour2 = shade3, ink46 = ivory19, h = 2.34) {
     const f = frame(s2), w2 = Math.min(14, Math.max(6.4, 0.72 * text2.length + 1.7));
     const g = along(root, s2, side * (9.55 + w2 * 0.5), 0);
     g.rotation.z = g.rotation.x = 0;
@@ -58797,9 +58906,9 @@ function panels(root, data) {
     box(p, navy18, 0, 3, 0, w2 + 0.23, h + 0.24, 0.25);
     for (const k of both45) box(p, iron26, k * w2 * 0.39, 0.1, -0.1, 0.16, 6, 0.17);
     batch(p).range = 240;
-    sign(g, text2, w2, h, colour2, ink45).position.set(0, 3, 0.18);
+    sign(g, text2, w2, h, colour2, ink46).position.set(0, 3, 0.18);
   }
-  function arch16(s2, title2, label6, finish3 = false) {
+  function arch16(s2, title3, label6, finish3 = false) {
     const g = along(root, s2 === 14 ? 35 : s2), steel27 = group(g);
     for (const k of both45) {
       const x = k * 8.9;
@@ -58812,7 +58921,7 @@ function panels(root, data) {
     box(steel27, gold52, 0, 6.75, 0, 19.36, 0.14, 0.85);
     for (let i2 = -8; i2 < 8; i2++) for (let j = 0; j < 2; j++) box(steel27, (i2 + j) % 2 ? ivory19 : navy18, i2 + 0.5, 0.045, j - 0.5 + (s2 === 14 ? 21 : 0), 1, 0.055, 1, 0, -1);
     batch(steel27).range = 395;
-    sign(g, title2, 18.7, 2.72, finish3 ? navy18 : shade3, ivory19).position.set(0, 8.36, 0.42);
+    sign(g, title3, 18.7, 2.72, finish3 ? navy18 : shade3, ivory19).position.set(0, 8.36, 0.42);
     sign(g, label6, 13.8, 1.38, 16761394, navy18).position.set(0, 10.5, 0.44);
   }
   arch16(14, stops[0].name, data.name);
@@ -59680,7 +59789,7 @@ function rescue3(opts) {
 }
 function fire(opts) {
   const { body: body4, lean, style, red: red52, ruby: ruby2, cream: cream33, lampColour, badge: badge2, light: light13 } = opts;
-  const amber4 = 16748568, hiVis = 16448040, n = light13 ? 10 : 18;
+  const amber5 = 16748568, hiVis = 16448040, n = light13 ? 10 : 18;
   underpin(opts, [0.787, -0.932, 0.383, 0.346], [0.803, 0.898, 0.401, 0.363]);
   box(body4, ruby2, 0, 0.512, 0, 1.281, 0.52, 2.906, 0.059, 0.23);
   box(body4, red52, 0, 0.966, -1.041, 1.927, 0.351, 0.956, 0.073, 0.28);
@@ -59739,7 +59848,7 @@ function fire(opts) {
   for (const s2 of sides36) {
     box(pane4, white57, 0.43 * s2, 4e-3, -0.058, 0.118, 0.097, 5e-3).rotation.z = -0.45;
     box(body4, coal3, 0.742 * s2, 0.663, -1.518, 0.304, 0.362, 0.072, 0.025);
-    box(body4, amber4, 0.742 * s2, 0.755, -1.557, 0.243, 0.082, 0.033, 0.015, -1);
+    box(body4, amber5, 0.742 * s2, 0.755, -1.557, 0.243, 0.082, 0.033, 0.015, -1);
     box(body4, lampColour, 0.742 * s2, 0.598, -1.564, 0.243, 0.152, 0.041, 0.018, -1);
     box(body4, metal6, 0.742 * s2, 0.608, -1.587, 0.016, 0.156, 0.01);
     box(body4, lemon6, 0.694 * s2, 0.289, -1.585, 0.083, 0.208, 0.055, 0.023);
@@ -59778,7 +59887,7 @@ function fire(opts) {
     }
     box(body4, coal3, s2 * 0.821, 0.721, 1.524, 0.189, 0.651, 0.055, 0.027);
     for (let j = 0; j < 3; j++)
-      box(body4, [lampColour, scarlet2, amber4][j], s2 * 0.821, 0.54 + 0.18 * j, 1.56, 0.141, 0.15, 0.039, 0.016, -1);
+      box(body4, [lampColour, scarlet2, amber5][j], s2 * 0.821, 0.54 + 0.18 * j, 1.56, 0.141, 0.15, 0.039, 0.016, -1);
   }
   const reel = group(body4, -0.288, 0.74, 1.592);
   disc3(reel, navy19, 0, 0, 0, 0.282, 0.102, n);
@@ -59853,12 +59962,12 @@ var leather2 = 6894114;
 var brake = 16721468;
 function shell(p, c2, rows, round2 = 0.43, gloss = 0.34) {
   const points = [], indices = [], n = 20;
-  const curve = (a2) => Math.sign(a2) * Math.pow(Math.abs(a2) < 1e-6 ? 0 : Math.abs(a2), round2);
+  const curve2 = (a2) => Math.sign(a2) * Math.pow(Math.abs(a2) < 1e-6 ? 0 : Math.abs(a2), round2);
   for (const [z, w2, l, h, x = 0] of rows) {
     const b2 = points.length;
     for (let i2 = 0; i2 < n; i2++) {
       const a2 = i2 * TAU / n, j = b2 + i2, k = b2 + (i2 + 1) % n;
-      points.push([x + w2 * curve(Math.cos(a2)), (h + l + (h - l) * curve(Math.sin(a2))) / 2, z]);
+      points.push([x + w2 * curve2(Math.cos(a2)), (h + l + (h - l) * curve2(Math.sin(a2))) / 2, z]);
       if (b2) indices.push(j - n, k - n, j, k - n, k, j);
     }
   }
@@ -61597,9 +61706,9 @@ function sound() {
         continue;
       }
       if (current === EIGHT && atCross(q2, c2, 38)) {
-        const distance3 = Math.hypot(c2.s - eight.cross[+(c2.s >= length / 2)], q2.s - eight.cross[+(q2.s >= length / 2)]);
-        if (distance3 < near2) {
-          near2 = distance3;
+        const distance4 = Math.hypot(c2.s - eight.cross[+(c2.s >= length / 2)], q2.s - eight.cross[+(q2.s >= length / 2)]);
+        if (distance4 < near2) {
+          near2 = distance4;
           pan = Math.sign(q2.s - length / 2) * 0.66;
           pitch3 = 1.33 + c2.speed * 4e-3;
         }
@@ -61607,9 +61716,9 @@ function sound() {
       }
       const meeting = mirror != null && meetingAt(current, c2.s) != null && Math.abs(mirror - c2.s) < 38;
       const dz = meeting ? mirror - c2.s : wrap(c2.s - q2.s + length / 2) - length / 2, dx = (meeting ? -c2.x : c2.x) - q2.x;
-      const distance2 = Math.hypot(dx, dz) * (meeting ? 0.54 : 1);
-      if (distance2 >= near2) continue;
-      near2 = distance2;
+      const distance3 = Math.hypot(dx, dz) * (meeting ? 0.54 : 1);
+      if (distance3 >= near2) continue;
+      near2 = distance3;
       pan = dx / (Math.hypot(dx, dz * (meeting ? 0.24 : 1)) + 0.5);
       pitch3 = meeting ? 1.43 + 6e-3 * c2.speed + 0.31 * Math.tanh(dz * 0.36) : 0.71 + 0.023 * c2.speed / gearing + Math.max(-0.15, Math.min(0.15, Math.sign(dz) * (v - c2.speed / gearing) * 0.012));
     }
@@ -62219,6 +62328,312 @@ function results({ prizeLabel, prizeOpen, getRun, config, retry, home: home2, sh
   return { finish: finish3, hideScores, refresh: renderRanks };
 }
 
+// docs/ringsworld.js
+var ink45 = 2564910;
+var gold57 = 16107623;
+var amber4 = 16751680;
+var ivory20 = 16115903;
+var stone19 = 7826033;
+var palettes3 = {
+  shire: [8628032, 5403697, 13871471, [[66, 132, 218], [105, 179, 222], [211, 223, 185]]],
+  forest: [4350546, 2506050, 9598303, [[38, 74, 100], [63, 115, 111], [133, 170, 145]]],
+  valley: [6720376, 3828068, 12237228, [[62, 113, 175], [116, 175, 202], [209, 224, 207]]],
+  mine: [3683395, 2696759, 7432057, [[29, 32, 53], [69, 62, 87], [127, 111, 130]]],
+  plains: [10789191, 7697721, 11903608, [[76, 128, 177], [158, 185, 195], [235, 208, 149]]],
+  city: [10197109, 6913120, 11444116, [[70, 109, 180], [145, 178, 220], [236, 212, 181]]],
+  gate: [5719373, 3681850, 8480358, [[57, 47, 81], [127, 77, 108], [207, 135, 122]]],
+  ash: [5847609, 3353400, 8345423, [[54, 43, 67], [132, 67, 81], [227, 116, 78]]],
+  doom: [5518136, 3286330, 8804178, [[51, 36, 60], [142, 62, 78], [245, 101, 69]]],
+  return: [7245931, 4352869, 11970189, [[81, 90, 158], [169, 143, 188], [241, 183, 149]]]
+};
+function pillar2(g, x, y, z, h, colour2) {
+  cyl(g, colour2, x, y + h * 0.5, z, 1.65, h, 1.39, 7);
+  cyl(g, ivory20, x, y + h - 0.18, z, 1.9, 0.58, 1.9, 7);
+}
+function tree5(g, x, z, h, tint3) {
+  const trunk = 6505273;
+  rod(g, trunk, [x, 0, z], [x - 0.3, h * 0.85, z], h * 0.067);
+  for (let i2 = 0; i2 < 3; i2++) {
+    const a2 = i2 * TAU / 3;
+    const bx = x + Math.cos(a2) * h * 0.22, bz = z + Math.sin(a2) * h * 0.18;
+    rod(g, trunk, [x, h * 0.38, z], [bx, h * 0.69, bz], h * 0.032);
+    ball(g, tint3, bx, h * (0.73 + i2 * 0.07), bz, h * 0.28, h * 0.24, h * 0.24, 0.03, 9);
+  }
+}
+function roundHome(g) {
+  ball(g, 8824643, 0, 0, -1.6, 8, 5.4, 6.4, 0.02, 12);
+  box(g, 13874305, 0, 1.46, 2.86, 9, 3.1, 1.36, 0.1);
+  for (const x of [-2.9, 2.9]) {
+    cyl(g, 16767885, x, 1.73, 3.58, 0.63, 0.16, 0.63, 14).rotation.x = PI2 / 2;
+    box(g, 7554613, x, 1.73, 3.69, 0.1, 1.05, 0.15);
+  }
+  cyl(g, 4747075, 0, 1.48, 3.65, 1.35, 0.21, 1.35, 18).rotation.x = PI2 / 2;
+  ring2(g, 8344365, 0, 1.48, 3.78, 1.35, 0.13);
+  ball(g, gold57, 0.14, 1.42, 3.83, 0.16, 0.16, 0.16);
+  box(g, 9066820, 3.9, 4.03, -0.8, 0.86, 2, 0.8);
+  for (const k of [-1, 1]) tree5(g, k * 6.8, 1, 5, 6396227);
+}
+function tower9(g, x, z, h, paint7 = ivory20) {
+  cyl(g, paint7, x, h * 0.48, z, 2.45, h * 0.96, 2.06, 8);
+  cyl(g, paint7, x, h, z, 2.76, 0.8, 2.8, 8);
+  for (let i2 = 0; i2 < 8; i2++) {
+    const a2 = i2 * TAU / 8;
+    box(g, paint7, x + Math.cos(a2) * 2.26, h + 0.65, z + Math.sin(a2) * 2.26, 0.72, 1.2, 0.72);
+  }
+}
+function hall(g) {
+  box(g, 7948599, 0, 2.5, 0, 16, 5.5, 24);
+  for (const k of [-1, 1]) {
+    box(g, 12355884, k * 4.45, 6.32, 0, 10, 0.48, 26).rotation.z = k * -0.45;
+    for (let z = -10; z <= 10; z += 4) box(g, 14857052, k * 8.08, 2.76, z, 0.49, 5.5, 0.45);
+  }
+  box(g, 16372849, 0, 8.49, 0, 0.95, 0.67, 26.8);
+  sign(group(g, 0, 3.92, 12.42), "GOLDEN HALL", 7.8, 1.16, 6305322);
+}
+function city2(g) {
+  for (let i2 = 0; i2 < 4; i2++) {
+    const y = i2 * 5, r3 = 37 - i2 * 7;
+    cyl(g, i2 % 2 ? 14207914 : ivory20, 0, y + 2.3, 0, r3, 5.3, r3, 24);
+    for (let j = -2; j <= 2; j++) box(g, stone19, j * 4.4, y + 3, r3 - 0.76, 0.67, 1.8, 0.56);
+    for (let j = -3; j <= 3; j++) box(g, ivory20, j * 4.6, y + 5.2, r3 - 1.35, 1, 1.34, 0.92);
+  }
+  tower9(g, 0, 0, 34);
+  for (const k of [-1, 1]) tower9(g, k * 18, 19, 12);
+}
+function spire2(g, x, z, h, r3, paint7) {
+  const p = cyl(g, paint7, x, h * 0.42, z, r3, h * 0.87, r3 * 0.12, 6);
+  p.rotation.z = Math.sin(x) * 0.13;
+}
+var fire2 = (g, x, y, z, r3) => ball(g, 16742193, x, y, z, r3, r3 * 0.8, r3, -1, 9);
+function volcano(g) {
+  cyl(g, 5452602, 0, 18, 0, 40, 42, 13, 12);
+  cyl(g, 3614519, 0, 42, 0, 14, 11, 10, 10);
+  cyl(g, 16731426, 0, 47.24, 0, 10.4, 1.1, 10.4, 13, -1);
+  for (let i2 = 0; i2 < 6; i2++) {
+    const a2 = i2 * TAU / 6;
+    const f = ring2(g, i2 % 2 ? amber4 : 15026481, 0, 0, 0, 1.3, 0.11, -1, 12);
+    f.position.set(Math.cos(a2) * 9, 48, Math.sin(a2) * 9);
+    f.rotation.x = PI2 / 2;
+    for (let j = 0; j < 3; j++) fire2(g, Math.cos(a2) * (13 + j * 7), 41 - j * 9, Math.sin(a2) * (13 + j * 7), 2.6 - j * 0.36);
+  }
+}
+function portal2(g, kind) {
+  const forge = kind === "doom" || kind === "gate", mines = kind === "mine";
+  const c2 = forge ? 3681078 : mines ? 6511214 : 10914391;
+  for (const k of [-1, 1]) {
+    if (forge || mines) {
+      tower9(g, k * 13, 0, forge ? 15 : 11, c2);
+      for (let i2 = 0; i2 < 3; i2++) spire2(g, k * (16 + i2 * 4), i2 * 1.8, 16 + i2 * 3, 3.2, c2);
+    } else {
+      pillar2(g, k * 9.4, 0, 0, 5.8, c2);
+      ball(g, gold57, k * 9.4, 6.8, 0, 0.4, 0.5, 0.4, -1, 9);
+    }
+  }
+  box(g, c2, 0, 7.04, 0, 20, 1.82, 2.2);
+  if (forge || mines) box(g, forge ? 10111810 : 11903167, 0, 7.99, 0, 20, 0.16, 2.5);
+}
+function entrance(root, s2, title3, kind, flag11 = false) {
+  const g = along(root, s2);
+  portal2(g, kind);
+  sign(group(g, 0, 7.08, 1.16), title3, 13, 1.31, kind === "gate" || kind === "doom" ? 4992053 : 3486009);
+  if (flag11) for (let i2 = 0; i2 < 24; i2++) for (let j = 0; j < 3; j++) {
+    box(g, (i2 + j) % 2 ? ivory20 : ink45, (i2 - 11.5) * 0.56, 0.024, (j - 1) * 0.58, 0.56, 0.02, 0.58, 0, -1);
+  }
+  batch(g).range = 340;
+}
+function treeWalker(root, s2) {
+  const base4 = along(root, s2, -17), body4 = group(base4, 0, 0, 0), legs = [];
+  const bark3 = 5849140;
+  for (const k of [-1, 1]) {
+    const foot2 = group(base4, k * 1.5, 4.5, 0);
+    rod(foot2, bark3, [0, 0.2, 0], [k * 0.58, -3.75, -0.16], 0.88);
+    box(foot2, bark3, k * 0.58, -3.65, 0.56, 1.7, 1, 2.7);
+    legs.push(batch(foot2));
+    rod(body4, bark3, [k * 1.3, 7.5, 0], [k * 5.7, 9.5, 0.8], 0.51);
+    tree5(body4, k * 3.9, -0.13, 8, 5532730);
+  }
+  cyl(body4, bark3, 0, 6.02, 0, 1.9, 5.6, 1.5, 8);
+  ball(body4, 5532730, 0, 10.1, 0, 3.7, 2.8, 2.4, 0.03, 10);
+  for (const k of [-1, 1]) ball(body4, gold57, k * 0.78, 8.3, 1.52, 0.28, 0.32, 0.19, -1, 8);
+  batch(body4);
+  base4.moving = true;
+  return { s: s2, update(t) {
+    legs.forEach((leg3, i2) => leg3.rotation.x = 0.38 * Math.sin(t * 2.4 + i2 * PI2));
+    body4.rotation.z = 0.075 * Math.sin(t * 2.4);
+  } };
+}
+function caveCrawler(root, s2) {
+  const base4 = along(root, s2, 15, 2), legs = [];
+  const body4 = group(base4);
+  ball(body4, 3155005, 0, 1, 0, 2.2, 1.6, 2.9, 0.03, 10);
+  ball(body4, 5715017, 0, 1, 2.31, 1.48, 1.17, 1.31, 0.03, 9);
+  for (const k of [-1, 1]) {
+    ball(body4, amber4, k * 0.61, 1.28, 3.31, 0.21, 0.25, 0.21, -1, 8);
+    for (let i2 = 0; i2 < 4; i2++) {
+      const z = i2 * 1.24 - 1.8, leg3 = group(base4, k * 1.2, 0.97, z);
+      rod(leg3, ink45, [0, 0, 0], [k * 2, 1.4, 0.05], 0.26);
+      rod(leg3, ink45, [k * 2, 1.4, 0.05], [k * 2.8, -0.86, 0.83 - i2 * 0.34], 0.18);
+      legs.push(batch(leg3));
+    }
+  }
+  batch(body4);
+  base4.moving = true;
+  return { s: s2, update(t) {
+    legs.forEach((leg3, i2) => leg3.rotation.y = 0.33 * Math.sin(t * 4 + i2 * 2.1));
+  } };
+}
+function horse2(root, s2) {
+  const base4 = along(root, s2, -13), body4 = group(base4), legs = [];
+  ball(body4, 11693626, 0, 1.62, 0, 0.62, 0.55, 1.28, 0.04, 10);
+  rod(body4, 11693626, [0, 1.55, 0.65], [0, 2.49, 1.12], 0.33);
+  ball(body4, 11693626, 0, 2.25, 1.55, 0.29, 0.34, 0.53, 0.04, 9);
+  rod(body4, 4336946, [0, 1.75, -1.09], [0.18, 0.83, -1.88], 0.17);
+  for (const x of [-0.39, 0.39]) for (const z of [-0.83, 0.79]) {
+    const leg3 = group(base4, x, 1.43, z);
+    rod(leg3, 8868155, [0, 0, 0], [0, -1.05, 0], 0.12);
+    box(leg3, 4732980, 0, -1.11, 0.04, 0.25, 0.29, 0.29);
+    legs.push(batch(leg3));
+  }
+  batch(body4);
+  base4.moving = true;
+  return { s: s2, update(t) {
+    const f = frame(s2 + Math.sin(t * 0.95) * 14);
+    base4.position.copy(f.at(-13, 0.15 + 0.1 * Math.sin(t * 7)));
+    base4.rotation.y = f.yaw;
+    legs.forEach((leg3, i2) => leg3.rotation.x = 0.47 * Math.sin(t * 6.8 + i2 * PI2 * 0.72));
+  } };
+}
+function winged(root, s2) {
+  const base4 = group(root), body4 = group(base4), wings3 = [];
+  ball(body4, 3221048, 0, 0, 0, 1.4, 1.35, 4.1, 0.05, 10);
+  ball(body4, 4534590, 0, 0.4, 3.45, 1, 1, 1.65, 0.05, 9);
+  for (const k of [-1, 1]) {
+    ball(body4, amber4, k * 0.63, 0.67, 4.66, 0.22, 0.19, 0.25, -1, 8);
+    const w2 = group(base4, k * 0.9, 0.29, -0.16);
+    faces(w2, 6568528, [[0, 0, 1], [k * 5.1, 0.3, 3], [k * 12, 0.5, -0.65], [k * 7.6, 0, -1.2], [k * 5.4, -0.1, -3.8], [k * 3.7, 0, -2.4], [0, 0, -2]], [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6]);
+    rod(w2, 3417399, [0, 0, 1], [k * 5.1, 0.3, 3], 0.22);
+    rod(w2, 3417399, [k * 5.1, 0.3, 3], [k * 12, 0.5, -0.65], 0.16);
+    wings3.push(batch(w2));
+  }
+  rod(body4, 3548728, [0, 0, -2], [0.1, -0.32, -7], 0.3);
+  batch(body4);
+  base4.moving = true;
+  return { s: s2, update(t) {
+    const f = frame(s2 + 44 * Math.cos(t * 0.65));
+    base4.position.copy(f.at(32 * Math.sin(t * 0.65), 17 + 3 * Math.cos(t * 1.3)));
+    base4.rotation.y = f.yaw + t * 0.65;
+    wings3.forEach((wing3, i2) => wing3.rotation.z = (i2 ? 1 : -1) * (0.2 + 0.52 * Math.sin(t * 3.1)));
+  } };
+}
+function ringsWorld(root, id) {
+  const stops = ringsStops(id), random = seeded(10429), actors2 = [];
+  const index = (s2) => Math.max(0, stops.findLastIndex((p) => p.s <= s2));
+  const colour2 = (s2) => palettes3[stops[index(s2)].realm];
+  const sky5 = (s2) => {
+    const i2 = index(s2 + 40), from = palettes3[stops[i2 - 1]?.realm ?? (openRoad ? "shire" : "return")][3], to = palettes3[stops[i2].realm][3];
+    const u = clamp3((s2 - stops[i2].s + 40) / 80);
+    return { sky: to.map((c2, k) => c2.map((n, j) => from[k][j] + u * (n - from[k][j]))) };
+  };
+  const start = openRoad ? -34 : 0, end = length + (openRoad ? 56 : 0), count3 = Math.ceil((end - start) / 5);
+  let a2 = frame(start), ribbon3;
+  for (let i2 = 0; i2 < count3; i2++) {
+    if (i2 % 28 === 0) ribbon3 = ribbonBatch(root, 540);
+    const s2 = start + (end - start) * (i2 + 1) / count3, b2 = frame(s2), band = ribbon3.between(a2, b2);
+    const [ground3, hill, road9] = colour2(s2);
+    const hot4 = ["ash", "doom"].includes(stops[index(s2)].realm);
+    band(-7.23, 7.23, 0, 0, road9, 0.045);
+    if (i2 % 4 < 2) band(-0.043, 0.043, 0.016, 0.016, 14730909);
+    for (const k of [-1, 1]) {
+      band(k * 6.95, k * 7.09, 0.018, 0.018, 15324069);
+      band(k * 7.23, k * 8.1, 0, 0.08, hot4 ? 5386040 : 10191182);
+      band(k * 8.1, k * 11, 0.08, -0.26, ground3);
+      band(k * 11, k * 44, -0.26, -2.6, ground3);
+      band(k * 44, k * 86, -2.6, -5.2, hill);
+      band(k * 86, k * 145, -5.2, -8.4, hill);
+      if (hot4) {
+        band(k * 12.3, k * 15.7, -0.16, -0.26, 10961979);
+        if (i2 % 5 !== 0) band(k * 13, k * 14.6, -0.09, -0.16, i2 % 3 ? 16743213 : 16759374);
+      }
+    }
+    a2 = b2;
+    if (i2 % 28 === 27 || i2 === count3 - 1) ribbon3.finish();
+  }
+  for (let s2 = 43; s2 < length - 35; s2 += 29) {
+    const n = index(s2), kind = stops[n].realm, [ground3, hill] = colour2(s2), g = along(root, s2);
+    const bleak = ["mine", "gate", "ash", "doom"].includes(kind);
+    for (const k of [-1, 1]) {
+      const h = 5 + random() * 16, x = k * (14 + random() * 19), z = (random() - 0.5) * 14;
+      if (bleak) {
+        spire2(g, x, z, h * 0.85, 1.9 + random() * 3, hill);
+        spire2(g, k * (42 + random() * 22), z + 12, h * 1.7, 7.9, ground3);
+        if (kind !== "mine" && random() > 0.65) fire2(g, k * (11 + random() * 6), 1.2, z, 1.1);
+      } else if (random() > 0.21) {
+        tree5(g, x, z, h * (kind === "forest" ? 1.4 : 0.65), random() > 0.35 ? ground3 : hill);
+        if (kind === "forest") tree5(g, x + k * 10, z + 9, h * 1.7, hill);
+      } else {
+        for (let j = 0; j < 5; j++) {
+          const offset = k * (10 + random() * 5);
+          ball(g, j % 2 ? gold57 : ivory20, offset, 0.36, z + j * 0.6, 0.4, 0.42, 0.4, 0.02, 7);
+        }
+      }
+      if (Math.floor(s2 / 29) % 4 === 1) ball(g, hill, k * (72 + random() * 30), -5, 0, 19 + random() * 9, 18 + random() * 18, 27, 0.03, 9);
+    }
+    if (kind === "mine") {
+      for (const k of [-1, 1]) {
+        box(g, 5064028, k * 11.8, 3.9, 0, 0.9, 8.1, 4);
+        ball(g, 10601944, k * 11.5, 4.9, 0.01, 0.34, 0.58, 0.36, -1, 8);
+      }
+      if (Math.floor(s2 / 29) % 2 === 0) box(g, 5588827, 0, 8.1, 0, 24, 1.75, 6.7);
+    }
+    batch(g).range = 400;
+  }
+  for (const [i2, { s: s2, name, realm: realm2 }] of stops.entries()) {
+    entrance(root, i2 ? s2 : 14, name, realm2, !i2);
+    const end2 = stops[i2 + 1]?.s ?? length;
+    const at = (offset, x) => along(root, Math.min(s2 + offset, end2 - 34), x);
+    for (const j of [0, 1, 2]) {
+      const k = j % 2 ? -1 : 1, g = at(j === 0 ? 52 : j === 1 ? 140 : 254, k * (realm2 === "city" ? 54 + j * 5 : 23 + j * 3));
+      g.rotation.y -= k * PI2 * 0.38;
+      if (realm2 === "shire" || realm2 === "return") roundHome(g);
+      if (realm2 === "forest" || realm2 === "return") tree5(g, k * 8, -9, 17, 5402957);
+      if (realm2 === "valley") {
+        for (const d of [-1, 1]) pillar2(g, d * 7, 0, 0, 10, ivory20);
+        box(g, 13350341, 0, 9.5, 0, 16, 1.15, 5.6);
+        ball(g, 6796210, 0, 10.4, 0, 9, 2.8, 3.9, 0.08, 14);
+        const falls3 = at(76 + j * 93, -k * 31);
+        box(falls3, 7046550, 0, 6, 0, 10, 13, 6);
+        for (let a3 = -3; a3 <= 3; a3++) box(falls3, a3 % 2 ? 7261896 : 13824478, a3 * 0.8, 6, 3.11, 0.73, 11.7, 0.12, 0, -1);
+        batch(falls3).range = 365;
+      }
+      if (realm2 === "mine") {
+        for (let a3 = 0; a3 < 5; a3++) spire2(g, a3 * 1.68, Math.sin(a3) * 2, 3 + a3 * 0.63, 1.05, a3 % 2 ? 6532777 : 9988806);
+      }
+      if (realm2 === "plains") hall(g);
+      if (realm2 === "city") city2(g);
+      if (realm2 === "gate" || realm2 === "ash") {
+        tower9(g, 0, 0, 19, 3682361);
+        for (let a3 = 0; a3 < 5; a3++) spire2(g, Math.sin(a3 * 6) * 9, a3 * 3, 5 + a3 * 2, 2.48, 4666430);
+      }
+      if (realm2 === "doom") {
+        g.position.copy(frame(s2 + 100 + j * 185).at(k * (54 + j * 8), -2));
+        volcano(g);
+      }
+      batch(g).range = 550;
+    }
+    if (realm2 === "forest") actors2.push(treeWalker(root, s2 + 225), treeWalker(root, s2 + 531));
+    if (realm2 === "mine") actors2.push(caveCrawler(root, s2 + 163), caveCrawler(root, s2 + 510));
+    if (realm2 === "plains") actors2.push(horse2(root, s2 + 88), horse2(root, s2 + 441));
+    if (realm2 === "ash" || realm2 === "doom") actors2.push(winged(root, s2 + 214), winged(root, s2 + 491));
+  }
+  if (openRoad) entrance(root, length + 14, "MOUNT DOOM  /  FINISH", "doom", true);
+  return {
+    sky: sky5,
+    update(time, q2, home2) {
+      for (const actor of actors2) if (Math.abs(actor.s - q2.s) < 300) actor.update(home2 ? time : q2.railTime || time);
+    }
+  };
+}
+
 // docs/game.js
 var familyWorlds = { [NED]: nedWorld, [POLLY]: pollyWorld, [JESSE]: jesseWorld };
 var $6 = (id) => document.getElementById(id);
@@ -62291,12 +62706,12 @@ function selectTrack(id) {
   chooseTrack(id);
   profile2.setup(id);
   document.body.classList.toggle("coastal-drive", !!northern[id]);
-  document.body.classList.toggle("on-tour", id === PAMPLONA || !!capitals[id] || !!northern[id] || !!journeys[id] || !!expeditions[id] || id === GREAT_OCEAN);
+  document.body.classList.toggle("on-tour", ringsFormat(id) || id === PAMPLONA || !!capitals[id] || !!northern[id] || !!journeys[id] || !!expeditions[id] || id === GREAT_OCEAN);
   if (world) scene.remove(world.root);
   const root = group(scene);
   root.terrain = true;
   camera.far = id === LAVA || id === MONACO ? 1200 : 700;
-  const detail2 = id === SANTA ? santaWorld(root) : id === PAMPLONA ? pamplonaWorld(root) : id === EIGHT ? eightWorld(root) : northern[id] ? coastalWorld(root) : id === LAVA ? lavaWorld(root) : id === MONACO ? monacoWorld(root) : gpCourses[id] ? gpWorld(root) : capitals[id] ? cityWorld(root) : familyWorlds[id] ? familyWorlds[id](root) : night2 ? darkWorld(root) : id === 5 ? { mills: buildTrack(root) } : id === SUMMIT ? summitWorld(root) : id === MOON ? moonWorld(root) : id === RING ? ringWorld(root) : id === SILVERSTONE || id === GOODWOOD ? ukWorld(root) : id === GREAT_OCEAN ? greatOceanWorld(root) : expeditions[id] ? australianWorld(root) : journeys[id] ? journeyWorld(root) : landscape2(root, id);
+  const detail2 = ringsFormat(id) ? ringsWorld(root, id) : id === SANTA ? santaWorld(root) : id === PAMPLONA ? pamplonaWorld(root) : id === EIGHT ? eightWorld(root) : northern[id] ? coastalWorld(root) : id === LAVA ? lavaWorld(root) : id === MONACO ? monacoWorld(root) : gpCourses[id] ? gpWorld(root) : capitals[id] ? cityWorld(root) : familyWorlds[id] ? familyWorlds[id](root) : night2 ? darkWorld(root) : id === 5 ? { mills: buildTrack(root) } : id === SUMMIT ? summitWorld(root) : id === MOON ? moonWorld(root) : id === RING ? ringWorld(root) : id === SILVERSTONE || id === GOODWOOD ? ukWorld(root) : id === GREAT_OCEAN ? greatOceanWorld(root) : expeditions[id] ? australianWorld(root) : journeys[id] ? journeyWorld(root) : landscape2(root, id);
   world = { root, ...detail2, pads: group(root) };
   if (!customKart) remodel();
   customKart.root.visible = !isClassic(id);
@@ -62359,7 +62774,7 @@ var screens = results({
 });
 var net = friends({
   host: () => menu.host(),
-  settings: () => ({ series: 16, night: night2, track, level: level2, count: menu.count, boosts, secret: driver.secret, design: driver.design }),
+  settings: () => ({ series: 16, rings: true, night: night2, track, level: level2, count: menu.count, boosts, secret: driver.secret, design: driver.design }),
   prepare: async () => {
     initAudio();
     if (useTilt) useTilt = await tilt.start();
@@ -62539,7 +62954,7 @@ function render(dt) {
         welcomeShot(camera, elapsed, !count2, gaze);
       }
     }
-  } else if (family.includes(track) || track === SANTA || track === PAMPLONA || track === EIGHT || track === NORTH || journeys[track] || expeditions[track] || track === GREAT_OCEAN) {
+  } else if (ringsFormat(track) || family.includes(track) || track === SANTA || track === PAMPLONA || track === EIGHT || track === NORTH || journeys[track] || expeditions[track] || track === GREAT_OCEAN) {
     familyCamera(camera, q, f, track, cockpit, lookBack, view === 2);
     if ((track === JESSE || track === SANTA || track === EIGHT) && state === "ready" && !reduce2.matches && !cockpit && !lookBack && view !== 2 && !run.elapsed) {
       const elapsed = run.online ? 3 - (run.waitingUntil - performance.now()) / 1e3 : (performance.now() - startTime) / 1e3;
@@ -62593,8 +63008,8 @@ function render(dt) {
       };
       const tunnel4 = clamp3((q.s - 642) / 29) * clamp3((872 - q.s) / 29);
       const station5 = clamp3((q.s - 1646) / 29) * clamp3((1893 - q.s) / 29);
-      const portal2 = track === LAVA ? Math.max(...[1050, 1132, 3338, 3427, 3740, 3803].map((s2) => under2(s2, 26))) * 1.32 : moon ? Math.max(tunnel4, station5, 1.65 * under2(100.6, 39), 1.65 * under2(1117.35, 39)) : Math.max(under2(588, 28), under2(682, 28), under2(859, 28), under2(931, 28));
-      const height = 13.2 - 5.25 * portal2 - 9.6 * under2(24, 38);
+      const portal3 = track === LAVA ? Math.max(...[1050, 1132, 3338, 3427, 3740, 3803].map((s2) => under2(s2, 26))) * 1.32 : moon ? Math.max(tunnel4, station5, 1.65 * under2(100.6, 39), 1.65 * under2(1117.35, 39)) : Math.max(under2(588, 28), under2(682, 28), under2(859, 28), under2(931, 28));
+      const height = 13.2 - 5.25 * portal3 - 9.6 * under2(24, 38);
       camera.position.copy(frame(q.s - 10).at(q.x * 0.49));
       camera.position.y += height + q.air * 0.85;
       camera.lookAt(frame(q.s + 6).at(q.x * 0.72, 0.03 + q.air * 0.6));
@@ -62679,7 +63094,7 @@ function render(dt) {
     } else if (!warning6 && alertBadge.textContent) alertBadge.textContent = "";
   } else if (!alertBadge.hidden) alertBadge.hidden = true;
   world.pads.showLeg?.(q.s);
-  r2.draw(scene, camera, { track, backdrop: world.backdrop || world.citySky || (track === LAVA ? lavaSky(q.s) : gpCourses[track] ? journeySky(12, 0) : expeditions[track] ? { trip: true, sunset: clamp3((outward(q.s) - 6850) / 1100), red: expeditions[track].region === "red", sky: [[26, 97, 194], [63, 166, 231], [194, 231, 250], [250, 237, 203]] } : track === NORTH || journeys[track] || track === GREAT_OCEAN ? journeySky(track, q.s) : backdrop(track, q.s)), time: nowTime, night: night2, flash, beam: [kart.root.position.x, kart.root.position.z, forward2.x, forward2.z] });
+  r2.draw(scene, camera, { track, backdrop: world.sky?.(q.s) || world.backdrop || world.citySky || (track === LAVA ? lavaSky(q.s) : gpCourses[track] ? journeySky(12, 0) : expeditions[track] ? { trip: true, sunset: clamp3((outward(q.s) - 6850) / 1100), red: expeditions[track].region === "red", sky: [[26, 97, 194], [63, 166, 231], [194, 231, 250], [250, 237, 203]] } : track === NORTH || journeys[track] || track === GREAT_OCEAN ? journeySky(track, q.s) : backdrop(track, q.s)), time: nowTime, night: night2, flash, beam: [kart.root.position.x, kart.root.position.z, forward2.x, forward2.z] });
   labels();
   if (night2) paint6(camera, world.lights, nowTime, flash, home2, q.boost, q.hit, !home2 && q.s > 430 && q.s < 494);
   dirty = false;

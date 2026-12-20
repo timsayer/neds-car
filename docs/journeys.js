@@ -1,3 +1,4 @@
+import {RINGS_JOURNEY,ringsRoutes,ringsCurves} from './rings.js';
 import {WILD,atlantic,coastSamples} from './northern.js';
 import {pacificRoutes} from './pacificroutes.js';
 import {andesRoutes} from './andesroutes.js';
@@ -21,6 +22,7 @@ function route(id,name,slug,feature,length,heights,turns,locations=stages[id]){
 }
 export const journeys={
  ...sprintRoutes,
+ [RINGS_JOURNEY]:ringsRoutes[RINGS_JOURNEY],
  [WILD]:atlantic,
  ...Object.fromEntries([...pacificRoutes,...andesRoutes].map(args=>[args[0],route(...args)])),
  [ROUTE66]:route(13,'Route 66','route-66','Chicago to Santa Monica • 8 states • 5 min',12500,
@@ -45,7 +47,7 @@ export const journeys={
  [0,65,86,61,9,19,16,33,55,85,144,44,58,179,79,176,51,46,158,181,22,12,7,3,6,3,1],
  [0,35,8,-25,12,41,-8,-13,24,6,-38,24,2,43,13,-19,12,-32,35,-27,0,33,15,-31,18,-8,0])
 };
-export const journeyList=Object.values(journeys).filter(r=>!sprintRoutes[r.id]);
+export const journeyList=Object.values(journeys).filter(r=>!sprintRoutes[r.id]&&r.id!==RINGS_JOURNEY);
 export function district(data,s){
  const i=data.stops.findIndex(stop=>s<stop.s);
  if(i<0)return data.stops.at(-1);
@@ -58,6 +60,7 @@ const smooth=x=>x<0?0:x>1?1:x*x*(3-2*x);
 // level tarmac. Integrate every 2 m so a metre of race distance is a metre
 // of centre line even through the climbing switchbacks.
 export function journeySamples(data,count,T){
+ if(data.id===RINGS_JOURNEY)return Array.from({length:count+1},(_,i)=>ringsCurves[data.id].getPointAt(i/count));
  if(data.id===WILD)return coastSamples(data,count,T);
  const ds=data.length/count,out=[new T.Vector3()],{stops,id}=data;
  let k=0;

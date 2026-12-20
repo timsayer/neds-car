@@ -1,3 +1,4 @@
+import {ringsCurves} from './rings.js';
 import {EIGHT,indexEight} from './eight.js';
 import {NORTH,northern,coastSamples as northernSamples} from './northern.js';
 import {gpCourses} from './gptracks.js';
@@ -11,7 +12,7 @@ import {journeys,journeySamples} from './journeys.js';
 import {T,V,group,quad,box,ball,mesh,rod,cyl,shade,batch,faces,PI,TAU,clamp} from './render.js';
 const day=new T.CatmullRomCurve3([[0,0],[0,-38],[19,-76],[57,-89],[96,-73],[135,-69],[173,-85],[210,-75],[228,-40],[215,0],[169,15],[137,51],[91,79],[42,81],[7,57],[0,29]].map(([x,z])=>V(x,0,z)),true);
 const dark=new T.CatmullRomCurve3([[0,0],[0,-52],[-26,-104],[10,-143],[57,-115],[77,-64],[113,-45],[153,-74],[158,-132],[203,-147],[246,-104],[226,-55],[191,-15],[207,33],[174,76],[122,58],[91,39],[60,52],[27,66],[3,50],[0,26]].map(([x,z])=>V(x,0,z)),true);
-const curves=courses.map(({path,journey},id)=>journey||northern[id]||expeditions[id]?{}:path?new T.CatmullRomCurve3(path.map(([x,n,h=0])=>V(x,h,-n)),true):id===5?day:dark);
+const curves=courses.map(({path,journey},id)=>ringsCurves[id]??(journey||northern[id]||expeditions[id]?{}:path?new T.CatmullRomCurve3(path.map(([x,n,h=0])=>V(x,h,-n)),true):id===5?day:dark));
 export let length,current,openRoad;
 export function station(s){return openRoad?Math.max(-36,s):wrap(s)}
 export function separation(from,to){return openRoad?to-from:wrap(to-from+length/2)-length/2}
@@ -50,7 +51,7 @@ export function chooseTrack(id){
  if(current===NORTH)count=northern[current].length/2;
  if(current===NED)count=8192;
  if(courses[current].city)count=6144;
- const curve=curves[current];curve.arcLengthDivisions=courses[current].city?12000:current===RING||gpCourses[current]||current===NED?8192:2000;
+ const curve=curves[current];curve.arcLengthDivisions=ringsCurves[current]?8192:courses[current].city?12000:current===RING||gpCourses[current]||current===NED?8192:2000;
  length=northern[current]?.length??(trip?trip.length:current===RING?20832:(gpCourses[current]?.length||ukCourses[current]?.length||(current===GREAT_OCEAN?greatOcean.length:(journeys[current]?.length||curve.getLength()))));
  if(!paths.has(curve)){
   path=current===NORTH?northernSamples(northern[current],count,T):trip?expeditionSamples(trip,T):openRoad?journeySamples(journeys[current],count,T):current===GREAT_OCEAN?coastSamples(count,T):

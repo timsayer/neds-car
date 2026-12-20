@@ -1,3 +1,4 @@
+import {ringsFormat,ringsStops} from './rings.js';
 import {EIGHT} from './eight.js';
 import {SANTA} from './santa.js';
 import {PAMPLONA,bullStep} from './pamplona.js';
@@ -123,7 +124,9 @@ function directionalStrips(scene,id){
  return s=>meetingAt(id,s)==null?scene:s<turn?out:back
 }
 export function pads(scene,boosts=true){
- const layout=current===LAVA?lavaPads():roadPads()??familyPads(current)??(current===MOON?lunarPads():current===RING?ringPads():current===SUMMIT?summitPads():regularPads());
+ const layout=ringsFormat(current)?ringsStops(current).flatMap(({s},i)=>
+  [78,274,462].map((offset,j)=>({s:s+offset,x:j===1?(i%2?1.3:-1.3):0,type:'boost',lanes:2,span:3.15})).filter(item=>item.s<length-45)
+ ):current===LAVA?lavaPads():roadPads()??familyPads(current)??(current===MOON?lunarPads():current===RING?ringPads():current===SUMMIT?summitPads():regularPads());
  const list=boosts?layout:layout.filter(p=>p.type!=='boost');
  if(!scene)return list;
  delete scene.showLeg;
@@ -167,6 +170,7 @@ export function limitAt(s,night,side=-1){
 // assisted karts and their rivals without changing the driver's brakes.
 export function turnLoss(loss){return current===SUMMIT||current===MOON?loss*.75:loss}
 export function topSpeed(mode,night){
+ if(ringsFormat(current))return [28,34,41][mode];
  if(current===LAVA)return [34,40,47][mode];
  if(gpCourses[current])return gpCourses[current].speeds[mode];
  if(current===WILD||current===NORTH)return [40,45,49][mode];
@@ -252,8 +256,8 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
   const ramp=moon?nearestRamp(q.s):lip;
   const laneAssist=loop||moon&&(ramp===lip||q.s>ramp-153)&&q.s<=ramp;
   const bay=nullarbor?bayWidth(q.s):0,ice=arctic&&icy(q.s),empty=nullarbor&&!q.fuel;
-  const scale=current===EIGHT?1.95:current===SANTA?1.76:current===PAMPLONA?1.55:current===NORTH?2.06:current===LAVA?1.8:capitals[current]?2.86*capitals[current].length/4250:trip?(openRoad?1.94:2.55):openRoad?2.06:ned?2.03:polly||current===JESSE?1.34:ring?2.85:((uk||aus)?2.35:1);
-  const incline=ned?grade(q.s)*.68:summit||current===NORTH||current===LAVA||ring||uk||aus||trip||openRoad?grade(q.s):0,bank=banking(q.s);
+  const scale=ringsFormat(current)?2.1:current===EIGHT?1.95:current===SANTA?1.76:current===PAMPLONA?1.55:current===NORTH?2.06:current===LAVA?1.8:capitals[current]?2.86*capitals[current].length/4250:trip?(openRoad?1.94:2.55):openRoad?2.06:ned?2.03:polly||current===JESSE?1.34:ring?2.85:((uk||aus)?2.35:1);
+  const incline=ned?grade(q.s)*.68:summit||ringsFormat(current)||current===NORTH||current===LAVA||ring||uk||aus||trip||openRoad?grade(q.s):0,bank=banking(q.s);
   // Keep the downhill rush and the launch ramp's take-off speed.
   const slope=incline>0&&Math.abs(q.s-lip)>20?incline*.78:incline;
   const support=Math.max(0,-Math.sign(curve)*Math.sin(bank));
@@ -301,7 +305,7 @@ export function advance(q,input,dt,mode=0,night=false,gas=false,brake=false,item
    const decel=ring||uk?35:goo?32:summit&&!q.grit&&!q.drag?9:15;
    q.speed+=clamp((cruise-q.speed)*1.42,-decel,scale*(q.boost?21:q.bot?q.bot.accel:pro?9:7.5))*h
   }
-  if(!airborne&&!empty&&(summit||current===NORTH||current===LAVA||ring||uk||ned||openRoad||aus||trip)&&!pedal&&!backing&&!q.spin&&q.speed>=0)
+  if(!airborne&&!empty&&(summit||ringsFormat(current)||current===NORTH||current===LAVA||ring||uk||ned||openRoad||aus||trip)&&!pedal&&!backing&&!q.spin&&q.speed>=0)
    q.speed=Math.max(0,q.speed-9.81*slope*h);
   if(loop)q.speed=Math.max(27,q.speed);
   if(goo)q.speed*=Math.exp(-.52*goo*h);

@@ -1,3 +1,4 @@
+import {RINGS,RINGS_JOURNEY,ringsFormat} from './rings.js';
 import {MONACO} from './monaco.js';
 import {EIGHT} from './eight.js';
 import {SANTA} from './santa.js';
@@ -12,15 +13,15 @@ import {LONDON,PARIS,POZNAN} from './capitals.js';
 import {NED,POLLY,JESSE,courses, menuIds, tours, family, isClassic, SUMMIT, MOON, RING, SILVERSTONE, GOODWOOD, GREAT_OCEAN} from './courses.js';
 import {expeditions} from './expeditions.js';
 import {journeys,NULLARBOR} from './journeys.js';
-export const baseId=id=>expeditions[id]?.base??id;
+export const baseId=id=>id===RINGS_JOURNEY?RINGS:expeditions[id]?.base??id;
 export const categories=[
  {key:'theme',label:'Themed',ids:[...tours.keys(),SUMMIT,MOON,LAVA,EIGHT,SANTA]},
  {key:'classic',label:'Classics',ids:menuIds.filter(isClassic)},
  {key:'circuit',label:'Race circuits',ids:[RING,SILVERSTONE,GOODWOOD,SPA,MONZA,SUZUKA]},
  {key:'city',label:'City races',ids:menuIds.filter(id=>courses[id].city||id===PAMPLONA||id===MONACO)},
- {key:'road',label:'Road trips',ids:menuIds.filter(id=>id===NORTH||journeys[id]&&id!==NULLARBOR)},
+ {key:'road',label:'Road trips',ids:menuIds.filter(id=>id===NORTH||journeys[id]&&id!==NULLARBOR&&!ringsFormat(id))},
  {key:'australia',label:'Australia',ids:[GREAT_OCEAN,NULLARBOR,...menuIds.filter(id=>expeditions[id])]},
- {key:'family',label:'Family',ids:family}
+ {key:'family',label:'Family Race',ids:[...family,RINGS]}
 ];
 export const trackOrder=categories.flatMap(category=>category.ids);
 const previews=[...menuIds].sort((a,b)=>a-b);
@@ -42,6 +43,7 @@ export function description(id){
 }
 function subtitle(id){
  if(isClassic(id))return id===5?'Original kart':'Original Reaper kart';
+ if(id===RINGS)return 'Tim · Loop or one way';
  if(expeditions[id])return 'Loop or one way';
  if(id===NORTH)return 'Scotland • Loop';
  if(id===WILD)return 'Ireland • One way';

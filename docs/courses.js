@@ -1,3 +1,4 @@
+import {RINGS,RINGS_JOURNEY,ringsRoutes} from './rings.js';
 import {eight} from './eight.js';
 import {santa} from './santa.js';
 import {pamplona} from './pamplona.js';
@@ -50,9 +51,9 @@ const lunar={name:'Lunar Leap',feature:'Low gravity • Left ×1 / Centre ×2 / 
  [247,-56,5],[201,-46,4],[145,-55,2],[98,-98,0],[53,-107,0],[13,-82,0],[0,-43,0]]};
 const ring={name:'Nürburgring',feature:'Nordschleife • 20.832 km • Extreme banking • High speed',path:nordPath};
 export const courses=tours.concat(classics,summit,lunar,ring,ukCourses[SILVERSTONE],ukCourses[GOODWOOD],greatOcean,...Object.values(journeys).filter(r=>r.id<19),ned,polly,jesse,journeys[CAPE_CAIRO],...Object.values(expeditions),...Object.values(capitals).filter(c=>c.id<=31),
- lava,...Object.values(gpCourses).filter(c=>c.id!==MONACO),...Object.values(capitals).filter(c=>c.id>31),...Object.values(journeys).filter(c=>c.id>=39),north,eight,pamplona,santa,monaco);
+ lava,...Object.values(gpCourses).filter(c=>c.id!==MONACO),...Object.values(capitals).filter(c=>c.id>31),...Object.values(journeys).filter(c=>c.id>=39&&c.id<RINGS),north,eight,pamplona,santa,monaco,ringsRoutes[RINGS],ringsRoutes[RINGS_JOURNEY]);
 export const tourIds=courses.map((_,i)=>i).filter(i=>i!==5&&i!==6);
-export const menuIds=[...tourIds.filter(i=>!expeditions[i]?.journey),5,6];
+export const menuIds=[...tourIds.filter(i=>!expeditions[i]?.journey&&i!==RINGS_JOURNEY),5,6];
 export const isClassic=id=>id===5||id===6;
 export const trackId=(track,night)=>Number.isInteger(track)&&courses[track]?track:night?6:5;
 export const lapsAllowed=[1,3,5,10];

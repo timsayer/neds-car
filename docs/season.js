@@ -1,3 +1,4 @@
+import {RINGS,RINGS_JOURNEY,ringsFormat} from './rings.js';
 import {workshop} from './garage.js';
 import {EIGHT} from './eight.js';
 import {SANTA} from './santa.js';
@@ -52,16 +53,21 @@ export function season(api){
  };
  function choose(i){
   const laps=$('lapChoice'),journey=journeys[i],trip=expeditions[i],before=expeditions[api.track()];
-  if(!laps.disabled&&!before&&!extended(api.track())&&!sprint(api.track())&&![EIGHT,SANTA].includes(api.track()))savedLaps=laps.value;
+  if(!laps.disabled&&!ringsFormat(api.track())&&!before&&!extended(api.track())&&!sprint(api.track())&&![EIGHT,SANTA].includes(api.track()))savedLaps=laps.value;
   const format=$('format');
-  $('formatChoice').hidden=!trip;
+  $('formatChoice').hidden=!trip&&!ringsFormat(i);
   if(trip){
    format.replaceChildren();
    option(format,'Loop · 5 min · Back to '+trip.from,trip.base);
    option(format,'One way · 3½ min · To '+trip.to,trip.base+3);
    format.value=i
+  }else if(ringsFormat(i)){
+   format.replaceChildren();
+   option(format,'Loop · Back to the Shire',RINGS);
+   option(format,'One way · To Mount Doom',RINGS_JOURNEY);
+   format.value=i
   }
-  laps.value=journey?'1':page==='story'?'3':trip?local('aussieLaps','1'):i===EIGHT?local('eightLaps','10'):i===SANTA?local('santaLaps','1'):sprint(i)?local('cityLaps','3'):extended(i)?local('longLaps','1'):savedLaps;
+  laps.value=journey?'1':page==='story'?'3':trip?local('aussieLaps','1'):i===EIGHT?local('eightLaps','10'):i===SANTA?local('santaLaps','1'):i===RINGS?local('ringsLaps','1'):sprint(i)?local('cityLaps','3'):extended(i)?local('longLaps','1'):savedLaps;
   laps.disabled=!!journey||page==='story';
   laps.options[0].textContent=journey?'One way':'1 lap';
   $('practice').textContent=journey?'Practice':'Practice ∞';
@@ -129,7 +135,7 @@ export function season(api){
  });
  for(const id of ['mapName','mapsSolo','mapsFriends'])$(id).onclick=browse;
  $('format').onchange=e=>choose(+e.target.value);
- $('lapChoice').onchange=e=>{if(expeditions[api.track()])save('aussieLaps',e.target.value);else if(api.track()===EIGHT)save('eightLaps',e.target.value);else if(api.track()===SANTA)save('santaLaps',e.target.value);else if(sprint(api.track()))save('cityLaps',e.target.value);else if(extended(api.track()))save('longLaps',e.target.value)};
+ $('lapChoice').onchange=e=>{if(expeditions[api.track()])save('aussieLaps',e.target.value);else if(api.track()===EIGHT)save('eightLaps',e.target.value);else if(api.track()===SANTA)save('santaLaps',e.target.value);else if(api.track()===RINGS)save('ringsLaps',e.target.value);else if(sprint(api.track()))save('cityLaps',e.target.value);else if(extended(api.track()))save('longLaps',e.target.value)};
  $('circuit').onchange=e=>choose(+e.target.value);
  for(const [id,delta] of [['prev',-1],['next',1]])$(id).onclick=()=>choose(adjacentTrack(api.track(),delta));
  $('padsToggle').onclick=e=>{

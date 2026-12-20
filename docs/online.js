@@ -1,5 +1,6 @@
-import {fields,validCode,course} from './net.js';
+import {fields,validCode,course,ringsServerVersion} from './net.js';
 import {fresh} from './drive.js';
+import {ringsFormat} from './rings.js';
 import {journeys} from './journeys.js';
 import {station,separation,length} from './track.js';
 import {LINE,LAPS,timeString} from './race.js';
@@ -137,6 +138,12 @@ export function friends(api){
   try{
    await api.prepare();if(id!==session)return;
    if(create){
+    if(ringsFormat(api.settings().track)){
+     const supported=await fetch(service+'/health',{signal:waitFor(5000)})
+      .then(r=>r.json()).then(r=>r.version>=ringsServerVersion).catch(()=>false);
+     if(id!==session)return;
+     if(!supported)return fail('The race server needs the Lord of the Rings update. You can drive both routes in Solo.');
+    }
     const m=await post('create');if(id!==session)return;
     if(!validCode(m.code)||!m.ticket)throw Error();
     code=m.code;ticket=m.ticket;

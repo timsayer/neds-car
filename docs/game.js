@@ -54,6 +54,8 @@ import {circuitMap} from './map.js';
 import {board,fastest,record} from './records.js';
 import {paddock} from './rivals.js';
 import {results} from './results.js';
+import {ringsFormat} from './rings.js';
+import {ringsWorld} from './ringsworld.js';
 const $=id=>document.getElementById(id);
 const mobile=navigator.maxTouchPoints>0||matchMedia('(pointer: coarse)').matches;
 const available=mobile&&!!(window.DeviceMotionEvent||window.DeviceOrientationEvent);
@@ -88,11 +90,11 @@ function selectTrack(id){
  if(track===id)return;
  track=id;night=id===6;document.body.classList.toggle('poznan',id===POZNAN);chooseTrack(id);profile.setup(id);
  document.body.classList.toggle('coastal-drive',!!northern[id]);
- document.body.classList.toggle('on-tour',id===PAMPLONA||!!capitals[id]||!!northern[id]||!!journeys[id]||!!expeditions[id]||id===GREAT_OCEAN);
+ document.body.classList.toggle('on-tour',ringsFormat(id)||id===PAMPLONA||!!capitals[id]||!!northern[id]||!!journeys[id]||!!expeditions[id]||id===GREAT_OCEAN);
  if(world)scene.remove(world.root);
  const root=group(scene);root.terrain=true;
  camera.far=id===LAVA||id===MONACO?1200:700;
- const detail=id===SANTA?santaWorld(root):id===PAMPLONA?pamplonaWorld(root):id===EIGHT?eightWorld(root):northern[id]?coastalWorld(root):id===LAVA?lavaWorld(root):id===MONACO?monacoWorld(root):gpCourses[id]?gpWorld(root):capitals[id]?cityWorld(root):familyWorlds[id]?familyWorlds[id](root):night?darkWorld(root):id===5?{mills:buildTrack(root)}:id===SUMMIT?summitWorld(root):id===MOON?moonWorld(root):id===RING?ringWorld(root):(id===SILVERSTONE||id===GOODWOOD?ukWorld(root):id===GREAT_OCEAN?greatOceanWorld(root):expeditions[id]?australianWorld(root):journeys[id]?journeyWorld(root):landscape(root,id));
+ const detail=ringsFormat(id)?ringsWorld(root,id):id===SANTA?santaWorld(root):id===PAMPLONA?pamplonaWorld(root):id===EIGHT?eightWorld(root):northern[id]?coastalWorld(root):id===LAVA?lavaWorld(root):id===MONACO?monacoWorld(root):gpCourses[id]?gpWorld(root):capitals[id]?cityWorld(root):familyWorlds[id]?familyWorlds[id](root):night?darkWorld(root):id===5?{mills:buildTrack(root)}:id===SUMMIT?summitWorld(root):id===MOON?moonWorld(root):id===RING?ringWorld(root):(id===SILVERSTONE||id===GOODWOOD?ukWorld(root):id===GREAT_OCEAN?greatOceanWorld(root):expeditions[id]?australianWorld(root):journeys[id]?journeyWorld(root):landscape(root,id));
  world={root,...detail,pads:group(root)};
  if(!customKart)remodel();customKart.root.visible=!isClassic(id);
  kart=!isClassic(id)?customKart:night?reaperKart(root):makeKart(root);
@@ -118,7 +120,7 @@ const screens=results({prizeLabel:r=>menu.garage.finishLabel(r),prizeOpen:p=>{go
  retry:()=>{if(run?.online){goHome();net.open()}else{initAudio();begin()}},home:goHome,share:r=>net.share(r)});
 const net=friends({
  host:()=>menu.host(),
- settings:()=>({series:16,night,track,level,count:menu.count,boosts,secret:driver.secret,design:driver.design}),
+ settings:()=>({series:16,rings:true,night,track,level,count:menu.count,boosts,secret:driver.secret,design:driver.design}),
  prepare:async()=>{initAudio();if(useTilt)useTilt=await tilt.start()},
  preload:id=>selectTrack(id),
  select:(id,n,power)=>{
@@ -261,7 +263,7 @@ function render(dt){
     welcomeShot(camera,elapsed,!count,gaze)
    }
   }
- }else if(family.includes(track)||track===SANTA||track===PAMPLONA||track===EIGHT||track===NORTH||journeys[track]||expeditions[track]||track===GREAT_OCEAN){
+ }else if(ringsFormat(track)||family.includes(track)||track===SANTA||track===PAMPLONA||track===EIGHT||track===NORTH||journeys[track]||expeditions[track]||track===GREAT_OCEAN){
   familyCamera(camera,q,f,track,cockpit,lookBack,view===2);
   if((track===JESSE||track===SANTA||track===EIGHT)&&state==='ready'&&!reduce.matches&&!cockpit&&!lookBack&&view!==2&&!run.elapsed){
    const elapsed=run.online?3-(run.waitingUntil-performance.now())/1000:(performance.now()-startTime)/1000;
@@ -397,7 +399,7 @@ function render(dt){
   }else if(!warning&&alertBadge.textContent)alertBadge.textContent=''
  }else if(!alertBadge.hidden)alertBadge.hidden=true;
  world.pads.showLeg?.(q.s);
- r.draw(scene,camera,{track,backdrop:world.backdrop||world.citySky||(track===LAVA?lavaSky(q.s):gpCourses[track]?journeySky(12,0):expeditions[track]?{trip:true,sunset:clamp((outward(q.s)-6850)/1100),red:expeditions[track].region==='red',sky:[[26,97,194],[63,166,231],[194,231,250],[250,237,203]]}:track===NORTH||journeys[track]||track===GREAT_OCEAN?journeySky(track,q.s):backdrop(track,q.s)),time:nowTime,night,flash,beam:[kart.root.position.x,kart.root.position.z,forward.x,forward.z]});
+ r.draw(scene,camera,{track,backdrop:world.sky?.(q.s)||world.backdrop||world.citySky||(track===LAVA?lavaSky(q.s):gpCourses[track]?journeySky(12,0):expeditions[track]?{trip:true,sunset:clamp((outward(q.s)-6850)/1100),red:expeditions[track].region==='red',sky:[[26,97,194],[63,166,231],[194,231,250],[250,237,203]]}:track===NORTH||journeys[track]||track===GREAT_OCEAN?journeySky(track,q.s):backdrop(track,q.s)),time:nowTime,night,flash,beam:[kart.root.position.x,kart.root.position.z,forward.x,forward.z]});
  labels();
  if(night)paint(camera,world.lights,nowTime,flash,home,q.boost,q.hit,!home&&q.s>430&&q.s<494);
  dirty=false;
