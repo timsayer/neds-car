@@ -1,7 +1,7 @@
 // Rowan Bramblefoot — original woodland festival host for Ned's Car.
 // Y-up, front +Z, ground origin; scene position never changed by animation.
 // Accepts the game's native mesh/batch helpers or ordinary Three.js.
-import {woodlandSculpt} from './rowan-sculpt.mjs?v=2';
+import {woodlandSculpt} from './rowan-sculpt.mjs?v=3';
 export const ROWAN_ANIMATIONS = Object.freeze(['idle','wave','dance','skip']);
 export function makeRowan(T, parent=null, adapter={}) {
  const C={teal:0x365e5e,tealShade:0x28484c,tealLight:0x527275,stitch:0xac9b75,
@@ -40,27 +40,18 @@ export function makeRowan(T, parent=null, adapter={}) {
  function leaf(p,x,y,z,angle,w,h,color=C.leaf){const q=ball(p,color,x,y,z,w,h,.022,8);q.rotation.z=angle;return q}
  function profile(p,c,points,sx,sz,n=24){const shape=points.map(([r,y])=>new T.Vector2(r,y));const q=mesh(p,new T.LatheGeometry(shape,n),c,0,0,0);q.scale.set(sx,1,sz);return q}
  const torso=part(bounce,0,1.15,0),b=torso.shell;
- // The jacket has a single continuous shaped silhouette rather than a stack of cylinders.
- sculpt(b,'coat');
- // Curved contrasting waistcoat and lapels; front facing +Z.
- ball(b,C.rust,0,.16,.306,.214,.30,.056,16);
- tube(b,C.leather,[[0,.36,.355],[0,.22,.373],[0,.05,.372],[0,-.09,.35]],.008,5);
- for(const s of [-1,1]){
-   const l=ball(b,C.tealLight,s*.214,.31,.321,.055,.209,.021,12);l.rotation.z=s*.36;
-   tube(b,C.stitch,[[s*.24,.49,.31],[s*.15,.29,.38],[s*.22,.09,.355]],.013,5);
-   tube(b,C.tealShade,[[s*.10,-.15,.37],[s*.17,-.34,.37],[s*.23,-.43,.34]],.014,5);
-   // Embroidered stems and alternating small leaf marks, deliberately large enough for a drive-by view.
-   tube(b,C.stitch,[[s*.30,-.29,.275],[s*.325,-.19,.293],[s*.28,-.10,.31]],.009,5);
-   for(let j=0;j<3;j++)leaf(b,s*(.30+(j%2?.042:-.019)),-.28+j*.075,.31,s*((j%2?-1:1)*.7),.017,.045,C.stitch);
-   const patch=ball(b,0x49564a,s*.37,-.24,.17,.084,.11,.024,10);patch.rotation.z=s*.18;
-   for(let j=0;j<4;j++)tube(b,C.stitch,[[s*(.32+j*.021),-.32,.21],[s*(.33+j*.021),-.31,.213]],.004,4);
+ // Fitted upper layer, hand-sculpted open lapels and a cloth waistcoat.
+ sculpt(b,'coat');sculpt(b,'vest');sculpt(b,'lapels');
+ // Two long, separately hanging panels hinged softly underneath the belt.
+ // This preserves the flowing shape while keeping the knees free in motion.
+ const tails=[];
+ for(const sign of [-1,1]){
+   const panel=part(torso.pivot,0,-.16,0);
+   panel.pivot.name=sign===1?'CoatTail.R':'CoatTail.L';
+   sculpt(panel.shell,sign===1?'coat_tail_R':'coat_tail_L');
+   tails.push({sign,pivot:panel.pivot});
  }
- // Embroidery continues around the back hem and across the shoulders.
- for(const s of [-1,1]){
-  tube(b,C.stitch,[[0,-.33,-.365],[s*.13,-.29,-.35],[s*.26,-.34,-.30],[s*.36,-.25,-.22]],.011,5);
-  for(let i=1;i<=3;i++)leaf(b,s*.103*i,-.295+(i%2)*.04,-.369+.014*i*i,s*(i%2?.78:-.55),.019,.052,C.stitch);
- }
- for(let j=0;j<3;j++)ball(b,C.brass,0,.24-j*.12,.393,.028,.028,.018,8);
+ for(let j=0;j<3;j++)ball(b,C.brass,0,.24-j*.12,.375,.021,.021,.013,10);
  // Belt, raised clasp and side satchel.
  const belt=profile(b,C.leather,[[.435,-.19],[.452,-.19],[.452,-.09],[.435,-.09]],1,.795,24);
  box(b,C.brass,0,-.14,.369,.154,.112,.035);box(b,C.leather,0,-.14,.393,.102,.067,.016);
@@ -70,8 +61,7 @@ export function makeRowan(T, parent=null, adapter={}) {
  // Collar and plum neck scarf.
  ball(b,C.plum,0,.53,0,.27,.12,.23,14);ball(b,C.plum,.12,.46,.22,.11,.11,.09,12);
  const scarf=part(torso.pivot,.18,.48,.28);
- const tail=ball(scarf.shell,C.plum,.08,-.17,.02,.09,.22,.045,12);tail.rotation.z=.38;
- tube(scarf.shell,C.stitch,[[.10,-.27,.06],[.15,-.32,.06]],.011,5);
+ sculpt(scarf.shell,'scarf_tail');
  // Head and layered facial sculpt.
  const head=part(torso.pivot,0,.79,0),h=head.shell;
  // Blender-built head geometry, long weathered hair, flowing beard, and broad felt hat.
@@ -100,13 +90,8 @@ export function makeRowan(T, parent=null, adapter={}) {
  for(const s of [-1,1]){
   const a=part(torso.pivot,s*.423,.39,0);a.pivot.name=s===1?'UpperArm.R':'UpperArm.L';
   const sleeve=sculpt(a.shell,'upper_sleeve');sleeve.position.x=s*.025;sleeve.rotation.z=s*.065;
-  tube(a.shell,0x566d64,[[s*.05,-.025,.12],[s*.06,-.12,.13],[s*.07,-.24,.105]],.008,5);
-  const ap=ball(a.shell,0x64705a,s*.085,-.12,.095,.056,.09,.025,10);ap.rotation.z=s*.18;
   const f=part(a.pivot,s*.046,-.31,0);f.pivot.name=s===1?'Forearm.R':'Forearm.L';
   sculpt(f.shell,'fore_sleeve');
-  cyl(f.shell,C.tealShade,0,-.254,0,.123,.072,.113,12);
-  cyl(f.shell,0x8b7654,0,-.282,0,.114,.018,.114,12);
-  tube(f.shell,0x4e716d,[[s*.07,-.04,.09],[s*.095,-.14,.08],[s*.08,-.245,.09]],.009,5);
   const hand=part(f.pivot,0,-.303,0);hand.pivot.name=s===1?'Wrist.R':'Wrist.L';
   ball(hand.shell,C.skin,0,-.048,.012,.070,.087,.049,14);
   ball(hand.shell,C.skinLight,-s*.055,-.026,.045,.030,.042,.027,12);
@@ -131,7 +116,7 @@ export function makeRowan(T, parent=null, adapter={}) {
   legs.push({s,l:l.pivot,sh:sh.pivot,boot:boot.pivot});
  }
  if(adapter.batch)for(const shell of rigid)adapter.batch(shell);
- const base={height:2.60,front:'+Z',animations:ROWAN_ANIMATIONS,rigidSegments:rigid.length,sculpt:'Blender / woodland-v2'};
+ const base={height:2.60,front:'+Z',animations:ROWAN_ANIMATIONS,rigidSegments:rigid.length,sculpt:'Blender / woodland-v3'};
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  function animate(time=0,mode='idle'){
    const t=Number.isFinite(time)?time:0;if(!ROWAN_ANIMATIONS.includes(mode))mode='idle';
@@ -173,6 +158,14 @@ export function makeRowan(T, parent=null, adapter={}) {
      for(const {s,a,f} of arms){a.rotation.set(s*step*.85,0,s*.45);f.rotation.x=-.5}
      for(const {s,l,sh,boot} of legs){l.rotation.x=s*step*.54;sh.rotation.x=Math.max(0,-s*step)*.78;boot.rotation.x=-.2*Math.max(0,-s*step)}
      scarf.pivot.rotation.x=.24+hop*.26;
+   }
+   // Delayed secondary garment motion; fronts part slightly with the knee lifts.
+   const energy=mode==='dance'?1:mode==='skip'?.9:mode==='wave'?.45:.15;
+   for(const {sign,pivot} of tails){
+      const phase=p*(mode==='dance'?1.55:mode==='skip'?1.5:.8)-.43+sign*.65;
+      pivot.rotation.set(.025+energy*.085*Math.sin(phase),
+                         sign*.018+energy*.045*Math.sin(phase*.5),
+                         sign*(.015+energy*.065*(.4+.6*Math.sin(phase))));
    }
    root.updateMatrixWorld(true);
  }
