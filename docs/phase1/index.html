@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#142c30">
+<title>Bellwick Run · Ned’s Car</title>
+<style>
+@font-face{font-family:Russo;src:url(../withywindle-preview-04/assets/russo-one-BfOuQF9V.woff2)}
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none}
+body{margin:0;background:#16353a;color:#fff8dd;font:16px system-ui;overflow:hidden}
+canvas#screen,main{position:fixed;inset:0;width:100%;height:100%}
+[hidden]{display:none!important}
+button,select{font:inherit;color:inherit;border:1px solid #d5e7dc55;background:#112f35eb;border-radius:10px;padding:10px;cursor:pointer}
+button:active,.held{background:#197565}
+main{background:linear-gradient(90deg,#081d25fc,#0a242cdf 32%,#0b2b3122 72%);display:flex;align-items:center;padding:2vh max(5vw,env(safe-area-inset-left));overflow:auto;touch-action:pan-y}
+section{width:min(92vw,430px);font-size:clamp(12px,2.1vh,16px);padding:1vh 0}
+h1{font:clamp(32px,8vh,55px)/1 Russo,system-ui;margin:.18em 0 .28em;letter-spacing:-.03em}
+small{color:#fcd683;letter-spacing:.17em;font-size:.83em;font-weight:800}
+label{display:flex;align-items:center;gap:6px}
+.row{display:flex;gap:8px;margin:.55em 0;flex-wrap:wrap}
+.row>*{flex:1;min-width:0}
+select,button{font-weight:650}
+.primary{background:#ffca61;color:#173337;border:none;font:1.16em Russo,system-ui}
+p{margin:.55em 0;color:#dce9dc;line-height:1.4}
+#hud{position:fixed;inset:0;pointer-events:none;font-family:Russo,system-ui;font-size:clamp(13px,2.4vh,20px)}
+#hud button{pointer-events:auto}
+.top,.pad{position:absolute;display:flex;gap:7px;align-items:center}
+.top{top:max(12px,env(safe-area-inset-top));left:max(2vw,env(safe-area-inset-left));right:max(2vw,env(safe-area-inset-right))}
+#meter,#second{padding:9px 13px;border-radius:12px;background:#0c272de0;font-variant-numeric:tabular-nums}
+#bar{height:4px;position:absolute;top:0;background:#ffc253}
+#time{flex:1;text-align:center;text-shadow:0 1px 4px #000}
+.pad{bottom:max(4vh,env(safe-area-inset-bottom));left:3vw}
+.pad.right{right:3vw;left:auto}
+.pad button{border-radius:45%;font:1.2em Russo,sans-serif;width:clamp(58px,10vw,95px);height:clamp(54px,15vh,98px);background:#09232f99;border:2px solid #fff8dc88}
+.pad button.held{background:#0c9579aa}
+#count{position:absolute;top:30%;left:50%;transform:translateX(-50%);font-size:15vh;text-shadow:0 3px 10px #132e39}
+#map{position:absolute;left:2vw;top:18%;width:min(15vw,190px);opacity:.72}
+#perf{position:absolute;bottom:1vh;left:50%;transform:translateX(-50%);background:#102d35cc;padding:4px 10px;border-radius:8px;font:11px monospace;white-space:nowrap}
+@media(max-height:470px){section{width:360px}select,button{padding:7px}p{margin:.3em 0}.row{margin:.4em 0}}
+@media(orientation:portrait){main{align-items:flex-end;padding-bottom:8vh;background:linear-gradient(0deg,#081d25,#081d25ee 42%,transparent)}}
+</style>
+<canvas id="screen"></canvas>
+<div id="hud" hidden>
+<div id="bar"></div>
+<div class="top"><div id="meter"></div><div id="time"></div><div id="second" hidden></div><button id="recover" aria-label="Return to centre">↺</button><button id="pause" aria-label="Pause">II</button></div>
+<canvas id="map" width="400" height="185"></canvas><div id="count"></div>
+<div class="pad"><button data-key="ArrowLeft">❮</button><button data-key="ArrowRight">❯</button></div>
+<div class="pad right"><button data-key="ArrowDown">Brake</button><button data-key="ArrowUp" id="go">Go</button></div>
+<div id="perf" hidden></div></div>
+<main id="menu"><section>
+<small>NED’S CAR　/　PHASE 01</small>
+<h1 id="title">Bellwick Run</h1>
+<p id="intro">A mill, a river and a climb through the foundry. Race four rivals or practise a single section.</p>
+<div class="row"><select id="stage" aria-label="Start at">
+<option value="0">Full course · 3.6 km</option><option value="65">Mill &amp; timber bridge</option><option value="455">Flood &amp; shallow ford</option><option value="765">Falls &amp; flying kite</option><option value="942">Raft race</option><option value="1350">Stone bridge &amp; tunnel</option><option value="1720">Cavalry &amp; jump</option><option value="2250">Gatehouse &amp; spider</option><option value="2470">Foundry spiral</option><option value="3290">Eagles &amp; descent</option><option value="2">Crossing test · below</option><option value="3">Crossing test · above</option><option value="4">Jump test · below</option><option value="5">Jump test · above</option></select></div>
+<div class="row"><select id="pace" aria-label="Driving mode"><option>Beginner</option><option selected>Intermediate</option><option>Advanced · manual</option><option>Expert · manual</option></select><select id="control" aria-label="Controls"><option>Touch / keys</option><option>Tilt steering</option><option>Two players</option><option>AI test drive</option></select></div>
+<div class="row"><select id="vehicle" aria-label="Choose a vehicle"></select><label><input type="checkbox" id="low"> Reduced effects</label></div>
+<div class="row"><label><input id="mute" type="checkbox"> Mute</label><label><input id="stats" type="checkbox"> Show test data</label></div>
+<p id="help">Steer with ❮ ❯ or arrow keys. Brake with ↓. Press R to recover and Esc to pause. Best in landscape.</p>
+<div class="row"><button id="resume" hidden>Resume</button><button id="start" class="primary" disabled>Loading course…</button></div>
+</section></main>
+<script type="module" src="./run.js"></script>
+</html>
