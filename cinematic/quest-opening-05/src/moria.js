@@ -12,7 +12,8 @@ const {sin,cos}=Math
 function chamber(ctx){
  const {root,center,stat,maps,g,rand,anim,arch,passage,column,lamp,person,forge,motes,flames,site,set}=ctx
  // The bridge under the duel and the road never share a transform.
- const pit=center(0,root),stage=group(pit),span=group(pit,0,6,-7)
+ const pit=center(0,root),stage=group(pit),span=group(pit,-11,8,-10)
+ span.rotation.y=.07
  const obsidian=solid(0x423947,{map:maps.stone,normalMap:maps.sn}),iron=0x342d33
  forge(pit,0,-22,-9,281,64)
  box(stage,iron,0,86,0,445,14,445)
@@ -29,85 +30,30 @@ function chamber(ctx){
   column(p,0,0,95,0x47383c);cone(p,obsidian,0,15,0,13,9,96,6)
   rod(p,iron,[-5,36,0],[11,49,10],4.21)
  }
- const falling=[],facing=g.side
- for(let i=-9;i<=9;i++){
-  const plank=group(span,i*4.64,0,0)
-  box(plank,obsidian,0,-1.06,0,4.73,2.11,7.19)
-  box(plank,0xa17655,0,-.23,0,4.75,.48,7.41)
-  if(i%2===0&&Math.abs(i)>2)cone(plank,obsidian,0,-21,0,4.8,2.64,40,7)
+ const falling=[],fixed=group(span)
+ for(let i=-18;i<=13;i++){
+  const loose=i>=-6&&i<=1,plank=group(loose?span:fixed,i*4.64,0,0)
+  box(plank,obsidian,0,-1.06,0,4.73,2.11,9.19)
+  box(plank,0xa17655,0,-.23,0,4.75,.48,9.41)
+  if(i===11||i===5||i===-18)cone(plank,obsidian,0,-21,0,4.8,2.64,40,7)
   for(let k of [-1,1]){
-   box(plank,0x4e3838,0,-.76,k*3.61,4.61,.58,.41)
-   box(plank,0xb48154,0,-1.43,k*3.68,2.19,.56,.43).rotation.z=PI/4
+   box(plank,0x4e3838,0,-.76,k*4.61,4.61,.58,.41)
+   box(plank,0xb48154,0,-1.43,k*4.68,2.19,.56,.43).rotation.z=PI/4
   }
-  if(Math.abs(i)<=3)falling.push([plank,i])
+  if(loose){bake(plank);falling.push([plank,i])}
  }
- for(let k of sides){
-  cone(stage,obsidian,k*43,-13,-7,12,8,36,8)
-  for(let j=0;j<4;j++)cone(stage,obsidian,k*rand(49,55),rand(-11,-5),-7+rand(-9,9),4.1,.32,rand(11,28),7)
- }
- bake(stage)
- const foe=group(span,-g.side*31,0,0),body=group(foe),core=group(body),hot=glow(0xff7923,3.5)
- // A walking basalt furnace with a split mask and articulated stone gauntlets.
- cone(core,iron,0,11.23,0,4.65,6.85,11,8);ball(core,iron,0,19,0,4.77,4.66,4.18)
- for(let j=0;j<11;j++){
-  const a=j*TAU/11
-  rod(core,hot,[4.71*sin(a),7.7,4.71*cos(a)],[6.72*sin(a+.11),16.1,6.72*cos(a+.11)],.23)
-  cone(core,iron,5.25*cos(a),16.9,5.25*sin(a),1.56,.1,6.93,5)
- }
- for(const k of sides){
-  rod(core,hot,[k*.48,19.4,4.18],[k*3.47,20.34,3.18],.42)
-  box(core,hot,k*.69,17.6,4.1,.37,1.15,.31)
-  cone(core,iron,k*2.51,22,0,1.67,.06,6.42,5).rotation.z=-k*.24
-  ball(core,0x403137,k*6.7,15,0,3.91,3.81,3.91)
- }
-
- const arms=[],legs=[]
- for(let k of sides){
-  const arm=group(body,k*6.9,15,0)
-  cone(arm,iron,0,-4,0,1.81,2.83,8.49,8);ring(arm,hot,0,-7,0,2.02,.34).rotation.x=PI*.5
-  ball(arm,iron,0,-9.41,0,2.68,2.92,2.62)
-  if(k===1){
-   rod(arm,hot,[0,-9,0],[0,-20,1.61],.58)
-   for(let j=0;j<8;j++)cone(arm,hot,0,-12-j,1.1,.78,0,2.7).rotation.z=-.39
-  }
-  bake(arm);arms.push(arm)
-  const leg=group(foe,k*2.76,7.69,0)
-  cone(leg,iron,0,-3.54,0,1.77,2.36,7.6);ball(leg,iron,0,-6.89,1.19,2.35,1.28,3.81);bake(leg);legs.push(leg)
-  flames(body,k*4.5,17,0,3.91)
- }
- foe.rotation.y=PI*.5*g.side
- const wizard=person('wizard',.54,0,'raise',6.48,0,-PI*.5*g.side,group(span,g.side*9,0,0))
- const staff=group(wizard.p,-3*g.side,0,0)
- rod(staff,0x9f7245,[0,0,0],[0,12,0],.24)
- ball(staff,glow(0x96f8ff,6),0,12,0,.67,.89,.67);halo(staff,0xaff7ff,0,12,0,11,.84)
- const key=new T.PointLight(0x85eaff,720,31,1.54)
- key.position.set(0,10,1);staff.add(key)
- const pulse=ring(span,glow(0xfff4aa,2.7),0,.14,0,1,.064)
- pulse.rotation.x=PI/2
- const firelight=new T.PointLight(0xff530d,1250,100,1.61);firelight.position.set(0,2,-22);pit.add(firelight)
+ bake(fixed);bake(stage)
+ furnace(ctx,span,falling)
  for(let i=0;i<4;i++)motes(.186+i*.182,25*g.side,-21,18,25,36,190,0xff7c22,.51)
  passage(.016,.119,0x342d39,13,false,0xff673a)
- passage(.304,.327,0x40343a,12);passage(.524,.55,0x322b33,12)
+ passage(.284,.314,0x40343a,12);passage(.488,.503,0x322b33,12)
+ passage(.613,.623,0x463535,14)
  passage(.797,.901,0x463535,14);arch(.947,pale,15)
  for(let j=0;j<19;j++){
   const p=set(.105+j*.04,-g.side*27)
   column(p,0,0,34,0x5a4443)
   if(j%3===0)lamp(p,0,6,1,1,0xff6520)
  }
- anim.push((u,t)=>{
-  const walk=ease(.14,.426,u),raise=ease(.338,.423,u),strike=ease(.427,.478,u),recoil=ease(.56,.61,u),drop=ease(.622,.734,u)
-  foe.position.set(-g.side*(32-21*walk-4*strike),-58*drop,0)
-  body.position.y=.23*cos(walk*PI*14);body.rotation.x=.25*strike-.51*recoil+.89*drop
-  legs[0].rotation.x=.37*sin(walk*PI*14);legs[1].rotation.x=-legs[0].rotation.x
-  arms[1].rotation.x=-.46-2.43*raise+2.31*strike-1.17*recoil;arms[0].rotation.x=-.63-.39*walk
-  pulse.visible=u>.556&&u<.635;pulse.scale.setScalar(.7+24*recoil)
-  for(const [p,i] of falling){let h=ease(.59+.006*Math.abs(i),.72,u);p.rotation.z=h*i*.76;p.position.y=-39*h*h}
-  wizard.p.position.y=-44*ease(.656,.734,u)**2;wizard.p.rotation.z=-.87*ease(.642,.735,u);wizard.p.visible=u<.77
-  staff.rotation.z=-g.side*.27*sin(PI*raise)
-  firelight.intensity=1200+239*sin(t*8)+1700*windowed(u,.58,.59,.026)
- })
- furnace(ctx,pit,span,body,core,foe,arms,wizard)
- bake(core)
 }
 export function moria(c){
  const {id,stat,root,g,site,set,center,anim,person,party,arch,passage,gate,lamp,ent,rand,tower,column,rubble,models,maps,motes,beacon,march,flames,sail,standard}=c

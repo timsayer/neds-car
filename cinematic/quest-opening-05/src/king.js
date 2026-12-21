@@ -48,7 +48,7 @@ function city(c){
   rod(wood,linen,[0,4+j*.39,0],tip,.27)
   for(let k of sides)rod(wood,linen,tip,[tip[0]+k,tip[1]+2.61,tip[2]-.82],.13)
  }
- person('wizard',.803,9.42,'raise',3.68)
+ person('wizard',.803,9.42,'raise',3.25,.11)
  person('music',.826,9.41,'wave',3.33)
  motes(.816,14,7,6,5,6,80,0xffefd8,.16,'snow')
 }
@@ -231,6 +231,14 @@ export function late(c){
   }
   for(let i=0;i<6;i++)column(set(.237+i*.091,11.88),0,0,rand(4,19),stone)
   person('captain',.517,-10,'run',3.49);march(.37,1,9,0x42546a)
+  const post=set(.532,-10.9,-.07)
+  cone(post,stone,0,-8,0,3.1,3.62,16,12)
+  box(post,marble,0,-.27,0,6.54,.53,14.78)
+  const defence=person('wizard',.544,-9.62,'defend',3.27,-.064,.48)
+  anim.push((v,t)=>{
+   if(v<.372)defence.sample('Guard',t)
+   else defence.sample('Strike',ease(.372,.566,v),true)
+  })
   bird(.544,1);debris(.688,-14.5,8.51,7,0x998777)
  }
  if(id===29)field(c)

@@ -1,3 +1,4 @@
+import {combatSound} from './duel-audio.js'
 // Original location audio. No soundtrack, quoted tunes, dialogue or
 // looping pitched cues. Cues fire on forward crossing once per run.
 import {ease,mix,windowed,raft,spray,stages} from './route.js'
@@ -16,7 +17,7 @@ const beats=[
  '13 wind 31 snow 42 crack 46 slide 54 rumble 69 snow 83 wind',
  '9 water 22 surge 30 rise 38 grind 46 splash 54 door 69 deep 91 step',
  '8 step 19 deep 35 clang 41 stone 49 rumble 54 clash 59 impact 69 step 79 steel 91 deep',
- '9 deep 18 stomp 24 wing 31 stomp 39 fire 45 clash 50 steel 58 crack 62 impact 66 fall 73 deep 85 wind',
+ '9 deep 37 clash 46 steel 57 crack 61 impact 69 fall 74 deep 85 wind',
  '9 leaf 28 harp 48 water 52 cloth 55 rise 80 board',
  '24 board 35 splash 52 wind 61 splash 73 board',
  '33 arrow 42 clash 49 arrow 58 impact',
@@ -61,13 +62,13 @@ export function score(){
   for(let j=0;j<a.length;j+=2)out.push({s:stages[i].start+stages[i].len*Number(a[j])/100,name:a[j+1],pan:rand(-.62,.62)})
   return out
  })
- let ctx,mixBus,noise,bed,wind,current=-1,on=false,muted=false,last=-1
+ let combat,ctx,mixBus,noise,bed,wind,current=-1,on=false,muted=false,last=-1
  const triggered=new Set()
- function gain(){if(ctx)mixBus.gain.setTargetAtTime(on&&!muted?.88:0,ctx.currentTime,.035)}
+ function gain(){if(!on||muted)combat?.stop();if(ctx)mixBus.gain.setTargetAtTime(on&&!muted?.88:0,ctx.currentTime,.035)}
  function init(){
   if(!window.AudioContext)return
   if(ctx){ctx.resume();return}
-  ctx=new AudioContext();mixBus=ctx.createGain();mixBus.connect(ctx.destination);gain()
+  ctx=new AudioContext();mixBus=ctx.createGain();mixBus.connect(ctx.destination);gain();combat=combatSound(ctx,mixBus)
   noise=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate)
   const channel=noise.getChannelData(0)
   for(let j=0;j<channel.length;j++)channel[j]=rand(-1,1)
@@ -118,6 +119,7 @@ export function score(){
  }
  function update(f,speed){
   if(!ctx||!on)return
+  if(!muted)combat.update(f,speed)
   const id=f.seg.id,time=ctx.currentTime
   const wet=raft(id,f.u)||spray(id,f.u)||[9,10,23,25,38].includes(id),cave=[5,13,14,26,31,33].includes(id)
   wind.frequency.setTargetAtTime(wet?1200:cave?119:id===11?571:345,time,.31)
@@ -125,5 +127,5 @@ export function score(){
   if(last>=0&&last<f.s)for(let e of cues)if(e.s>last&&e.s<=f.s&&!triggered.has(e)){triggered.add(e);if(!muted)play(e)}
   last=f.s
  }
- return {init,update,run(v){on=v;gain()},mute(v){muted=v;gain()},reset(s){last=s;triggered.clear()}}
+ return {init,update,run(v){on=v;gain()},mute(v){muted=v;gain()},reset(s){combat?.stop();last=s;triggered.clear()}}
 }

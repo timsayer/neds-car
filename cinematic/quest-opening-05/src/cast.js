@@ -1,3 +1,5 @@
+import {whiteRider} from './white-rider.js'
+import {gandalf} from './gandalf.js'
 import {runnerModel} from './travellers.js'
 import {raceHorse,mantle} from './mount.js'
 import * as T from 'three'
@@ -18,13 +20,18 @@ export function cast(ctx){
   const key=roster[who]||who
   const local=(ctx.id===1||ctx.id===6)&&who!=='bearer'&&who!=='wizard'
   const departing=ctx.id===10&&act==='run'&&!base
-  const p=base??site(u,x,h),body=actor(departing?runnerModel(models,key):local&&models['festive-'+key]||models[key])
+  const white=who==='wizard'&&ctx.id>=19?whiteRider(models.white):null
+  const wizard=white?{body:white.body,sample:(clip,t,normalised=false)=>{
+   const length=models.white.animations.find(a=>a.name===clip).duration
+   white.seek(clip,normalised?Math.min(.99999,t):t%length/length)
+  }}:who==='wizard'?gandalf(models[key]):null
+  const p=base??site(u,x,h),body=wizard?.body??actor(departing?runnerModel(models,key):local&&models['festive-'+key]||models[key])
   p.add(body);body.scale.setScalar(scale)
   body.rotation.y=face??(-Math.sign(x)*.57)
   const bones={}
   body.traverse(j=>{
    if(j.name)bones[j.name]=[j,j.rotation.clone()]
-   if(j.isMesh){j.castShadow=true;j.frustumCulled=true}
+   if(j.isMesh&&!wizard){j.castShadow=true;j.frustumCulled=true}
   })
   const pose=(name,x,y=0,z=0)=>{
    const b=bones[name];if(b)b[0].rotation.set(b[1].x+x,b[1].y+y,b[1].z+z,'YXZ')
@@ -49,11 +56,21 @@ export function cast(ctx){
     box(grip,0xf1c486,0,.068,0,.33,.048,.043);cone(grip,0xe3f3fa,0,.5,0,.068,.01,.82,5)
    }
   }
-  const role={p,body,pose,joint,grip,act}
+  const role={p,body,pose,joint,grip,act,sample:wizard?.sample}
   anim.push((progress,t,dt,cam,s)=>{
    const dist=g.start+u*g.len-s
    if(!base)p.visible=Math.abs(dist)<102
    if(!p.visible)return
+   if(wizard){
+    if(white){
+     if(role.act==='wave')wizard.sample('Greeting',ease(u-.24,u+.038,progress),true)
+     else if(role.act==='raise')wizard.sample('StaffRaise',ease(u-.204,u+.024,progress),true)
+     return
+    }
+    const clip={wave:'Greeting',raise:'StaffRaise',bow:'Read',sit:'Cart',run:'Run'}[role.act]||'Idle'
+    if(![10,11,12,13,14].includes(ctx.id)&&!(ctx.id===1&&role.act==='idle'))wizard.sample(clip,t+phase)
+    return
+   }
    const b=t*4+phase,d=sin(b),bounce=role.act==='dance',running=role.act==='run',wave=role.act==='wave'
    body.position.y=(bounce?.091*Math.abs(sin(b*1.55)):running?.075*Math.abs(sin(t*9+phase)):0)*scale
    pose('Torso',.027*cos(b),.11*sin(b*.52),bounce?.17*d:.037*d)

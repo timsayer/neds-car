@@ -241,17 +241,14 @@ export function birthday(c){
   cone(shell,0xffcf59,0,1.47,0,.26,.01,.47,12)
   for(let y of [.48,1.02])cone(shell,0xf5d8a0,0,y,0,.2,.2,.1)
  }
- const flare=halo(wizard.grip,0xffa020,0,0,0,1.02)
- const torch=group(wizard.grip)
- rod(torch,0x633c1c,[0,-.08,0],[0,.62,.18],.025)
- ball(torch,glow(0xffa000,4),0,.66,.18,.074,.081,.074)
+ const spark=wizard.joint('StaffTip')
+ const flare=halo(spark,0xffbd52,0,0,0,.86)
+ const ember=ball(spark,glow(0xffbd60,4),0,0,0,.045,.05,.045)
  anim.push((u,t)=>{
-  const raise=ease(.549,.573,u)
-  wizard.pose('Head',-.42*raise,.21*sin(t*2))
-  wizard.pose('Torso',.19-.27*raise,-.22*raise)
-  wizard.pose('UpperArmR',-.49-1.92*raise,0,.44+.21*sin(t*4))
-  wizard.pose('ForearmR',-.51+.12*cos(t*4));wizard.pose('UpperArmL',-.4,0,-.81)
-  flare.material.opacity=raise*.8
+  const raise=ease(.549,.573,u),lower=ease(.615,.673,u)
+  wizard.sample('StaffRaise',.45*raise+.18*ease(.573,.615,u)+.37*lower,true,t)
+  flare.material.opacity=raise*(1-lower)*(.8+.16*sin(11*t))
+  ember.visible=raise-lower>.1
  })
  const festoon=group(root),globes=[]
  for(let n=0;n<5;n++){

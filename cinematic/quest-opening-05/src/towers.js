@@ -129,7 +129,13 @@ function fortress(c){
  const burst=flames(site(.638,g.side*12),0,0,0,2.37)
  anim.push(v=>burst.visible=v>.505)
  arch(.123,0x8c8171,15,false);passage(.822,.924,0x5a514c,11)
- horse(.966,9.3,2.22,'rider',PI);horse(.948,-10.82,2.05,'rider',PI)
+ const relief=person('wizard',.973,-9.13,'relief',3.3,-.14,.27)
+ anim.push((v,t)=>{
+  const q=ease(.846,.988,v),f=at(g,.995-.05*q,-9.13,-.14)
+  relief.p.position.set(f.x,f.y,f.z)
+  relief.sample('Run',(q*.05*g.len/3.71)%1,true,t)
+ })
+ horse(.966,9.3,2.22,'rider',PI);horse(.948,-14.82,2.05,'rider',PI)
 }
 function flood(c){
  const {g,stat,root,set,site,center,arch,tower,ent,anim,person,lamp,forge,motes,rand,beacon,flames,debris}=c
@@ -181,6 +187,21 @@ export function middle(c){
    ent(.332+.132*j,k*18.6,1.06+j*.117)
    for(let l=0;l<3;l++){const q=at(g,.36+j*.126,k*(26+l*4));oak(stat,q.x,q.y,q.z,1.26,l,0xb09e64)}
   }
+  // The first white silhouette is revealed by the trees, after the Ents.
+  const returning=person('wizard',.754,-10.3,'reveal',3.21,0,.34)
+  const glade=set(.755,-12.28)
+  box(glade,0x545039,0,-1.24,0,8.92,2.26,19)
+  for(let k of sides)for(let j=0;j<5;j++)ball(glade,0x62614a,-2+j*1.24,-.39,k*8.73,.81,.72,1.16,6)
+  const dawn=halo(returning.p,0xfff9ca,0,3,-1.1,16,.72)
+  motes(.754,-11,0,4,8,9,91,0xfff2cf,.38,'leaf')
+  anim.push((v,t)=>{
+   const approach=ease(.47,.602,v),f=at(g,.771-.021*approach,-10.3,-.11)
+   returning.p.position.set(f.x,f.y,f.z)
+   returning.body.rotation.y=.14+.79*ease(.59,.731,v)
+   if(v<.602)returning.sample('Walk',(approach*.021*g.len/2.72)%1,true)
+   else returning.sample('StaffRaise',ease(.602,.772,v),true,t)
+   dawn.material.opacity=.86*windowed(v,.645,.696,.067)
+  })
   motes(.54,0,.8,28,78,13,130,0xffca56,.16,'fire')
  }
  if(id===20){
@@ -195,9 +216,10 @@ export function middle(c){
    cone(hall,gold,3.7*i,5,13,.61,.55,12);box(hall,0x8b3328,i*3.62,5,12.67,2.88,9,.23)
   }
   for(let i=0;i<5;i++)standard(.27+i*.108,-g.side*10.41,0x184c31)
-  const king=person('king',.545,g.side*11,'kneel',3.76)
+  const king=person('king',.54,g.side*9,'kneel',3.76,-.14)
   person('lady',.561,g.side*11,'wave',3.56)
-  const wiz=person('wizard',.529,g.side*11,'raise',3.91)
+  const wiz=person('wizard',.527,g.side*14,'restore',3.33,-.78,-1.98)
+  anim.push((u,t)=>wiz.sample('StaffRaise',ease(.313,.573,u),true,t))
   const aura=halo(wiz.p,0xfff0cb,0,4,0,12)
   anim.push(u=>{king.act=u<.443?'kneel':'raise';aura.material.opacity=.72*windowed(u,.407,.469,.047)})
   house(.873,17,19,8,0xa7854d,0xd9a348);horse(.901,-11,2.16,'rider')

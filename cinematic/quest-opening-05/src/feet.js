@@ -7,9 +7,10 @@ function samples(mesh){
  if(contacts.has(g))return contacts.get(g)
  const {position:p,skinIndex:j}=g.attributes,feet=[]
  mesh.skeleton.bones.forEach((bone,index)=>{
-  if(!bone.name.startsWith('Shin'))return
+  if(!bone.name.startsWith(mesh.skeleton.bones.some(j=>j.name==='FootL')?'Foot':'Shin'))return
   const pts=[]
   for(let i=0;i<p.count;i++)if(j.getX(i)===index)pts.push(new T.Vector3().fromBufferAttribute(p,i))
+  if(!pts.length)return
   const row=new Set()
   for(let a=-1.2;a<1.25;a+=.17)for(let k of [-.19,.19]){
    const h=q=>q.y*Math.cos(a)+q.z*Math.sin(a)+k*q.x
@@ -23,7 +24,7 @@ function samples(mesh){
 export function plantFeet(person,hop=0){
  const {body,p}=person
  const mesh=body.children.find(o=>o.isSkinnedMesh)
- if(!mesh)return
+ if(!mesh||body.userData.gandalfMotion?.startsWith('Run'))return
  const feet=samples(mesh)
  if(!feet.length)return
  body.position.y=0

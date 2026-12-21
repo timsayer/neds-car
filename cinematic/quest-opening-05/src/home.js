@@ -27,7 +27,7 @@ export function home(c){
   for(let i=0;i<4;i++)box(court,i%2?gold:marble,0,i*.51,0,11.6-i*.66,.54,21-i*.81)
   tower(court,13,0,38,6.8,pale,0x537384)
   person('king',.658,12.16,'wave',4.41,1.83);person('lady',.681,12.16,'wave',4.28,1.83)
-  person('wizard',.693,14.46,'raise',4.15,1.83)
+  person('wizard',.693,14.46,'raise',3.41,1.83)
   party(.738,-1,4,'bow',3.1)
   motes(.614,0,2,24,55,19,226,0xffde71,.21,'snow')
  }

@@ -56,8 +56,8 @@ export function halls(c){
   const kneel=windowed(v,.428,.49,.041),turn=ease(.476,.539,v)
   mourner.pose('ThighR',-1.39*kneel);mourner.pose('ShinR',1.56*kneel)
   mourner.pose('Torso',.64*kneel);mourner.body.position.y=-1.05*kneel
-  reader.body.rotation.y=.43-2.2*turn;reader.pose('Torso',.41*(1-turn))
-  reader.pose('UpperArmR',-.61-1.91*turn)
+  reader.body.rotation.y=.43-2.2*turn;if(v<.455)reader.sample('Read',1-ease(.455,.31,v)*.5,true)
+  else reader.sample('DrawSword',.555*ease(.455,.57,v),true)
  })
  for(let j=0;j<16;j++){
   const a=TAU*j/16
@@ -75,6 +75,16 @@ export function halls(c){
  march(.59,-1,9);march(.68,1,8)
  c.debris(.62,-13,6,5,0x857660,.532)
  motes(.526,16,.37,6,7,19,78,0xffd996,.29,'leaf')
+ // He has left the tomb before the armed runner reaches the exit.
+ const escort=person('wizard',.804,-9.76,'run',3.1,0,PI)
+ anim.push((v,t)=>{
+  reader.p.visible=v<.671
+  escort.p.visible=v>=.671&&v<.928
+  const q=ease(.66,.938,v),f=at(g,.754+.098*q,-9.76,.02)
+  escort.p.position.set(f.x,f.y,f.z);escort.p.rotation.y=f.yaw
+  escort.sample('RunSword',.098*q*g.len/(1.034*3.1),true,t)
+ })
+ for(let j=0;j<14;j++)box(set(.753+j*.008,-10.06),ash,0,-1.22,0,5.1,2.44,4.42)
  arch(.068,ash,18);passage(.212,.252,ash,15)
  arch(.834,carving,18);passage(.866,.998,0x362c38,13,false,0xff662c)
 }

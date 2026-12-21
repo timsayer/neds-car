@@ -181,6 +181,18 @@ function council(c){
    const rise=ease(.452+i*.004,.482+i*.004,v)
    r.act=rise>.64?'idle':'sit'
    r.p.position.set(x-1.63*rise*sin(a),0,z-1.63*rise*cos(a))
+   if(r.sample){
+    r.sample('Idle',t)
+    r.pose('Torso',.14*offer-.17*rise)
+    r.pose('Head',.21*step-.22*rise,.24*cos(i+5*pledge))
+    for(const side of ['L','R']){
+     r.pose('Thigh'+side,-1.1*(1-rise))
+     r.pose('Shin'+side,1.12*(1-rise))
+     r.pose('Hem'+side,1.12*(1-rise))
+    }
+    r.body.position.y=(height-.68*r.body.scale.y)*(1-rise)
+    continue
+   }
    r.pose('Torso',.34*offer-.38*rise)
    r.pose('Head',.26*step-.43*rise,.32*cos(i+5*pledge))
    for(const limb of ['L','R']){
@@ -265,7 +277,10 @@ export function valley(c){
    const f=at(c.g,station,k*(9.48+.76*sin(i*3.35+t*.62)),.505)
    fig.p.position.set(f.x,f.y,f.z);fig.p.rotation.y=f.yaw
    fig.p.visible=v>.632&&v<.997
-   if(fig.p.visible)animate(t,v-station)
+   if(fig.p.visible){
+    if(fig.sample)fig.sample('Run',.062*ease(.699,1,v)*c.g.len/(1.034*fig.body.scale.x),true,t)
+    animate(t,v-station)
+   }
   }
  })
  c.motes(.512,3,1,19,23,12,83,0xf5aa31,.16,'leaf')

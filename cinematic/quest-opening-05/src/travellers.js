@@ -93,6 +93,12 @@ function locks(head,back){
  }
 }
 export function outfit(fig,i,k){
+ if(fig.sample)return (t,progress)=>{
+  const look=windowed(progress,-.053,.012,.032)
+  fig.body.rotation.y=PI+.34*k*look
+  fig.joint('Head').rotation.y+=k*.38*look
+  // The running clip includes a flight phase. Keep the animated root height.
+ }
  const wizard=i===5,torso=fig.joint('Torso'),head=fig.joint('Head')
  const parts=[mantle(torso,i,wizard)],trim=group(torso)
  ball(trim,dyes[i],0,.215,-.092,.269,.098,.131,15)

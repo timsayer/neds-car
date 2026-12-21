@@ -1,3 +1,4 @@
+import {rig} from './approved.js'
 import {loadScenery} from './scenery.js'
 import {titleSequence} from './titles.js'
 const titles=titleSequence()
@@ -75,14 +76,23 @@ function reduce(){
 $('reduce').onclick=()=>{reduced=!reduced;reduce()};reduce()
 const audio=sound(),motion=fitScreen(newMotion(),mobile,screenChanged),river=brookAmbience(),keys={},pressed={},foam=sprayFX(scene)
 const maps={},models={},fleet=[]
+let monster
+function loadBalrog(){
+ return monster??=rig(gltf,'balrog-v2',14).then(asset=>models.balrog=asset).catch(e=>{monster=null;throw e})
+}
 async function loadWorld(){
- const names=['rowan','iris','hill-home','grey-wanderer','cart','birthday-host','young-traveller','gardener','lantern-keeper','fiddler','pavilion','banquet']
- const [grass,gn,dirt,dn,wood,wn,stone,sn,hdr,...figures]=await Promise.all([
+ const needBridge=testing||(last>stages[13].start&&+starts.value>=11&&+starts.value<=14)
+ const cast=Promise.all([rig(gltf,'grey-v2',11),rig(gltf,'white-v1',9),needBridge?loadBalrog():null])
+ const names=['rowan','iris','hill-home','cart','birthday-host','young-traveller','gardener','lantern-keeper','fiddler','pavilion','banquet']
+ const [[grey,white],[grass,gn,dirt,dn,wood,wn,stone,sn,hdr,...figures]]=await Promise.all([cast,Promise.all([
  tex('grass-color',true),tex('grass-normal',false),tex('road-color',true),tex('road-normal',false),tex('wood-color',true),tex('wood-normal',false),
- tex('stone-color',true),tex('stone-normal',false),loadScenery('tex/sky.hdr',url=>new RGBELoader(mgr).loadAsync(url)), ...names.map(name=>loadScenery('models/'+name+'.glb',url=>gltf.loadAsync(url)))])
+ tex('stone-color',true),tex('stone-normal',false),loadScenery('tex/sky.hdr',url=>new RGBELoader(mgr).loadAsync(url)), ...names.map(name=>loadScenery('models/'+name+'.glb',url=>gltf.loadAsync(url)))])])
+ models['grey-wanderer']=grey.scene
+ models.white=white
  Object.assign(maps,{grass,gn,dirt,dn,wood,wn,stone,sn})
  for(const [i,m] of figures.entries()){
   models[names[i]]=m.scene
+ 
   if(['hill-home','cart','banquet','pavilion'].includes(names[i]))m.scene.traverse(o=>{
    if(!o.isMesh)return
    o.castShadow=o.receiveShadow=true
@@ -123,7 +133,7 @@ const tireShadow=new THREE.Mesh(new THREE.PlaneGeometry(1.63,2.05).rotateX(-Math
 const starts=$('start'),dest=$('dest')
 for(const g of stages)starts.add(new Option(String(g.id).padStart(2,'0')+' · '+g.title,g.id))
 starts.value=String(clamp(Math.floor(+params.get('stage')||1),1,39))
-if(['0','6','10','14','17','33','39'].includes(params.get('finish')))dest.value=params.get('finish')
+if(['0','6','10','14','17','20','33','39'].includes(params.get('finish')))dest.value=params.get('finish')
 function select(){
  if(starts.value==='dragon'){
   for(const o of dest.options)o.disabled=o.value!=='0'
@@ -131,7 +141,7 @@ function select(){
  }
  let start=stages[+starts.value-1]
  for(const o of dest.options)o.disabled=o.value!=='0'&&+o.value<start.id
- if(dest.value!=='0'&&start.id>+dest.value)dest.value=String([10,17,33,39].find(id=>id>=start.id))
+ if(dest.value!=='0'&&start.id>+dest.value)dest.value=String([10,17,20,33,39].find(id=>id>=start.id))
  first=start.start;last=dest.value==='0'?start.end:stages[+dest.value-1].end
 }
 if(params.get('scene')==='dragon'){
@@ -140,7 +150,7 @@ if(params.get('scene')==='dragon'){
 }
 starts.onchange=dest.onchange=()=>{select();if(ready)update(0)}
 function setState(s){
- state=s;document.body.dataset.state=s;river.run(s==='drive');ambience.run(s==='drive')
+ state=s;document.body.dataset.state=s;river.run(s==='drive');ambience.run(s==='drive'&&!motion.portrait())
  if(!testing)audio.update(s==='drive',q,false,false,.31)
  $('overlay').hidden=s!=='paused';$('home').hidden=s!=='home';$('finish').hidden=s!=='finished'
  $('rotate').hidden=!(mobile&&s!=='home'&&innerHeight>innerWidth)
@@ -154,6 +164,7 @@ function screenChanged(portrait){
  acc=0;prev=performance.now()
  if(state==='drive'&&countdown>0){countdown=3;beat=''}
  $('rotate').hidden=!portrait||state==='home'
+ ambience.run(state==='drive'&&!portrait)
  if(portrait&&!testing)audio.update(false,q,false,false,0)
 }
 function clearKeys(){for(let k in keys)keys[k]=false;for(let k in pressed){pressed[k]=false;$(k).classList.remove('down')}}
@@ -167,8 +178,14 @@ function restart(spectator=watch){
 }
 function drive(view){
  if(!ready)return
- if(!testing){audio.init();river.init();ambience.init()}
+ if(!testing||params.has('audioTest')){audio.init();river.init();ambience.init()}
  if(mobile&&!tiltOn&&!view&&(!testing||params.has('autoTilt')))tilt()
+ if(last>stages[13].start&&+starts.value>=12&&+starts.value<=14&&!models.balrog){
+  ready=false;$('loading').classList.remove('done')
+  loadBalrog().then(()=>{ready=true;$('loading').classList.add('done');restart(view);prev=performance.now()})
+   .catch(e=>window.launchError(e.message))
+  return
+ }
  restart(view)
 }
 $('drive').onclick=()=>drive(false);$('watch').onclick=()=>drive(true)
@@ -281,6 +298,21 @@ function update(dt){
  film(s,x,f,q.air,dt)
  titles(s,id,countdown,state==='drive'&&!keys.r&&!pressed.rear,reduced)
  const moving=menu||state==='drive'&&!countdown&&!motion.portrait()
+ // Stream the cavern during the preceding leg. For a direct selection
+ // from the menu wait for the model before constructing that chapter.
+ if(id>=10&&id<=14&&last>stages[13].start&&!models.balrog){
+  if(!monster)loadBalrog().catch(e=>{if(ready&&last>stages[13].start){ready=false;window.launchError(e.message)}})
+  if(id===14){
+   // Keep the race clock still if a slow connection reaches the entrance
+   // before the actor. A new menu selection can still start another leg.
+   if(!menu){
+    ready=false;$('loading').classList.remove('done')
+    monster.then(()=>{prev=performance.now();ready=true;$('loading').classList.add('done')})
+     .catch(e=>window.launchError(e.message))
+   }
+   return
+  }
+ }
  world.update(s,menu?menuT:elapsed,moving?dt:0,camera,menu?[]:cars)
  for(let i=0;i<fleet.length;i++){
   const {nativeGroup,kart,tireShadow,boat}=fleet[i],c=cars[i]
@@ -303,7 +335,7 @@ function update(dt){
   startLights();minimap(s);$('timepiece').textContent=clock(elapsed)
   if(!reduced&&spray(id,f.u))splash=.9;else splash=Math.max(0,splash-dt*.82)
   $('droplets').style.opacity=splash;$('droplets').style.transform='translateY('+(1-splash)*5+'%)'
-  if(!testing&&moving){
+  if((!testing||params.has('audioTest'))&&moving){
    ambience.update(f,q.speed);audio.update(true,q,[11,13,14,21,33].includes(id),false,.31-.042*inside(s))
    river.update(spray(id,f.u)?.85:raft(id,f.u)?.827:0,true)
   }
@@ -348,6 +380,11 @@ loadWorld().then(()=>{
   seek(id,u=.42){const g=stages[id-1];q.s=g.start+u*g.len;q.speed=g.len/g.seconds;elapsed=g.seconds*u;countdown=0;update(.016);render(.016);return this.state},
   advance(dt,draw=true){simulate(dt);if(draw){update(dt);render(dt)}return this.state},
   test(id,progress){for(let v of fleet)v.nativeGroup.visible=false;return clearance(id,scene,world,camera,progress)},
+  cast(){
+   const actors=[]
+   scene.traverseVisible(o=>{if(o.userData.workshop)actors.push([o.userData.workshop,o.userData.gandalfMotion||o.userData.action])})
+   return actors
+  },
   sizes(){return Object.entries(models).map(([k,m])=>[k,new THREE.Box3().setFromObject(m).getSize(v()).toArray()])}
  }
 }).catch(e=>{ready=false;console.error(e);window.launchError(e?.message)})

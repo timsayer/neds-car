@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {hillocks,blend,atS,groundHeight,station,roadDist,pondDistance,P0,SCALE} from './route.js';
-import {actor} from '../actors.js'
+import {gandalf} from '../gandalf.js'
 import {RiderEncounter} from '../riders.js';
 const V=(...p)=>new T.Vector3(...p),PI=Math.PI;
 export function buildVillage(env){
@@ -182,11 +182,9 @@ export function buildVillage(env){
    bulb(wh,metals,0,0,0,.14,.14,.19);wheels.push(wh)}
  }
  box(1.93,.19,2.67,brown,0,.91,-.16,wagon);box(1.88,.6,.13,brown,0,1.24,-1.43,wagon);box(1.74,.29,.65,green,0,1.35,.5,wagon);
- const wizard=actor(characterModels['grey-wanderer']);wizard.scale.setScalar(1.78);wizard.position.set(0,.69,.53);wagon.add(wizard);
- for(let side of ['L','R']){wizard.getObjectByName('Thigh'+side).rotation.x-=1.22;wizard.getObjectByName('Shin'+side).rotation.x+=1.25;wizard.getObjectByName('UpperArm'+side).rotation.x-=.52}
- wizard.getObjectByName('HandR').rotation.x+=.45;
- const salute=wizard.getObjectByName('UpperArmR'),hand=wizard.getObjectByName('ForearmR'),restArm=salute.rotation.clone()
- const nod=wizard.getObjectByName('Head'),rest=nod.rotation.clone();
+ const {body:wizard,sample}=gandalf(characterModels['grey-wanderer'])
+ wizard.scale.setScalar(1.78);wizard.position.set(0,.575,.59);wagon.add(wizard)
+ const nod=wizard.getObjectByName('Head')
  for(let j=0;j<11;j++){let x=(j%2?-1:1)*(.43+.09*(j%5)),y=1.25+.17*(j%5),z=-.43-.15*(j%6);
  const tube=group(V(x,y,z),0,wagon);tube.rotation.z=-x*.55;
  mesh(new T.CylinderGeometry(.097,.102,1.17,10),[red,blue,ochre][j%3],0,.5,0,tube);
@@ -237,10 +235,9 @@ export function buildVillage(env){
    stars.instanceMatrix.needsUpdate=true
   }
   cartLight.intensity=14+12*kindle
-  const wave=blend(18,43,s)*(1-blend(76,91,s))
-  salute.rotation.x=restArm.x-.46*wave;salute.rotation.z=restArm.z-wave*1.88
-  hand.rotation.z=-wave*(.67+.54*Math.sin(8*t))
-  nod.rotation.y=rest.y-.36-.84*blend(56,91,s)+.11*Math.sin(t*1.8);nod.rotation.x=rest.x+.055*Math.sin(t*5.2);
+  sample('Cart',blend(14,96,s),true)
+  nod.rotation.y-=.12+.37*blend(56,91,s)+.055*Math.sin(t*1.8)
+  nod.rotation.x+=.035*Math.sin(t*5.2)
   for(const w of wheels)w.rotation.z=-t*3.5;horse.body.position.y=.024*Math.sin(t*11.3);
   for(const {hip,knee,phase} of horse.legs){const a=t*5.7+phase;hip.rotation.x=.39*Math.sin(a);knee.rotation.x=.5*Math.max(0,Math.cos(a))}
   horse.head.rotation.x=.086*Math.sin(t*5.7);horse.tail.rotation.z=.17*Math.sin(t*2.7)

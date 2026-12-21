@@ -6,6 +6,7 @@ export function openingCast(models){
  if(prepared.has(models))return prepared.get(models)
  const out={...models}
  for(const [i,name] of ['birthday-host','grey-wanderer','young-traveller','gardener','fiddler','lantern-keeper'].entries()){
+  if(name==='grey-wanderer')continue // The scan has a complete textured face.
   const model=out[name]=models[name].clone(true),head=model.getObjectByName('Head')
   const wizard=i===1,y=wizard?.139:.126,z=wizard?.178:.162
   for(const k of [-1,1]){

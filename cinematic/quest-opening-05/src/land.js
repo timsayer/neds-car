@@ -192,7 +192,8 @@ export function landscape(ctx){
    let p=frame(s,k*x)
    if(clearance(p.x,p.z)<(forest?17:14.9)||id===17&&k<0&&u>.7)continue
    const size=rand(.62,forest?1.56:1.27)*(id===15?1.7:1),i=j%3
-   const key=i+'-'+floor((s-start)/85)
+   // Keep the far verge out of a close-up's draw list when it is behind the camera.
+   const key=i+'-'+floor((s-start)/85)+'-'+k
    if(clearance(p.x,p.z)<Math.min(26,7.3+size*10.9))continue
    if(!forestCells.has(key))forestCells.set(key,[i,[],[]])
    const [,tr,le]=forestCells.get(key),a=[p.x,p.y-1.53,p.z,size,size*(forest?1.31:1),size,0xffffff,j]

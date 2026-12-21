@@ -33,6 +33,12 @@ export function pass(c){
    const f=at(g,u+.055*run-.07*back,-9-.26*cos(i*5),-.13)
    fig.p.position.set(f.x,f.y,f.z);fig.p.rotation.y=f.yaw
    fig.body.rotation.y=PI*(1-turn)
+   if(fig.sample){
+    // Match the stride to distance in the scene on both sides of the turn.
+    const distance=(.055*run+.07*back)*g.len
+    fig.sample('Run',distance/(1.034*fig.body.scale.x),true,t)
+    return
+   }
    fig.pose('Torso',.38-.22*turn,0,.066*cos(t*6+i))
    fig.pose('UpperArmL',-1.73,0,-.31)
    plantFeet(fig,.029*Math.abs(sin(t*8+i)))
@@ -136,7 +142,7 @@ export function west(c){
  const moon=site(.541,51,38)
  ball(moon,glow(0xf1f8fe,2),0,0,0,5.2,5.2,5.2,28);halo(moon,0xdcefff,0,0,0,29,.61)
  const reader=person('wizard',.501,-9.54,'idle',3.53,-.21,.75)
- anim.push(v=>{reader.pose('UpperArmR',-2.36*ease(.198,.331,v)+1.72*ease(.4,.494,v));reader.pose('Head',-.31)})
+ anim.push(v=>{reader.sample('StaffRaise',ease(.19,.53,v),true,v*12)})
  party(.463,-1,3,'idle')
  const creature=site(.432,26,-1.8)
  const head=group(creature)

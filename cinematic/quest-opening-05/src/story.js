@@ -6,7 +6,7 @@ import {story} from './chapters.js'
 export function show(scene,maps,models){
  country(scene,maps);const loaded=new Map()
  const build=id=>{
-  if(!id||id>39||loaded.has(id))return
+  if(!id||id>39||loaded.has(id)||(id===14&&!models.balrog))return
   const g=stages[id-1],root=group(scene),stat=group(root),anim=[],rand=random(4041*id)
   const site=(u,x=0,h=0,parent=root)=>anchor(parent,g.start+u*g.len,x,h)
   const ctx={id,g,root,stat,rand,site,anim,maps,models}
