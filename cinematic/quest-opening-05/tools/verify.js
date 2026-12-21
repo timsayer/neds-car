@@ -1,3 +1,4 @@
+import {bridgeView} from '../src/director.js'
 import {junctions} from '../src/heritage/route.js'
 import {door,back,gap,table,clearanceX,clearanceZ,inn,rearGate,party as onGreen,deckHalfLength,deckHalfWidth,limit} from '../src/opening.js'
 import assert from 'node:assert/strict'
@@ -171,3 +172,26 @@ for(let level=0;level<4;level++)for(const size of [0,2,4,6,8]){
  assert.ok(order(cars).every((c,i,all)=>!i||c.done>=all[i-1].done))
 }
 console.log('20 grid and driving mode combinations finished through Rivendell')
+
+// Check the playable Fellowship ending from the new direct start.
+for(let level=0;level<4;level++)for(const size of [0,2,4,6,8]){
+ const first=stages[10].start,last=stages[16].end,cars=grid(first,size),driver=cars[0]
+ let moria=0,river=0,duel=0
+ const reached=new Set()
+ for(let t=0;t<150&&cars.some(c=>c.done===null);t+=step){
+  if(driver.done===null){
+   const {seg:{id},u}=frame(driver.s)
+   reached.add(id)
+   if(id>=12&&id<=14)moria+=step
+   if(id===14&&bridgeView(u)>.5)duel+=step
+   if(raft(id,u))river+=step
+  }
+  tick(cars,null,level,t,first,last)
+ }
+ assert.deepEqual([...reached],[11,12,13,14,15,16,17])
+ assert.ok(cars.every(c=>c.done&&c.s===last))
+ if(level===0)assert.ok(moria>49&&moria<54)
+ assert.ok(duel>10&&duel<15)
+ assert.ok(river>5&&river<10.5)
+}
+console.log('All 20 fields finished Caradhras to Amon Hen with timed bridge and river sections')

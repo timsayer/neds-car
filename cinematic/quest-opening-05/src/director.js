@@ -14,7 +14,7 @@ const cues={
  8:[[.668,.786,.183,1.04,-5,.078]],
  9:[[.262,.511,0,.51,-12,.075],[.47,.512,.25,.15,0,.046]],
  10:[[.108,.216,.09,3.6,4,.066],[.759,.821,-.18,1.5,-4,.053],[.87,.903,.221,1.53,-5,.036]],11:[[.406,.567,.19,2.06,4,.084]],
- 12:[[.246,.419,.178,2,6,.094]],13:[[.369,.499,.375,.86,3,.072],[.562,.596,-.22,1.6,7,.047]],
+ 12:[[.165,.25,.315,1.32,0,.059]],13:[[.369,.499,.375,.86,3,.072],[.562,.596,-.22,1.6,7,.047]],
  14:[[.153,.278,-.52,2,4,.068],[.361,.496,-.813,2,8,.047],[.582,.715,-1.035,2.35,11,.052]],
  15:[[.428,.608,-.39,.48,1,.089]],16:[[.211,.46,0,3.36,11,.09]],
  17:[[.356,.559,-.364,.81,0,.098]],18:[[.354,.521,-.281,0,2,.069]],
@@ -44,12 +44,36 @@ export function direct(f){
 // the action, then release the look before the car pulls alongside it.
 const focus={
  // event station, offset, lift, begin, hold until, feather, lens
+ 11:[.637,11.2,4.5,.426,.577,.055,59],
+ 12:[.559,0,7.8,.272,.457,.058,51],
+ 13:[.527,18.1,2.35,.399,.511,.056,54],
+ 15:[.612,-12.1,2.33,.437,.583,.068,49],
+ 17:[.58,-11.3,2.12,.394,.563,.065,50],
  7:[.491,15.52,2.69,.337,.482,.058,44],
  8:[.456,-16.8,5.31,.269,.419,.076,65],
  10:[.514,-18.8,2.86,.368,.51,.081,48]
 }
 export function compose(cam,target,f,x,side,forward){
- const key=focus[f.seg.id]
+ const id=f.seg.id
+ if(id===14){
+  // Aim into the same span from the rising balcony, high overlook and
+  // falling gallery. Return the sightline to the road inside each tunnel.
+  const u=f.u,w=bridgeView(u)
+  if(!w)return
+  const origin=side.clone().multiplyScalar(x).add({x:f.x,y:f.y,z:f.z})
+  const centre=f.seg.centre
+  const line=side.clone().set(centre.x,centre.y+11,centre.z-7).sub(origin)
+  const bearing=clamp(Math.atan2(line.dot(side),line.dot(forward)),-1.28,1.28)
+  const ray=forward.clone().multiplyScalar(Math.cos(bearing)).addScaledVector(side,Math.sin(bearing))
+  const back=origin.clone().addScaledVector(ray,-12.8)
+  back.y+=5.4+1.1*windowed(u,.58,.74,.07)
+  const aim=origin.clone().addScaledVector(ray,18)
+  aim.y+=3.2+line.y*.23-2.51*ease(.625,.711,u)
+  cam.position.lerp(back,w);target.lerp(aim,w)
+  cam.fov=mix(cam.fov,55+3*ease(.628,.733,u),w)
+  return
+ }
+ const key=id===13&&f.u>.556?[.627,-17.2,4.9,.573,.61,.017,57]:id===17&&f.u>.658?[.881,-15,1.73,.749,.873,.071,53]:focus[id]
  if(!key)return
  const [station,offset,h,a,b,feather,fov]=key,w=windowed(f.u,a,b,feather)
  if(!w)return
@@ -63,4 +87,8 @@ export function compose(cam,target,f,x,side,forward){
  const ahead=origin.clone().addScaledVector(ray,13)
  ahead.y+=mix(2.34,goal.y-f.y-.48,clamp(13/line.length()))
  cam.position.lerp(behind,w);target.lerp(ahead,w);cam.fov=mix(cam.fov,fov,w)
+}
+
+export function bridgeView(u){
+ return windowed(u,.158,.27,.037)+windowed(u,.369,.494,.034)+windowed(u,.588,.736,.046)
 }

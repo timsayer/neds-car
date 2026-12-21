@@ -69,6 +69,13 @@ export function landscape(ctx){
   stone:solid(0xb8abb0,{map:maps.stone,normalMap:maps.sn,vertexColors:true,side:T.DoubleSide}),
   wood:solid(0xd9ac88,{map:maps.wood,normalMap:maps.wn,vertexColors:true,side:T.DoubleSide})
  }
+ if(id===11){
+  // Snow fills the grooves in the road. Tyres expose compacted blue ice.
+  const snow=solid(0xe2efff,{normalMap:maps.gn,side:T.DoubleSide})
+  snow.normalScale.set(.155,.155);mats.ground=snow
+  mats.track=solid(0xd9eafa,{vertexColors:true,normalMap:maps.dn,side:T.DoubleSide})
+  mats.track.normalScale.set(.27,.27)
+ }
  const turf=group(root),batches={}
  function stripe(s0,s1,lefts,coords,mat,shade,uvScale=5){
   const batch=batches[mat]??={pos:[],ix:[],uv:[],col:[]}, {pos,ix,uv,col}=batch,N=lefts.length,k=pos.length/3
@@ -92,7 +99,13 @@ export function landscape(ctx){
   const bridge=raised||kind&&abs(s-g.b)<32||[6,10,12,13,21,24,26,27,35].includes(id)
   const walkway=id===2?u>.275&&u<.809:id===16&&u>.17&&u<.82
   const mat=walkway||raised&&timber.includes(id)?'wood':id===1&&s>=door-1&&s<=back?'wood':id===1&&mud(s)>.5?'loam':id===1&&party(s)>.1?'green':bridge?'stone':'track'
-  if(mat==='loam'){
+  if(id===11){
+   const lanes=Array.from({length:65},(_,j)=>(j-32)*.2375)
+   stripe(s,t,lanes,(x,a)=>.16*ease(6.48,7.6,abs(x)),mat,(x,a)=>{
+    const off=abs(abs(x+.22*sin(a*.12)+.09*cos(a*.33))-3.13)
+    return .86+.06*sin(x*16+a*.095)+.05*cos(a*.39+x*2)-.31*ease(.39,.07,abs(off-.93))
+   },5)
+  }else if(mat==='loam'){
    if(mud(s-2)<=.5){
     let finish=t
     while(mud(finish)>.5)finish+=2
@@ -103,6 +116,7 @@ export function landscape(ctx){
   }
   if(id!==1&&!raised&&!walkway&&!trench(s,g)&&!water(id,u)){
    for(const k of [-1,1]){
+    if(id===17&&k<0&&u>.69){stripe(s,t,[-7,-8,-9,-11],x=>-.12-.41*(abs(x)-7),"ground",()=>1,8);continue}
     if(id===29)stripe(s,t,[6.95,8,10,14,18,21,25,29,36,47].map(n=>k*n),(x,a)=>-.13-.9*ease(29,47,abs(x))+.055*sin(a*.5+x),'ground',()=>1,8)
     else stripe(s,t,[6.95,8,10,14,20].map(n=>k*n),(x,a)=>-.18-Math.max(0,abs(x)-9)*.19+.12*sin(a*.5+x), 'ground',()=>1,8)
    }
@@ -145,7 +159,7 @@ export function landscape(ctx){
    const mount=[8,9,10,11,12,14,16,18,21,24,25,26,27,30,31,32,33,34,36].includes(id)
    if(id===38&&k===1||id===14)continue
    const offset=mount?rand(47,77):rand(55,99),p=frame(s,k*offset)
-   if(nearRoad(p.x,p.z,offset*.68+15))continue
+   if(nearRoad(p.x,p.z,offset*.68+15)||id===12&&k>0||id===13)continue
    const h=mount?rand(24,69):rand(10,34)
    const rockHue=id===11?0xe0edf6:dark.includes(id)?0x4a4142:0x8c8176
    ranges.push([p.x,p.y-h*.45-9,p.z,offset*.59,h*1.43,rand(19,36),mount?rockHue:tint,rand(0,6)])
@@ -154,7 +168,7 @@ export function landscape(ctx){
  }
  for(let i=0;i<len*(leafy?10:1.9);i++){
   const k=i%2?1:-1,s=rand(start,g.end),u=(s-start)/len,x=rand(7.83,14.8),p=frame(s,k*x)
-  if(id===10&&u>.79&&u<.95||deck(s,g)||trench(s,g)||water(id,u)||id===14||kind&&s>g.a+38&&s<g.b+21&&id!==4||id===4&&u>.51&&u<.84)continue
+  if(id===12&&u<.58||id===13||id===15&&u>.41&&u<.74||id===17&&u>.33||id===10&&u>.79&&u<.95||deck(s,g)||trench(s,g)||water(id,u)||id===14||kind&&s>g.a+38&&s<g.b+21&&id!==4||id===4&&u>.51&&u<.84)continue
   if(x>9.3&&clearance(p.x,p.z)<7.9)continue
   if(id===3&&k>0&&u>.454&&u<.607||id===6&&u>.056||id===4&&k===1&&u>.15&&u<.61)continue
   const h=p.y-.21-(id===29?0:Math.max(0,x-9)*.19)
@@ -176,7 +190,7 @@ export function landscape(ctx){
    if(id===10&&u<.36||id===2&&u>.28&&u<.792||id===8&&x<24||id===38&&k>0||id===6&&x<31||id===9&&u>.26&&u<.76||water(id,u)&&x<26||id===4&&u>.51&&u<.88||id===1&&u>.59&&x<26||id===29&&x<32)continue
    if(g.kind&&s<g.b+48&&s>start+g.lead-65&&k===side)continue
    let p=frame(s,k*x)
-   if(clearance(p.x,p.z)<(forest?17:14.9))continue
+   if(clearance(p.x,p.z)<(forest?17:14.9)||id===17&&k<0&&u>.7)continue
    const size=rand(.62,forest?1.56:1.27)*(id===15?1.7:1),i=j%3
    const key=i+'-'+floor((s-start)/85)
    if(clearance(p.x,p.z)<Math.min(26,7.3+size*10.9))continue
@@ -222,8 +236,8 @@ export function country(scene,maps){
    if(n===10&&d>9)y-=ease(9,24,d)*16
    if(n===6&&d<25)y=Math.min(y,f.y-.94)
    if(n===29)y=mix(f.y-1.4,y,ease(30,44,d))
-   if(n===14||n===33&&d<33||n===13&&d<24||n===28||n===30&&u>.32)y-=27
-   if(water(n,u)||n===12&&u<.6)y-=4.9
+   if(n===14||n===33&&d<33||n===13&&d<43||n===28||n===30&&u>.32)y-=27
+   if(water(n,u)||n===17&&u>.67||n===12&&u<.6)y-=4.9
    if(n===2&&u>.305&&u<.764)y=Math.min(y,f.y-2.64+ease(54,74,d)*27)
    if(d>89)y-=24
    if(n===3&&u>.415&&u<.613&&d<21)y=Math.min(y,f.y-1.1)

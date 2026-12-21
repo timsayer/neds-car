@@ -29,8 +29,8 @@ export function order(cars){
 // Effective rolling resistance. Swells round action, drops on open runs.
 // No timed holds. Tapping, braking, passing and taking the inside line all work.
 const terrain={
- 12:[.29,.49,.7],13:[.45,.61,.74],14:[.21,.79,.72],
- 15:[.43,.69,.69],16:[.26,.73,.79],17:[.36,.59,.68],19:[.5,.71,.8],20:[.39,.57,.78],21:[.33,.56,.77],
+ 11:[.35,.6,.78],12:[.254,.504,.59],13:[.397,.624,.58],14:[.163,.758,.59],
+ 15:[.393,.62,.57],16:[.26,.73,.79],17:[.352,.601,.61],19:[.5,.71,.8],20:[.39,.57,.78],21:[.33,.56,.77],
  22:[.42,.73,.86],24:[.41,.59,.73],25:[.33,.57,.69],26:[.44,.65,.78],27:[.65,.84,.73],29:[.52,.77,.79],
  31:[.39,.61,.63],33:[.57,.78,.63],34:[.38,.59,.8],35:[.49,.7,.62],37:[.44,.66,.8],38:[.46,.73,.68],39:[.52,.82,.73]}
 const pace=(s,mode)=>{
@@ -109,7 +109,7 @@ function advance(c,input,mode,t,start,finish,driver){
  // while the driver is still crossing a slow section.
  const roadSpeed=pace(s+8,mode)
  const rolling=c.id&&s-driver>12?mix(roadSpeed,Math.min(roadSpeed,pace(driver+8,mode)+2),ease(12,33,s-driver)):roadSpeed
- const cruise=rolling*[.999,1.15,1.32,1.47][mode]*effort(c,s-driver)
+ const cruise=rolling*(id===14?mix([.999,1.15,1.32,1.47][mode],1+.045*mode,windowed(f.u,.156,.755,.084)):[.999,1.15,1.32,1.47][mode])*effort(c,s-driver)
  const pull=input.brake?-25:input.reverse?(c.speed>0?-24:-12):input.gas||mode<2?clamp((cruise-c.speed)*2,-17,16):-5.2
  const jump=kind==='jump'&&s>b-39&&s<=b+11
  const floor=jump?clamp((s-b+39)/28)*25:wet?16:input.reverse?-8:0

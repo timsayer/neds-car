@@ -98,6 +98,27 @@ export function waterfall(ctx,u,x,width,height,across=false){
 export function waters(ctx){
  const {g,site,stat,rand}=ctx
  if(g.id===16){
+  // One draw call for the moving wakes of the whole field, including rivals.
+  const wake=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({color:0xb2dfdc,transparent:true,opacity:.7,depthWrite:false}),9*48)
+  wake.frustumCulled=false;wake.userData.weather=true;ctx.root.add(wake)
+  const drop=new T.Object3D()
+  ctx.anim.push((u,t,dt,cam,s,cars)=>{
+   let n=0
+   for(const car of cars){
+    const r=(car.s-g.start)/g.len
+    if(!raft(16,r)||car.speed<1.5||Math.abs(car.s-s)>150)continue
+    for(let i=0;i<24;i++){
+     const a=(t*1.28+i/24)%1,d=1.7+10*a
+     for(const k of [-1,1]){
+      const f=frame(car.s-d,car.x+k*(1.29+a*1.79+.19*Math.sin(21*i)),-.204)
+      drop.position.set(f.x,f.y,f.z);drop.rotation.y=f.yaw-k*.24
+      drop.scale.set(.31,.12,.67).multiplyScalar(1-a*.79)
+      drop.updateMatrix();wake.setMatrixAt(n++,drop.matrix)
+     }
+    }
+   }
+   wake.count=n;wake.instanceMatrix.needsUpdate=true
+  })
   river(ctx,.18,.81,59,0x297888,-.29,0,.67)
   const [a,b]=[.255,.736]
   for(let f of [a,b])for(let k of [-1,1]){

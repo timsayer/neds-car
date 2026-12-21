@@ -123,7 +123,7 @@ const tireShadow=new THREE.Mesh(new THREE.PlaneGeometry(1.63,2.05).rotateX(-Math
 const starts=$('start'),dest=$('dest')
 for(const g of stages)starts.add(new Option(String(g.id).padStart(2,'0')+' · '+g.title,g.id))
 starts.value=String(clamp(Math.floor(+params.get('stage')||1),1,39))
-if(['0','6','10','33','39'].includes(params.get('finish')))dest.value=params.get('finish')
+if(['0','6','10','14','17','33','39'].includes(params.get('finish')))dest.value=params.get('finish')
 function select(){
  if(starts.value==='dragon'){
   for(const o of dest.options)o.disabled=o.value!=='0'
@@ -131,7 +131,7 @@ function select(){
  }
  let start=stages[+starts.value-1]
  for(const o of dest.options)o.disabled=o.value!=='0'&&+o.value<start.id
- if(dest.value!=='0'&&start.id>+dest.value)dest.value='39'
+ if(dest.value!=='0'&&start.id>+dest.value)dest.value=String([10,17,33,39].find(id=>id>=start.id))
  first=start.start;last=dest.value==='0'?start.end:stages[+dest.value-1].end
 }
 if(params.get('scene')==='dragon'){
@@ -184,7 +184,7 @@ function clock(t){return Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0')}
 function finish(){
  const rank=order(cars).indexOf(q)+1
  $('place').textContent=(watch?'AI · ':'')+(rivals?rank+(['','st','nd','rd'][rank]||'th')+' of '+cars.length+' · ':'')+frame(last-.1).seg.title
- let key='ned-opening-05-'+[mode,first,last,rivals].join('-'),best=Infinity
+ let key=(last>stages[9].end?'ned-opening-06-':'ned-opening-05-')+[mode,first,last,rivals].join('-'),best=Infinity
  try{if(!watch){best=Math.min(+localStorage.getItem(key)||Infinity,q.done);localStorage.setItem(key,best)}}catch{}
  $('finish-time').textContent=clock(q.done)+(Number.isFinite(best)?'   •   Best '+clock(best):'')
  setState('finished')

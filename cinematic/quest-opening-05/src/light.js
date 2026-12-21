@@ -22,7 +22,7 @@ function style(f){
  if(id===4)n='woods'
  if(id===5&&u>.44&&u<.84)n='ghost'
  if(id===6&&u<.54)n='dusk'
- if(id===12&&u>.58)n='mine'
+ if(id===12)n=u>.556?'mine':'night'
  if(id===37&&u>.59)n='meadow'
  if(id===7)n='night'
  if(id===8)n=u<.28?'woods':'dawn'

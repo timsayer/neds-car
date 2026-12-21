@@ -60,5 +60,15 @@ with sync_playwright() as pw:
  tap('watch')
  assert page.evaluate('qa.advance(4.3,false);qa.live().watch && qa.live().speed>0')
  print('Landscape Watch AI passed',flush=True)
+ mode='normal'
+ page.goto(base+'?test=1&stage=11&finish=17&rivals=8',wait_until='domcontentloaded')
+ check_menu()
+ assert [page.locator('#'+i).input_value() for i in ['start','dest','rivals']]==['11','17','8']
+ tap('watch')
+ run=page.evaluate('qa.walk(.2)')
+ print('Fellowship finale',run,flush=True)
+ assert run['state']=='finished' and not run['offScreen']
+ assert [i[0] for i in run['times']]==list(range(11,18))
+ assert 'Amon Hen' in page.locator('#place').inner_text()
  assert not errors,errors
  b.close()

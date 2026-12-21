@@ -1,3 +1,4 @@
+import {plantFeet} from './feet.js'
 import * as T from 'three'
 import {V,group,model,solid,anchor,inst,geometry,cone,box,ball,rod,ring,glow,halo,merge,bake} from './kit.js'
 import {frame,at,ease,mix,clamp,PI,TAU,windowed} from './route.js'
@@ -26,8 +27,21 @@ function defence(c){
  for(let i=0;i<5;i++)box(seat,stone,0,i*.88,0,12-i,1.2,14-i*1.73)
  box(seat,stone,0,8,0,9,6.8,2)
  for(let k of sides)cone(seat,stone,k*3.8,8.3,0,1.36,1.48,13)
+ for(let i=0;i<41;i++){
+  const a=rand(0,TAU),r=rand(4,7.6)
+  ball(seat,i%3?0x676951:0x827b69,r*cos(a),rand(-.31,.74),r*sin(a),rand(.4,1.6),rand(.48,1.31),rand(.68,1.37),6)
+ }
+ ring(seat,gold,0,9.42,1.07,1.57,.12)
+ for(let j=0;j<9;j++)cone(seat,0x4b673a,j-4,10.97,1.08,.026,.26,rand(.7,2.67))
  const shield=person('captain',.58,-10,'raise',3.56)
- party(.616,-1,2,'crouch')
+ // Keep the defence on a level turf bank as the ground drops to the water.
+ for(let j=0;j<9;j++)ball(set(.561+.014*j,-11.68),0x788149,0,-1.29,0,4.23,1.29,4.8,10)
+ const pair=party(.628,-1,2,'crouch',2.6,0)
+ for(const u of [.393,.496,.66,.692]){
+  const bank=set(u,-rand(20,24),-2.31)
+  oak(bank,0,0,0,rand(.91,1.28),Math.floor(rand(0,3)))
+ }
+ c.motes(.572,-11,.25,6,22,12,149,0xf7d986,.29,'snow')
  march(.564,1,12)
  for(let j=0;j<4;j++){
   const shaft=site(.573,0),f=at(g,.58)
@@ -44,9 +58,48 @@ function defence(c){
   shield.act=v>.51?'kneel':v>.416?'idle':'raise'
   shield.pose('Torso',.1+.53*windowed(v,.424,.435,.024)+.47*ease(.511,.54,v))
  })
- person('warden',.664,-9.6,'run',3.61)
+ const ally=person('warden',.664,-9.6,'run',3.61)
+ anim.push(v=>{
+  const r=ease(.417,.585,v),f=at(g,.664-.067*r,-10.4,.05)
+  ally.p.position.set(f.x,f.y,f.z)
+  ally.act=r<1?'run':'kneel'
+  shield.pose('UpperArmL',-1.31+.87*ease(.492,.54,v))
+  if(v>.2&&v<.92){
+   plantFeet(shield,-.19);plantFeet(ally,-.09)
+   for(const friend of pair)plantFeet(friend,-.16)
+  }
+ })
  march(.748,1,7)
- sail(.874,-15);party(.885,-1,2,'bow')
+ // A boat pushes off as the last car-lengths of the forest open onto the cove.
+ river(c,.672,1.045,44,0x216675,-.77,-27,.24)
+ const jetty=set(.859,-11.2)
+ for(let i=-5;i<=5;i++)box(jetty,i%2?0x8e6744:0xa68254,i*.69,-.15,0,.65,.31,2.7)
+ for(const k of sides)for(const x of [-3,1.5])cone(jetty,bark,x,-1.3,k*1.25,.19,.16,4.25)
+ for(let i=0;i<98;i++){
+  const u=rand(.707,.974)
+  if(Math.abs(u-.87)<.034)continue
+  const bank=set(u,-rand(8.3,10.18),-.92)
+  ball(bank,0x64624e,0,-.41,0,.83,.77,.93,6)
+  for(let j=0;j<4;j++)cone(bank,j%2?0x647032:0x899140,j*.19,.44,0,.09,0,rand(.72,2.15),4).rotation.z=rand(-.39,.39)
+ }
+ const ship=sail(.878,-16,-.9),oars=[]
+ for(const k of sides){
+  const rower=person(k===1?'bearer':'friend',.88,0,'sit',3.31,0,PI,group(ship,0,.55,k*2.25))
+  const oar=group(ship,k*1.42,2.28,k*2.25)
+  rod(oar,bark,[-k,0,0],[k*3.8,-2.66,0],.106)
+  ball(oar,0xbe9259,k*3.5,-2.56,0,.35,.92,.14).rotation.z=k*.79
+  oars.push([k,rower,oar])
+ }
+ anim.push((v,t)=>{
+  const r=ease(.766,.973,v),f=at(g,.879+.059*r,-16.5-12*r,-.96+.11*sin(3*t))
+  ship.position.set(f.x,f.y,f.z);ship.rotation.y=f.yaw+.62+.17*r;ship.rotation.z=.054*sin(3*t)
+  for(const [k,actor,oar] of oars){
+   oar.rotation.set(.51*cos(4*t),k*.56*sin(4*t),.12*k*cos(4*t))
+   actor.pose('Torso',.29+.23*cos(4*t))
+   actor.pose('UpperArmR',-.92+.32*sin(4*t));actor.pose('UpperArmL',-.94+.36*sin(4*t))
+  }
+ })
+ for(const k of sides)standard(.977,8.32*k,0x29545a,8)
 }
 function fortress(c){
  const {g,root,set,stat,tower,column,center,arch,passage,person,party,horse,site,anim,rand,march,standard,flames,debris,motes}=c

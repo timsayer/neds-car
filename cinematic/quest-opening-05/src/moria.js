@@ -1,3 +1,6 @@
+import {furnace} from './furnace.js'
+import {pass,west} from './pass.js'
+import {halls} from './halls.js'
 import * as T from 'three'
 import {V,group,model,solid,anchor,inst,geometry,cone,box,ball,rod,ring,glow,halo,merge,bake} from './kit.js'
 import {frame,at,ease,mix,clamp,PI,TAU,windowed} from './route.js'
@@ -11,9 +14,17 @@ function chamber(ctx){
  // The bridge under the duel and the road never share a transform.
  const pit=center(0,root),stage=group(pit),span=group(pit,0,6,-7)
  const obsidian=solid(0x423947,{map:maps.stone,normalMap:maps.sn}),iron=0x342d33
- forge(pit,0,-22,-9,265,64)
+ forge(pit,0,-22,-9,281,64)
+ box(stage,iron,0,86,0,445,14,445)
+ for(let j=0;j<44;j++){
+  const a=TAU*j/44,r=185+5*sin(j*4)
+  if(sin(a)>0&&Math.abs(r*cos(a))<119)continue
+  cone(stage,iron,r*cos(a),32,r*sin(a),19,24,135,7)
+  if(j%2)cone(stage,obsidian,110*cos(a),64,110*sin(a),1,11,rand(37,74),6)
+ }
  for(let j=0;j<22;j++){
   const a=j*TAU/22
+  if(sin(a)>0&&Math.abs(169*cos(a))<119)continue
   const p=group(stage,169*cos(a),-12,169*sin(a))
   column(p,0,0,95,0x47383c);cone(p,obsidian,0,15,0,13,9,96,6)
   rod(p,iron,[-5,36,0],[11,49,10],4.21)
@@ -24,6 +35,10 @@ function chamber(ctx){
   box(plank,obsidian,0,-1.06,0,4.73,2.11,7.19)
   box(plank,0xa17655,0,-.23,0,4.75,.48,7.41)
   if(i%2===0&&Math.abs(i)>2)cone(plank,obsidian,0,-21,0,4.8,2.64,40,7)
+  for(let k of [-1,1]){
+   box(plank,0x4e3838,0,-.76,k*3.61,4.61,.58,.41)
+   box(plank,0xb48154,0,-1.43,k*3.68,2.19,.56,.43).rotation.z=PI/4
+  }
   if(Math.abs(i)<=3)falling.push([plank,i])
  }
  for(let k of sides){
@@ -45,7 +60,7 @@ function chamber(ctx){
   cone(core,iron,k*2.51,22,0,1.67,.06,6.42,5).rotation.z=-k*.24
   ball(core,0x403137,k*6.7,15,0,3.91,3.81,3.91)
  }
- bake(core)
+
  const arms=[],legs=[]
  for(let k of sides){
   const arm=group(body,k*6.9,15,0)
@@ -64,121 +79,124 @@ function chamber(ctx){
  const wizard=person('wizard',.54,0,'raise',6.48,0,-PI*.5*g.side,group(span,g.side*9,0,0))
  const staff=group(wizard.p,-3*g.side,0,0)
  rod(staff,0x9f7245,[0,0,0],[0,12,0],.24)
- ball(staff,glow(0x96f8ff,6),0,12,0,.67,.89,.67);halo(staff,0xaff7ff,0,12,0,16,1)
+ ball(staff,glow(0x96f8ff,6),0,12,0,.67,.89,.67);halo(staff,0xaff7ff,0,12,0,11,.84)
+ const key=new T.PointLight(0x85eaff,720,31,1.54)
+ key.position.set(0,10,1);staff.add(key)
  const pulse=ring(span,glow(0xfff4aa,2.7),0,.14,0,1,.064)
  pulse.rotation.x=PI/2
  const firelight=new T.PointLight(0xff530d,1250,100,1.61);firelight.position.set(0,2,-22);pit.add(firelight)
  for(let i=0;i<4;i++)motes(.186+i*.182,25*g.side,-21,18,25,36,190,0xff7c22,.51)
  passage(.016,.119,0x342d39,13,false,0xff673a)
- passage(.301,.348,0x40343a,12);passage(.524,.566,0x322b33,12)
+ passage(.304,.327,0x40343a,12);passage(.524,.55,0x322b33,12)
  passage(.797,.901,0x463535,14);arch(.947,pale,15)
  for(let j=0;j<19;j++){
-  const p=set(.105+j*.04,-g.side*13)
+  const p=set(.105+j*.04,-g.side*27)
   column(p,0,0,34,0x5a4443)
   if(j%3===0)lamp(p,0,6,1,1,0xff6520)
  }
  anim.push((u,t)=>{
-  const walk=ease(.14,.426,u),raise=ease(.337,.443,u),strike=ease(.446,.519,u),recoil=ease(.56,.61,u),drop=ease(.622,.734,u)
-  foe.position.set(-g.side*(35-26*walk-4*strike),-43*drop,0)
+  const walk=ease(.14,.426,u),raise=ease(.338,.423,u),strike=ease(.427,.478,u),recoil=ease(.56,.61,u),drop=ease(.622,.734,u)
+  foe.position.set(-g.side*(32-21*walk-4*strike),-58*drop,0)
   body.position.y=.23*cos(walk*PI*14);body.rotation.x=.25*strike-.51*recoil+.89*drop
   legs[0].rotation.x=.37*sin(walk*PI*14);legs[1].rotation.x=-legs[0].rotation.x
   arms[1].rotation.x=-.46-2.43*raise+2.31*strike-1.17*recoil;arms[0].rotation.x=-.63-.39*walk
   pulse.visible=u>.556&&u<.635;pulse.scale.setScalar(.7+24*recoil)
   for(const [p,i] of falling){let h=ease(.59+.006*Math.abs(i),.72,u);p.rotation.z=h*i*.76;p.position.y=-39*h*h}
-  wizard.p.position.y=-38*ease(.645,.741,u)**2;wizard.p.rotation.z=.87*drop;wizard.p.visible=u<.77
+  wizard.p.position.y=-44*ease(.656,.734,u)**2;wizard.p.rotation.z=-.87*ease(.642,.735,u);wizard.p.visible=u<.77
   staff.rotation.z=-g.side*.27*sin(PI*raise)
   firelight.intensity=1200+239*sin(t*8)+1700*windowed(u,.58,.59,.026)
  })
+ furnace(ctx,pit,span,body,core,foe,arms,wizard)
+ bake(core)
 }
 export function moria(c){
  const {id,stat,root,g,site,set,center,anim,person,party,arch,passage,gate,lamp,ent,rand,tower,column,rubble,models,maps,motes,beacon,march,flames,sail,standard}=c
- if(id===11){
-  for(let i=0;i<7;i++){
-   let u=.08+i*.128,k=i%2?-1:1
-   motes(u,0,0,29,22,29,171,0xe0f1ff,.45,'snow')
-   const r=set(u,k*23)
-   cone(r,0x8998ad,0,5,0,14,3,37,7)
-   cone(r,0xf6fdff,0,23,0,10,0,17,7)
-  }
-  party(.384,-1,4,'run');person('wizard',.449,10,'raise')
-  const snow=site(.688,19)
-  for(let i=0;i<58;i++)ball(snow,0xe2edf4,rand(-5,9),rand(-3,5),rand(-15,14),rand(2,6),3.9,4.6,6)
-  bake(snow);const y=snow.position.y;anim.push((u,t)=>{snow.position.y=y+29-42*ease(.433,.647,u);snow.rotation.z=-.39*ease(.45,.58,u)})
- }
- if(id===12){
-  river(c,.045,.548,56,0x204455,-1.6,33,.38)
-  gate(.547,0x354459,15,true)
-  for(let k of sides){
-   tower(set(.558),k*28,0,44,13,0x354459,0x293443,false)
-   const p=set(.536,k*11)
-   for(let j=0;j<7;j++)rod(p,glow(0x6cbcd8,1.63),[0,4,0],[k*rand(-2,3),rand(9,16),1],.13)
-  }
-  person('wizard',.505,-9.2,'raise',3.26);party(.46,-1,3,'idle')
-  for(let j=0;j<6;j++){
-   const p=site(.328+j*.033,14+j%2*3),arms=[]
-   for(let k=0;k<7;k++){
-    const r=group(p)
-    cone(r,0x477370,0,1.11,0,1.19-k*.14,1.04-k*.14,2.53)
-    ball(r,0xb19977,-.81+k*.1,.69,.61,.41,.38,.34,7);bake(r);arms.push(r)
-   }
-   anim.push((u,t)=>{
-    const h=windowed(u,.24+j*.019,.355+j*.019,.127)
-    let x=0,y=-2.26
-    for(let [i,r] of arms.entries()){
-     const a=.22*i-.31+.39*sin(t*2.44+i*.56+j)
-     r.position.set(x,y,0);r.rotation.z=a;r.scale.y=h
-     x-=sin(a)*h*2.06;y+=cos(a)*h*2.06
-    }
-   })
-  }
-  passage(.558,.974,ebony,13,false,0x5caef5)
- }
- if(id===13){
-  for(let i=0;i<25;i++){
-   const u=.018+i*.04
-   if(u>.443&&u<.61||u>.71&&u<.81)continue
-   for(let k of sides){
-    const p=set(u,k*13.26);column(p,0,0,38,0x535164);column(p,12*k,0,52,0x4b4857)
-    if(i%3===1)lamp(p,0,5,1.42,.42,0x66acf0)
-   }
-   if(i%2===0)box(set(u),ebony,0,37,0,58,6,19)
-  }
-  arch(.074,ebony,20);passage(.206,.251,0x403c46,15)
-  const tomb=set(.525,g.side*12)
-  for(let j=0;j<3;j++)box(tomb,j===2?marble:stone,0,j*.79,0,5.3-j*.42,.85,9-j*.62)
-  ring(tomb,gold,0,2.03,0,1,.14).rotation.x=PI/2
-  const beam=cone(tomb,new T.MeshBasicMaterial({color:0xffefa5,transparent:true,opacity:.103,depthWrite:false}),0,21,0,5,1.24,40,12);beam.rotation.x=.146
-  halo(tomb,0xf1ebbe,0,2.41,0,11)
-  person('wizard',.513,g.side*9.4,'bow',3.5);person('friend',.538,g.side*9.4,'kneel',3.14)
-  ent(.604,-g.side*17,1.3,false);march(.541,-g.side,13);march(.68,g.side,8)
-  arch(.833,0x565360,18);passage(.876,.968,0x3e3642,13);beacon(set(.974,10))
- }
+ if(id===11)pass(c)
+ if(id===12)west(c)
+ if(id===13)halls(c)
  if(id===14)chamber(c)
  if(id===15){
-  for(let i=0;i<12;i++){
-   const u=.045+i*.082,k=i%2?-1:1,p=set(u,k*17.5)
-   cone(p,bark,0,12,0,2.6,1.38,31)
-   cone(p,0xb28854,0,12,0,7,7.3,.52,14)
-   tower(p,0,0,17,3.35,0xcaa66a,0xdcbc69)
-   lamp(p,-k*4.42,9,0,.67)
+  // Opposing flets share their suspension bridge in a single local frame.
+  for(const u of [.11,.275,.44,.753,.914]){
+   const tree=set(u),h=rand(11,14)
+   for(const k of sides){
+    const p=group(tree,k*16,0,0)
+    cone(p,0x775032,0,11,0,3.37,1.15,31,11)
+    for(let j=0;j<7;j++){
+     const a=TAU*j/7,x=cos(a),z=sin(a)
+     rod(p,bark,[1.8*x,6,1.8*z],[6*x,-3.5,6*z],.81)
+     rod(p,0x866042,[0,h+4,0],[8*x,h+10,8*z],.98)
+     ball(p,[0xe5a13c,0xffce42,0xc7792b][j%3],9*x,h+10+rand(-2,2),9*z,8,3.56,8,7)
+     rod(p,0x835126,[0,h-5,0],[5.8*x,h,5.8*z],.31)
+     rod(p,marble,[5*x,h,5*z],[4.3*x,h+4.4,4.3*z],.16)
+     lamp(p,5*x,h+2.3,5*z,.23)
+    }
+    cone(p,0xac7643,0,h,0,5.91,6.4,.67,18)
+    cone(p,0x4d7964,0,h+5.6,0,6.2,1.37,3.2,14)
+    cone(p,gold,0,h+4.01,0,6.31,6.32,.22,14)
+    for(let j=0;j<38;j++){
+     const a=j*.235,step=box(p,0xb3834c,3.65*cos(a),h*j/38,3.65*sin(a),2.53,.35,1.25)
+     step.rotation.y=-a
+    }
+   }
+   const y=x=>h-1.72+.0172*x*x
+   for(let j=-10;j<=10;j++){
+    box(tree,bark,j,y(j),0,1.06,.21,2.52).rotation.z=.034*j
+    for(let k of sides){
+     if(!(j%2))rod(tree,gold,[j,y(j),k],[j,y(j)+1.2,k],.056)
+     rod(tree,linen,[j,y(j)+1.2,k],[j+1,y(j+1)+1.2,k],.063)
+    }
+    if(!(j%5))lamp(tree,j,y(j)-.65,0,.3)
+   }
+   motes(u,0,0,14,26,16,132,0xffdd6b,.21,'snow')
   }
-  arch(.25,marble,12)
-  const q=set(.612,-11.45)
-  cone(q,marble,0,1.06,0,1.13,2.42,2.43)
-  cone(q,glow(0x68d9f1,1.72),0,2.32,0,2.29,2.29,.14)
-  const lady=person('lady',.624,-10,'raise',3.86),bearer=person('bearer',.593,-9,'bow',3.32)
-  const phial=group(root);ball(phial,glow(0xbeffff,4),0,0,0,.26,.56,.26);halo(phial,0x82ffff,0,0,0,5.73)
+  const dais=site(.612,-13.2)
+  cone(dais,0x92755b,0,-1.58,0,5,4.86,3.2,24)
+  cone(dais,marble,0,.08,0,4.92,4.92,.17,24)
+  cone(dais,marble,0,.87,0,.62,1.48,1.4,16)
+  ring(dais,gold,0,1.56,0,1.49,.084).rotation.x=PI/2
+  model(dais,new T.CircleGeometry(1.43,36).rotateX(-PI/2),surface(c,0x49ceda,.28),0,1.58,0)
+  const lady=person('lady',.612,0,'idle',3.85,0,.65,group(dais,-1.23,.17,-1.71))
+  const bearer=person('bearer',.612,0,'bow',2.65,0,2.68,group(dais,.21,.17,2.17))
+  const phial=group(root)
+  ball(phial,glow(0xceffff,4),0,0,0,.18,.38,.18)
+  cone(phial,gold,0,.38,0,.16,.14,.13)
+  halo(phial,0x91ffff,0,0,0,4.81)
   anim.push(u=>{
-   const r=ease(.481,.572,u);lady.pose('UpperArmR',-1.56);bearer.pose('UpperArmR',-1.47)
+   const r=ease(.512,.581,u)
+   lady.pose('UpperArmR',-1.24+.92*r);bearer.pose('UpperArmR',-1.91+.73*r)
+   bearer.pose('Torso',.31*(1-r))
    phial.position.copy(lady.grip.getWorldPosition(V())).lerp(bearer.grip.getWorldPosition(V()),r)
+   phial.position.y+=sin(r*PI)*.72
   })
-  sail(.875,15);sail(.932,-14)
  }
  if(id===16){
   for(let k of sides){
    const p=set(k===1?.579:.492,k*21.36,-1.31)
    p.rotation.y-=k*.32
-   const c=solid(0xaaa695,{map:maps.stone,normalMap:maps.sn})
+   // Project the stone grain by distance so the plinth and face read at
+   // the same scale, independent of each individual primitive's UVs.
+   const c=solid(0x8d877a,{normalMap:maps.sn,normalScale:new T.Vector2(.52,.52)})
+   c.onBeforeCompile=shader=>{
+    shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`
+     #include <uv_vertex>
+     vNormalMapUv=vec2(position.x*.81+position.z*.57, position.y+position.z*.34)*.17;
+    `)
+   }
+   for(let j=0;j<3;j++){
+    cone(p,j===0?0x64665e:0x817d6e,0,1.45+j*2.86,0,14.22-j*.39,14.17-j*.39,.64,9)
+   }
+   for(let j=0;j<20;j++){
+    const a=TAU*j/20
+    ball(p,0x6e756c,cos(a)*13.48,.42,sin(a)*13.48,1.42,rand(.63,2.3),1.67,6)
+   }
+   for(let i=-3;i<=3;i++){
+    const h=4.4-Math.abs(i)*.72
+    cone(p,c,i*1.44,66.9+h/2,Math.sqrt(26-i*i*2.07),.94,.23,h,5)
+    rod(p,0x878378,[i*.91,57.3,4.8],[i*.42,50.5+Math.abs(i)*.72,6.2],.65)
+    rod(p,0xb2ac99,[i*1.63,43,5.68],[i*.74,37+Math.abs(i)*1.1,8.19],.51)
+   }
+   for(const j of sides)rod(p,c,[.22*j,62.79,5.21],[3.74*j,63.81,3.43],.73)
    cone(p,c,0,24,0,11.23,7.32,51,10)
    for(let j=0;j<10;j++){
     let a=j*.63;rod(p,c,[10.57*cos(a),1,10.57*sin(a)],[6.49*cos(a+.12),47,6.49*sin(a+.12)],1.19)
@@ -193,7 +211,10 @@ export function moria(c){
    rod(p,c,[-k*8,39,6],[-k*11,52,12],3.01)
    ball(p,c,-k*11,54,11.97,3.41,4.6,2.23)
    for(let j=-2;j<=2;j++)rod(p,c,[-k*11+j,54,12],[-k*11+j*1.42,61-Math.abs(j)*.62,12],.73)
-   rod(p,c,[k*7,40,5],[k*8.1,19,6],1.07)
+   rod(p,c,[k*8,39,6],[k*7,29,7.1],2.93)
+   ball(p,c,k*7,28,7,2.66,3.32,2.86)
+   rod(p,c,[k*7,31,8],[k*7,7,8],1.07)
+   rod(p,c,[k*3,25,8],[k*11,25,8],.82)
   }
  }
 }
