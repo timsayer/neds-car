@@ -210,7 +210,8 @@ export function valley(c){
   const a=TAU*j/14,q=group(court,26.5*sin(a),0,26.5*cos(a))
   q.rotation.y=a
   ball(q,j%2?0x93a94c:0x5a8b4a,0,.28,0,6.52,1.15,3.81)
-  if(j%3===0)oak(q,0,.3,0,.54,1,0xf9bc34)
+  // Keep the western side clear through the presentation and vote.
+  if(j%3===0&&j<9)oak(q,0,.3,0,.54,1,0xf9bc34)
  }
  // The inhabited terraces are on the cliff across the water. Preserve clear
  // views under the upper bridge and beside the council platform.
