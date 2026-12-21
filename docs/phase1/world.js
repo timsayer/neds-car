@@ -160,7 +160,7 @@ export function world(scene){
  for(const [s,d] of [[144,8],[1716,23],[2305,19],[2538,8]]){
   strip(scene,s-d,s+d,-7.4,7.4,.036,shadow);
  }
- const sky=new T.Mesh(new T.SphereGeometry(380,32,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,
+ const sky=new T.Mesh(new T.SphereGeometry(244,32,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,
  uniforms:{mist:{value:scene.fog.color},blue:{value:new T.Color(0x4a99e1)}},
  vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:`varying vec3 d;uniform vec3 mist,blue;void main(){vec3 n=normalize(d);float sun=pow(max(dot(n,normalize(vec3(.4,.38,-.8))),0.),100.);

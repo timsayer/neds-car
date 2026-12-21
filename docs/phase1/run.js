@@ -4,7 +4,7 @@ import {features} from '../courses.js';
 import {frame,gap,finish,air,raft,clamp,ease,crossings,gates} from './route.js';
 import {tick,step,spawn,order,recover,pace} from './race.js';
 import {group,box,cone,ball,merge} from './kit.js';
-import {world} from './world.js';
+import {world} from './world.js?v=2';
 import {water} from './water.js';
 import {garden} from './garden.js';
 import {riders} from './riders.js';
@@ -12,7 +12,7 @@ import {wildlife} from './wildlife.js';
 import {foundry} from './foundry.js';
 import {sound} from './sound.js';
 const $=id=>document.getElementById(id),audio=sound(),screen=$('screen');
-const scene=new T.Scene(),camera=new T.PerspectiveCamera(58,2,.14,450);
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(58,2,.14,248);
 scene.fog=new T.Fog(0xd6e7e3,64,240);
 let renderer;
 try{renderer=new T.WebGLRenderer({canvas:screen,antialias:true,powerPreference:'high-performance'})}
@@ -152,7 +152,7 @@ function view(c,index,dt){
  renderer.render(scene,camera)
 }
 const map=$('map').getContext('2d'),path=new Path2D();
-function point(s){const f=frame(s);return [360+f.x*.29,160+f.z*.29]}
+function point(s){const f=frame(s);return [346+f.x*.249,170+f.z*.249]}
 for(let i=0;i<=finish;i+=3)path.lineTo(...point(i));
 function draw(dt){
  renderer.setScissorTest(true);view(cars[0],0,dt);
