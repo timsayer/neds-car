@@ -2,7 +2,7 @@ import * as T from 'three'
 import {ball,cone,rod,group,model,geometry,solid} from './kit.js'
 // Cross-sections follow the spine from the dock to the withers, then up
 // the neck to the poll. Keep the harness pony's existing body and pivots.
-function loft(parent,colour,sections,vertical=false){
+export function loft(parent,colour,sections,vertical=false){
  const p=[],idx=[],N=16
  for(const [i,[z,y,rx,ry]] of sections.entries())for(let j=0;j<N;j++){
   const a=j*Math.PI*2/N,r=ry*Math.cos(a)

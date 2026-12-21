@@ -187,6 +187,7 @@ export function landscape(ctx){
  if(leafy&&id!==6&&id!==3&&id!==4){
   for(let j=0;j<len*(forest?.61:.211);j++){
    let s=rand(start,g.end),u=(s-start)/len,k=j%2?1:-1,x=rand(forest?16:17,forest?44:51)
+   if(id===19&&k<0&&((u>.092&&u<.42)||(u>.59&&u<.79))&&x<30)continue
    if(id===10&&u<.36||id===2&&u>.28&&u<.792||id===8&&x<24||id===38&&k>0||id===6&&x<31||id===9&&u>.26&&u<.76||water(id,u)&&x<26||id===4&&u>.51&&u<.88||id===1&&u>.59&&x<26||id===29&&x<32)continue
    if(g.kind&&s<g.b+48&&s>start+g.lead-65&&k===side)continue
    let p=frame(s,k*x)

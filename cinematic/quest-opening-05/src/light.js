@@ -27,6 +27,7 @@ function style(f){
  if(id===7)n='night'
  if(id===8)n=u<.28?'woods':'dawn'
  if(id===9&&u>.72)n='vale'
+ if(id===21&&u>.82)n='dawn'
  if(id===14&&u>.9)n='gold'
  return palettes[n]
 }

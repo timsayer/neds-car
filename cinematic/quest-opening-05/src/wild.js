@@ -1,3 +1,4 @@
+import {lock} from './sculpt.js'
 import * as T from 'three'
 import {group,box,ball,cone,rod,anchor,merge,clamp,ease} from './kit.js';
 
@@ -39,7 +40,7 @@ export function pinion(p,k,dragon){
  return (sweep,tip)=>{a.rotation.z=k*sweep;b.rotation.z=k*tip;};
 }
 
-export function labourer(scene,tree,at,offset){
+export function labourer(scene,tree,at,offset,forest=false){
  const root=anchor(scene,at,offset),floor=group(root);
  const c=tree?0x7d4625:0x475c68,trim=tree?0xb88143:0x68948b;
  const body=group(root),face=group(body),hands=[];
@@ -83,14 +84,19 @@ export function labourer(scene,tree,at,offset){
  for(let j=-2;j<=2;j++)cone(face,tree?0x607630:0x293443,j*.5,y-(tree?1.81:-1.82),tree?1.47:-.04,.1,.43,tree?2.62:1.37,6);
  box(face,tree?0x472b24:0x932e24,0,y-.97,1.57,1.71,.16,.2);
  if(!tree)cone(face,0x954128,0,3.14,0,2.95,2.58,1.29,9);
+ if(tree)for(let j=-7;j<=7;j++){
+  const x=.182*j,z=1.73-.27*x*x;
+  lock(face,[0x384b28,0x53632f,0x8d8a3d,0x594428][(j+7)%4],[[x,7.74,z,.154],[x*.89,7.22,z+.31,.208],[x*.72+.18*Math.sin(j),6.33,2.51,.139],[x*.67,4.21+.78*Math.cos(j)+Math.abs(x),2.73,.006]]);
+  lock(face,0x4b331d,[[x,9.53,z-.18,.041],[x*1.15,10,z-.16,.102],[x*1.33,11,z-.53,.015]]);
+ }
  merge(face);merge(floor);
  const stone=group(root),chunks=[];
- if(tree){
+ if(tree&&!forest){
   ball(stone,0x68646a,0,0,0,1.66,1.66,1.65,6);
   ball(stone,0xb8ac9a,0,.85,.05,1.21,.86,1.23,5);merge(stone);
   cone(root,0x756454,-6,-7,-6,6,5,14,7);
  }
- for(let j=0;j<(tree?12:8);j++){
+ for(let j=0;j<(forest?0:tree?12:8);j++){
   const m=tree?box(root,j%2?0xb6a58a:0x948674,0,0,0,2.3,1.45,1.86):
    ball(root,j%2?0x7c7582:0xb89574,0,0,0,1.24,1.61,1.14,6);
   chunks.push(m);
@@ -98,6 +104,15 @@ export function labourer(scene,tree,at,offset){
  return ({s,time})=>{
   root.visible=s>at-240&&s<at+117;if(!root.visible)return;
   const t=s-at,load=ease(-187,-141,t),raise=ease(-142,-85,t),release=ease(-86,-52,t);
+  if(forest){
+   const rise=ease(-158,-48,t),lean=-1.44*(1-rise)+.12*Math.sin(time*1.7);
+   body.position.y=lean;body.rotation.y=.39-.7*rise;body.rotation.x=.24*(1-rise);
+   hands.forEach((f,j)=>{
+    const k=sides[j],lift=(j?.21:.77)*rise;
+    f(lean,lift,k*(3.7+rise),2.23+6.61*lift+.27*Math.sin(time*2+j),3.6+rise);
+   });
+   return;
+  }
   const hit=ease(tree?-38:-58,tree?-17:-33,t);
   const lean=.093*Math.sin(time*2)-load*1.25+raise*1.5-release*.88+hit*.57;
   body.position.y=lean;body.rotation.y=tree?-.88*release:.21*raise-.3*release;

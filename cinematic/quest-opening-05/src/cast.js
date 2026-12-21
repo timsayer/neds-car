@@ -1,3 +1,4 @@
+import {portrait,keys} from './portraits.js'
 import {whiteRider} from './white-rider.js'
 import {gandalf} from './gandalf.js'
 import {runnerModel} from './travellers.js'
@@ -11,7 +12,7 @@ import {pinion,labourer} from './wild.js'
 const {sin,cos}=Math
 const mounts=new Map()
 export const friends=['young-traveller','gardener','lantern-keeper','fiddler']
-const roster={wizard:'grey-wanderer',host:'birthday-host',tom:'rowan',goldberry:'iris',bearer:friends[0],friend:friends[1],
+const roster={watcher:'birthday-host',elder:'birthday-host',wizard:'grey-wanderer',host:'birthday-host',tom:'rowan',goldberry:'iris',bearer:friends[0],friend:friends[1],
  keeper:friends[2],music:friends[3],warden:'lantern-keeper',lady:'iris',king:'birthday-host',guide:'fiddler',scout:'gardener',guard:'young-traveller',captain:'fiddler',herald:'rowan'}
 export const sides=[-1,1]
 export function cast(ctx){
@@ -25,7 +26,10 @@ export function cast(ctx){
    const length=models.white.animations.find(a=>a.name===clip).duration
    white.seek(clip,normalised?Math.min(.99999,t):t%length/length)
   }}:who==='wizard'?gandalf(models[key]):null
-  const p=base??site(u,x,h),body=wizard?.body??actor(departing?runnerModel(models,key):local&&models['festive-'+key]||models[key])
+  const queen=who==='lady'&&[15,38].includes(ctx.id)
+  const traveller=who==='watcher'?8:who==='elder'?7:queen?5:who==='guide'?6:keys.includes(who)||['bearer','friend','music','keeper','host'].includes(who)?keys.indexOf(key):-1
+  const source=wizard?null:departing?runnerModel(models,key):local&&models['festive-'+key]||models[key]
+  const p=base??site(u,x,h),body=wizard?.body??actor(traveller<0?source:portrait(source,traveller,local))
   p.add(body);body.scale.setScalar(scale)
   body.rotation.y=face??(-Math.sign(x)*.57)
   const bones={}
@@ -39,7 +43,7 @@ export function cast(ctx){
   const phase=rand(0,TAU),accent={warden:0x254437,captain:0x2d4b73,king:0x86422a,lady:0xf2e8d1,guard:0x414363,scout:0x33503e,herald:0x8c632e}[who]
   const joint=name=>bones[name]?.[0]||body
   const grip=group(joint('HandR'))
-  if(accent&&!departing){
+  if(accent&&!departing&&!queen){
    const cape=group(body,0,.28,-.15)
    cone(cape,accent,0,.39,-.06,.38,.213,.79,11).scale.z=.58
    ball(cape,accent,0,.76,.08,.356,.122,.226)
@@ -57,6 +61,7 @@ export function cast(ctx){
    }
   }
   const role={p,body,pose,joint,grip,act,sample:wizard?.sample}
+  if(traveller>=0)body.userData.portrait=traveller
   anim.push((progress,t,dt,cam,s)=>{
    const dist=g.start+u*g.len-s
    if(!base)p.visible=Math.abs(dist)<102
@@ -70,6 +75,11 @@ export function cast(ctx){
     const clip={wave:'Greeting',raise:'StaffRaise',bow:'Read',sit:'Cart',run:'Run'}[role.act]||'Idle'
     if(![10,11,12,13,14].includes(ctx.id)&&!(ctx.id===1&&role.act==='idle'))wizard.sample(clip,t+phase)
     return
+   }
+   if(traveller>=0){
+    const blink=Math.min(1,Math.abs((t+phase)%3.62-.11)*14)
+    for(const name of ['EyeL','EyeR'])if(bones[name])joint(name).scale.y=(.08+.92*blink)*(queen||traveller>=7?.8:traveller===6?1.46:1)
+    pose('Cape',.055+.048*sin(t*4+phase),.04*sin(t*3+phase))
    }
    const b=t*4+phase,d=sin(b),bounce=role.act==='dance',running=role.act==='run',wave=role.act==='wave'
    body.position.y=(bounce?.091*Math.abs(sin(b*1.55)):running?.075*Math.abs(sin(t*9+phase)):0)*scale
@@ -148,9 +158,9 @@ export function cast(ctx){
  }
  function ent(u,x,scale=1,tree=true){
   const station=g.start+g.len*u
-  const subtree=group(root),perform=labourer(subtree,tree,station,x)
+  const subtree=group(root),perform=labourer(subtree,tree,station,x,ctx.id===19)
   const p=subtree.children[0];p.scale.setScalar(scale);p.rotation.y+=-Math.sign(x)*.44
-  anim.push((v,t)=>perform({s:station+(v-u)*646,time:t}))
+  anim.push((v,t)=>perform({s:station+(v-u)*(ctx.id===22?1020:646),time:t}))
   return p
  }
  function bird(u,k,light=false){

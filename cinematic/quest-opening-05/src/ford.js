@@ -1,3 +1,4 @@
+import {breakers} from './whitewater.js'
 import * as T from 'three'
 import {surface} from './water.js'
 import {group,geometry,model,solid,ball,rod,box,cone,bake,inst,glow,V} from './kit.js'
@@ -24,16 +25,7 @@ export function ford(c){
   }
  }
  model(wave,geometry(p,ix,uv),water,0,0,0,false)
- // Sloping water necks and trailing combs break the outline above the river.
- for(const z of [-14,-5,6,15]){
-  const h=rand(2.89,4.79),peak=group(lip,-.28*z,4.29,z)
-  const neck=ball(peak,0xa2dedd,-.79,h*.36,0,1.4,h*.78,1.05)
-  neck.rotation.z=-.44
-  ball(peak,white,.72,h,0,1.24,1.16,1.05)
-  ball(peak,white,1.89,h-.41,0,1.41,.71,.83).rotation.z=-.45
-  for(let k of [-1,1])cone(peak,white,.23,h+1,k*.56,.41,.02,1.44).rotation.z=.38
-  for(let j=0;j<12;j++)ball(peak,white,-.21-j*.36,h+.54-j*j*.039,.42*sin(j*5),.69,.54,.64,6)
- }
+ const gallop=breakers(wave)
  bake(lip)
  const spray=new T.InstancedMesh(new T.OctahedronGeometry(1),glow(white,1.19),340)
  const o=new T.Object3D()
@@ -57,9 +49,10 @@ export function ford(c){
   wave.position.x=flow
   wave.scale.y=.02+.98*windowed(u,.341,.549,.076)
   if(wave.visible){
+   gallop(u,t)
    for(const [i,[z,d,h,r,offset]] of drops.entries()){
     const k=(t*d+offset)%1
-    o.position.set(-.28*z+k*6+sin(i*2),4.6*(1-k)+k*(1-k)*4*h,z+cos(t*4+i))
+    o.position.set(-.28*z+k*6+sin(i*2),5.8*(1-k)+k*(1-k)*4*h,z+cos(t*4+i))
     o.scale.set(r,r*2.53,r).multiplyScalar(1-k*.71)
     o.rotation.z=-k*2.62;o.updateMatrix();spray.setMatrixAt(i,o.matrix)
    }

@@ -102,7 +102,7 @@ export function moria(c){
   cone(dais,marble,0,.87,0,.62,1.48,1.4,16)
   ring(dais,gold,0,1.56,0,1.49,.084).rotation.x=PI/2
   model(dais,new T.CircleGeometry(1.43,36).rotateX(-PI/2),surface(c,0x49ceda,.28),0,1.58,0)
-  const lady=person('lady',.612,0,'idle',3.85,0,.65,group(dais,-1.23,.17,-1.71))
+  const lady=person('lady',.612,0,'idle',4.36,0,.47,group(dais,-1.23,.17,-1.71))
   const bearer=person('bearer',.612,0,'bow',2.65,0,2.68,group(dais,.21,.17,2.17))
   const phial=group(root)
   ball(phial,glow(0xceffff,4),0,0,0,.18,.38,.18)
@@ -110,6 +110,7 @@ export function moria(c){
   halo(phial,0x91ffff,0,0,0,4.81)
   anim.push(u=>{
    const r=ease(.512,.581,u)
+   lady.pose('Head',.24+.1*r,-.17+.28*r);lady.pose('Torso',.14*r);lady.pose('ForearmR',-.61)
    lady.pose('UpperArmR',-1.24+.92*r);bearer.pose('UpperArmR',-1.91+.73*r)
    bearer.pose('Torso',.31*(1-r))
    phial.position.copy(lady.grip.getWorldPosition(V())).lerp(bearer.grip.getWorldPosition(V()),r)

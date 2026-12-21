@@ -25,6 +25,7 @@ export function surface(ctx,colour=0x2a8297,foam=.61,curtain=false,lava=false){
  c+=vec3(.31,.46,.55)*f*.72+vec3(1.,.91,.68)*sun+vec3(.81,.95,1.)*(surf*foam+fall*.21);
  if(hot>.5)c=tint*max(.05,.54+2.5*(w.y+q.x))+surf*vec3(3.,.82,.04);
  float a=mix(1.,clamp(.41+q.x*2.+surf,.08,.93),fall);
+ ${ctx.id===23?'c=c*vec3(.042,.101,.078)+vec3(.005,.014,.011);':''}
  gl_FragColor=vec4(c,a);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>

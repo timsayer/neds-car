@@ -1,3 +1,6 @@
+import {siege,mill,watchTower,ranks} from './siege.js'
+import {trail,goldenHall,refuge} from './journey.js'
+import {stride} from './stride.js'
 import {plantFeet} from './feet.js'
 import * as T from 'three'
 import {V,group,model,solid,anchor,inst,geometry,cone,box,ball,rod,ring,glow,halo,merge,bake} from './kit.js'
@@ -116,14 +119,8 @@ function fortress(c){
   for(let j=-2;j<=2;j++)box(parapet,stone,0,1.52,j*3.69,1.96,1.97,1.87)
   if(i%2===0){person('guard',u,-g.side*9.72,'raise',3.27,2.41);standard(u,g.side*10.6,0x17493c)}
  }
- for(let j=0;j<4;j++){
-  const u=.347+j*.066,hinge=site(u,-g.side*10.29,1.7),ladder=group(hinge)
-  for(let k of sides)box(ladder,0x915630,0,-8,k*1.15,.27,17.63,.27)
-  for(let r=0;r<18;r++)box(ladder,0x714227,-.1,-r*.89,0,.29,.18,2.53)
-  bake(ladder)
-  anim.push(v=>{ladder.rotation.z=-g.side*(1.04-.82*ease(u-.26,u-.132,v)+1.24*ease(u-.12,u-.03,v))})
-  march(u,-g.side,9).position.y-=9
- }
+ siege(c)
+ for(let k of sides)march(.089,k,15,0x64312b)
  for(let i=0;i<4;i++)motes(.16+i*.215,0,-2,51,41,34,312,0xc9d7fd,.95,'rain')
  debris(.641,g.side*11,8,5,0x9b886d,.503)
  const burst=flames(site(.638,g.side*12),0,0,0,2.37)
@@ -131,11 +128,11 @@ function fortress(c){
  arch(.123,0x8c8171,15,false);passage(.822,.924,0x5a514c,11)
  const relief=person('wizard',.973,-9.13,'relief',3.3,-.14,.27)
  anim.push((v,t)=>{
-  const q=ease(.846,.988,v),f=at(g,.995-.05*q,-9.13,-.14)
+  const q=ease(.765,1,v),f=at(g,.988-.028*q,-9.13,-.14)
   relief.p.position.set(f.x,f.y,f.z)
-  relief.sample('Run',(q*.05*g.len/3.71)%1,true,t)
+  stride(relief,t)
  })
- horse(.966,9.3,2.22,'rider',PI);horse(.948,-14.82,2.05,'rider',PI)
+
 }
 function flood(c){
  const {g,stat,root,set,site,center,arch,tower,ent,anim,person,lamp,forge,motes,rand,beacon,flames,debris}=c
@@ -152,22 +149,33 @@ function flood(c){
   box(p,stone,0,49,9.75,12,1.46,4.13)
  }
  bake(slab);arch(.033,ebony,16,false)
- for(let [j,u] of [.295,.419,.714].entries()){
-  ent(u,-g.side*17.63,1.27)
+ for(let u of [.295,.419,.714]){
+  ent(u,-g.side*17.63,1.17).rotation.y+=.4
+  mill(c,u+.036)
   debris(u+.028,-g.side*12.7,6.12,6.8,stone,u-.044)
  }
- const y=g.centre.y
- const p=site(.705,g.side*14.8,2.43),watch=person('herald',.705,g.side*14.8,'raise',3.56,0,undefined,p)
- box(p,ebony,0,-1,0,5.11,1.75,8.13)
+ watchTower(c)
  const water=model(q,new T.PlaneGeometry(106,101,22,22).rotateX(-PI/2),surface(c,0x39727e,.58),0,-5,0,false)
  const wall=site(.844,-g.side*15)
- for(let i=-14;i<15;i++)ball(wall,i%2?0xceecf5:0x5b9da9,sin(i)*1.85,1.09,i*1.65,4.62,rand(1.49,4.61),2.91,7)
- bake(wall)
+ const crest=group(wall),pos=[],ix=[],uv=[]
+ const curve=[[-19,-8],[-15,0],[-8,1],[-4,3.18],[-1.9,4.6],[.36,4.9],[1.6,4.2],[1.8,3.51],[.9,2.85],[.51,1.24],[2,-6]]
+ for(let i=0;i<=60;i++){
+  const z=i-30,h=(.87+.24*sin(i*.71)+.22*cos(i*1.14))*ease(30,21,Math.abs(z)),dx=sin(i*.63)*1.56
+  for(const [j,[x,y]] of curve.entries()){
+   const n=pos.length/3,m=n-curve.length
+   pos.push(x+dx,y*h,z);uv.push(j*.19,i*.19)
+   if(i&&j)ix.push(m-1,m,n,m-1,n,n-1)
+  }
+  if(h>.1)for(let l=0;l<5;l++)
+   ball(crest,l%2?0xd5eff3:0x8bbac7,dx+rand(-1.33,1.43),4.68*h+rand(-.42,.32),z,.81,rand(.24,.61),rand(.59,1.23),6)
+ }
+ model(wall,geometry(pos,ix,uv),surface(c,0x194955,.36),0,0,0,false)
+ bake(crest)
  anim.push(u=>{
   const v=ease(.577,.842,u)
   water.position.y=-4.3+6.67*v
   const a=at(g,.844,-g.side*(43-27*v),-3.9+v*3.95)
-  wall.visible=v>.14;wall.position.set(a.x,a.y,a.z)
+  crest.position.y=.16*sin(u*86);wall.visible=v>.14;wall.position.set(a.x,a.y,a.z)
  })
 }
 export function middle(c){
@@ -178,14 +186,15 @@ export function middle(c){
    const k=i%2?1:-1,p=set(.033+i*.068,k*(14+i%3*1.98))
    cone(p,solid(0xb4a595,{map:maps.stone}),0,3,0,6.3,2.11,rand(11,32),7).rotation.z=k*.17
   }
-  guide(c,.557,-9.59);rubble(.534,-1,6)
+  trail(c,.557,-10.15)
  }
  if(id===19){
-  party(.233,-1,2,'idle')
+  const pair=[person('keeper',.265,-10.7,'idle',2.77),person('music',.252,-9.63,'idle',2.67)]
+  anim.push(v=>pair.forEach((a,i)=>{a.pose('Head',-.53*ease(.1,.236,v),-.84);a.pose('UpperArmR',-1.65*ease(.18,.268,v))}))
   for(let j=0;j<5;j++){
    const k=j%2?1:-1
-   ent(.332+.132*j,k*18.6,1.06+j*.117)
-   for(let l=0;l<3;l++){const q=at(g,.36+j*.126,k*(26+l*4));oak(stat,q.x,q.y,q.z,1.26,l,0xb09e64)}
+   ent(.332+.132*j,k*18.6,j===0?1.37:1.06+j*.117)
+   for(let l=0;l<3;l++){const q=at(g,.36+j*.126,k*(32+l*4));oak(stat,q.x,q.y,q.z,.92,l,0xb09e64)}
   }
   // The first white silhouette is revealed by the trees, after the Ents.
   const returning=person('wizard',.754,-10.3,'reveal',3.21,0,.34)
@@ -193,7 +202,7 @@ export function middle(c){
   box(glade,0x545039,0,-1.24,0,8.92,2.26,19)
   for(let k of sides)for(let j=0;j<5;j++)ball(glade,0x62614a,-2+j*1.24,-.39,k*8.73,.81,.72,1.16,6)
   const dawn=halo(returning.p,0xfff9ca,0,3,-1.1,16,.72)
-  motes(.754,-11,0,4,8,9,91,0xfff2cf,.38,'leaf')
+  motes(.754,-12,0,2.1,4,6,44,0xfff2cf,.38,'leaf')
   anim.push((v,t)=>{
    const approach=ease(.47,.602,v),f=at(g,.771-.021*approach,-10.3,-.11)
    returning.p.position.set(f.x,f.y,f.z)
@@ -209,6 +218,7 @@ export function middle(c){
    const h=horse(.15,k*9.1,1.94,'rider',PI)
    anim.push(v=>{const f=at(g,.081+v*.97,k*10);h.p.visible=v<.282;h.p.position.set(f.x,f.y,f.z);h.p.rotation.y=f.yaw+PI})
   }
+  goldenHall(c)
   const hall=center(8.4)
   box(hall,0x8d5934,0,-4,0,24,24,25)
   for(let k of sides)box(hall,0xeab94e,k*6,12.1,0,15.9,1.1,28).rotation.z=-k*.56
@@ -216,9 +226,9 @@ export function middle(c){
    cone(hall,gold,3.7*i,5,13,.61,.55,12);box(hall,0x8b3328,i*3.62,5,12.67,2.88,9,.23)
   }
   for(let i=0;i<5;i++)standard(.27+i*.108,-g.side*10.41,0x184c31)
-  const king=person('king',.54,g.side*9,'kneel',3.76,-.14)
-  person('lady',.561,g.side*11,'wave',3.56)
-  const wiz=person('wizard',.527,g.side*14,'restore',3.33,-.78,-1.98)
+  const king=person('king',.54,g.side*9,'kneel',3.76,.28)
+  person('lady',.561,g.side*11,'wave',3.56,.28)
+  const wiz=person('wizard',.527,g.side*14,'restore',3.33,.28,-1.98)
   anim.push((u,t)=>wiz.sample('StaffRaise',ease(.313,.573,u),true,t))
   const aura=halo(wiz.p,0xfff0cb,0,4,0,12)
   anim.push(u=>{king.act=u<.443?'kneel':'raise';aura.material.opacity=.72*windowed(u,.407,.469,.047)})
@@ -227,7 +237,7 @@ export function middle(c){
  if(id===21)fortress(c)
  if(id===22)flood(c)
  if(id===23){
-  guide(c,.511)
+  trail(c,.511,10.22)
   for(let i=0;i<53;i++){
    const p=set(rand(.12,.94),rand(10,27)*(i%2?1:-1),-1.54)
    const a=group(p)
@@ -241,24 +251,21 @@ export function middle(c){
  if(id===24){
   const wall=set(.523)
   gate(.523,ebony,21)
+  for(let j=0;j<3;j++)motes(.455+.066*j,0,1,18,21,12,51,0xff873e,.25)
   for(let k of sides){
    box(wall,0x393339,k*32,7,0,39,29,9)
    tower(wall,k*20,0,34,7.21,0x332d31,ebony,false)
    for(let j=0;j<13;j++)cone(wall,ebony,k*(13+2*j),26,0,1,0,7,5)
-   march(.412,k,13)
+   for(let j=0;j<4;j++){
+    const brace=set(.523,11.1*k)
+    box(brace,0x47393b,0,2+5*j,1.67,2.4,1.4,3.6)
+    lamp(brace,-k*.65,3.1+5*j,3.54,.48,0xff641e)
+   }
+   ranks(c,k)
   }
-  guide(c,.323,-10.5);passage(.773,.89,0x504747,14)
+  trail(c,.282,-10.5);passage(.773,.89,0x504747,14)
  }
- if(id===25){
-  for(let k of sides){rubble(.13,k);person('scout',.198,9.72*k,'raise',3.41)}
-  passage(.327,.638,0x584b3e,14)
-  person('captain',.535,-10.11,'idle',3.56);party(.506,-1,2,'bow',2.65)
-  beacon(set(.477,9.64))
-  river(c,.63,.852,14,0x3c979c,-.48,15)
-  person('guide',.77,11,'crouch');person('bearer',.75,9.5,'raise')
-  for(let j=0;j<3;j++)person('scout',.708+j*.029,-10,'run')
-  waterfall(c,.872,0,23,31,true)
- }
+ if(id===25)refuge(c)
  if(id===26){
   arch(.174,0x55605c,15,false);passage(.194,.398,0x2e383e,13,false,0x65cb89)
   const mist=new T.MeshStandardMaterial({color:0x7edeba,emissive:0x44987e,emissiveIntensity:.98,opacity:.58,transparent:true,depthWrite:false})

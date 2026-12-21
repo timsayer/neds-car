@@ -36,7 +36,7 @@ export function home(c){
    const k=i%2?1:-1;tower(set(.07+i*.21,24*k),0,0,17+i*4,4,marble,0x568076)
    arch(.128+i*.224,marble,12)
   }
-  party(.469,1);person('king',.528,-9.6,'wave',3.97);person('lady',.548,-11,'wave',3.77)
+  party(.469,1);person('elder',.528,-9.6,'wave',5.34);person('lady',.548,-11,'wave',3.77)
   motes(.462,0,.24,21,31,12,135,0xffeb87,.31,'snow')
  }
  if(id===37){

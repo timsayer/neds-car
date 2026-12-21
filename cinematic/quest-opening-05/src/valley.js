@@ -1,3 +1,4 @@
+import {stride} from './stride.js'
 import {outfit} from './travellers.js'
 import * as T from 'three'
 import {group,box,ball,rod,cone,ring,glow,halo,bake,solid,model,geometry,V,inst} from './kit.js'
@@ -144,13 +145,13 @@ function council(c){
  cone(base,wood,0,1.02,0,1.52,.87,2.12,12)
  cone(base,gold,0,2.14,0,1.71,1.56,.29,16)
  cone(base,0x321e23,0,2.32,0,1.47,1.46,.13,16)
- const elder=role('king',-1.25,-4.24,4.53,.37)
+ const elder=role('elder',-.93,-3.96,5.59,.36)
  const courier=role('bearer',3.9,.55,3.1,-1.81)
  const token=ring(deck,glow(0xffb41f,2.58),0,3,0,.765,.146,48)
  const glint=halo(deck,0xffc540,0,3,0,3.14,.49)
  const light=new T.PointLight(0xffc160,65,13,1.63)
  deck.add(light);light.position.set(0,4.21,1.4)
- const members=['friend','keeper','scout','captain','wizard','lady','guard','music'].map((part,i)=>{
+ const members=['friend','keeper','scout','captain','wizard','warden','guard','music'].map((part,i)=>{
   const a=2.37+i*.358+(i>=4?.51:0),x=7.44*sin(a),z=7.44*cos(a)
   const chair=group(base,x,0,z);chair.rotation.y=a+PI
   const height=[1.05,1.06,1.38,1.36,1.56,1.21,1.42,1.06][i]
@@ -170,7 +171,10 @@ function council(c){
   courier.pose('Head',-.24+.59*step-.54*pledge)
   elder.pose('UpperArmR',-.37-1.02*pledge,0,-.74*pledge)
   elder.pose('ForearmR',-.33-.58*pledge)
-  elder.pose('Head',.43*offer-.54*pledge,.47*cos(t*1.83))
+  elder.pose('Head',.31*offer-.41*pledge,.26*step-.48*pledge)
+  elder.pose('Torso',.106*offer-.14*pledge,.12*step-.24*pledge)
+  elder.pose('Tresses',-.09+.075*sin(t*2.56),.073*cos(t*2.23))
+  elder.pose('Panels',-.027+.024*sin(t*3.1),.035*sin(t*2))
   plantFeet(elder);plantFeet(courier)
   token.position.set(courier.p.position.x*(1-offer),2.31+.82*offer+.78*sin(offer*PI)-.56*lower,.59*(1-offer))
   token.rotation.set(.65*lower+.17,.21+.41*offer+.52*pledge,.2*cos(2*t))
@@ -273,12 +277,12 @@ export function valley(c){
   for(const {fig,i,k,animate} of walkers){
    // Keep both groups on the actual 73 metre pavement, even after
    // the car has passed. They continue running in the rear-view mirror.
-   const station=.809+i*.0091+.062*ease(.699,1,v)
+   const station=.814+i*.0091+.051*ease(.639,1.036,v)
    const f=at(c.g,station,k*(9.48+.76*sin(i*3.35+t*.62)),.505)
    fig.p.position.set(f.x,f.y,f.z);fig.p.rotation.y=f.yaw
    fig.p.visible=v>.632&&v<.997
    if(fig.p.visible){
-    if(fig.sample)fig.sample('Run',.062*ease(.699,1,v)*c.g.len/(1.034*fig.body.scale.x),true,t)
+    if(fig.sample)stride(fig,t)
     animate(t,v-station)
    }
   }

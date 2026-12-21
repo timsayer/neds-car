@@ -1,3 +1,4 @@
+import {stride} from './stride.js'
 import * as T from 'three'
 import {at,mix,ease,windowed,PI,TAU} from './route.js'
 import {plantFeet} from './feet.js'
@@ -29,14 +30,14 @@ export function pass(c){
  for(const [i,role] of ['friend','keeper','bearer','music','warden','wizard'].entries()){
   const u=.361+i*.023,fig=person(role,u,-9,'run',i===5?3.52:i===4?3.25:2.61,0,PI)
   anim.push((v,t)=>{
-   const run=ease(.19,.412,v),back=ease(.434,.53,v),turn=ease(.39,.444,v)
-   const f=at(g,u+.055*run-.07*back,-9-.26*cos(i*5),-.13)
+   const run=ease(.09,.39,v),back=ease(.442,.724,v),turn=ease(.39,.444,v)
+   const f=at(g,u+.038*run-.047*back,-9-.26*cos(i*5),-.13)
    fig.p.position.set(f.x,f.y,f.z);fig.p.rotation.y=f.yaw
    fig.body.rotation.y=PI*(1-turn)
    if(fig.sample){
-    // Match the stride to distance in the scene on both sides of the turn.
-    const distance=(.055*run+.07*back)*g.len
-    fig.sample('Run',distance/(1.034*fig.body.scale.x),true,t)
+    if(v<.09||v>.724)fig.sample('Idle',t)
+    else if(v>.39&&v<.442)fig.sample('Walk',turn*.48,true,t)
+    else stride(fig,t)
     return
    }
    fig.pose('Torso',.38-.22*turn,0,.066*cos(t*6+i))

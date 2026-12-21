@@ -4,6 +4,7 @@ import {ease,clamp,stages} from './route.js'
 const chapters=[
  [1,'I','The Fellowship of the Ring',61],
  [18,'II','The Two Towers',78],
+ [23,'','Frodo & Sam',51],
  [26,'III','The Return of the King',79]
 ]
 export function titleSequence(){
@@ -25,7 +26,7 @@ export function titleSequence(){
   const caption=opening?'The Lord of the Rings':chapter[2]
   if(caption!==last){
    title.textContent=caption
-   tag.textContent=opening?'Ned’s Car':'Book '+chapter[1]
+   tag.textContent=opening?'Ned’s Car':id===23?'The Dead Marshes':'Book '+chapter[1]
    panel.classList.toggle('prologue',opening)
    last=caption
   }

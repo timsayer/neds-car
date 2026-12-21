@@ -16,7 +16,7 @@ const beats=[
  '3 harp 10 water 16 surge 25 water 32 leaf 41 cloth 44 harp 47 step 53 cloth 63 chirp 71 harp 83 step 88 splash 94 wind',
  '13 wind 31 snow 42 crack 46 slide 54 rumble 69 snow 83 wind',
  '9 water 22 surge 30 rise 38 grind 46 splash 54 door 69 deep 91 step',
- '8 step 19 deep 35 clang 41 stone 49 rumble 54 clash 59 impact 69 step 79 steel 91 deep',
+ '8 step 19 deep 35 clang 41 stone 49 rumble 54 clash 60 impact 69 step 79 steel 91 deep',
  '9 deep 37 clash 46 steel 57 crack 61 impact 69 fall 74 deep 85 wind',
  '9 leaf 28 harp 48 water 52 cloth 55 rise 80 board',
  '24 board 35 splash 52 wind 61 splash 73 board',

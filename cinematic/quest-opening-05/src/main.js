@@ -133,7 +133,7 @@ const tireShadow=new THREE.Mesh(new THREE.PlaneGeometry(1.63,2.05).rotateX(-Math
 const starts=$('start'),dest=$('dest')
 for(const g of stages)starts.add(new Option(String(g.id).padStart(2,'0')+' · '+g.title,g.id))
 starts.value=String(clamp(Math.floor(+params.get('stage')||1),1,39))
-if(['0','6','10','14','17','20','33','39'].includes(params.get('finish')))dest.value=params.get('finish')
+if(['0','6','10','14','17','20','25','33','39'].includes(params.get('finish')))dest.value=params.get('finish')
 function select(){
  if(starts.value==='dragon'){
   for(const o of dest.options)o.disabled=o.value!=='0'
@@ -141,7 +141,7 @@ function select(){
  }
  let start=stages[+starts.value-1]
  for(const o of dest.options)o.disabled=o.value!=='0'&&+o.value<start.id
- if(dest.value!=='0'&&start.id>+dest.value)dest.value=String([10,17,20,33,39].find(id=>id>=start.id))
+ if(dest.value!=='0'&&start.id>+dest.value)dest.value=String([10,17,25,33,39].find(id=>id>=start.id))
  first=start.start;last=dest.value==='0'?start.end:stages[+dest.value-1].end
 }
 if(params.get('scene')==='dragon'){
