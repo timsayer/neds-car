@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Rowan Bramblefoot | Ned's Car</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111e1b;color:#f1eddc;font-family:system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:clamp(14px,3vw,30px)}header{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:16px}h1{font-family:Georgia,serif;font-weight:500;font-size:clamp(28px,5vw,50px);margin:0;letter-spacing:-.035em}p{color:#b0c6b6;margin:6px 0}small{color:#b8bca8;text-align:right}section{position:relative;border:1px solid #425448;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#546e59,#233d35 50%,#132823 85%);min-height:400px}canvas{display:block;width:100%;height:min(65vh,620px);min-height:390px;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}#status{position:absolute;top:15px;left:15px;background:#172923c9;padding:8px 12px;border-radius:18px;color:#e3e6ca;font-size:13px}#hint{position:absolute;bottom:14px;left:14px;color:#d4dfcd;font-size:12px;pointer-events:none}.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}button{font:inherit;font-weight:600;color:#dbebd8;background:#263e34;border:1px solid #536b5b;padding:11px 17px;border-radius:10px;cursor:pointer}button[aria-pressed=true]{background:#b5ce9b;color:#1e3320;border-color:#b5ce9b}button:focus-visible{outline:2px solid #f4d48a;outline-offset:3px}.aux{margin-left:auto}footer{font-size:13px;margin-top:12px;line-height:1.5;color:#a7bbaa}@media(max-width:600px){header{align-items:start}small{display:none}.aux{margin-left:0}section{min-height:330px}canvas{min-height:330px;height:57vh}.controls button{padding:10px 12px}}
+</style></head><body><main><header><div><h1>Rowan Bramblefoot</h1><p>Woodland festival host · 3D character preview</p></div><small>NED'S CAR<br>Original character lab</small></header>
+<section><canvas id="view" aria-label="Interactive 3D character model"></canvas><div id="status" role="status">Loading model…</div><div id="hint">Drag to rotate · scroll or pinch to zoom</div></section>
+<div class="controls" role="group" aria-label="Animations">
+<button data-animation="idle" aria-pressed="true">Idle</button><button data-animation="wave" aria-pressed="false">Wave</button><button data-animation="dance" aria-pressed="false">Dance</button><button data-animation="skip" aria-pressed="false">Skip</button><button id="turn" class="aux" aria-pressed="false">Auto-turn</button><button id="reset">Reset view</button>
+</div><footer>The preview runs the same procedural character geometry available for the race engine. Animation is visual only and does not modify driving or collisions.</footer></main>
+<script type="module">
+import * as T from './three.js';
+import {makeRowan} from './rowan-bramblefoot.mjs';
+const canvas=document.querySelector('#view'),status=document.querySelector('#status');
+try {
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.3;
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1,.1,50);
+ scene.add(new T.HemisphereLight(0xf9f0d9,0x535d65,2.6));
+ for(const [colour,intensity,position] of [[0xffe3bb,3.0,[3,4,5]],[0xc4ebff,1.25,[-4,2,3]],[0xe4fac8,2.0,[0,4,-4]]]){const light=new T.DirectionalLight(colour,intensity);light.position.set(...position);scene.add(light)}
+ const stand=new T.Mesh(new T.CylinderGeometry(.93,1.02,.12,64),new T.MeshStandardMaterial({color:0x354d3f,roughness:.93}));stand.position.y=-.09;scene.add(stand);
+ const inset=new T.Mesh(new T.CylinderGeometry(.89,.89,.009,64),new T.MeshStandardMaterial({color:0x567052,roughness:1}));inset.position.y=-.024;scene.add(inset);
+ const rowan=makeRowan(T,scene);let mode='idle',angle=.2,auto=false,distance=5.5,drag=null,start=performance.now(),last=start;
+ function resize(){let w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+ new ResizeObserver(resize).observe(canvas);resize();
+ for(const button of document.querySelectorAll('[data-animation]'))button.addEventListener('click',()=>{mode=button.dataset.animation;start=performance.now();for(const b of document.querySelectorAll('[data-animation]'))b.setAttribute('aria-pressed',String(b===button));status.textContent=mode[0].toUpperCase()+mode.slice(1)+' animation'});
+ const turn=document.querySelector('#turn');turn.onclick=()=>{auto=!auto;turn.setAttribute('aria-pressed',String(auto))};
+ document.querySelector('#reset').onclick=()=>{angle=.2;distance=5.5;auto=false;turn.setAttribute('aria-pressed','false')};
+ const pointers=new Map();let pinch=null;
+ canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);drag=e.clientX;if(pointers.size===2){const [a,b]=[...pointers.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+ canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===2){const[a,b]=[...pointers.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)distance=Math.max(3.6,Math.min(8,distance*pinch/d));pinch=d}else if(drag!==null){angle+=(e.clientX-drag)*.013;drag=e.clientX}});
+ function release(e){pointers.delete(e.pointerId);pinch=null;drag=pointers.size?[...pointers.values()][0][0]:null}canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);
+ canvas.addEventListener('wheel',e=>{e.preventDefault();distance=Math.max(3.6,Math.min(8,distance+e.deltaY*.005))},{passive:false});
+ let triangles=0;rowan.root.traverse(q=>{if(q.isMesh)triangles+=(q.geometry.index?.count||q.geometry.attributes.position.count)/3});
+ window.characterPreview={rowan,renderer,get mode(){return mode},get triangles(){return triangles}};
+ status.textContent='Idle animation';
+ function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;if(auto&&!pointers.size)angle+=dt*.62;rowan.root.rotation.y=angle;rowan.animate((now-start)/1000,mode);
+ const d=distance*Math.max(1,0.83/camera.aspect);camera.position.set(0,1.7,d);camera.lookAt(0,1.22,0);renderer.render(scene,camera);requestAnimationFrame(frame)}requestAnimationFrame(frame)
+} catch(error){status.textContent='3D preview unavailable on this device.';console.error(error)}
+</script></body></html>
