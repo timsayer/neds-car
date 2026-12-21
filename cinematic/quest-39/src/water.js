@@ -97,10 +97,9 @@ export function waterfall(ctx,u,x,width,height,across=false){
 }
 export function waters(ctx){
  const {g,site,stat,rand}=ctx
- if([2,16].includes(g.id)){
-  let ocean=g.id===16
-  river(ctx,.18,.81,ocean?59:82,ocean?0x297888:0x355b7e,-.29,0,ocean?.67:.3)
-  const [a,b]=ocean?[.255,.736]:[.37,.71]
+ if(g.id===16){
+  river(ctx,.18,.81,59,0x297888,-.29,0,.67)
+  const [a,b]=[.255,.736]
   for(let f of [a,b])for(let k of [-1,1]){
    const pier=site(f,k*7.3,0,stat)
    for(let j=0;j<4;j++)cone(pier,0x52351e,k*.5,0,(f===a?1:-1)*j*3,.34,.34,4)
@@ -111,7 +110,7 @@ export function waters(ctx){
    const k=i%2?1:-1,post=site(a+(b-a)*i/48,7.66*k,-.15,stat)
    ball(post,0xe9bb6e,0,0,0,.23,.27,.35)
   }
-  if(ocean)for(const [u,x,r] of rocks){
+  for(const [u,x,r] of rocks){
    let rock=site(u,x,0,stat)
    ball(rock,0x776a59,0,-.27,0,r,r*1.23,r,7).rotation.z=.3
    ball(rock,0xb7aa92,-.14,1.23,.12,r*.79,r*.5,r*.72,6)
@@ -151,7 +150,7 @@ export function sprayFX(scene){
  let last=-1
  return (car,t)=>{
   const f=frame(car.s,car.x),n=f.seg.id,wet=spray(n,f.u),boat=raft(n,f.u)
-  if(wet||boat)last=t
+  if(wet||boat&&n!==2)last=t
   if(t<last)last=-1
   m.visible=t-last<.55&&Math.abs(car.speed)>3
   if(!m.visible)return

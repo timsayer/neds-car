@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import {path,stages,end,frame,crossings,raft,delta} from '../src/route.js'
 import {tick,step,spawn,checkpoint,order,contact,recover} from '../src/race.js'
 assert.deepEqual(stages.map(s=>s.id),Array.from({length:39},(_,i)=>i+1))
-assert.equal(stages.reduce((t,s)=>t+s.seconds,0),514)
-assert.equal(crossings.length,15)
+assert.equal(stages.reduce((t,s)=>t+s.seconds,0),542)
+assert.equal(crossings.length,14)
 for(const s of crossings){
  const p=frame(s.a),q=frame(s.b)
  assert.ok(Math.hypot(p.x-q.x,p.z-q.z)<.6&&Math.abs(p.y-q.y)>11)
@@ -68,7 +68,41 @@ for(const g of crossings.filter(g=>g.kind==='jump')){
 // Individual-stage practice cannot advance through the next chapter.
 for(const g of stages){
  const c=spawn(0,g.start)
- for(let t=0;t<36&&!c.done;t+=step)tick([c],null,0,t,g.start,g.end)
+ for(let t=0;t<g.seconds+6&&!c.done;t+=step)tick([c],null,0,t,g.start,g.end)
  assert.ok(c.done&&c.s===g.end)
 }
 console.log('All 39 standalone finishes and three assisted landings passed')
+
+// Validate each stage in the opening as an uninterrupted race. The assist
+// must be able to follow all of the new turns, including both inn doors.
+for(let mode=0;mode<4;mode++){
+ const c=spawn(0),cars=[c,spawn(1,-4,3),spawn(2,-4,-3)],times=[],where=[]
+ const last=stages[5].end
+ let party=0,ferry=0,inn=0
+ for(let t=0;!c.done&&t<127;t+=step){
+  const f=frame(c.s),id=f.seg.id
+  if(where.at(-1)!==id){times.push(+t.toFixed(2));where.push(id)}
+  if(id===1&&f.u>.626&&f.u<.966)party+=step
+  if(id===2&&raft(id,f.u))ferry+=step
+  if(id===6&&f.u>.76&&f.u<.957)inn+=step
+  tick(cars,null,mode,t,0,last)
+ }
+ assert.ok(c.done&&c.s===last)
+ assert.deepEqual(where,[1,2,3,4,5,6])
+ assert.equal(c.rail,0)
+ assert.ok(party>10&&ferry>3&&inn>3)
+ console.log('Bree finish',mode,times,[party,ferry,inn,c.done].map(t=>+t.toFixed(2)))
+}
+const startCar=spawn(0)
+for(let t=0;t<124&&!startCar.done;t+=step)tick([startCar],{steer:0},0,t,0,stages[5].end)
+assert.ok(startCar.done&&startCar.rail===0)
+const manual=spawn(0)
+manual.speed=15
+tick([manual],{steer:1,gas:true},2,0)
+assert.ok(manual.x>0&&manual.x<.01&&manual.steer<.1)
+for(let j=0;j<46;j++)tick([manual],{steer:1,gas:true},2,j*step)
+assert.ok(manual.x>.6&&manual.x<3.1)
+
+const handover=frame(stages[6].start)
+assert.ok(Math.hypot(handover.x-1128.9,handover.y+12,handover.z+173)<.01)
+assert.ok(Math.abs(delta(handover.yaw,-Math.PI/2))<.01)

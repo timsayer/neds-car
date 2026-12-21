@@ -22,6 +22,14 @@ const terrain={1:[.655,.939,.57],3:[.415,.58,.73],4:[.235,.51,.49],5:[.69,.83,.7
  31:[.39,.61,.63],33:[.57,.78,.63],34:[.38,.59,.8],35:[.49,.7,.62],37:[.44,.66,.8],38:[.46,.73,.68],39:[.52,.82,.73]}
 const pace=s=>{
  const f=frame(s),g=f.seg,{id,seconds,len}=g,zone=terrain[id]
+ if(id===1){
+  const q=f.u
+  // A winding approach, millpond overlook, the grass and the dais.
+  return 24.5-5.7*windowed(q,.062,.238,.066)-6.36*windowed(q,.392,.489,.056)-10.54*windowed(q,.635,.948,.061)-5.27*windowed(q,.85,.922,.029)
+ }
+ if(id===2)return 26-9.5*windowed(f.u,.321,.739,.092)-6.3*windowed(f.u,.12,.233,.054)
+ if(id===6)return 24.8-9.9*windowed(f.u,.691,.963,.051)-4.47*windowed(f.u,.772,.89,.039)
+
  let resistance=1,base=len/seconds
  if(zone){
   const [a,b,r]=zone
@@ -57,11 +65,11 @@ function advance(c,input,mode,t,start,finish){
  const floor=jump?clamp((s-b+39)/28)*25:wet?16:input.reverse?-8:0
  const drag=spray(id,f.u)?3:0
  c.speed=clamp(c.speed+(pull-f.pitch*7-drag)*dt,floor,54)
- const current=wet*1.46*Math.sin((s-stages[15].start)*.046)
+ const current=(wet&&id!==2?1:0)*1.46*Math.sin((s-stages[15].start)*.046)
  const drift=-f.k*c.speed*c.speed*.065*(mode===0?.16:mode===3?.59:.33)
  const auto=-c.x*(mode===0?1.43:mode===1?.83:mode===2?.48:.23)*(1-Math.abs(c.steer))
- const target=(c.steer*(wet?9.3:10.5)+drift+current+auto)*clamp(Math.abs(c.speed)/10)
- c.side+=(target-c.side)*dt*(10-wet*4)
+ const target=(c.steer*(id===2&&wet?5.2:wet?9.3:id<=6?9.18:10.5)+drift+current+auto)*clamp(Math.abs(c.speed)/10)
+ c.side+=(target-c.side)*dt*((id<=6?8.7:10)-wet*4)
  c.x+=dt*c.side
  const rail=wet?5.62:6.04
  if(Math.abs(c.x)>rail){

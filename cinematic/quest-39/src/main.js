@@ -53,6 +53,7 @@ $('quality').onclick=$('quality-home').onclick=()=>{high=!high;setupComposer();i
 for(const name of ['left','right','gas','brake','reverse','rear']){const el=$(name);el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);pressed[name]=true;el.classList.add('down')});for(const ev of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(ev,()=>{pressed[name]=false;el.classList.remove('down')})}
 window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowleft','arrowright','arrowup','arrowdown',' ','w','a','s','d','r','c','escape'].includes(k))e.preventDefault();if(!e.repeat){if(k==='c')changeCamera();if(k==='escape'&&(state==='paused'||state==='drive'))setState(state==='paused'?'drive':'paused')}keys[k]=true});
 window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+import {berth,swell} from './ferry.js'
 import {frame,stages,at,end,windowed,raft,spray,ease,mix,TAU as circle} from './route.js'
 import {tick,spawn,order,step} from './race.js'
 import {show} from './story.js'
@@ -117,11 +118,11 @@ const tireShadow=new THREE.Mesh(new THREE.PlaneGeometry(1.63,2.05).rotateX(-Math
 const starts=$('start'),dest=$('dest')
 for(const g of stages)starts.add(new Option(String(g.id).padStart(2,'0')+' · '+g.title,g.id))
 starts.value=String(clamp(Math.floor(+params.get('stage')||1),1,39))
-if(['0','33'].includes(params.get('finish')))dest.value=params.get('finish')
+if(['0','6','33','39'].includes(params.get('finish')))dest.value=params.get('finish')
 function select(){
  let start=stages[+starts.value-1]
- dest.options[1].disabled=start.id>33
- if(dest.options[1].disabled&&dest.value==='33')dest.value='39'
+ for(const o of dest.options)o.disabled=o.value!=='0'&&+o.value<start.id
+ if(dest.value!=='0'&&start.id>+dest.value)dest.value='39'
  first=start.start;last=dest.value==='0'?start.end:stages[+dest.value-1].end
 }
 starts.onchange=dest.onchange=()=>{select();if(ready)update(0)}
@@ -158,7 +159,7 @@ function clock(t){return Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0')}
 function finish(){
  const rank=order(cars).indexOf(q)+1
  $('place').textContent=(watch?'AI · ':rivals?['','1st · ','2nd · ','3rd · '][rank]:'')+frame(last-.1).seg.title
- let key='ned-journey-1-'+[mode,first,last,rivals].join('-'),best=Infinity
+ let key='ned-journey-2-'+[mode,first,last,rivals].join('-'),best=Infinity
  try{if(!watch){best=Math.min(+localStorage.getItem(key)||Infinity,q.done);localStorage.setItem(key,best)}}catch{}
  $('finish-time').textContent=clock(q.done)+(Number.isFinite(best)?'   •   Best '+clock(best):'')
  setState('finished')
@@ -190,7 +191,8 @@ function film(s,x,f,air,dt){
  const active=!reduced&&state!=='home'&&camMode===0&&!rear
  const view=active?angle:0
  camera.fov=(hi?66:67)+q.speed*.052+(active?zoom+3.3*narrow:0)
- const up=hi?8.1:5.62,dist=hi?12:10.61
+ const afloat=active&&f.seg.id===2?windowed(f.u,.418,.637,.073):0
+ const up=hi?8.1:5.62+4.61*afloat,dist=hi?12:10.61+2.01*afloat
  let target=position(s+13,x*.77,2.31)
  const side=v(Math.cos(f.yaw),0,-Math.sin(f.yaw)),forward=v(-Math.sin(f.yaw),0,-Math.cos(f.yaw))
  if(active){
@@ -236,7 +238,7 @@ function update(dt){
  if(!ready)return
  const menu=state==='home'
  if(menu)menuT+=dt
- const s=menu?first+(first===0?348:frame(first).seg.len*.42):Math.min(q.s,last-.001),x=menu?0:q.x,f=frame(s),id=f.seg.id
+ const s=menu?first+(first===0?394:frame(first).seg.len*.42):Math.min(q.s,last-.001),x=menu?0:q.x,f=frame(s),id=f.seg.id
  film(s,x,f,q.air,dt)
  const moving=menu||state==='drive'&&!countdown
  world.update(s,menu?menuT:elapsed,moving?dt:0,camera)
@@ -244,12 +246,14 @@ function update(dt){
   const {nativeGroup,kart,tireShadow,boat}=fleet[i],c=cars[i]
   nativeGroup.visible=Boolean(!menu&&c&&Math.abs(s-c.s)<190)
   if(!nativeGroup.visible)continue
-  const a=frame(c.s,c.x),aboard=raft(a.seg.id,a.u),height=aboard?.086+.068*Math.sin(elapsed*5+i):0
+  const a=frame(c.s,c.x),aboard=raft(a.seg.id,a.u)
+  const ferry=aboard&&a.seg.id===2&&Math.abs(c.s-a.seg.start-berth(a.seg,(s-a.seg.start)/a.seg.len))<=11.9
+  const height=ferry?swell(f.u,elapsed):aboard?.086+.068*Math.sin(elapsed*5+i):0
   kart.root.position.set(a.x,a.y+.036+height,a.z)
-  kart.root.rotation.set(a.pitch,a.yaw-Math.atan2(c.side,Math.max(12,Math.abs(c.speed)))*.56,aboard?.034*Math.sin(elapsed*4):0,'YXZ')
+  kart.root.rotation.set(a.pitch,a.yaw-Math.atan2(c.side,Math.max(12,Math.abs(c.speed)))*.56,aboard&&!ferry?.034*Math.sin(elapsed*4):0,'YXZ')
   kart.ride(c,a);kart.animate(moving?dt:0,c.speed,clamp(c.steer+a.k*4,-1,1),elapsed,false,i===0&&camMode===2&&!(pressed.rear||keys.r))
   tireShadow.position.set(a.x,a.y+.022+height,a.z);tireShadow.rotation.set(a.pitch,a.yaw,0,'YXZ')
-  boat.visible=aboard;boat.position.set(a.x,a.y+height-.086,a.z);boat.rotation.set(a.pitch,a.yaw,Math.sin(elapsed*4)*.034,'YXZ')
+  boat.visible=aboard&&!ferry;boat.position.set(a.x,a.y+height-.086,a.z);boat.rotation.set(a.pitch,a.yaw,Math.sin(elapsed*4)*.034,'YXZ')
  }
  if(!menu){
   foam(q,elapsed)

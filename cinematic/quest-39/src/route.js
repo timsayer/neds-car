@@ -1,14 +1,15 @@
 // Distances are in metres, x is the driver's right. A station is never
 // inferred from a nearest world position, including at stacked crossings.
+import {townPath} from './heritage/route.js'
 import {cards} from './stages.js'
 export const PI=Math.PI, TAU=2*PI, clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), mix=(a,b,u)=>a+(b-a)*u
 export function ease(a,b,x){const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
 export const windowed=(x,a,b,f=.07)=>ease(a-f,a,x)*ease(b+f,b,x)
 const {sin,cos,atan,hypot}=Math
 // Radius, approach, exit, change of level, crossing construction.
-// Tighten the early Bag End circuit to leave a long second meadow for the party.
+// The winding village lane and the town are surveyed separately.
 const orbits={
- 1:[28,95,195,-13,'burrow'],4:[25.1,70,65,12,'wood'],5:[27,68,95,-14,'tomb'],
+ 4:[25.1,70,65,12,'wood'],5:[27,68,95,-14,'tomb'],
  7:[30,78,73,14,'jump'],10:[44,125,133,22,'ivory'],13:[45,118,121,21,'basalt'],
  20:[35,83,82,17,'wood'],21:[43,85,103,20,'jump'],22:[29,78,72,13,'jump',1],
  24:[32,86,71,16,'iron'],27:[39,112,104,20,'marble',1],28:[32,80,71,15,'stone'],
@@ -16,7 +17,7 @@ const orbits={
 }
 // Non-circuit stages. Forward reach, bend, vertical relief, waves and net climb.
 const lines={
- 2:[251,17,6,1,-5],3:[272,-23,7,2,5],6:[271,16,3,2,3],8:[222,-19,10,1,-8],
+ 2:[251,17,6,1,-5],3:[272,-23,7,2,5],8:[222,-19,10,1,-8],
  9:[341,11,4,1,-5],11:[278,-26,31,2,4],12:[265,16,5,1,-9],
  15:[267,-19,9,2,4],16:[421,25,5,2,-6],17:[264,-20,8,1,10],18:[228,21,11,2,-9],
  19:[276,-19,6,2,8],23:[257,-16,3,1,-5],25:[273,-20,9,2,8],26:[251,20,10,1,-6],
@@ -24,12 +25,24 @@ const lines={
  36:[243,-15,10,1,-5],37:[288,21,6,2,-2],38:[284,-14,4,1,-6],39:[238,19,5,1,5]
 }
 export const stages=[],path=[],crossings=[]
-let ox=0,oy=0,oz=0,angle=0,side=-1
+// Back-surveyed grid origin. Meet the existing Weathertop start at
+// (1128.9,-12,-173) facing east so stages 7 onwards keep their world positions.
+let ox=204.4681226636651,oy=3.2603653033857896,oz=-825.579974317222,angle=5.337244763010277,side=-1
 for(const [id,slug,title,seconds] of cards){
  const start=path.length, spec=orbits[id],seg={id,slug,title,seconds,start,side,angle}
  const place=(x,y,z)=>({x:ox+x*cos(angle)+z*sin(angle),y:oy+y,z:oz-x*sin(angle)+z*cos(angle)})
  let point,limit,turn=0
- if(spec){
+ if(id===1||id===6){
+  const plot=seg.plot=townPath(id,ox,oy,oz,angle)
+  // The source curve is already sampled at one-metre intervals.
+  for(let j=0;j<plot.length;j++)path.push({...plot.point(j),seg})
+  const p=plot.point(plot.length)
+  Object.assign(seg,{end:path.length,len:plot.length})
+  stages.push(seg)
+  angle+=plot.turn;ox=p.x;oy=p.y;oz=p.z
+  if(id===1)side*=-1
+  continue
+ }else if(spec){
   const [r,lead,tail,dy,kind,extra=0]=spec, arc=PI*(1.5+extra*2),a=lead-r,b=lead+r*(arc+1)
   Object.assign(seg,{r,lead,tail,kind,dy,a:start+a,b:start+b,centre:place(side*r,0,-lead)})
   crossings.push(seg)
@@ -40,11 +53,9 @@ for(const [id,slug,title,seconds] of cards){
    let x=side*(r-(r+wobble)*cos(t)-out),z=-Math.min(d,lead)-(r+wobble)*sin(t)
    const h=extra?dy*clamp((d-lead+r)/(r*TAU),0,2):dy*ease(id===4?lead+2.4*r:a+14,b-17,d)
    let y=h
-   if(id===1)y+=5*windowed(d,lead+24,lead+55,59)
    if(id===4)y-=.7*windowed(d,lead+67,lead+73,16)
    if(id===7)y+=6*windowed(d,lead+40,lead+69,68)
    if(id===5)y+=4*windowed(d,lead+16,lead+48,55)
-   if(id===1&&d>b+24){let u=(d-b-24)/(tail-24);z+=16*sin(PI*u)**2;y+=3*sin(PI*u)**2}
    if(kind==='jump')y+=1.15*windowed(d,b-10,b+10,17)
    return place(x,y,z)
   }
@@ -61,6 +72,7 @@ for(const [id,slug,title,seconds] of cards){
    if(id===9||id===2||id===16||id===23||id===38){
     const f=windowed(t,id===9?.32:.18,id===9?.84:.82,.15)
     y=mix(y,-3,f);if(id===9)x*=1-f
+    if(id===2)x=mix(x,14,windowed(t,.345,.733,.245))
    }
    if(id===12)x*=ease(.8,.44,t)
    if(id===35)x*=ease(.88,.38,t)

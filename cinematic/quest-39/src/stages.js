@@ -1,11 +1,11 @@
-// Complete journey in the order and timing of the v1.5 stage register.
+// Complete journey in v1.5 order with longer beats in the opening.
 export const cards=[
- [1, "hobbiton", "Hobbiton · The Shire", 18],
- [2, "ferry", "Brandywine River", 10],
+ [1, "hobbiton", "Hobbiton · The Shire", 38],
+ [2, "ferry", "Brandywine River", 13],
  [3, "oldforest", "The Old Forest", 12],
  [4, "bombadil", "Tom Bombadil’s house", 12],
  [5, "barrows", "Barrow-downs", 12],
- [6, "bree", "Bree · The Prancing Pony", 13],
+ [6, "bree", "Bree · The Prancing Pony", 18],
  [7, "weathertop", "Weathertop", 10],
  [8, "trolls", "Trollshaws", 9],
  [9, "ford", "Ford of Bruinen", 15],

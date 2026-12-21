@@ -8,7 +8,7 @@ const timber=[4,6,20,38],dark=[12,13,14,21,22,24,26,30,31,32,33]
 export const woods=[3,4,8,15,19,25,36]
 export const deck=(s,g)=>g.kind&&abs(s-(g.dy<0?g.a:g.b))<24
 const trench=(s,g)=>g.dy<0&&abs(s-g.b)<23
-const water=(id,u)=>id===16&&u>.18&&u<.81||id===2&&u>.29&&u<.78||id===9&&u>.5&&u<.77||id===23||id===38&&u>.16&&u<.86
+const water=(id,u)=>id===16&&u>.18&&u<.81||id===2&&u>.30&&u<.76||id===9&&u>.5&&u<.77||id===23||id===38&&u>.16&&u<.86
 const cells=new Map()
 for(let s=0;s<=end;s+=3){
  const p=path[s],key=floor(p.x/20)*10000+floor(p.z/20)
@@ -30,7 +30,7 @@ export function clearance(x,z){
  return Math.sqrt(d)
 }
 const variants=[]
-function trees(){
+export function trees(){
  if(variants.length)return variants
  for(let i=0;i<3;i++){
   const t=new Tree(),opt=t.options;opt.seed=837+i*108
@@ -87,12 +87,12 @@ export function landscape(ctx){
   const floating=raft(id,u),hole=kind==='jump'&&abs(s+1-g.b)<9
   const raised=deck(s,g)||kind&&g.dy>0&&s>g.a+72&&s<g.b+34&&id!==4||id===14&&u>.11&&u<.88||id===23||id===28||id===38&&u>.21&&u<.79
   const bridge=raised||kind&&abs(s-g.b)<32||[6,10,12,13,21,24,26,27,35].includes(id)
-  const walkway=(id===2||id===16)&&u>.17&&u<.82
-  const mat=walkway||raised&&timber.includes(id)?'wood':id===1&&u>.64&&u<.94?'green':bridge?'stone':'track'
+  const walkway=id===2?u>.275&&u<.809:id===16&&u>.17&&u<.82
+  const mat=walkway||raised&&timber.includes(id)?'wood':id===1&&u>.626&&u<.966?'green':bridge?'stone':'track'
   if(!hole&&!floating){
    stripe(s,t,[-7.6,-6.8,-4.5,-3,-1.6,0,1.6,3,4.5,6.8,7.6],()=>0,mat,(x,s)=>abs(x)>7?.59:abs(x)===3?.84:.99+.04*sin(s*.63+x),mat==='wood'?3.2:6.5)
   }
-  if(!raised&&!walkway&&!trench(s,g)&&!water(id,u)){
+  if(id!==1&&!raised&&!walkway&&!trench(s,g)&&!water(id,u)){
    for(const k of [-1,1]){
     if(id===29)stripe(s,t,[6.95,8,10,14,18,21,25,29,36,47].map(n=>k*n),(x,a)=>-.13-.9*ease(29,47,abs(x))+.055*sin(a*.5+x),'ground',()=>1,8)
     else stripe(s,t,[6.95,8,10,14,20].map(n=>k*n),(x,a)=>-.18-Math.max(0,abs(x)-9)*.19+.12*sin(a*.5+x), 'ground',()=>1,8)
@@ -102,7 +102,7 @@ export function landscape(ctx){
    const a=frame(s,k*7.46),b=frame(t,k*7.46),d=Math.hypot(b.x-a.x,b.z-a.z)
    const h=(a.y+b.y)*.5,yaw=Math.atan2(a.x-b.x,a.z-b.z),x=(a.x+b.x)*.5,z=(a.z+b.z)*.5,pitch=Math.atan2(b.y-a.y,d)
    if(!hole&&!floating){
-    if(!(id===4&&u>.46&&u<.533||id===9&&u>.515&&u<.756))edge.push([x,h+.03,z,.39,.17,d+.05,mat==='wood'?0x79583b:bridge?0x92847a:0xb99e78,yaw,pitch])
+    if(id!==1&&!(id===4&&u>.46&&u<.533||id===9&&u>.515&&u<.756))edge.push([x,h+.03,z,.39,.17,d+.05,mat==='wood'?0x79583b:bridge?0x92847a:0xb99e78,yaw,pitch])
     if(raised||walkway||trench(s,g)||id===11||id===30||id===33||id===10&&u<.29){
      rim.push([x,h+.81,z,.32,.25,d+.1,timber.includes(id)?0x865b38:0x90867a,yaw,pitch])
      if((s-start)%4===0)stakes.push([a.x,a.y+.44,a.z,.41,1.28,.41,0x6b6056,yaw])
@@ -127,6 +127,7 @@ export function landscape(ctx){
  inst(turf,cube,glow(0xffdfac,1.35),lamps)
  // Lower-branch terrain. A hillside can carry two different stations without
  // the higher one covering the lower deck with the ground mesh.
+ if(id===1)return
  for(let s=start;s<g.end;s+=14){
   const f=frame(s),u=(s-start)/len
   for(const k of [-1,1]){
@@ -145,6 +146,7 @@ export function landscape(ctx){
   const k=i%2?1:-1,s=rand(start,g.end),u=(s-start)/len,x=rand(7.83,14.8),p=frame(s,k*x)
   if(deck(s,g)||trench(s,g)||water(id,u)||id===14||kind&&s>g.a+38&&s<g.b+21&&id!==4||id===4&&u>.51&&u<.84)continue
   if(x>9.3&&clearance(p.x,p.z)<7.9)continue
+  if(id===6&&u>.056)continue
   const h=p.y-.21-(id===29?0:Math.max(0,x-9)*.19)
   if(i%5===0||!leafy){
    const size=rand(.13,leafy?.69:1.36)
@@ -158,10 +160,10 @@ export function landscape(ctx){
  }
  inst(groundGroup,peaks,rock,ranges,true)
  inst(groundGroup,chunk,rock,stones,true);inst(groundGroup,stalk,white,grass);inst(groundGroup,chunk,white,blossoms);inst(groundGroup,chunk,white,brush)
- if(leafy){
+ if(leafy&&id!==6&&id!==3&&id!==4){
   for(let j=0;j<len*(forest?.61:.211);j++){
    let s=rand(start,g.end),u=(s-start)/len,k=j%2?1:-1,x=rand(forest?16:17,forest?44:51)
-   if(id===8&&x<24||id===38&&k>0||id===6&&x<31||id===9&&u>.26&&u<.76||water(id,u)&&x<26||id===4&&u>.51&&u<.88||id===1&&u>.59&&x<26||id===29&&x<32)continue
+   if(id===2&&u>.28&&u<.792||id===8&&x<24||id===38&&k>0||id===6&&x<31||id===9&&u>.26&&u<.76||water(id,u)&&x<26||id===4&&u>.51&&u<.88||id===1&&u>.59&&x<26||id===29&&x<32)continue
    if(g.kind&&s<g.b+48&&s>start+g.lead-65&&k===side)continue
    let p=frame(s,k*x)
    if(clearance(p.x,p.z)<(forest?17:14.9))continue
@@ -205,9 +207,12 @@ export function country(scene,maps){
    const f=path[S],g=f.seg,u=(S-g.start)/g.len,d=Math.sqrt(m),n=g.id
    const noise=sin(x*.118+cos(z*.099))+sin(z*.137)+.6*sin(x*.42-z*.21)
    let y=Math.min(low,f.y)-1.31+ease(10,33,d)*(1.54+2.06*noise)+ease(22,64,d)*(8.3+7.07*cos(z*.064+x*.055)+6.4*sin(z*.04-x*.02))
+   if(n===1)y-=31.1*(1-ease(.959,1,u))
+   if(n===6&&d<25)y=Math.min(y,f.y-.94)
    if(n===29)y=mix(f.y-1.4,y,ease(30,44,d))
    if(n===14||n===33&&d<33||n===13&&d<24||n===28||n===30&&u>.32)y-=27
    if(water(n,u)||n===12&&u<.6)y-=4.9
+   if(n===2&&u>.305&&u<.764)y=Math.min(y,f.y-2.64+ease(54,74,d)*27)
    if(d>89)y-=24
    if(n===4&&g.centre&&Math.hypot(x-g.centre.x,z-g.centre.z)<21)y=g.centre.y-1.2
    p.push(x,y,z);uv.push(x/12,z/12);rgb.setHex(groundColour(n));col.push(rgb.r,rgb.g,rgb.b)

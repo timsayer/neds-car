@@ -59,29 +59,46 @@ export class FireworkShow {
   this.volley(at-10/this.program.routeLength,0,p)
  }
  beginDragon(progress){
-  const ahead=this.course(Math.min(1,progress+24/(this.program.routeLength??240))),d=ahead.d.clone().setY(0).normalize().negate(),right=V(-d.z,0,d.x);
-  this.dragon={birth:this.time,center:ahead.p.clone(),dir:d,right,progress,ended:false,previous:null};this.dragonDone=true;
+  // A single cue. A spectator who brakes still sees the whole performance.
+  this.dragon={birth:this.time,progress,previous:null};
+  this.dragonDone=true;
  }
- // A winged firework has its own curved, animated silhouette and ember wake.
  dragonShape(t,d){
-  const age=t-d.birth;if(age<0||age>3.88)return null;
-  const phase=age*7.55,u=age/3.88,len=this.program.routeLength??240;
-  const sweep=Math.sin(u*2.27*TAU-.44);
-  const dive=Math.max(0,Math.min(1,(u-.59)/.41));
-  const distance=22.8+3.8*Math.cos(u*TAU*2)-30*dive*dive;
-  const here=this.course(d.currentProgress??d.progress);
-  const dir=here.d.clone().setY(0).normalize().negate(),lateral=V(-dir.z,0,dir.x);
-  const height=8.15+1.25*Math.sin(u*TAU*2+.9)-4.65*Math.sin(dive*Math.PI);
-  const base=here.p.clone().addScaledVector(dir,-distance).addScaledVector(lateral,7.4*sweep*(1-dive*.92)).add(V(0,height,0));
-  // Bank into two long, curved sweeps, then dive over the lane.
-  const roll=.48*sweep,spin=.89*Math.cos(u*TAU*2.27-.44)*(1-dive);
-  dir.applyAxisAngle(V(0,1,0),spin);
-  const right=V(-dir.z,0,dir.x).applyAxisAngle(dir,roll),up=right.clone().cross(dir);
+  const c=this.camera,age=Math.max(t-d.birth,(d.currentProgress-this.program.dragonAt)*40);
+  const sat=x=>Math.min(1,Math.max(0,x)),smooth=x=>sat(x)**2*(3-2*sat(x));
+  const u=sat((age-1.01)/4.24),dive=smooth((u-.59)/.41);
+  const phase=age*6.24;
+  // The launcher is fixed beside the lane. The flight is a 3D curve with
+  // its last waypoint held on the chase camera's sight line through bends.
+  const eye=c.position.clone().multiplyScalar(.5),front=c.getWorldDirection(V());
+  const east=V(1,0,0).applyQuaternion(c.quaternion),sky=V(0,1,0).applyQuaternion(c.quaternion);
+  const high=Math.tan(c.fov*Math.PI/360);
+  const depth=17.32+2.1*Math.sin(u*Math.PI)-8.11*dive;
+  const sweep=Math.cos(5.77*u+.45),turn=1-dive;
+  const bias=Math.min(c.aspect,1.73)*.315*high*(.61-.35*sweep)*turn;
+  const rise=high*(.49-.094*Math.sin(10*u)-.29*dive);
+  let base=eye.addScaledVector(front,depth).addScaledVector(sky,depth*rise).addScaledVector(east,depth*bias);
+  if(age<1.01){
+   let v=age/1.01,start=this.course(.714,4.9).p;
+   start.y+=.95;
+   const tip=start.lerp(base,v**.83);
+   for(let i=0;i<14;i++){
+    const ember=tip.clone().lerp(d.previous||tip,i/14);
+    this.spark(ember,V(rnd(-.49,.49),-rnd(1,3),rnd(-.55,.55)),col(i%2?0xffca44:0xff4007).multiplyScalar(2.4),rnd(.19,.68),.3,.72,.075,3.7,true);
+   }
+   d.previous=tip;
+   return {rocket:tip};
+  }
+  if(age>5.25)return null;
+  const dir=front.negate().applyAxisAngle(sky,1.02*Math.sin(u*5.77+.45)*turn);
+  const right=sky.clone().cross(dir).normalize().applyAxisAngle(dir,.46*sweep*turn),up=dir.clone().cross(right);
+  const k=(.075+.925*smooth(u/.14))*(1+.135*dive);
   const paths=[];
-  const put=p=>base.clone().addScaledVector(right,p[0]).addScaledVector(up,p[1]).addScaledVector(dir,p[2]);
+  const put=p=>base.clone().addScaledVector(right,p[0]*k).addScaledVector(up,p[1]*k).addScaledVector(dir,p[2]*k);
+  d.previous=put([0,.58,2.97]);
   // Swept wings, long curled tail, arched neck and two small horns. Their original shape is not a copied film effect.
   for(let s of [-1,1]){
-   let flap=1.72*Math.sin(phase);
+   let flap=1.47*Math.sin(phase)-.76;
    paths.push([[0,0,0],[s*1.8,.9,0],[s*4.5,2.5+flap,-.9],[s*6.4,3.1+flap,-1.8],[s*5.5,.3+flap,-2.4],[s*3.6,-.05+flap*.5,-2.5],[s*2.0,.4,-1.7],[0,-.16,-.5]].map(put));
    paths.push([[s*.55,.25,.3],[s*2.25,1.0+flap*.35,-.6],[s*4.5,2.5+flap,-.9]].map(put));
    paths.push([[0,-.12,-.3],[s*2.1,.50+flap*.3,-1.5],[s*5.7,.9+flap*.72,-2.15]].map(put));
@@ -90,7 +107,14 @@ export class FireworkShow {
   paths.push([[0,-.18,-2],[0,0,0],[0,.38,1.4],[0,1.3,2.4],[0,1.22,3.0],[0,.8,3.7],[0,.60,4.0],[0,.34,3.4],[0,.74,2.5]].map(put));
   paths.push([[0,-.18,-1.6],[.23,-.85,-3.4],[.8,-1.18,-5.1],[1.45,-.5,-6.6],[.72,.15,-7.4],[-.40,-.12,-8.0]].map(put));
   paths.push([[0,1.3,2.6],[-.38,1.76,2.6]].map(put));paths.push([[0,1.3,2.6],[.38,1.76,2.6]].map(put));
-  return {paths,base,age};
+  for(let k of [-1,1]){
+   paths.push([[0,-.22,-2.3],[.53*k,-.09,.19],[.4*k,1,2.5],[.54*k,1.24,2.63],[.3*k,.84,3.68],[0,.56,4.04]].map(put));
+   paths.push([[.04*k,.61,3.96],[.21*k,.23,3.51],[.29*k,.63,2.79],[.63*k,.91,1.94],[.73*k,.36,1.24],[.63*k,-.06,.47],[.05*k,-.34,-1.39]].map(put));
+   paths.push([[.31*k,1.03,2.86],[.8*k,1.74,2.39],[1.06*k,2.15,1.96]].map(put));
+   paths.push([[.18*k,.18,.15],[.76*k,-.46,.71],[.68*k,-1.02,.97],[.97*k,-1.24,1.42]].map(put));
+  }
+  return {paths,base,age,put,eyes:[put([-.34,.99,3.33]),put([.34,.99,3.33])]};
+
  }
  update(dt,progress) {
   this.time+=dt;const t=this.time;
@@ -98,12 +122,12 @@ export class FireworkShow {
   this.lastProgress=progress;
   const {wizardAt,secondWizard,routeLength,partyStart,partyEnd}=this.program;
   if(!this.firstLit&&progress>=wizardAt-13/routeLength&&progress<wizardAt+.018){this.firstLit=true;this.ignite(wizardAt)}
-  if(!this.lastLit&&progress>=secondWizard-12/routeLength&&progress<secondWizard+.02){this.lastLit=true;this.ignite(secondWizard,-4.92)}
+  
   if(t>=this.nextLaunch&&progress>=partyStart-19/routeLength&&progress<partyEnd-5/routeLength){
-   if(!this.dragon&&!(progress>partyStart+5/routeLength&&progress<partyStart+36/routeLength))this.volley(progress,(Math.floor(t/2))%4);
+   if(!this.dragon&&!(progress>.797&&progress<.929)&&!(progress>partyStart+5/routeLength&&progress<partyStart+36/routeLength))this.volley(progress,(Math.floor(t/2))%4);
    this.nextLaunch=t+rnd(1.42,1.95)
   }
-  if(progress>=(this.program.dragonAt??.245)&&progress<(this.program.partyEnd??.51)&&!this.dragonDone)this.beginDragon(progress);
+  if(progress>=(this.program.dragonAt??.245)&&progress<.801&&!this.dragonDone)this.beginDragon(progress);
   const remaining=[];
   for(const s of this.shells){if(t<s.born){remaining.push(s);continue}let a=(t-s.born)/s.duration;
    if(a>=1){this.shellBurst(s.end,s.style);continue}
@@ -120,8 +144,21 @@ export class FireworkShow {
   for(const p of this.particles){let age=t-p.birth,fade=Math.max(0,1-age/p.life);if(fade<=0)continue;p.v.multiplyScalar(Math.exp(-dt*p.drag));p.v.y-=p.gravity*dt;p.p.addScaledVector(p.v,dt);
    const brightness=Math.pow(fade,.62)*(p.twinkle?.50+.50*Math.sin(t*18+p.phase)**2:1);const c=p.c.clone().multiplyScalar(brightness);put(p.p,c,p.size*(.75+.25*fade));line(p.p,p.p.clone().addScaledVector(p.v,-p.trail),c,c.clone().multiplyScalar(.055));alive.push(p)
   }this.particles=alive;
-  if(this.dragon){this.dragon.currentProgress=progress;const shape=this.dragonShape(t,this.dragon);if(shape){const end=Math.min(1,(3.88-shape.age)*1.5);for(const path of shape.paths){const curve=new T.CatmullRomCurve3(path);const points=curve.getPoints(36);for(let i=1;i<points.length;i++){let a=points[i-1],b=points[i],warm=col(0xff2505).multiplyScalar(1.24*end),white=col(0xff7614).multiplyScalar(1.52*end);
-     line(a,b,warm,white);put(b,white,.54);if(i%4===0&&dt>0)this.spark(b,V(rnd(-.55,.55),rnd(-.85,.25),rnd(-.7,.7)),warm,.35+rnd(0,.46),.18,.4,.21,1.4,true)}}
+  if(this.dragon){this.dragon.currentProgress=progress;const shape=this.dragonShape(t,this.dragon);if(shape?.rocket){
+    put(shape.rocket,col(0xfffbc9).multiplyScalar(4.1),1.22);
+    put(shape.rocket,col(0xff4811).multiplyScalar(2),2.7);
+    this.light.position.copy(shape.rocket);this.light.intensity=89;
+   }else if(shape){
+    // A core of hot coals, each embedded in the same frame as the neck.
+    for(let i=0;i<244;i++){
+     const j=i/244,a=j*11*TAU,thickness=.12+.55*Math.sin(j*Math.PI);
+     const b=shape.put([Math.cos(a)*thickness,.87*Math.sin(j*2.6)-.14+Math.sin(a)*thickness*.66,5.63*j-2.46]);
+     put(b,col(i%5?0xf53004:0xff9a31).multiplyScalar(.86),.77+.18*Math.sin(t*11+i));
+     if(i%14===1)this.spark(b,V(rnd(-.26,.26),rnd(-.42,.63),rnd(-.31,.32)),col(0xff5215),.56,.28,.34,.08,1.18)
+    }
+    for(const eye of shape.eyes)put(eye,col(0xfffee1).multiplyScalar(4),.52);
+    const end=.92+.08*Math.cos(14*t);for(const path of shape.paths){const curve=new T.CatmullRomCurve3(path);const points=curve.getPoints(36);for(let i=1;i<points.length;i++){let a=points[i-1],b=points[i],warm=col(0xff2505).multiplyScalar(1.24*end),white=col(0xff7614).multiplyScalar(1.52*end);
+     line(a,b,warm,white);put(b,white,.64);if(i%2===0)put(b,warm,1.41);if(i%7===0&&dt>0)this.spark(b,V(rnd(-.55,.55),rnd(-.85,.25),rnd(-.7,.7)),warm,.35+rnd(0,.46),.18,.4,.21,1.4,true)}}
     // Ember membranes follow the deforming wing bones. Thin red edges and an
     // incandescent spine read clearly even without the desktop bloom pass.
     for(let k of [0,4]){
@@ -129,11 +166,26 @@ export class FireworkShow {
      for(let j=0;j<31;j++){
       const u=j/31,top=wing[1].clone().lerp(wing[3],u),low=wing[6].clone().lerp(wing[4],u);
       line(top,low,hot,hot.clone().multiplyScalar(.06));
+      for(let n=0;n<7;n++){
+       const b=top.clone().lerp(low,rnd(.1,.99));
+       put(b,col(n%2?0xed2106:0xff7813).multiplyScalar(.57),rnd(.18,.87))
+      }
       if(j%2===0)this.spark(top,V(rnd(-.2,.2),-.73,-.06),hot,.45,.27,.4,.09,1.4)
      }
     }
     this.light.color.setHex(0xff470d);this.light.position.copy(shape.base);this.light.intensity=Math.max(this.light.intensity,64*end);
-   }else if(!this.dragon.ended){this.light.color.setHex(0xffb46a);this.dragon.ended=true;this.volley(progress,0);this.dragon=null}
+   }else if(!this.dragon.ended){this.light.color.setHex(0xffb46a);const p=this.dragon.previous||this.party;
+    this.shellBurst(p,0);this.shellBurst(p,2);
+    for(let n=0;n<7;n++){
+     const bank=TAU*n/7;
+     this.launch(p,p.clone().add(V(4.92*Math.cos(bank),3.47*Math.sin(bank)+.49,-12.26).applyQuaternion(this.camera.quaternion)),n%2?0:2,.027*n)
+    }
+    for(let i=0;i<87;i++){
+     const a=TAU*i/87;
+     this.spark(p,V(Math.cos(a)*10,Math.sin(a)*10,rnd(-2,1)).applyQuaternion(this.camera.quaternion),
+      col(i%3?0xff521a:0xffef83).multiplyScalar(2.1),1.25,.46,.68,.24,2.16,true);
+    }
+    this.light.intensity=195;this.dragon=null}
   }
   this.pointGeo.setDrawRange(0,n);this.lineGeo.setDrawRange(0,ln*2);for(const a of Object.values(this.pointGeo.attributes))a.needsUpdate=true;for(const a of Object.values(this.lineGeo.attributes))a.needsUpdate=true;
  }

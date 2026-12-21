@@ -17,7 +17,10 @@ const names=('dusk night woods meadow mist party storm gloom storm vale snow dus
 function style(f){
  let {seg:{id},u}=f
  let n=names[id-1]
- if(id===1&&u>.5)n='party'
+ if(id===1)n=u<.44?'meadow':u<.621?'dusk':'party'
+ if(id===2&&u<.83)n='dusk'
+ if(id===4)n='meadow'
+ if(id===6&&u<.54)n='dusk'
  if(id===12&&u>.58)n='mine'
  if(id===37&&u>.59)n='meadow'
  if(id===9&&u>.8)n='vale'

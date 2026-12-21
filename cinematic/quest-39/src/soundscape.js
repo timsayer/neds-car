@@ -3,12 +3,12 @@
 import {ease,mix,windowed,raft,spray,stages} from './route.js'
 import {random} from './kit.js'
 const beats=[
- '12 hoof 55 door 66 launch 73 burst 81 burst 88 hush',
- '18 hoof 35 board 64 water 74 board',
+ '10 hoof 45 water 62 launch 65 burst 67 launch 74 wing 80 burst 90 hush 91 rustle',
+ '17 hoof 28 creak 37 board 45 water 67 surge 71 board',
  '31 creak 48 twig 59 rustle',
  '31 step 43 water 51 cloth 63 step',
  '32 rumble 67 door 84 rustle',
- '17 clang 53 door 66 cheer 78 door',
+ '13 clang 72 door 84 cheer 91 door',
  '24 hoof 39 steel 44 clash 54 fire',
  '36 stone 69 hoof',
  '22 hoof 34 deep 41 surge 49 wave 54 water',

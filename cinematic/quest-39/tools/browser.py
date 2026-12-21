@@ -19,7 +19,24 @@ with sync_playwright() as p:
     page.wait_for_function("window.qa?.state.state === 'home'", timeout=90000)
     for stage in range(1, 40):
         hits = page.evaluate("n => qa.test(n)", stage)
-        if stage == 9:
+        if stage in (1,2,6):
+            # The doors are shut in the distance. Verify both arches over the
+            # whole swing, plus the oncoming cart and the moving landing.
+            if stage == 6:
+                assert hits and all(263 <= h[0] <= 268 or 333 <= h[0] <= 337 for h in hits), hits[:5]
+            else:
+                assert not hits, (stage, hits[:10])
+            live = page.evaluate("""n => {
+                const issues=[], start=n===1?2:n===2?29:63, end=n===1?19:n===2?78:100
+                for(let j=start;j<=end;j++){
+                    let u=j/100
+                    for(const hit of qa.test(n,u))issues.push([u,hit])
+                }
+                return issues
+            }""",stage)
+            print("Occupied lanes",stage,len(live),flush=True)
+            assert not live, (stage,live[:12])
+        elif stage == 9:
             # During the approach, the crest crosses the *future* route.
             # Check the occupied lanes for the entire encounter instead.
             print("Ford at 45% of approach, samples under foam ahead", len(hits))
@@ -41,6 +58,15 @@ with sync_playwright() as p:
         else:
             assert not hits, (stage, hits[:10])
     print("39 stage surveys complete", flush=True)
+    page.locator("#watch").tap()
+    assert page.locator("#dest").input_value() == "6"
+    run = page.evaluate("qa.walk(.12)")
+    print("Opening",json.dumps(run),flush=True)
+    assert run["state"] == "finished" and not (run["rails"] or run["offScreen"] or run["rocks"])
+    assert [pair[0] for pair in run["times"]] == list(range(1,7))
+    assert "Prancing Pony" in page.locator("#place").inner_text()
+    page.locator("#finish-home").tap()
+    page.select_option("#dest", "39")
     page.locator("#watch").tap()
     for level, interval in [(0, .15), (3, .18)]:
         if level:
@@ -91,5 +117,5 @@ with sync_playwright() as p:
     assert "Mount Doom" in page.locator("#place").inner_text()
     print("Mount Doom", short["elapsed"])
     assert not errors, errors
-    print("Passed controls, pause, one stage, both finishes and browser exceptions")
+    print("Passed controls, pause, one stage, all finishes and browser exceptions")
     browser.close()
