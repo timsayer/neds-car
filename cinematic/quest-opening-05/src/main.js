@@ -1,3 +1,4 @@
+import {loadScenery} from './scenery.js'
 import {titleSequence} from './titles.js'
 const titles=titleSequence()
 import {fitScreen} from './tilt.js'
@@ -19,12 +20,12 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, VignetteEffect, ToneMappingEffect, ToneMappingMode } from 'postprocessing';
 
 const $=id=>document.getElementById(id), TAU=Math.PI*2, clamp=THREE.MathUtils.clamp;
-const asset=(s)=>new URL(s,location.href).href;
+
 const params=new URLSearchParams(location.search), testing=params.has('test');
 const v=(x,y,z)=>new THREE.Vector3(x,y,z);
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(69,innerWidth/innerHeight,.13,272);
 let renderer;
-try{renderer=new THREE.WebGLRenderer({antialias:!testing,powerPreference:'high-performance',preserveDrawingBuffer:testing});}catch(e){$('error').hidden=false;$('error').textContent='This trial needs WebGL 2. Please try a current Chrome, Safari or Edge browser.';throw e;}
+try{renderer=new THREE.WebGLRenderer({antialias:!testing,powerPreference:'high-performance',preserveDrawingBuffer:testing});}catch(e){window.launchError('3D graphics are unavailable. Open this link in Chrome or Safari with WebGL 2 enabled.');throw e;}
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor(0x273b36);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.setSize(innerWidth,innerHeight);$('game').appendChild(renderer.domElement);
 const mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;document.body.classList.toggle('mobile',mobile);let high=!mobile&&!params.has('mobile'),composer=null;
 function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,high?1.39:Math.min(1,1440/innerWidth)));renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();composer?.setSize(innerWidth,innerHeight)}
@@ -36,7 +37,7 @@ const sun=new THREE.DirectionalLight(0xffe1ab,1.7);sun.position.set(37,57,-29);s
 setupComposer();
 const mgr=new THREE.LoadingManager();mgr.onProgress=(url,n,total)=>{$('loadmsg').textContent='Preparing scenery · '+n+' / '+total};
 const textures=new THREE.TextureLoader(mgr),gltf=new GLTFLoader(mgr).setMeshoptDecoder(MeshoptDecoder);
-const tex=async(name,srgb)=>{const t=await textures.loadAsync(asset('tex/'+name+'.jpg'));t.wrapS=t.wrapT=THREE.RepeatWrapping;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t};
+const tex=async(name,srgb)=>{const t=await loadScenery('tex/'+name+'.jpg',url=>textures.loadAsync(url));t.wrapS=t.wrapT=THREE.RepeatWrapping;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t};
 let countdown=0,beat='';
 function startLights(){
  const el=$('countdown'),n=countdown>0?String(Math.ceil(countdown)):elapsed<.7?'GO!':'';
@@ -78,7 +79,7 @@ async function loadWorld(){
  const names=['rowan','iris','hill-home','grey-wanderer','cart','birthday-host','young-traveller','gardener','lantern-keeper','fiddler','pavilion','banquet']
  const [grass,gn,dirt,dn,wood,wn,stone,sn,hdr,...figures]=await Promise.all([
  tex('grass-color',true),tex('grass-normal',false),tex('road-color',true),tex('road-normal',false),tex('wood-color',true),tex('wood-normal',false),
- tex('stone-color',true),tex('stone-normal',false),new RGBELoader(mgr).loadAsync(asset('tex/sky.hdr')), ...names.map(name=>gltf.loadAsync(asset('models/'+name+'.glb')))])
+ tex('stone-color',true),tex('stone-normal',false),loadScenery('tex/sky.hdr',url=>new RGBELoader(mgr).loadAsync(url)), ...names.map(name=>loadScenery('models/'+name+'.glb',url=>gltf.loadAsync(url)))])
  Object.assign(maps,{grass,gn,dirt,dn,wood,wn,stone,sn})
  for(const [i,m] of figures.entries()){
   models[names[i]]=m.scene
@@ -347,4 +348,4 @@ loadWorld().then(()=>{
   test(id,progress){for(let v of fleet)v.nativeGroup.visible=false;return clearance(id,scene,world,camera,progress)},
   sizes(){return Object.entries(models).map(([k,m])=>[k,new THREE.Box3().setFromObject(m).getSize(v()).toArray()])}
  }
-}).catch(e=>{console.error(e);$('error').hidden=false;$('error').textContent=e.message;$('loading').classList.add('done')})
+}).catch(e=>{ready=false;console.error(e);window.launchError(e?.message)})

@@ -18,8 +18,30 @@
 <h1>The Lord of<br>the Rings</h1>
 <div class="chapter"><span></span> PREVIEW 05  ·  HOBBITON TO RIVENDELL <span></span></div></div>
 <div class="panel"><div class="selectors"><label>Start from<select id="start"></select></label>
-<label>Finish at<select id="dest"><option value="10">10 · Rivendell</option><option value="6">06 · Leave Bree</option><option value="39">39 · Home</option><option value="33">33 · Mount Doom</option><option value="0">This stage only</option></select></label></div><div class="modes"><button data-level="0" aria-pressed="true">Beginner</button><button data-level="1" aria-pressed="false">Intermediate</button><button data-level="2" aria-pressed="false">Advanced</button><button data-level="3" aria-pressed="false">Expert</button></div><p id="hint">Tilt or arrows to steer · Auto drive</p><div class="rows"><button class="primary" id="drive"><svg><use href="#playIcon"/></svg> DRIVE</button><button id="watch" class="sub">Watch AI</button></div><div class="rows"><button id="rivals" class="sub">2 rivals</button><button id="quality-home" class="sub">Graphics</button></div></div></div>
+<label>Finish at<select id="dest"><option value="10">10 · Rivendell</option><option value="6">06 · Leave Bree</option><option value="39">39 · Home</option><option value="33">33 · Mount Doom</option><option value="0">This stage only</option></select></label></div><div class="modes"><button data-level="0" aria-pressed="true">Beginner</button><button data-level="1" aria-pressed="false">Intermediate</button><button data-level="2" aria-pressed="false">Advanced</button><button data-level="3" aria-pressed="false">Expert</button></div><p id="hint">Tilt or arrows to steer · Auto drive</p><div id="error" hidden role="alert"><p id="reason"></p><button id="retry" type="button">Try again</button></div><div class="rows" id="play"><button class="primary" id="drive"><svg><use href="#playIcon"/></svg> DRIVE</button><button id="watch" class="sub">Watch AI</button></div><div class="rows"><button id="rivals" class="sub">2 rivals</button><button id="quality-home" class="sub">Graphics</button></div></div></div>
 <div id="overlay" hidden><div class="panel"><h2>PAUSED</h2><button class="primary" id="resume"><svg><use href="#playIcon"/></svg> RESUME</button><button id="motion" class="sub">Tilt steering</button><button id="centre" class="sub">Re-centre steering</button><button id="reduce" class="sub">Reduced motion</button><button id="quality" class="sub">Graphics</button><button id="restart" class="sub">Restart drive</button><button id="homeButton" class="sub">Back to start</button></div></div>
 <div id="finish" hidden><div class="panel"><h2>FINISH!</h2><p id="place"></p><p id="finish-time"></p><button class="primary" id="again">RACE AGAIN</button><button class="sub" id="finish-home">Back to start</button></div></div><div id="rotate" hidden><svg><use href="#phoneIcon"/></svg><p>Turn your phone sideways</p></div>
-<div id="droplets"></div><div id="loading">Preparing the adventure…<small id="loadmsg">Loading scenery and original kart</small></div><div id="error" hidden></div>
+<div id="droplets"></div><div id="loading">Preparing the adventure…<small id="loadmsg">Loading scenery and original kart</small></div>
+<script>
+ // This stays usable even when the module itself could not be downloaded.
+ function launchError(message) {
+  const get=id=>document.getElementById(id)
+  get('loading').classList.add('done')
+  get('hint').hidden=get('play').hidden=true
+  get('reason').textContent=message || 'The game couldn’t start. Please try again.'
+  get('error').hidden=false
+ }
+ document.getElementById('retry').onclick=()=>{
+  const url=new URL(location.href)
+  for(const id of ['start','dest']){
+   const value=document.getElementById(id).value
+   if(value&&value!=='dragon')url.searchParams.set(id==='start'?'stage':'finish',value)
+  }
+  url.searchParams.set('retry',String(Date.now()))
+  location.replace(url.href)
+ }
+ window.addEventListener('error',event=>{
+  if(event.target?.tagName==='SCRIPT')launchError('The game didn’t download. Check your connection and try again.')
+ },true)
+</script>
 <script type="module" src="/src/main.js"></script></body></html>

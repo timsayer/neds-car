@@ -16,7 +16,11 @@ body{background:#15231e}
 #loading.done{display:none}
 #rear{position:fixed;left:50%;top:var(--safe);transform:translateX(-50%);pointer-events:auto}
 #rear.down{transform:translate(-50%,3px)}
-#error{position:fixed;inset:20% 15%;background:#10244b;color:white;z-index:10;padding:3vw;border-radius:1rem}
+#home #error{display:grid;gap:1.5vmin;text-align:center}
+#home #reason{color:#fff1c9;font-size:clamp(11px,2.1vmin,16px)}
+#home #retry{border-radius:.65em;color:#152637;background:#ffcf50;min-height:43px;font:inherit}
+#home .panel{touch-action:pan-y}
+#home #play[hidden],#home #error[hidden]{display:none!important}
 #rotate{z-index:8}
 #minimap{position:fixed;right:var(--right);top:calc(max(env(safe-area-inset-top),var(--safe)) + 4.4em);width:clamp(84px,19vmin,145px);aspect-ratio:1;background:#0d2857b5;border:2px solid #ffffffaa;border-radius:.65em;pointer-events:none}
 [data-state=home] #minimap{display:none}
