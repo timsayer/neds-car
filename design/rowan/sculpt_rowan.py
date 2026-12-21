@@ -19,7 +19,7 @@ def pigment(base,p,rough=13,large=7):
 def gauss(x,y,cx,cy,wx,hy):return exp(-((x-cx)/wx)**2-((y-cy)/hy)**2)
 class Sculpt:
  def __init__(self,name):self.name=name;self.v=[];self.f=[];self.c=[]
- def add(self,p,c):self.v.append(tuple(p));self.c.append(tuple(c));return len(self.v)-1
+ def add(self,p,c):self.v.append(tuple(p));self.c.append(tuple(round(clamp(v,0,255)) for v in c));return len(self.v)-1
  def ringgrid(self,fn,rows,cols,cap=True):
     ii=[]
     for i in range(rows+1):
@@ -34,6 +34,27 @@ class Sculpt:
       for row,flip in [(ii[0],True),(ii[-1],False)]:
         p=tuple(sum(self.v[i][k] for i in row)/len(row) for k in range(3));q=self.add(p,self.c[row[0]])
         for j in range(cols):self.f.append((q,row[(j+1)%cols],row[j]) if flip else (q,row[j],row[(j+1)%cols]))
+ def clothpatch(self,fn,rows,cols,thickness=.007,depthaxis=(0,0,1)):
+    # Thin, double-sided textile shell with sewn edges.
+    layers=[]
+    for side in (0,1):
+      grid=[]
+      for i in range(rows+1):
+        row=[]
+        for j in range(cols+1):
+          p,c=fn(i/rows,j/cols)
+          p=Vector(p)-Vector(depthaxis)*thickness*side if not callable(depthaxis) else Vector(p)-Vector(depthaxis(i/rows,j/cols))*thickness*side
+          row.append(self.add(p,c if side==0 else mix(c,(42,49,42),.18)))
+        grid.append(row)
+      layers.append(grid)
+      for i in range(rows):
+        for j in range(cols):
+          a,b,c,d=grid[i][j],grid[i][j+1],grid[i+1][j+1],grid[i+1][j]
+          self.f.extend([(a,b,c),(a,c,d)] if side==0 else [(a,c,b),(a,d,c)])
+    a,b=layers
+    edge=[(0,j) for j in range(cols+1)]+[(i,cols) for i in range(1,rows+1)]+[(rows,j) for j in range(cols-1,-1,-1)]+[(i,0) for i in range(rows-1,0,-1)]
+    for k in range(len(edge)):
+      i,j=edge[k];m,n=edge[(k+1)%len(edge)];self.f.extend([(a[i][j],a[m][n],b[m][n]),(a[i][j],b[m][n],b[i][j])])
  def ellipsoid(self,center,scale,base,rows=12,cols=20,deform=None):
     def fn(t,a):
       b=pi*t;u=sin(b);x=center[0]+scale[0]*u*cos(a);y=center[1]+scale[1]*cos(b);z=center[2]+scale[2]*u*sin(a)
@@ -143,6 +164,38 @@ for i in range(55):
  base=mix(rgb(0x64452f),rgb(0xa77e51),rng.random()*.52)
  if i%7==0:base=mix(base,rgb(0xb8b1a0),.48)
  beard.lock(start,end,rng.uniform(.008,.022),rng.uniform(0,pi*2),rng.uniform(.006,.012),rng.uniform(.004,.009),base,8,5,bulge=.092+.028*sin(a))
+# Full cheek beard: grow the sideburns down and forward across the cheekbones.
+# Each curved patch follows the exact sculpted facial surface, with fine tapered
+# locks crossing it and overlapping the longer beard instead of visibly stopping at the jaw.
+def cheek_z(x,y):
+ z=.269*sqrt(max(.005,1-(x/.299)**2-((y-.075)/.352)**2))
+ return face_sculpt((x,y,z),0,0)[2]
+def cheek_top(u):
+ return .008+.202*u**.74
+for side in [-1,1]:
+ def cheek(t,u):
+    x=side*(.126+.157*u)
+    top=cheek_top(u)+.010*sin(19*u+side)
+    y=top*(1-t)+(-.245+.020*sin(u*pi))*t
+    z=cheek_z(x,y)+.006+.022*sin(pi*t)*(1-.23*u)
+    z+=.004*sin(47*u+t*10)*sin(pi*t)
+    p=(x,y,z)
+    c=pigment(mix(rgb(0x5a3827),rgb(0x9b6e4a),.20+.17*sin(24*u+t*13)),p,9,8)
+    return p,tuple(round(v) for v in c)
+ beard.clothpatch(cheek,12,20,.007)
+ for k in range(19):
+    u=(k+.4)/19
+    x=side*(.130+.155*u);y=cheek_top(u)-rng.uniform(.01,.04)
+    z=cheek_z(x,y)+.013
+    end=(side*(.145+.105*u)+rng.uniform(-.014,.014),-.23-rng.uniform(.01,.128),.265+.054*(1-u)+rng.uniform(-.01,.015))
+    base=mix(rgb(0x563925),rgb(0xa17d52),rng.random()*.58)
+    if k%8==0:base=mix(base,rgb(0x9c8f7b),.45)
+    beard.lock((x,y,z),end,rng.uniform(.010,.020),rng.uniform(0,pi*2),rng.uniform(.012,.021),rng.uniform(.008,.013),base,9,5,bulge=.034+.014*(1-u))
+ # Small, irregular feathering along the sideburn edges.
+ for k in range(12):
+    u=(k+.2)/12;x=side*(.169+.114*u);y=cheek_top((abs(x)-.126)/.157)-.014
+    z=cheek_z(x,y)+.009
+    beard.lock((x,y,z),(x-side*.02,y-.087,z+.033),.006,k*.81,.006,.004,rgb(0x826043),6,5,bulge=.015)
 # Moustache shaped as separately swept tapered strands, leaving an open smile visible.
 for s in [-1,1]:
  for j in range(9):
@@ -211,47 +264,117 @@ for j in range(3):
       side=Vector((-.7,.65,.15));v=origin+direction*t+side*(w*cos(a))+Vector((0,0,.004*sin(a)*sin(pi*t)))
       return v,pigment(rgb(0x9e8950),v,13,10)
     hat.ringgrid(dried,8,6)
-# Jacket sculpt. Handworked wool, folds and worn hem. The original teal accent becomes muted pine-blue.
+# A fitted upper coat with softer shoulders, weathered wool and an open long hem.
 coat=Sculpt('coat')
-profile=[(-.49,.43),(-.43,.49),(-.34,.487),(-.14,.432),(.03,.414),(.21,.423),(.35,.447),(.47,.386),(.56,.278),(.60,.12),(.61,.015)]
+profile=[(-.225,.421),(-.15,.435),(.03,.411),(.21,.415),(.35,.435),(.46,.389),(.53,.31),(.58,.205),(.61,.035)]
 def interp(t):
  y=profile[0][0]+(profile[-1][0]-profile[0][0])*t
  for (a,ra),(b,rb) in zip(profile,profile[1:]):
   if y<=b:return y,ra+(rb-ra)*(y-a)/(b-a)
  return y,.015
 def wool(t,a):
- y,r=interp(t);wrinkle=(.014*sin(13*a+1.5*t)+.008*sin(23*a-7*t))*((1-t)*.85+.15)
- hem=.020*sin(5*a)*max(0,1-t*9)
+ y,r=interp(t)
+ wrinkle=.012*sin(9*a+t*4)+.007*sin(15*a-t*9)
  x=(r+wrinkle)*cos(a);z=(r+wrinkle)*.73*sin(a)
- y+=hem
- # Sculpted folds travelling down from belt and shoulders.
- z+=.013*sin(8*a+t*13)*sin(pi*t)
- p=(x,y,z);base=rgb(0x305e5e)
- c=pigment(base,p,19,14)
- # Sun-faded shoulders, darker scuffed lower hem; traces of green woodland dust.
- c=mix(c,rgb(0x536e5b),.20*max(0,1-t*5)*(0.4+.6*cos(a*3)**2))
- c=mix(c,rgb(0x68817b),.17*max(0,(t-.58)/.42))
+ z+=.011*sin(8*a+t*13)*sin(pi*t)
+ p=(x,y,z);base=rgb(0x305e5e);c=pigment(base,p,15,13)
+ c=mix(c,rgb(0x68817b),.14*max(0,(t-.6)/.4))
  return p,tuple(round(v) for v in c)
-coat.ringgrid(wool,38,66)
-# Sleeves made from the same weathered wool, sculpted longwise with diagonal compression folds.
+coat.ringgrid(wool,30,56)
+# Long two-piece hanging coat skirt. It opens in the front and has an overlapping
+# rear vent; the hem is uneven, flared, and rippled like cloth rather than a cylinder.
+tails=[]
+for side,name in [(1,'coat_tail_R'),(-1,'coat_tail_L')]:
+ obj=Sculpt(name)
+ def drape(t,u,side=side):
+    frontgap=.15+.50*t**.8
+    backgap=-.045+.125*t
+    a=(pi/2-frontgap)*(1-u)+(-pi/2+backgap)*u
+    flare=.425+.135*t+.024*sin(pi*t)
+    wrinkle=(.012+.041*t**1.25)*sin(u*7*pi+t*.85+side*.4)+.008*sin(u*13*pi-t*4.6)
+    r=flare+wrinkle
+    x=side*r*cos(a)
+    z=r*.80*sin(a)-.019*t
+    length=.50+.14*sin(pi*u)**.8+.045*cos(u*2*pi+.5*side)
+    y=-t*length+.045*t*t*sin(u*8*pi+side*.7)
+    # A slightly curled front edge and hem catch light like folded fabric.
+    z+=.025*t*sin(u*3*pi)*sin(pi*t)+.019*t**4*cos(u*8*pi)
+    p=(x,y,z)
+    c=pigment(rgb(0x315b5c),p,14,11)
+    c=mix(c,rgb(0x405548),.16*t)
+    c=mix(c,rgb(0x234344),.14*max(0,-wrinkle/.05))
+    if min(u,1-u)<.022 or t>.95:c=mix(c,rgb(0x827b59),.42)
+    return p,tuple(round(v) for v in c)
+ def outward(t,u,side=side):
+    a=(pi/2-(.15+.50*t**.8))*(1-u)+(-pi/2+(-.045+.125*t))*u
+    return (side*cos(a),0,sin(a))
+ obj.clothpatch(drape,20,32,.013,outward)
+ tails.append(obj)
+# Front waistcoat sewn to the upper torso, softly folded instead of an isolated oval.
+vest=Sculpt('vest')
+def vestfront(t,u):
+ y=.43-.59*t
+ width=.128+.105*sin(pi*t*.82)
+ x=(2*u-1)*width
+ z=.34+.022*sin(pi*t)-.045*(abs(2*u-1)**1.6)+.012*sin(u*4*pi+t*4)
+ p=(x,y,z);c=pigment(rgb(0x9b5e3b),p,15,9)
+ if min(u,1-u)<.045:c=mix(c,rgb(0x785037),.5)
+ return p,tuple(round(v) for v in c)
+vest.clothpatch(vestfront,15,14,.011)
+# Flexible, loose lapels, their overlapping front edge actually hangs off the jacket.
+lapels=Sculpt('lapels')
+for side in [-1,1]:
+ def lapel(t,u,side=side):
+    y=.48-.62*t+.025*sin(u*pi)
+    inner=.253-.10*sin(t*pi*.7)
+    x=side*(inner+(.08+.036*sin(pi*t))*(u-.5))
+    z=.305+.052*sin(pi*t)+.035*(1-u)*sin(pi*t+.2)
+    p=(x,y,z);c=pigment(rgb(0x456a69),p,13,9)
+    if u<.07:c=mix(c,rgb(0x93825e),.48)
+    return p,tuple(round(v) for v in c)
+ lapels.clothpatch(lapel,16,10,.010)
+# Scarf cloth is a drooping, asymmetric ribbon with subtle folds.
+scarf=Sculpt('scarf_tail')
+def scarfcloth(t,u):
+ w=.060+.026*t
+ x=.065*t+.032*sin(pi*t)+(2*u-1)*w
+ y=-.435*t+.018*t*t*sin(u*pi*2)
+ z=.012+.06*sin(pi*t)+.025*sin(3*pi*u+t*4)
+ p=(x,y,z);c=pigment(rgb(0x69515f),p,12,10)
+ if t>.92:c=mix(c,rgb(0x8e6876),.35)
+ return p,tuple(round(v) for v in c)
+scarf.clothpatch(scarfcloth,16,12,.009)
+# Sleeves: soft gathered shoulder and larger open, irregular sleeve cuffs.
 def sleeve(name,top,bottom,upper):
  obj=Sculpt(name)
- def folded(t,a):
+ def folded(t,a,inside=False):
   y=top*(1-t)+bottom*t
-  r=(.121+.024*sin(pi*t)-.012*t)*(.52+.48*min(1,t*5)) if upper else (.110+.017*sin(pi*t)-.007*t)
-  # variable cloth corrugations blend into trim rather than hard cylindrical rings
-  crease=(.008*sin(7*a+t*12)+.006*sin(3*a-t*19))*sin(pi*t)
-  x=(r+crease)*cos(a);z=(r+crease)*.95*sin(a)
-  y+=.009*sin(a*3)*sin(pi*t)
-  p=(x,y,z);c=pigment(rgb(0x345d60),p,20,12)
-  c=mix(c,rgb(0x273e42),max(0,crease/.014)*.15)
+  if upper:r=.11+.037*sin(pi*t*.83);r*=.63+.37*min(1,t*4)
+  else:r=.105+.048*t+.029*t**2
+  crease=(.010*sin(5*a+t*7)+.008*sin(3*a-t*13))*sin(pi*t*.95)
+  x=(r+crease)*cos(a);z=(r+crease)*.92*sin(a)
+  y+=.012*sin(a*3+t)*sin(pi*t)+(.023*sin(a*2+.6)+.013*cos(5*a))*t**4
+  if inside:x*=.92;z*=.92;y+=.006
+  p=(x,y,z);c=pigment(rgb(0x345d60),p,15,10)
+  c=mix(c,rgb(0x273e42),max(0,crease/.022)*.16)
+  if not upper and t>.92:c=mix(c,rgb(0x7f7456),.30)
+  if inside:c=mix(c,rgb(0x233b3a),.25)
   return p,tuple(round(v) for v in c)
- obj.ringgrid(folded,20,32)
+ if upper:obj.ringgrid(folded,20,32)
+ else:
+    # Folded fabric with connected inside and outside, open at the hand.
+    for inside in [False,True]:
+      obj.ringgrid(lambda t,a,inside=inside:folded(t,a,inside),15,28,False)
+    # Stitch perimeters into one watertight sleeve shell.
+    n=16*28
+    for start in (0,15*28):
+      for j in range(28):
+        a=start+j;b=start+(j+1)%28;obj.f.extend([(a,b,b+n),(a,b+n,a+n)])
  return obj
-upper=sleeve('upper_sleeve',.044,-.342,True)
-fore=sleeve('fore_sleeve',.048,-.282,False)
+upper=sleeve('upper_sleeve',.038,-.345,True)
+fore=sleeve('fore_sleeve',.057,-.313,False)
 # Export and preserve a native editable Blender source.
-parts=[face,beard,hair,hat,coat,upper,fore];packed={}
+parts=[face,beard,hair,hat,coat,upper,fore,vest,lapels,scarf]+tails;packed={}
 for obj in parts:packed[obj.name]=obj.build()
 # Save original authored Blender mesh geometry, not a mere render.
 bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(OUT+'/rowan-woodland-sculpt.blend'))
