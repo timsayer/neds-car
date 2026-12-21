@@ -234,10 +234,10 @@ function village(scene){
   }
   merge(masonry); merge(court); merge(paving)
   const keeper=performer(anchor(root,2388,12),true)
-  const guide=wayfarer(anchor(root,2442,16),true)
+  const guide=wayfarer(anchor(root,2442,18),true)
   const guest=wayfarer(anchor(root,2419,16))
   const watcher=nightWatch(anchor(root,2542,12),0,0)
-  guide.body.scale.setScalar(1.27)
+  guide.body.scale.setScalar(1.53)
   guest.body.scale.setScalar(.8)
   return ({s,time})=>{
     root.visible=s>1975&&s<2680
@@ -249,8 +249,8 @@ function village(scene){
     keeper.body.position.set(3*retire,walk(keeper,retire),-2*retire)
     const welcome=ease(2349,2393,s), follow=ease(2378,2441,s)
     guide.body.rotation.y=-.47-.37*welcome
-    const open=ease(2400,2452,s)
-    guide.body.position.set(.94*open,walk(guide,open),-7.25*open)
+    const open=ease(2346,2461,s)
+    guide.body.position.set(.94*open,walk(guide,open),9.2-17.5*open)
     guide.arms[1].rotation.x=-.31-welcome*(1.67+.45*sin(s*.31))
     guide.arms[0].rotation.x=-.63
     guest.body.rotation.y=.21+2.61*welcome

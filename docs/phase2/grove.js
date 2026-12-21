@@ -210,7 +210,7 @@ function cottage(root){
 function gardenArt(scene){
   const root=group(scene),bed=anchor(root,1480,-38),set=group(bed),land=group(set)
   set.rotation.y=2.71
-  cottage(set)
+  const home=group(bed,1,0,-3);home.rotation.y=1.03; cottage(home)
   // Stream along the approach and through a low garden, leaving a central stage.
   const brook=group(root)
   for(let i=0;i<29;i++){

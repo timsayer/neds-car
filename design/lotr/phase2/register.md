@@ -2,7 +2,7 @@
 
 21 December 2026 · Branch `phase2/batch-01` · Base [733fbea](https://github.com/timsayer/neds-car/commit/733fbea4d394aa4160015b99f36dd965a7dda5bc) · [Master storyboard v1.5](../master-storyboard.md) · [Phase 1 evidence](../phase1-progress.md)
 
-**Engineering decision · 21 December 2026.** Tim approved the Phase 1 engineering foundations after the AI demonstration. Phase 2 is integrating those components directly through the isolated [Batch 1 build](build.py). This decision authorises reuse. Physical phone and tablet performance, production network compatibility, story comprehension, art and final stage approvals remain open.
+**Engineering decision · 21 December 2026.** Tim approved the Phase 1 engineering foundations after the AI demonstration. Batch 1 reuses these components through the isolated [Batch 1 build](build.py). This decision authorises reuse. Physical phone and tablet performance, production network compatibility, story comprehension, art and final stage approvals remain open.
 
 **01–10 are in development. 11–39 are proposed. No stages have final approval.** The first ten are an isolated route and performance study with original stand-ins. The chapter names below identify the target briefs. An animated stand-in still needs final character and story review. The preview finish at 10 is temporary.
 
@@ -15,6 +15,8 @@
 
 These are planning allocations. Measure actual driving times with steering and the clock active. Improve staging and shorten empty travel first if an action misses its window.
 
+[Playable build notes and test results](README.md) · [Route and heights](route.svg)
+
 ## Progress by discipline
 
 **P** Proposed → **D** In development → **A** Asset-ready → **R** Dependency-ready → **I** Integrated → **T** Tested → **Y** Approved.
@@ -25,16 +27,16 @@ Each cell tracks work on the replacement stage. **Land** covers landscape and sc
 
 | Stage and source card | s | Overall | Route | Land | Build | Cast | Motion | Story | FX | P1 | Join | Perf | Play | Sign |
 |---|---:|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| [01 · Hobbiton · The Shire](../master-storyboard.md#stage-01-hobbiton) | 18 | D | D | D | D | D | D | D | D | D | D | P | P | P |
-| [02 · Brandywine River](../master-storyboard.md#stage-02-ferry) | 10 | D | D | D | D | D | D | D | D | D | D | P | P | P |
-| [03 · The Old Forest](../master-storyboard.md#stage-03-oldforest) | 12 | D | D | D | P | D | D | D | D | D | D | P | P | P |
-| [04 · Tom Bombadil’s house](../master-storyboard.md#stage-04-bombadil) | 12 | D | D | D | D | D | D | D | D | D | D | P | P | P |
-| [05 · Barrow-downs](../master-storyboard.md#stage-05-barrows) | 12 | D | D | D | D | D | D | D | D | D | D | P | P | P |
-| [06 · Bree · The Prancing Pony](../master-storyboard.md#stage-06-bree) | 13 | D | D | D | D | D | D | D | D | D | D | P | P | P |
-| [07 · Weathertop](../master-storyboard.md#stage-07-weathertop) | 10 | D | D | D | D | D | D | D | D | D | D | P | P | P |
-| [08 · Trollshaws](../master-storyboard.md#stage-08-trolls) | 9 | D | D | D | P | D | D | D | D | D | D | P | P | P |
-| [09 · Ford of Bruinen](../master-storyboard.md#stage-09-ford) | 15 | D | D | D | D | D | D | D | D | D | D | P | P | P |
-| [10 · Rivendell](../master-storyboard.md#stage-10-rivendell) | 18 | D | D | D | D | D | D | D | D | D | D | P | P | P |
+| [01 · Hobbiton · The Shire](../master-storyboard.md#stage-01-hobbiton) | 18 | D | D | D | D | D | D | D | D | D | D | D | D | P |
+| [02 · Brandywine River](../master-storyboard.md#stage-02-ferry) | 10 | D | D | D | D | D | D | D | D | D | D | D | D | P |
+| [03 · The Old Forest](../master-storyboard.md#stage-03-oldforest) | 12 | D | D | D | P | D | D | D | D | D | D | D | D | P |
+| [04 · Tom Bombadil’s house](../master-storyboard.md#stage-04-bombadil) | 12 | D | D | D | D | D | D | D | D | D | D | D | D | P |
+| [05 · Barrow-downs](../master-storyboard.md#stage-05-barrows) | 12 | D | D | D | D | D | D | D | D | D | D | D | D | P |
+| [06 · Bree · The Prancing Pony](../master-storyboard.md#stage-06-bree) | 13 | D | D | D | D | D | D | D | D | D | D | D | D | P |
+| [07 · Weathertop](../master-storyboard.md#stage-07-weathertop) | 10 | D | D | D | D | D | D | D | D | D | D | D | D | P |
+| [08 · Trollshaws](../master-storyboard.md#stage-08-trolls) | 9 | D | D | D | P | D | D | D | D | D | D | D | D | P |
+| [09 · Ford of Bruinen](../master-storyboard.md#stage-09-ford) | 15 | D | D | D | D | D | D | D | D | D | D | D | D | P |
+| [10 · Rivendell](../master-storyboard.md#stage-10-rivendell) | 18 | D | D | D | D | D | D | D | D | D | D | D | D | P |
 
 ### Batch 2 · 11–17 · 104 s
 
@@ -115,7 +117,7 @@ The first layout, `phase2-b1-survey-01`, spans 4,386 m. In the generated route, 
 | J | Short hop and safe fallback | In development | X-J launch works in the lab. Stage 07 uses the supported X-B fallback. Use one layout for everyone. | Test very slow manual entry, maximum pace, tilt and recovery before permitting flight. Keep a supported span if any approach fails. |
 | S | Stacked climb and controlled descent | Tested | X-S spiral and supported X-D slopes | Verify ordered gates across stacked layers, safe descent, forward visibility and alignment on recovery. |
 | W | Animated water, shallows, spray and falls | Tested | Local visual water and foam. The flood cannot change race state. | Verify flow direction, visible dry or submerged racing shelf, calm aftermath, low effects and no extra contacts. |
-| F | Short personal ferry seam | Blocked | Temporary fixed timber causeway in 02. No shared departure queue. | Substitute a tested Phase 1 boarding and landing sequence. Confirm equal timing, wheel alignment and independent arrivals. |
+| F | Short personal ferry seam | In development | Phase 1 personal platform, boarding, wake and landing on a straight. No competitive current or shared queue. | Matched straight-line stations passed. Verify edge wheel alignment, overlapping platforms in close traffic and staggered human arrivals. |
 | R | Active river steering | Tested | Personal Phase 1 raft with two obstacle choices and continuous progress | Check both lines, 5–10 s of control, fair recoverable contacts, AI and different boarding times. Only alignment seams can guide steering. |
 | M | Mounted figures and formation | Tested | Phase 1 articulated riders | Ensure forward gait, no road contact, continuous driver-relative movement and consistent scale. |
 | G | Large articulated figures and flight | Tested | Phase 1 creature and wing rigs supply movement studies | Verify silhouette, joint travel, reactions and clearances throughout each performance. |
@@ -128,7 +130,7 @@ Every stage inherits **Q, C, V and N**. The table lists additional dependencies.
 | Stage | Extra codes | Independent work or current placeholder | Required evidence |
 |---|---|---|---|
 | 01 | U, G | Cart lane, furnished home, festive clearing, original host and winged kite study | Countdown without cart, visible room for about 2 s, continuous forward flight for 3–4 s, separate raised-hand action and crowd response. |
-| 02 | F, W, M | Crop bends, reeds, piles and rope. Fixed deck stands in for the ferry. | Pursuers halt in the forward view as the gap widens. Compare arrival gaps and both wheel seams on replacement. |
+| 02 | F, W, M | Crop bends, reeds, piles and rope. Individual visual platforms follow each kart. | Pursuers halt in the forward view as the gap widens. Compare arrival gaps and wheel placement at both seams. |
 | 03 | — | Dark canopy, articulated roots, raised rescue bank | Show the trap, gesture and escape in order with the willow visible for at least 3 s. |
 | 04 | B, W | Cottage, planted garden, stream and paired greeting | Compare both lines around the mandatory garden orbit. Hold the performers for at least 3 s and show farewell before the span. |
 | 05 | U | Mounds, recessed chamber, warm rescue light, separate race passage | See the retreat before the mouth of the tunnel, then emerge in daylight with both edges clear. |
