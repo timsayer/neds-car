@@ -1,14 +1,14 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Rowan Bramblefoot | Ned's Car</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#111e1b;color:#f1eddc;font-family:system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:clamp(14px,3vw,30px)}header{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:16px}h1{font-family:Georgia,serif;font-weight:500;font-size:clamp(28px,5vw,50px);margin:0;letter-spacing:-.035em}p{color:#b0c6b6;margin:6px 0}small{color:#b8bca8;text-align:right}section{position:relative;border:1px solid #425448;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#546e59,#233d35 50%,#132823 85%);min-height:400px}canvas{display:block;width:100%;height:min(65vh,620px);min-height:390px;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}#status{position:absolute;top:15px;left:15px;background:#172923c9;padding:8px 12px;border-radius:18px;color:#e3e6ca;font-size:13px}#hint{position:absolute;bottom:14px;left:14px;color:#d4dfcd;font-size:12px;pointer-events:none}.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}button{font:inherit;font-weight:600;color:#dbebd8;background:#263e34;border:1px solid #536b5b;padding:11px 17px;border-radius:10px;cursor:pointer}button[aria-pressed=true]{background:#b5ce9b;color:#1e3320;border-color:#b5ce9b}button:focus-visible{outline:2px solid #f4d48a;outline-offset:3px}.aux{margin-left:auto}footer{font-size:13px;margin-top:12px;line-height:1.5;color:#a7bbaa}@media(max-width:600px){header{align-items:start}small{display:none}.aux{margin-left:0}section{min-height:330px}canvas{min-height:330px;height:57vh}.controls button{padding:10px 12px}}
-</style></head><body><main><header><div><h1>Rowan Bramblefoot</h1><p>Woodland festival host · 3D character preview</p></div><small>NED'S CAR<br>Original character lab</small></header>
+</style></head><body><main><header><div><h1>Rowan Bramblefoot</h1><p>Woodland festival host · Blender sculpt v2</p></div><small>NED'S CAR<br>Original character lab</small></header>
 <section><canvas id="view" aria-label="Interactive 3D character model"></canvas><div id="status" role="status">Loading model…</div><div id="hint">Drag to rotate · scroll or pinch to zoom</div></section>
 <div class="controls" role="group" aria-label="Animations">
 <button data-animation="idle" aria-pressed="true">Idle</button><button data-animation="wave" aria-pressed="false">Wave</button><button data-animation="dance" aria-pressed="false">Dance</button><button data-animation="skip" aria-pressed="false">Skip</button><button id="turn" class="aux" aria-pressed="false">Auto-turn</button><button id="reset">Reset view</button>
-</div><footer>The preview runs the same procedural character geometry available for the race engine. Animation is visual only and does not modify driving or collisions.</footer></main>
+</div><footer>The preview runs the same Blender-authored sculpt meshes available for the race engine. Animation is visual only and does not modify driving or collisions.</footer></main>
 <script type="module">
 import {T,mesh,batch,renderer as nativeRenderer} from './render.js';
-import {makeRowan} from './rowan-bramblefoot.mjs';
+import {makeRowan} from './rowan-bramblefoot.mjs?v=2';
 const canvas=document.querySelector('#view'),status=document.querySelector('#status');
 try {
  const renderer=nativeRenderer(canvas);
