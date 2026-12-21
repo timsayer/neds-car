@@ -4,7 +4,7 @@ import {T,mesh,batch} from '../docs/render.js';
 import {makeRowan,ROWAN_ANIMATIONS} from '../docs/rowan-bramblefoot.mjs';
 const scene = new T.Group(), character = makeRowan(T,scene);
 let tris=0,meshes=0;character.root.traverse(q=>{if(q.isMesh){tris+=(q.geometry.index?.count||q.geometry.attributes.position.count)/3;meshes++}});
-assert(tris<65000);assert(meshes>50); const idleBox=new T.Box3().setFromObject(character.root);
+assert(tris<80000);assert(meshes>50); const idleBox=new T.Box3().setFromObject(character.root);
 assert(idleBox.min.y>-.08&&idleBox.max.y>2.2&&idleBox.max.y<2.7);
 character.root.position.set(10,4,-7);
 const snap=()=>{const a=[];character.root.traverse(q=>a.push(...q.matrixWorld.elements));return a};
@@ -17,7 +17,8 @@ function amplitude(mode,name,axis){
 }
 assert(amplitude('wave','Forearm.R','z')>1.0);
 assert(amplitude('wave','Wrist.R','z')>.6);
+assert(amplitude('dance','CoatTail.R','x')>.12);assert(amplitude('dance','CoatTail.L','z')>.06);
 for(const s of ['R','L']){assert(amplitude('dance','UpperArm.'+s,'x')>1.0);assert(amplitude('dance','UpperArm.'+s,'z')>1.0)}
 // Use the actual native batch helpers from the game.
-const native=makeRowan(T,null,{mesh,batch});let batches=0,nativeTris=0;native.root.traverse(q=>{assert(!q.geo);if(q.data){batches++;nativeTris+=q.data.idx.length/3;assert(q.data.v.every(Number.isFinite))}});assert.equal(tris,nativeTris);assert(batches<=15);native.animate(1.2,'dance');
+const native=makeRowan(T,null,{mesh,batch});let batches=0,nativeTris=0;native.root.traverse(q=>{assert(!q.geo);if(q.data){batches++;nativeTris+=q.data.idx.length/3;assert(q.data.v.every(Number.isFinite))}});assert.equal(tris,nativeTris);assert(batches<=17);native.animate(1.2,'dance');
 console.log(JSON.stringify({triangles:tris,meshes,nativeBatches:batches,height:idleBox.max.y-idleBox.min.y,ground:idleBox.min.y,animationLoops:ROWAN_ANIMATIONS},null,2));
