@@ -7,18 +7,17 @@
 <button data-animation="idle" aria-pressed="true">Idle</button><button data-animation="wave" aria-pressed="false">Wave</button><button data-animation="dance" aria-pressed="false">Dance</button><button data-animation="skip" aria-pressed="false">Skip</button><button id="turn" class="aux" aria-pressed="false">Auto-turn</button><button id="reset">Reset view</button>
 </div><footer>The preview runs the same procedural character geometry available for the race engine. Animation is visual only and does not modify driving or collisions.</footer></main>
 <script type="module">
-import * as T from './three.js';
+import {T,mesh,batch,renderer as nativeRenderer} from './render.js';
 import {makeRowan} from './rowan-bramblefoot.mjs';
 const canvas=document.querySelector('#view'),status=document.querySelector('#status');
 try {
- const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.3;
+ const renderer=nativeRenderer(canvas);
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1,.1,50);
- scene.add(new T.HemisphereLight(0xf9f0d9,0x535d65,2.6));
- for(const [colour,intensity,position] of [[0xffe3bb,3.0,[3,4,5]],[0xc4ebff,1.25,[-4,2,3]],[0xe4fac8,2.0,[0,4,-4]]]){const light=new T.DirectionalLight(colour,intensity);light.position.set(...position);scene.add(light)}
- const stand=new T.Mesh(new T.CylinderGeometry(.93,1.02,.12,64),new T.MeshStandardMaterial({color:0x354d3f,roughness:.93}));stand.position.y=-.09;scene.add(stand);
- const inset=new T.Mesh(new T.CylinderGeometry(.89,.89,.009,64),new T.MeshStandardMaterial({color:0x567052,roughness:1}));inset.position.y=-.024;scene.add(inset);
- const rowan=makeRowan(T,scene);let mode='idle',angle=.2,auto=false,distance=5.5,drag=null,start=performance.now(),last=start;
- function resize(){let w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+ const pedestal=new T.Group();scene.add(pedestal);
+ mesh(pedestal,new T.CylinderGeometry(.93,1.02,.12,48),0x354d3f,0,-.09,0,.02);
+ mesh(pedestal,new T.CylinderGeometry(.89,.89,.009,48),0x567052,0,-.024,0,.01);batch(pedestal);
+ const rowan=makeRowan(T,scene,{mesh,batch});let mode='idle',angle=.2,auto=false,distance=5.5,drag=null,start=performance.now(),last=start,lastDraw=-Infinity;
+ function resize(){const w=canvas.clientWidth,h=canvas.clientHeight,ratio=renderer.hardware?Math.min(devicePixelRatio,1.5):Math.min(1,640/w,520/h);renderer.resize(Math.max(1,Math.round(w*ratio)),Math.max(1,Math.round(h*ratio)));camera.aspect=w/h;camera.updateProjectionMatrix()}
  new ResizeObserver(resize).observe(canvas);resize();
  for(const button of document.querySelectorAll('[data-animation]'))button.addEventListener('click',()=>{mode=button.dataset.animation;start=performance.now();for(const b of document.querySelectorAll('[data-animation]'))b.setAttribute('aria-pressed',String(b===button));status.textContent=mode[0].toUpperCase()+mode.slice(1)+' animation'});
  const turn=document.querySelector('#turn');turn.onclick=()=>{auto=!auto;turn.setAttribute('aria-pressed',String(auto))};
@@ -28,10 +27,10 @@ try {
  canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===2){const[a,b]=[...pointers.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)distance=Math.max(3.6,Math.min(8,distance*pinch/d));pinch=d}else if(drag!==null){angle+=(e.clientX-drag)*.013;drag=e.clientX}});
  function release(e){pointers.delete(e.pointerId);pinch=null;drag=pointers.size?[...pointers.values()][0][0]:null}canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);
  canvas.addEventListener('wheel',e=>{e.preventDefault();distance=Math.max(3.6,Math.min(8,distance+e.deltaY*.005))},{passive:false});
- let triangles=0;rowan.root.traverse(q=>{if(q.isMesh)triangles+=(q.geometry.index?.count||q.geometry.attributes.position.count)/3});
+ let triangles=0;rowan.root.traverse(q=>{if(q.data)triangles+=q.data.idx.length/3});
  window.characterPreview={rowan,renderer,get mode(){return mode},get triangles(){return triangles}};
  status.textContent='Idle animation';
  function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;if(auto&&!pointers.size)angle+=dt*.62;rowan.root.rotation.y=angle;rowan.animate((now-start)/1000,mode);
- const d=distance*Math.max(1,0.83/camera.aspect);camera.position.set(0,1.7,d);camera.lookAt(0,1.22,0);renderer.render(scene,camera);requestAnimationFrame(frame)}requestAnimationFrame(frame)
+ const d=distance*Math.max(1,0.83/camera.aspect);camera.position.set(0,1.7,d);camera.lookAt(0,1.22,0);if(now-lastDraw> (renderer.hardware?25:65)){renderer.draw(scene,camera,{night:true,time:now/1000});lastDraw=now}requestAnimationFrame(frame)}requestAnimationFrame(frame)
 } catch(error){status.textContent='3D preview unavailable on this device.';console.error(error)}
 </script></body></html>
