@@ -1,0 +1,8 @@
+# Local Bellwick build products
+index.html
+*.js
+!party.js
+!grove.js
+!heath.js
+!vale.js
+!land.js
