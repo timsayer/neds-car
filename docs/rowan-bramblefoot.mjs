@@ -1,7 +1,7 @@
 // Rowan Bramblefoot — original woodland festival host for Ned's Car.
 // Y-up, front +Z, ground origin; scene position never changed by animation.
 // Accepts the game's native mesh/batch helpers or ordinary Three.js.
-import {woodlandSculpt} from './rowan-sculpt.mjs?v=3';
+import {woodlandSculpt} from './rowan-sculpt.mjs?v=4';
 export const ROWAN_ANIMATIONS = Object.freeze(['idle','wave','dance','skip']);
 export function makeRowan(T, parent=null, adapter={}) {
  const C={teal:0x365e5e,tealShade:0x28484c,tealLight:0x527275,stitch:0xac9b75,
@@ -28,7 +28,7 @@ export function makeRowan(T, parent=null, adapter={}) {
   }else if(!matCache.has(key))matCache.set(key,new T.MeshStandardMaterial({color,roughness:.84,metalness:0}));
   const q=new T.Mesh(geometry,matCache.get(key));q.position.set(x,y,z);p.add(q);return q;
  }
- function sculpt(p,name){const {geometry,colors}=woodlandSculpt(T,name);return mesh(p,geometry,colors,0,0,0,.008)}
+ function sculpt(p,name){const {geometry,colors}=woodlandSculpt(T,name);const q=mesh(p,geometry,colors,0,0,0,.008);q.name='Sculpt.'+name;return q}
  function ball(p,c,x,y,z,w,h,d,n=12){const q=mesh(p,geo('s'+n,()=>new T.SphereGeometry(1,n,Math.max(6,Math.floor(n*.67)))),c,x,y,z);q.scale.set(w,h,d);return q}
  function box(p,c,x,y,z,w,h,d){const q=mesh(p,geo('box',()=>new T.BoxGeometry(1,1,1)),c,x,y,z);q.scale.set(w,h,d);return q}
  function cyl(p,c,x,y,z,rb,h,rt=rb,n=12){return mesh(p,geo(['c',rb,h,rt,n].join(),()=>new T.CylinderGeometry(rt,rb,h,n)),c,x,y,z)}
@@ -39,7 +39,7 @@ export function makeRowan(T, parent=null, adapter={}) {
  function ring(p,c,x,y,z,r,t,n=16){return mesh(p,geo(['t',r,t,n].join(),()=>new T.TorusGeometry(r,t,6,n)),c,x,y,z)}
  function leaf(p,x,y,z,angle,w,h,color=C.leaf){const q=ball(p,color,x,y,z,w,h,.022,8);q.rotation.z=angle;return q}
  function profile(p,c,points,sx,sz,n=24){const shape=points.map(([r,y])=>new T.Vector2(r,y));const q=mesh(p,new T.LatheGeometry(shape,n),c,0,0,0);q.scale.set(sx,1,sz);return q}
- const torso=part(bounce,0,1.15,0),b=torso.shell;
+ const torso=part(bounce,0,1.285,0),b=torso.shell;
  // Fitted upper layer, hand-sculpted open lapels and a cloth waistcoat.
  sculpt(b,'coat');sculpt(b,'vest');sculpt(b,'lapels');
  // Two long, separately hanging panels hinged softly underneath the belt.
@@ -51,11 +51,11 @@ export function makeRowan(T, parent=null, adapter={}) {
    sculpt(panel.shell,sign===1?'coat_tail_R':'coat_tail_L');
    tails.push({sign,pivot:panel.pivot});
  }
- for(let j=0;j<3;j++)ball(b,C.brass,0,.24-j*.12,.375,.021,.021,.013,10);
+ for(let j=0;j<3;j++)ball(b,C.brass,0,.24-j*.12,[.373,.404,.411][j],.021,.021,.015,10);
  // Belt, raised clasp and side satchel.
- const belt=profile(b,C.leather,[[.435,-.19],[.452,-.19],[.452,-.09],[.435,-.09]],1,.795,24);
- box(b,C.brass,0,-.14,.369,.154,.112,.035);box(b,C.leather,0,-.14,.393,.102,.067,.016);
- box(b,C.brass,.012,-.14,.407,.012,.066,.012);
+ const belt=profile(b,C.leather,[[.435,-.19],[.452,-.19],[.452,-.09],[.435,-.09]],1,.92,24);
+ box(b,C.brass,0,-.14,.427,.154,.112,.035);box(b,C.leather,0,-.14,.451,.102,.067,.016);
+ box(b,C.brass,.012,-.14,.465,.012,.066,.012);
  ball(b,C.leather,.43,-.28,.05,.13,.16,.11,12);ball(b,0x92724a,.437,-.20,.12,.125,.074,.043,10);
  ball(b,C.brass,.437,-.22,.165,.018,.018,.012,8);
  // Collar and plum neck scarf.
@@ -65,7 +65,7 @@ export function makeRowan(T, parent=null, adapter={}) {
  // Head and layered facial sculpt.
  const head=part(torso.pivot,0,.79,0),h=head.shell;
  // Blender-built head geometry, long weathered hair, flowing beard, and broad felt hat.
- sculpt(h,'face');sculpt(h,'hair');sculpt(h,'beard');sculpt(h,'hat');
+ sculpt(h,'face');sculpt(h,'smile');sculpt(h,'hair');sculpt(h,'beard');sculpt(h,'hat');
  // A natural, narrowed eye aperture with recessed lids instead of protruding cartoon eyes.
  for(const sign of [-1,1]){
    const x=sign*.113;
@@ -79,12 +79,8 @@ export function makeRowan(T, parent=null, adapter={}) {
    // Subtle laugh lines and wiry eyebrows, visible on the drive-by.
    for(let j=0;j<2;j++)tube(h,0xb17a60,[[sign*(.16+j*.006),.107-j*.014,.235],[sign*(.184+j*.008),.101-j*.019,.225],[sign*(.199+j*.006),.09-j*.020,.211]],.0025,4);
    for(let j=0;j<6;j++)tube(h,j%3?0x735038:0x9d7a55,[[sign*(.067+j*.017),.170+Math.sin(j*.5)*.016,.257-j*.002],[sign*(.080+j*.017),.184+Math.sin(j*.5)*.011,.26-j*.002]],.007,4);
-   ball(h,0x805044,sign*.047,.007,.325,.021,.009,.008,10);
+
  }
- // Upturned smile between the swept moustache and chest-length beard.
- tube(h,0x493029,[[-.084,-.045,.345],[-.051,-.073,.355],[0,-.085,.365],[.052,-.071,.356],[.083,-.045,.345]],.014,7);
- tube(h,0xd9c6a0,[[-.050,-.060,.359],[-.024,-.069,.369],[.024,-.069,.369],[.050,-.060,.359]],.0045,6);
- tube(h,0xa66856,[[-.049,-.083,.361],[0,-.093,.376],[.048,-.082,.361]],.005,5);
  // Articulated shoulder and elbow pivots. All shapes under each rigid shell batch independently.
  const arms=[];
  for(const s of [-1,1]){
@@ -99,32 +95,35 @@ export function makeRowan(T, parent=null, adapter={}) {
   for(let j=0;j<3;j++)tube(hand.shell,0xa86f56,[[(j-1)*.022,-.044,.058],[(j-1)*.022+.008,-.058,.058]],.003,4);
   arms.push({s,a:a.pivot,f:f.pivot,hand:hand.pivot});
  }
+ // Pelvic girdle joins the waist and both articulated hip sockets.
+ const pelvis=part(bounce,0,.945,0);pelvis.pivot.name='Pelvis';sculpt(pelvis.shell,'pelvis');
  const legs=[];
  for(const s of [-1,1]){
-  const l=part(bounce,s*.195,.78,0);ball(l.shell,C.pants,0,-.17,0,.146,.23,.143,14);
-  const sh=part(l.pivot,0,-.32,0);
-  ball(sh.shell,C.leather,0,-.147,0,.125,.19,.128,14);
-  cyl(sh.shell,C.bootLight,0,-.034,0,.147,.095,.139,14);
-  for(let i=0;i<8;i++){const a=i*Math.PI/4;const stripe=box(sh.shell,C.boot,Math.sin(a)*.143,-.033,Math.cos(a)*.143,.038,.085,.012);stripe.rotation.y=a}
-  for(let j=0;j<2;j++)cyl(sh.shell,C.boot,0,-.104-j*.06,0,.134,.017,.134,16);
-  const boot=part(sh.pivot,0,-.285,0);
-  ball(boot.shell,C.leather,0,-.07,.084,.146,.116,.234,14);
-  ball(boot.shell,C.leather,0,-.065,.203,.136,.091,.145,14);
-  ball(boot.shell,C.sole,0,-.146,.096,.16,.049,.25,14);
-  box(boot.shell,C.brass,0,.004,.245,.10,.042,.016);
-  tube(boot.shell,0x94734e,[[-.105,-.07,.22],[-.065,-.025,.30],[0,-.012,.32],[.065,-.025,.30],[.105,-.07,.22]],.006,5);
+  const l=part(pelvis.pivot,s*.174,0,0);l.pivot.name=s===1?'Thigh.R':'Thigh.L';
+  sculpt(l.shell,'thigh');
+  const sh=part(l.pivot,0,-.39,0);sh.pivot.name=s===1?'Knee.R':'Knee.L';
+  sculpt(sh.shell,'shin');sculpt(sh.shell,'bootleg');
+  // Thick brass-coloured rolled leather cuff, fitted to the lower leg.
+  cyl(sh.shell,C.bootLight,0,-.112,-.008,.123,.058,.124,20);
+  for(let j=0;j<2;j++)cyl(sh.shell,C.boot,0,-.164-j*.042,-.009,.113,.013,.111,20);
+  const boot=part(sh.pivot,0,-.39,0);boot.pivot.name=s===1?'Ankle.R':'Ankle.L';
+  ball(boot.shell,C.leather,0,-.065,.075,.111,.098,.178,16);
+  ball(boot.shell,C.leather,0,-.079,.172,.108,.077,.109,16);
+  ball(boot.shell,C.sole,0,-.145,.079,.12,.032,.198,16);
+  box(boot.shell,C.brass,0,-.007,.174,.074,.033,.014);
+  tube(boot.shell,0x94734e,[[-.085,-.075,.172],[-.056,-.045,.23],[0,-.028,.243],[.056,-.045,.23],[.085,-.075,.172]],.004,5);
   legs.push({s,l:l.pivot,sh:sh.pivot,boot:boot.pivot});
  }
  if(adapter.batch)for(const shell of rigid)adapter.batch(shell);
- const base={height:2.60,front:'+Z',animations:ROWAN_ANIMATIONS,rigidSegments:rigid.length,sculpt:'Blender / woodland-v3'};
+ const base={height:2.76,front:'+Z',animations:ROWAN_ANIMATIONS,rigidSegments:rigid.length,sculpt:'Blender / woodland-v4'};
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  function animate(time=0,mode='idle'){
    const t=Number.isFinite(time)?time:0;if(!ROWAN_ANIMATIONS.includes(mode))mode='idle';
    const p=t*Math.PI*2,w=Math.sin(p*.55),fast=Math.sin(p*1.45),kick=Math.sin(p*1.3);
-   bounce.position.y=0;torso.pivot.rotation.set(0,0,0);head.pivot.rotation.set(0,0,0);scarf.pivot.rotation.set(.03,w*.13,0);
+   bounce.position.y=0;pelvis.pivot.rotation.set(0,0,0);torso.pivot.rotation.set(0,0,0);head.pivot.rotation.set(0,0,0);scarf.pivot.rotation.set(.03,w*.13,0);
    for(const {s,a,f,hand} of arms){a.rotation.set(-.06,0,s*.13);f.rotation.set(-.21,0,0);hand.rotation.set(0,0,0)}
    for(const {l,sh,boot} of legs){l.rotation.set(0,0,0);sh.rotation.set(0,0,0);boot.rotation.set(0,0,0)}
-   if(mode==='idle'){bounce.position.y=.012*(1+w);torso.pivot.rotation.z=w*.026;head.pivot.rotation.y=w*.09}
+   if(mode==='idle'){bounce.position.y=0;torso.pivot.rotation.z=w*.026;head.pivot.rotation.y=w*.09}
    if(mode==='wave'){
      // Large greeting: raised shoulder, pumping forearm, distinct wrist flick, body lean and a bounce.
      const greeting=Math.sin(p*1.9),sweep=Math.sin(p*.72),right=arms[1],left=arms[0];
@@ -149,7 +148,7 @@ export function makeRowan(T, parent=null, adapter={}) {
         f.rotation.set(-.45-.65*(1-reach),s*.22*beat,s*(.14+.40*(1-reach)));
         hand.rotation.set(.16*cross,0,s*.35*beat);
      }
-     for(const {s,l,sh,boot} of legs){const k=clamp(s*beat,0,1);l.rotation.x=-.63*k;l.rotation.z=s*(.07+.12*k);sh.rotation.x=.88*k;boot.rotation.x=-.37*k}
+     for(const {s,l,sh,boot} of legs){const k=clamp(s*beat,0,1);l.rotation.x=-.63*k;l.rotation.z=s*(.025+.10*k);sh.rotation.x=.88*k;boot.rotation.x=-.37*k}
      scarf.pivot.rotation.x=.34*beat;scarf.pivot.rotation.z=.20*phrase;
    }
    if(mode==='skip'){
@@ -160,6 +159,7 @@ export function makeRowan(T, parent=null, adapter={}) {
      scarf.pivot.rotation.x=.24+hop*.26;
    }
    // Delayed secondary garment motion; fronts part slightly with the knee lifts.
+   pelvis.pivot.rotation.y=torso.pivot.rotation.y*.32;pelvis.pivot.rotation.z=torso.pivot.rotation.z*.27;
    const energy=mode==='dance'?1:mode==='skip'?.9:mode==='wave'?.45:.15;
    for(const {sign,pivot} of tails){
       const phase=p*(mode==='dance'?1.55:mode==='skip'?1.5:.8)-.43+sign*.65;
