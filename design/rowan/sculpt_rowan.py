@@ -108,12 +108,14 @@ def face_sculpt(p,t,a):
     cheeks=sum(gauss(x,y,s*.176,.008,.08,.064) for s in [-1,1])
     bridge=.043*gauss(x,y,0,.118,.048,.115)
     nose=.079*gauss(x,y,0,.025,.077,.053)
-    mouth=.016*gauss(x,y,0,-.067,.105,.056)
+    mouth=.029*gauss(x,y,0,-.074,.135,.086)
+    smile_y=-.068+.034*(x/.112)**2
+    mouth-=.019*exp(-((x/.109)**6)-((y-smile_y)/.021)**2)
     z+=front*(-.027*sockets+.021*cheeks+bridge+nose+mouth)
     # Weathered skin and asymmetry lightly sculpted, never dirt spots painted on the eye.
     z+=front*.003*sin(x*51+y*29)*cos(y*54-x*13)
  return (x,y,z)
-face.ellipsoid((0,.075,0),(.299,.352,.269),rgb(0xc58b6d),32,48,face_sculpt)
+face.ellipsoid((0,.075,0),(.299,.352,.269),rgb(0xc58b6d),46,64,face_sculpt)
 # Vertex pigmentation over face: rosy ridges, weathering, creases and sun variation.
 for i,(x,y,z) in enumerate(face.v):
  t=clamp(z/.19);r=gauss(x,y,0,.018,.079,.09)+sum(gauss(x,y,s*.18,.015,.083,.073) for s in [-1,1])
@@ -124,17 +126,61 @@ for i,(x,y,z) in enumerate(face.v):
 for s in [-1,1]:
  face.ellipsoid((s*.29,.068,-.005),(.064,.095,.046),rgb(0xbd8466),12,16)
  face.ellipsoid((s*.319,.061,.029),(.023,.061,.018),rgb(0x9f6555),8,12)
+# All lip, tooth and moustache geometry follows the same facial surface equation.
+def skin_z(x,y):
+ z=.269*sqrt(max(.0005,1-(x/.299)**2-((y-.075)/.352)**2))
+ return face_sculpt((x,y,z),0,0)[2]
+mouth=Sculpt('smile')
+def smile_bounds(u):
+ x=.113*u
+ mid=-.069+.034*u*u
+ h=sqrt(max(0,1-u*u))
+ return x,mid+.020*h,mid-.027*h
+# A flattened, recessed mouth cavity with dark interior colour and raised, attached lips.
+def mouth_surface(t,u):
+ x,top,bot=smile_bounds(2*u-1);y=top*(1-t)+bot*t
+ p=(x,y,skin_z(x,y)+.002)
+ return p,pigment(rgb(0x48251e),p,4,3)
+mouth.clothpatch(mouth_surface,7,28,.002)
+for lower in (False,True):
+ def lip(t,a,lower=lower):
+  u=2*t-1;x,top,bot=smile_bounds(u);h=sqrt(max(.001,1-u*u))
+  y=bot if lower else top
+  y+=h*cos(a)*(.012 if lower else .010)
+  z=skin_z(x,y)+h*(.004+.009*sin(a))
+  p=(x,y,z);return p,pigment(rgb(0xb47762 if lower else 0x9c5c4b),p,7,4)
+ mouth.ringgrid(lip,30,8)
+# Top teeth, shaped to the smile rather than a detached white tube.
+def teeth(t,u):
+ x=.086*(2*u-1);_,top,bot=smile_bounds(x/.113)
+ y=top-.009-t*.014*sqrt(max(0,1-(x/.092)**2))
+ p=(x,y,skin_z(x,y)+.007)
+ shade=.05+.09*(abs(sin(u*8*pi))<.12)
+ return p,tuple(round(v) for v in mix(rgb(0xe6d7bd),rgb(0x99816c),shade))
+mouth.clothpatch(teeth,3,28,.003)
+# A little pink lower inner lip/tongue, kept inside the opening.
+def inner(t,u):
+ x=.064*(2*u-1);_,top,bot=smile_bounds(x/.113)
+ y=bot+.007+t*.009*sqrt(max(0,1-(x/.065)**2))
+ p=(x,y,skin_z(x,y)+.0035);return p,pigment(rgb(0x9a5f55),p,3,3)
+mouth.clothpatch(inner,3,20,.002)
+# Nostrils projected directly onto the nose.
+for side in [-1,1]:
+ def nostril(t,a,side=side):
+  x=side*.046+.0135*t*cos(a);y=.004+.006*t*sin(a)
+  p=(x,y,skin_z(x,y)+.0015);return p,rgb(0x78483a)
+ mouth.ringgrid(nostril,4,18,False)
 # Flowing wood-dweller beard. Broad near jaw, irregular narrow twisted tips at chest.
 beard=Sculpt('beard')
 def beardbody(t,a):
  # A variable pear-shaped volume. The opening stays below the smile.
- y=-.085-.625*t
+ y=-.155-.60*t
  w=(.266*(sin(pi*(.22+.78*t))**.60)+.012)*(1-.20*t)
  x=w*cos(a)+.018*sin(4*t)
  z=.165+.043*sin(pi*t)-.019*t+(.102+.021*sin(pi*t))*sin(a)
  # Natural ridged locks and changing outline
  x+=.013*sin(7*a+t*9)*sin(pi*t);z+=.015*sin(11*a-t*8)*sin(pi*t)
- if t<.22:y+=.147*abs(cos(a))*(1-t/.22)
+ if t<.22:y+=.13*abs(cos(a))*(1-t/.22)
  c=pigment(rgb(0x584030),(x,y,z),18,12)
  return (x,y,z),c
 beard.ringgrid(beardbody,23,38)
@@ -142,8 +188,8 @@ rng=random.Random(81)
 # Primary wavy sculpted tresses from sideburns and lower lip, with layered varied pigments.
 for i in range(35):
  a=pi*(.025+.95*i/34)
- x=.256*cos(a);z=.202+.112*sin(a)
- side=abs(cos(a));start=(x,.031*side-.124*(1-side)+rng.uniform(-.017,.017),z)
+ x=.256*cos(a);side=abs(cos(a));y=-.171+.171*side**1.6+rng.uniform(-.010,.011);z=min(.29,skin_z(x,y)+.022)
+ start=(x,y,z)
  end=(x*.53+rng.uniform(-.043,.043),-.57-.085*(1-side)+rng.uniform(-.064,.052),.247+.067*sin(a)+rng.uniform(-.013,.042))
  base=mix(rgb(0x563928),rgb(0x976c47),rng.random()*.68)
  if i%9==0:base=mix(base,rgb(0xb3a38a),.46)
@@ -159,7 +205,7 @@ for i in range(35):
 # Fine tapered stray locks, directional detail readable in the native engine and at roadside scale.
 for i in range(55):
  a=rng.uniform(.11,pi-.11);x=cos(a)*rng.uniform(.18,.255);z=.219+sin(a)*rng.uniform(.105,.139)
- start=(x,rng.uniform(-.24,-.13),z)
+ start=(x,rng.uniform(-.27,-.175),z)
  end=(x*.50+rng.uniform(-.055,.055),rng.uniform(-.73,-.43),z-.005+rng.uniform(-.018,.035))
  base=mix(rgb(0x64452f),rgb(0xa77e51),rng.random()*.52)
  if i%7==0:base=mix(base,rgb(0xb8b1a0),.48)
@@ -171,10 +217,10 @@ def cheek_z(x,y):
  z=.269*sqrt(max(.005,1-(x/.299)**2-((y-.075)/.352)**2))
  return face_sculpt((x,y,z),0,0)[2]
 def cheek_top(u):
- return .008+.202*u**.74
+ return -.070+.274*u**.78
 for side in [-1,1]:
  def cheek(t,u):
-    x=side*(.126+.157*u)
+    x=side*(.135+.148*u)
     top=cheek_top(u)+.010*sin(19*u+side)
     y=top*(1-t)+(-.245+.020*sin(u*pi))*t
     z=cheek_z(x,y)+.006+.022*sin(pi*t)*(1-.23*u)
@@ -185,7 +231,7 @@ for side in [-1,1]:
  beard.clothpatch(cheek,12,20,.007)
  for k in range(19):
     u=(k+.4)/19
-    x=side*(.130+.155*u);y=cheek_top(u)-rng.uniform(.01,.04)
+    x=side*(.139+.146*u);y=cheek_top(u)-rng.uniform(.01,.04)
     z=cheek_z(x,y)+.013
     end=(side*(.145+.105*u)+rng.uniform(-.014,.014),-.23-rng.uniform(.01,.128),.265+.054*(1-u)+rng.uniform(-.01,.015))
     base=mix(rgb(0x563925),rgb(0xa17d52),rng.random()*.58)
@@ -193,14 +239,31 @@ for side in [-1,1]:
     beard.lock((x,y,z),end,rng.uniform(.010,.020),rng.uniform(0,pi*2),rng.uniform(.012,.021),rng.uniform(.008,.013),base,9,5,bulge=.034+.014*(1-u))
  # Small, irregular feathering along the sideburn edges.
  for k in range(12):
-    u=(k+.2)/12;x=side*(.169+.114*u);y=cheek_top((abs(x)-.126)/.157)-.014
+    u=(k+.2)/12;x=side*(.169+.114*u);y=cheek_top((abs(x)-.135)/.148)-.014
     z=cheek_z(x,y)+.009
     beard.lock((x,y,z),(x-side*.02,y-.087,z+.033),.006,k*.81,.006,.004,rgb(0x826043),6,5,bulge=.015)
+# Chin growth: hair starts immediately below the lower lip, with a gently
+# scalloped edge, then feeds into the long beard. The grin remains unobscured.
+def chin_growth(t,u):
+ x=(2*u-1)*.145
+ top=-.118+.030*(abs(2*u-1)**1.6)+.004*sin(u*33)
+ y=top*(1-t)+(-.247+.013*cos(u*pi*2))*t
+ z=skin_z(x,y)+.008+.052*sin(pi*t*.7)+.006*sin(37*u+t*10)*t
+ p=(x,y,z);return p,pigment(rgb(0x624331),p,11,9)
+beard.clothpatch(chin_growth,13,30,.009)
+for j in range(29):
+ u=(j+.5)/29;x=(2*u-1)*.145
+ y=-.122+.030*(abs(2*u-1)**1.6)+rng.uniform(-.003,.005)
+ z=skin_z(x,y)+.010
+ end=(x*.80+rng.uniform(-.016,.016),-.32-rng.uniform(.01,.12),.276+rng.uniform(-.02,.023))
+ base=mix(rgb(0x63432e),rgb(0xa07851),rng.random()*.57)
+ beard.lock((x,y,z),end,.010+rng.random()*.01,rng.uniform(0,2*pi),.014+rng.random()*.012,.010,base,9,6,bulge=.055)
 # Moustache shaped as separately swept tapered strands, leaving an open smile visible.
-for s in [-1,1]:
- for j in range(9):
-    x=.019+j*.006
-    beard.lock((s*x,-.011-j*.003,.326),(s*(.17+j*.006),-.074-j*.007,.286),.007,j*.9,.014,.012,mix(rgb(0x6b432b),rgb(0xb18455),j/12),8,6)
+for side in [-1,1]:
+ for j in range(10):
+    x=.017+j*.0056;y=-.022-j*.0013
+    xe=.116+j*.005;ye=-.028-j*.0032
+    beard.lock((side*x,y,skin_z(x,y)+.008),(side*xe,ye,skin_z(xe,ye)+.010),.003,j*.8,.008,.005,mix(rgb(0x60422e),rgb(0xa88157),j/13),8,6,bulge=.008)
 # Hair behind and beside head: a woodland-weathered mane, not round curls.
 hair=Sculpt('hair')
 hair.ellipsoid((0,.17,-.123),(.302,.30,.207),rgb(0x65442f),16,28)
@@ -276,6 +339,7 @@ def wool(t,a):
  y,r=interp(t)
  wrinkle=.012*sin(9*a+t*4)+.007*sin(15*a-t*9)
  x=(r+wrinkle)*cos(a);z=(r+wrinkle)*.73*sin(a)
+ z+=.066*exp(-((y+.015)/.23)**2)*max(0,sin(a))**2
  z+=.011*sin(8*a+t*13)*sin(pi*t)
  p=(x,y,z);base=rgb(0x305e5e);c=pigment(base,p,15,13)
  c=mix(c,rgb(0x68817b),.14*max(0,(t-.6)/.4))
@@ -316,7 +380,9 @@ def vestfront(t,u):
  y=.43-.59*t
  width=.128+.105*sin(pi*t*.82)
  x=(2*u-1)*width
- z=.34+.022*sin(pi*t)-.045*(abs(2*u-1)**1.6)+.012*sin(u*4*pi+t*4)
+ _,r=interp(clamp((y-profile[0][0])/(profile[-1][0]-profile[0][0])))
+ a=sqrt(max(.01,1-(x/(r+.02))**2))
+ z=(r+.026)*.73*a+.066*exp(-((y+.015)/.23)**2)*a*a+.025+.007*sin(u*4*pi+t*4)
  p=(x,y,z);c=pigment(rgb(0x9b5e3b),p,15,9)
  if min(u,1-u)<.045:c=mix(c,rgb(0x785037),.5)
  return p,tuple(round(v) for v in c)
@@ -328,7 +394,9 @@ for side in [-1,1]:
     y=.48-.62*t+.025*sin(u*pi)
     inner=.253-.10*sin(t*pi*.7)
     x=side*(inner+(.08+.036*sin(pi*t))*(u-.5))
-    z=.305+.052*sin(pi*t)+.035*(1-u)*sin(pi*t+.2)
+    _,r=interp(clamp((y-profile[0][0])/(profile[-1][0]-profile[0][0])))
+    a=sqrt(max(.01,1-(x/(r+.02))**2))
+    z=(r+.028)*.73*a+.066*exp(-((y+.015)/.23)**2)*a*a+.043+.011*sin(pi*t)+.013*(1-u)
     p=(x,y,z);c=pigment(rgb(0x456a69),p,13,9)
     if u<.07:c=mix(c,rgb(0x93825e),.48)
     return p,tuple(round(v) for v in c)
@@ -373,15 +441,56 @@ def sleeve(name,top,bottom,upper):
  return obj
 upper=sleeve('upper_sleeve',.038,-.345,True)
 fore=sleeve('fore_sleeve',.057,-.313,False)
+# Tailored trousers: a substantial pelvis/seat connecting both hip sockets.
+# Local origin at the hip joint. The curved crotch sits below the hip line.
+pantsbase=rgb(0x695a45)
+pelvis=Sculpt('pelvis')
+def pelvis_shape(t,a):
+ y=.185-.305*t
+ r=.31+.035*sin(pi*t)-.14*t**3
+ x=r*cos(a)
+ z=(.206+.030*sin(pi*t)-.088*t**3)*sin(a)+.018
+ # A low rounded central crotch curves upward at each side to meet thigh roots.
+ y-=.056*t**4*(sin(a)**2)
+ z+=.006*sin(7*a+t*10)*sin(pi*t)
+ x+=.006*sin(9*a-t*4)*sin(pi*t)
+ p=(x,y,z);c=pigment(pantsbase,p,11,10)
+ return p,c
+pelvis.ringgrid(pelvis_shape,22,40)
+# A stitched fly and central seam formed on the surface, not separate geometry.
+for i,(x,y,z) in enumerate(pelvis.v):
+ if z>.16:
+  f=exp(-((x-.014)/.009)**2)*exp(-((y+.035)/.105)**2)
+  pelvis.c[i]=tuple(round(v) for v in mix(pelvis.c[i],rgb(0x463b31),.38*f))
+def legmesh(name,profile,base,rows=20,cols=24):
+ obj=Sculpt(name)
+ def section(t,a):
+  y=profile[0][0]+(profile[-1][0]-profile[0][0])*t
+  for (ya,ra,da,za),(yb,rb,db,zb) in zip(profile,profile[1:]):
+   if y>=yb:
+    u=(ya-y)/(ya-yb);r=ra+(rb-ra)*u;d=da+(db-da)*u;z0=za+(zb-za)*u;break
+  else:r,d,z0=profile[-1][1:]
+  fold=(.004+ .005*exp(-((t-.80)/.17)**2))*sin(5*a+t*13)+.004*sin(a*9-t*9)
+  p=((r+fold)*cos(a),y,(d+fold)*sin(a)+z0)
+  c=pigment(base,p,10,7)
+  # A side seam and tonal folds define the long, tapered leg.
+  shade=.14*max(0,cos(a*2))**24
+  return p,tuple(round(v) for v in mix(c,rgb(0x3c3228),shade))
+ obj.ringgrid(section,rows,cols)
+ return obj
+thigh=legmesh('thigh',[(.10,.115,.105,.004),(.045,.152,.140,.012),(-.06,.149,.141,.01),(-.19,.128,.121,.013),(-.30,.108,.105,.025),(-.39,.101,.103,.018),(-.415,.085,.085,.009)],pantsbase)
+shin=legmesh('shin',[(.045,.089,.093,.014),(-.012,.103,.101,.006),(-.09,.113,.109,-.012),(-.20,.100,.098,-.014),(-.30,.084,.084,0),(-.385,.083,.085,.006)],pantsbase)
+bootleg=legmesh('bootleg',[(-.09,.112,.117,-.009),(-.13,.115,.113,-.012),(-.21,.101,.103,-.013),(-.30,.092,.093,0),(-.38,.094,.099,.003),(-.42,.102,.104,.009)],rgb(0x785638),20,24)
 # Export and preserve a native editable Blender source.
-parts=[face,beard,hair,hat,coat,upper,fore,vest,lapels,scarf]+tails;packed={}
+parts=[face,mouth,beard,hair,hat,coat,upper,fore,vest,lapels,scarf,pelvis,thigh,shin,bootleg]+tails;packed={}
 for obj in parts:packed[obj.name]=obj.build()
 # Save original authored Blender mesh geometry, not a mere render.
 bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(OUT+'/rowan-woodland-sculpt.blend'))
 # Cross-platform ES module, baked normals and pigments for game engine.
 with open(OUT+'/rowan-sculpt.mjs','w') as f:
  f.write('// Blender sculpt export: quantized vertices, normals, vertex pigments and triangle indices.\n')
- f.write('const data='+json.dumps(packed,separators=(',',':'))+';\n')
+ f.write("import {bodyData} from './rowan-sculpt-body.mjs?v=4';\n")
+ f.write('const data={...bodyData,...'+json.dumps({k:v for k,v in packed.items() if k in ('face','smile','beard','hair','hat')},separators=(',',':'))+'};\n')
  f.write("""export function woodlandSculpt(T,name){
  const d=data[name];if(!d)throw new Error('Unknown sculpt '+name);
  const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -395,4 +504,6 @@ with open(OUT+'/rowan-sculpt.mjs','w') as f:
  return {geometry,colors};
 }
 """)
+with open(OUT+'/rowan-sculpt-body.mjs','w') as f:
+ f.write('export const bodyData='+json.dumps({k:v for k,v in packed.items() if k not in ('face','smile','beard','hair','hat')},separators=(',',':'))+';\n')
 print('Total sculpt tris',sum(x['triangles'] for x in packed.values()))
