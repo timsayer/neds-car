@@ -1,0 +1,218 @@
+import * as T from 'three'
+import {Tree} from './vendor/ez-tree/tree.js'
+import {PI,TAU,ease,frame,path,at,end,mix,clamp,windowed,raft} from './route.js'
+import {solid,inst,model,geometry,group,anchor,box,rod,ball,cone,V,glow,bake} from './kit.js'
+const {sin,cos,floor,abs}=Math
+const green=[1,2,3,4,5,6,8,9,10,15,16,17,19,20,23,25,29,35,36,37,38,39]
+const timber=[4,6,20,38],dark=[12,13,14,21,22,24,26,30,31,32,33]
+export const woods=[3,4,8,15,19,25,36]
+export const deck=(s,g)=>g.kind&&abs(s-(g.dy<0?g.a:g.b))<24
+const trench=(s,g)=>g.dy<0&&abs(s-g.b)<23
+const water=(id,u)=>id===16&&u>.18&&u<.81||id===2&&u>.29&&u<.78||id===9&&u>.5&&u<.77||id===23||id===38&&u>.16&&u<.86
+const cells=new Map()
+for(let s=0;s<=end;s+=3){
+ const p=path[s],key=floor(p.x/20)*10000+floor(p.z/20)
+ if(!cells.has(key))cells.set(key,[])
+ cells.get(key).push(p)
+}
+function nearRoad(x,z,d){
+ const k=floor(x/20)*10000+floor(z/20),n=Math.ceil(d/20)
+ for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){
+  const list=cells.get(k+i*10000+j)
+  if(list)for(const p of list)if((p.x-x)**2+(p.z-z)**2<d*d)return true
+ }return false
+}
+export function clearance(x,z){
+ const k=floor(x/20)*10000+floor(z/20);let d=1e4
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+  const list=cells.get(k+i*10000+j);if(list)for(const p of list)d=Math.min(d,(x-p.x)**2+(z-p.z)**2)
+ }
+ return Math.sqrt(d)
+}
+const variants=[]
+function trees(){
+ if(variants.length)return variants
+ for(let i=0;i<3;i++){
+  const t=new Tree(),opt=t.options;opt.seed=837+i*108
+  const b=opt.branch;b.levels=2;b.length={0:10.6+1.23*i,1:6.73+i,2:3.2,3:1};b.radius={0:.69+.12*i,1:.54,2:.32,3:.30}
+  b.children={0:7,1:4,2:3};b.sections={0:6,1:4,2:2,3:3};b.segments={0:7,1:4,2:3,3:3};b.start={1:.24,2:.21,3:.27}
+  opt.leaves.count=4;opt.leaves.size=2.65+i*.24;opt.leaves.tint=[0xa9c576,0xe0cb81,0x91b56b][i];opt.leaves.sizeVariance=.6;t.generate()
+  const m=t.leavesMesh.material.clone();m.alphaTest=.39;m.side=T.DoubleSide
+  variants.push([t.branchesMesh.geometry,t.branchesMesh.material,t.leavesMesh.geometry,m])
+ }
+ return variants
+}
+export function oak(p,x,y,z,size=1,i=0,c=0xffffff){
+ const [stem,bark,leaf,paint]=trees()[i],q=group(p,x,y,z);q.scale.setScalar(size)
+ model(q,stem,bark);const m=paint.clone();m.color.multiply(new T.Color(c));model(q,leaf,m);return q
+}
+const chunk=new T.DodecahedronGeometry(1,0),sphere=new T.SphereGeometry(1,7,5),stalk=new T.ConeGeometry(.065,1,3)
+const peaks=new T.IcosahedronGeometry(1,1)
+for(let i=0;i<peaks.attributes.position.count;i++){
+ const a=peaks.attributes.position,v=V().fromBufferAttribute(a,i)
+ v.multiplyScalar(.89+.17*sin(v.x*12+v.z*24+v.y*14));a.setXYZ(i,...v.toArray())
+}peaks.computeVertexNormals()
+function groundColour(n){
+ return n===11?0xe6edf7:n===14||n===33?0x56312c:n===15?0xb6a54c:n===23?0x657645:n===20||n===29?0xb5a164:
+  green.includes(n)?0x94b75f:dark.includes(n)?0x544d50:0xa79c88
+}
+export function landscape(ctx){
+ const {g,root,stat,maps,rand}=ctx,{id,len,start,kind,side}=g,leafy=green.includes(id),forest=woods.includes(id),tint=groundColour(id)
+ const rock=solid(0xffffff,{map:maps.stone,flatShading:true}),wood=solid(0xac8764,{map:maps.wood,normalMap:maps.wn})
+ const mats={
+  ground:solid(tint,{map:leafy?maps.grass:maps.stone,normalMap:leafy?maps.gn:maps.sn,side:T.DoubleSide}),
+  track:solid(id===11?0xeaf3ff:leafy?0xffdfb2:dark.includes(id)?0xb1a1a1:0xfff5dd,{map:leafy?maps.dirt:maps.stone,normalMap:leafy?maps.dn:maps.sn,vertexColors:true,roughness:.9,side:T.DoubleSide}),
+  green:solid(0xc3ca83,{map:maps.grass,normalMap:maps.gn,vertexColors:true,side:T.DoubleSide}),
+  stone:solid(0xb8abb0,{map:maps.stone,normalMap:maps.sn,vertexColors:true,side:T.DoubleSide}),
+  wood:solid(0xd9ac88,{map:maps.wood,normalMap:maps.wn,vertexColors:true,side:T.DoubleSide})
+ }
+ const turf=group(root),batches={}
+ function stripe(s0,s1,lefts,coords,mat,shade,uvScale=5){
+  const batch=batches[mat]??={pos:[],ix:[],uv:[],col:[]}, {pos,ix,uv,col}=batch,N=lefts.length,k=pos.length/3
+  for(let j=0;j<2;j++){
+   let s=j?s1:s0
+   for(let i=0;i<N;i++){
+    const x=lefts[i],h=coords(x,s),f=frame(s,x,h)
+    pos.push(f.x,f.y,f.z);uv.push(x/uvScale,s/uvScale)
+    const c=shade(x,s);col.push(c,c,c)
+    if(j&&i){let b=k+i;ix.push(b-1,b,b+N,b-1,b+N,b+N-1)}
+   }
+  }
+ }
+ const edge=[],rim=[],stakes=[],lamps=[],stones=[],grass=[],blossoms=[],brush=[],forestCells=new Map(),ranges=[]
+ const groundGroup=group(root),bridges=group(root)
+ // The road ribbon, surface changes and edges share the station samples of the car.
+ for(let s=start-(id===1?22:0);s<g.end+(id===39?50:0);s+=2){
+  const t=Math.min(s+2,g.end+(id===39?50:0)),u=(s+1-start)/len
+  const floating=raft(id,u),hole=kind==='jump'&&abs(s+1-g.b)<9
+  const raised=deck(s,g)||kind&&g.dy>0&&s>g.a+72&&s<g.b+34&&id!==4||id===14&&u>.11&&u<.88||id===23||id===28||id===38&&u>.21&&u<.79
+  const bridge=raised||kind&&abs(s-g.b)<32||[6,10,12,13,21,24,26,27,35].includes(id)
+  const walkway=(id===2||id===16)&&u>.17&&u<.82
+  const mat=walkway||raised&&timber.includes(id)?'wood':id===1&&u>.64&&u<.94?'green':bridge?'stone':'track'
+  if(!hole&&!floating){
+   stripe(s,t,[-7.6,-6.8,-4.5,-3,-1.6,0,1.6,3,4.5,6.8,7.6],()=>0,mat,(x,s)=>abs(x)>7?.59:abs(x)===3?.84:.99+.04*sin(s*.63+x),mat==='wood'?3.2:6.5)
+  }
+  if(!raised&&!walkway&&!trench(s,g)&&!water(id,u)){
+   for(const k of [-1,1]){
+    if(id===29)stripe(s,t,[6.95,8,10,14,18,21,25,29,36,47].map(n=>k*n),(x,a)=>-.13-.9*ease(29,47,abs(x))+.055*sin(a*.5+x),'ground',()=>1,8)
+    else stripe(s,t,[6.95,8,10,14,20].map(n=>k*n),(x,a)=>-.18-Math.max(0,abs(x)-9)*.19+.12*sin(a*.5+x), 'ground',()=>1,8)
+   }
+  }
+  for(const k of [-1,1]){
+   const a=frame(s,k*7.46),b=frame(t,k*7.46),d=Math.hypot(b.x-a.x,b.z-a.z)
+   const h=(a.y+b.y)*.5,yaw=Math.atan2(a.x-b.x,a.z-b.z),x=(a.x+b.x)*.5,z=(a.z+b.z)*.5,pitch=Math.atan2(b.y-a.y,d)
+   if(!hole&&!floating){
+    if(!(id===4&&u>.46&&u<.533||id===9&&u>.515&&u<.756))edge.push([x,h+.03,z,.39,.17,d+.05,mat==='wood'?0x79583b:bridge?0x92847a:0xb99e78,yaw,pitch])
+    if(raised||walkway||trench(s,g)||id===11||id===30||id===33||id===10&&u<.29){
+     rim.push([x,h+.81,z,.32,.25,d+.1,timber.includes(id)?0x865b38:0x90867a,yaw,pitch])
+     if((s-start)%4===0)stakes.push([a.x,a.y+.44,a.z,.41,1.28,.41,0x6b6056,yaw])
+    }
+    if(raised||walkway||deck(s,g)){
+     const c=frame(s+1,k*3.8)
+     edge.push([c.x,h-.7,c.z,7.61,1.31,d+.53,0x76665f,yaw,pitch])
+    }
+    if(raised&&(s-start)%14===0){
+     const p=frame(s,k*6.31),other=abs(s-(g.dy<0?g.a:g.b))
+     if(other>14&&(![22,27,33].includes(id)||s<g.start+g.lead+g.r*5.6))stakes.push([p.x,p.y-26,p.z,1.35,51,1.67,0x786558,yaw])
+    }
+    if((s-start)%8===0)lamps.push([a.x,a.y+.143,a.z,.14,.074,.32,leafy?0xe6c79b:0xffbb60,yaw])
+   }
+  }
+ }
+ for(const [name,{pos,ix,uv,col}] of Object.entries(batches)){
+  model(turf,geometry(pos,ix,uv,name==='ground'?null:col),mats[name],0,0,0,false)
+ }
+ const white=solid(0xffffff),cube=new T.BoxGeometry()
+ for(const batch of [edge,rim,stakes])inst(turf,cube,white,batch,batch!==edge)
+ inst(turf,cube,glow(0xffdfac,1.35),lamps)
+ // Lower-branch terrain. A hillside can carry two different stations without
+ // the higher one covering the lower deck with the ground mesh.
+ for(let s=start;s<g.end;s+=14){
+  const f=frame(s),u=(s-start)/len
+  for(const k of [-1,1]){
+   if((kind||id===14)&&k===side&&s>start+g.lead-70&&s<(g.b??g.end)+48)continue
+   const mount=[8,9,10,11,12,14,16,18,21,24,25,26,27,30,31,32,33,34,36].includes(id)
+   if(id===38&&k===1||id===14)continue
+   const offset=mount?rand(47,77):rand(55,99),p=frame(s,k*offset)
+   if(nearRoad(p.x,p.z,offset*.68+15))continue
+   const h=mount?rand(24,69):rand(10,34)
+   const rockHue=id===11?0xe0edf6:dark.includes(id)?0x4a4142:0x8c8176
+   ranges.push([p.x,p.y-h*.45-9,p.z,offset*.59,h*1.43,rand(19,36),mount?rockHue:tint,rand(0,6)])
+   if(mount&&h>43&&[10,11,16,21,36].includes(id))ranges.push([p.x,p.y+h*.55-7,p.z,offset*.28,h*.43,16,0xe9effa,0])
+  }
+ }
+ for(let i=0;i<len*(leafy?10:1.9);i++){
+  const k=i%2?1:-1,s=rand(start,g.end),u=(s-start)/len,x=rand(7.83,14.8),p=frame(s,k*x)
+  if(deck(s,g)||trench(s,g)||water(id,u)||id===14||kind&&s>g.a+38&&s<g.b+21&&id!==4||id===4&&u>.51&&u<.84)continue
+  if(x>9.3&&clearance(p.x,p.z)<7.9)continue
+  const h=p.y-.21-(id===29?0:Math.max(0,x-9)*.19)
+  if(i%5===0||!leafy){
+   const size=rand(.13,leafy?.69:1.36)
+   stones.push([p.x,h,p.z,size,size*.87,size*.78,id===11?0xcee5f4:0x887d73,i])
+  }else{
+   const size=rand(.35,1.21)
+   grass.push([p.x,h+.2,p.z,1.4,size,1.5,i%3?0x80993a:0xb2ac4d,i,rand(-.36,.36)])
+   if(i%9===0)brush.push([p.x,h,p.z,size,size*.79,size,0x526c30,i])
+   if(i%6===1)blossoms.push([p.x,h+.26*size+.17,p.z,.123,.115,.14,[0xf9dd74,0xff9b9f,0xffefcd,0xb0a2fc][i%7%4],i])
+  }
+ }
+ inst(groundGroup,peaks,rock,ranges,true)
+ inst(groundGroup,chunk,rock,stones,true);inst(groundGroup,stalk,white,grass);inst(groundGroup,chunk,white,blossoms);inst(groundGroup,chunk,white,brush)
+ if(leafy){
+  for(let j=0;j<len*(forest?.61:.211);j++){
+   let s=rand(start,g.end),u=(s-start)/len,k=j%2?1:-1,x=rand(forest?16:17,forest?44:51)
+   if(id===8&&x<24||id===38&&k>0||id===6&&x<31||id===9&&u>.26&&u<.76||water(id,u)&&x<26||id===4&&u>.51&&u<.88||id===1&&u>.59&&x<26||id===29&&x<32)continue
+   if(g.kind&&s<g.b+48&&s>start+g.lead-65&&k===side)continue
+   let p=frame(s,k*x)
+   if(clearance(p.x,p.z)<(forest?17:14.9))continue
+   const size=rand(.62,forest?1.56:1.27)*(id===15?1.7:1),i=j%3
+   const key=i+'-'+floor((s-start)/85)
+   if(clearance(p.x,p.z)<Math.min(26,7.3+size*10.9))continue
+   if(!forestCells.has(key))forestCells.set(key,[i,[],[]])
+   const [,tr,le]=forestCells.get(key),a=[p.x,p.y-1.53,p.z,size,size*(forest?1.31:1),size,0xffffff,j]
+   tr.push(a);le.push([...a.slice(0,6),id===15?[0xffcf44,0xffaf1d,0xfce872][i]:id===3||id===19?0x78a886:id===37?0xb98664:0xffffff,j])
+  }
+  for(const [i,tr,le] of forestCells.values()){
+   const [stem,bark,leaf,paint]=trees()[i];inst(root,stem,bark,tr,true);inst(root,leaf,paint,le,true)
+  }
+ }
+}
+// Tessellate the country once in global coordinates. Blend by proximity
+// except at a crossing, where the lower road gets the physical floor.
+export function country(scene,maps){
+ const tiles=new Map(),span=96,N=32
+ for(let i=0;i<=end;i+=4){
+  const f=path[i]
+  for(let a=floor((f.x-94)/span);a<=floor((f.x+94)/span);a++)
+   for(let b=floor((f.z-94)/span);b<=floor((f.z+94)/span);b++){
+    const key=a*10000+b
+    if(!tiles.has(key))tiles.set(key,{a,b,list:[]})
+    tiles.get(key).list.push(i)
+   }
+ }
+ const mats=[maps.grass,maps.stone].map((map,i)=>solid(0xffffff,{map,normalMap:i?maps.sn:maps.gn,vertexColors:true}))
+ const rgb=new T.Color()
+ for(const {a,b,list} of tiles.values()){
+  const p=[],uv=[],col=[],idx=[]
+  const mid=path[list[list.length>>1]].seg.id
+  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){
+   const x=a*span+i*3,z=b*span+j*3;let m=1e6,S=0,low=1e6
+   for(const s of list){
+    const f=path[s],d=(f.x-x)**2+(f.z-z)**2
+    if(d<m){m=d;S=s}
+    if(d<500)low=Math.min(low,f.y+Math.max(0,d-74)*.024)
+   }
+   const f=path[S],g=f.seg,u=(S-g.start)/g.len,d=Math.sqrt(m),n=g.id
+   const noise=sin(x*.118+cos(z*.099))+sin(z*.137)+.6*sin(x*.42-z*.21)
+   let y=Math.min(low,f.y)-1.31+ease(10,33,d)*(1.54+2.06*noise)+ease(22,64,d)*(8.3+7.07*cos(z*.064+x*.055)+6.4*sin(z*.04-x*.02))
+   if(n===29)y=mix(f.y-1.4,y,ease(30,44,d))
+   if(n===14||n===33&&d<33||n===13&&d<24||n===28||n===30&&u>.32)y-=27
+   if(water(n,u)||n===12&&u<.6)y-=4.9
+   if(d>89)y-=24
+   if(n===4&&g.centre&&Math.hypot(x-g.centre.x,z-g.centre.z)<21)y=g.centre.y-1.2
+   p.push(x,y,z);uv.push(x/12,z/12);rgb.setHex(groundColour(n));col.push(rgb.r,rgb.g,rgb.b)
+   if(i&&j){const k=j*(N+1)+i;idx.push(k-N-2,k-1,k,k-N-2,k,k-N-1)}
+  }
+  const terrain=model(scene,geometry(p,idx,uv,col),mats[green.includes(mid)?0:1],0,0,0,false);terrain.userData.land=true
+ }
+}

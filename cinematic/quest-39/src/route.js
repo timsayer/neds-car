@@ -1,0 +1,100 @@
+// Distances are in metres, x is the driver's right. A station is never
+// inferred from a nearest world position, including at stacked crossings.
+import {cards} from './stages.js'
+export const PI=Math.PI, TAU=2*PI, clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), mix=(a,b,u)=>a+(b-a)*u
+export function ease(a,b,x){const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
+export const windowed=(x,a,b,f=.07)=>ease(a-f,a,x)*ease(b+f,b,x)
+const {sin,cos,atan,hypot}=Math
+// Radius, approach, exit, change of level, crossing construction.
+// Tighten the early Bag End circuit to leave a long second meadow for the party.
+const orbits={
+ 1:[28,95,195,-13,'burrow'],4:[25.1,70,65,12,'wood'],5:[27,68,95,-14,'tomb'],
+ 7:[30,78,73,14,'jump'],10:[44,125,133,22,'ivory'],13:[45,118,121,21,'basalt'],
+ 20:[35,83,82,17,'wood'],21:[43,85,103,20,'jump'],22:[29,78,72,13,'jump',1],
+ 24:[32,86,71,16,'iron'],27:[39,112,104,20,'marble',1],28:[32,80,71,15,'stone'],
+ 30:[32,83,77,19,'ledge'],31:[31,87,91,-16,'web'],33:[33,84,91,19,'lava',1]
+}
+// Non-circuit stages. Forward reach, bend, vertical relief, waves and net climb.
+const lines={
+ 2:[251,17,6,1,-5],3:[272,-23,7,2,5],6:[271,16,3,2,3],8:[222,-19,10,1,-8],
+ 9:[341,11,4,1,-5],11:[278,-26,31,2,4],12:[265,16,5,1,-9],
+ 15:[267,-19,9,2,4],16:[421,25,5,2,-6],17:[264,-20,8,1,10],18:[228,21,11,2,-9],
+ 19:[276,-19,6,2,8],23:[257,-16,3,1,-5],25:[273,-20,9,2,8],26:[251,20,10,1,-6],
+ 29:[438,-32,7,1,-5],32:[370,28,11,2,7],34:[263,20,15,1,-15],35:[289,18,6,1,10],
+ 36:[243,-15,10,1,-5],37:[288,21,6,2,-2],38:[284,-14,4,1,-6],39:[238,19,5,1,5]
+}
+export const stages=[],path=[],crossings=[]
+let ox=0,oy=0,oz=0,angle=0,side=-1
+for(const [id,slug,title,seconds] of cards){
+ const start=path.length, spec=orbits[id],seg={id,slug,title,seconds,start,side,angle}
+ const place=(x,y,z)=>({x:ox+x*cos(angle)+z*sin(angle),y:oy+y,z:oz-x*sin(angle)+z*cos(angle)})
+ let point,limit,turn=0
+ if(spec){
+  const [r,lead,tail,dy,kind,extra=0]=spec, arc=PI*(1.5+extra*2),a=lead-r,b=lead+r*(arc+1)
+  Object.assign(seg,{r,lead,tail,kind,dy,a:start+a,b:start+b,centre:place(side*r,0,-lead)})
+  crossings.push(seg)
+  limit=b+tail;turn=-side*arc
+  point=d=>{
+   const t=clamp((d-lead)/r,0,arc),out=Math.max(0,d-lead-r*arc)
+   const wobble=(id===4?0:r*.075)*sin(2*t)**2*sin(3*t)
+   let x=side*(r-(r+wobble)*cos(t)-out),z=-Math.min(d,lead)-(r+wobble)*sin(t)
+   const h=extra?dy*clamp((d-lead+r)/(r*TAU),0,2):dy*ease(id===4?lead+2.4*r:a+14,b-17,d)
+   let y=h
+   if(id===1)y+=5*windowed(d,lead+24,lead+55,59)
+   if(id===4)y-=.7*windowed(d,lead+67,lead+73,16)
+   if(id===7)y+=6*windowed(d,lead+40,lead+69,68)
+   if(id===5)y+=4*windowed(d,lead+16,lead+48,55)
+   if(id===1&&d>b+24){let u=(d-b-24)/(tail-24);z+=16*sin(PI*u)**2;y+=3*sin(PI*u)**2}
+   if(kind==='jump')y+=1.15*windowed(d,b-10,b+10,17)
+   return place(x,y,z)
+  }
+ }else if(id===14){
+  // Three galleries on a horseshoe overlooking a single freestanding bridge.
+  const r=83,lead=100,arc=PI,tail=124
+  Object.assign(seg,{r,lead,centre:place(side*r,0,-lead)})
+  limit=lead+r*arc+tail;turn=-side*arc
+  point=d=>{const t=clamp((d-lead)/r,0,arc)
+   return place(side*r*(1-cos(t)),13*ease(24,165,d)-25*ease(225,402,d),-Math.min(d,lead)-r*sin(t)+Math.max(0,d-lead-r*arc))}
+ }else{
+  const [reach,amp,h,k,dy]=lines[id];limit=reach
+  point=d=>{let t=d/reach,u=sin(PI*t),x=amp*(k===1?u*u:sin(TAU*t)*u),y=dy*ease(0,1,t)+h*u*u
+   if(id===9||id===2||id===16||id===23||id===38){
+    const f=windowed(t,id===9?.32:.18,id===9?.84:.82,.15)
+    y=mix(y,-3,f);if(id===9)x*=1-f
+   }
+   if(id===12)x*=ease(.8,.44,t)
+   if(id===35)x*=ease(.88,.38,t)
+   return place(x,y,-d)
+  }
+ }
+ // Equal-distance table on the horizontal centreline, sampled every metre.
+ let p=point(0),l=0,next=0
+ for(let i=1;i<=Math.ceil(limit*3);i++){
+  const d=Math.min(i/3,limit),q=point(d),step=hypot(q.x-p.x,q.z-p.z)
+  if(spec){if(d>=seg.a-start&&seg.A===undefined)seg.A=start+l;if(d>=seg.b-start&&seg.B===undefined)seg.B=start+l}
+  while(next<l+step){let f=(next-l)/step;path.push({x:mix(p.x,q.x,f),y:mix(p.y,q.y,f),z:mix(p.z,q.z,f),seg});next++}
+  p=q;l+=step
+ }
+ if(spec){seg.a=seg.A;seg.b=seg.B;side*=-1}
+ if(id===14)side*=-1
+ Object.assign(seg,{end:path.length,len:path.length-start});stages.push(seg)
+ angle+=turn;ox=p.x;oy=p.y;oz=p.z
+}
+export const end=path.length
+path.push({x:ox,y:oy,z:oz,seg:stages.at(-1)})
+const get=i=>path[clamp(i,0,end)]
+for(let i=0;i<=end;i++){
+ const a=get(i-1),b=get(i+1),p=get(i)
+ p.yaw=Math.atan2(a.x-b.x,a.z-b.z);p.pitch=atan((b.y-a.y)/hypot(a.x-b.x,a.z-b.z))
+}
+export const delta=(a,b)=>Math.atan2(sin(a-b),cos(a-b))
+for(let i=0;i<=end;i++)path[i].k=delta(get(i-2).yaw,get(i+2).yaw)/4
+export function frame(s,x=0,h=0){
+ let j=clamp(Math.floor(s),0,end),a=path[j],b=get(j+1),u=clamp(s-j),diff=s-clamp(s,0,end)
+ const yaw=a.yaw+delta(b.yaw,a.yaw)*u,seg=a.seg
+ return {x:mix(a.x,b.x,u)+x*cos(yaw)-diff*sin(yaw),y:mix(a.y,b.y,u)+h,z:mix(a.z,b.z,u)-x*sin(yaw)-diff*cos(yaw),yaw,pitch:mix(a.pitch,b.pitch,u),k:mix(a.k,b.k,u),seg,u:(s-seg.start)/seg.len,s}
+}
+export const at=(seg,u,x=0,h=0)=>frame(seg.start+u*seg.len,x,h)
+export const raft=(id,u)=>id===2&&u>=.37&&u<.71||id===16&&u>=.255&&u<.736
+export const spray=(n,u)=>n===4&&u>.46&&u<.53||n===9&&u>.53&&u<.735||n===10&&u>.885&&u<.92||n===25&&u>.28&&u<.34||n===22&&u>.883&&u<.95||n===36&&u>.64&&u<.7
+export const rocks=[[.384,-1.75,1.98],[.612,2.05,2.06]]
