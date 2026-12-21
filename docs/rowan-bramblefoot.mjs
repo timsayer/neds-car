@@ -36,9 +36,9 @@ export function makeRowan(T, parent=null, adapter={}) {
  profile(b,C.teal,[[0,-.48],[.42,-.48],[.5,-.43],[.51,-.35],[.43,-.12],[.42,.12],[.46,.35],[.39,.53],[.24,.61],[0,.61]],1,.73);
  ball(b,C.tealShade,0,.12,-.03,.44,.47,.315,16);
  // Curved contrasting waistcoat and lapels; front facing +Z.
- ball(b,C.rust,0,.055,.30,.235,.47,.08,14);
+ ball(b,C.rust,0,.16,.317,.229,.30,.068,14);
  for(const s of [-1,1]){
-   const l=ball(b,C.tealLight,s*.198,.34,.322,.082,.25,.07,10);l.rotation.z=s*.30;
+   const l=ball(b,C.tealLight,s*.214,.31,.321,.061,.209,.025,12);l.rotation.z=s*.36;
    tube(b,C.stitch,[[s*.24,.49,.31],[s*.15,.29,.38],[s*.22,.09,.355]],.013,5);
    tube(b,C.tealShade,[[s*.10,-.15,.37],[s*.17,-.34,.37],[s*.23,-.43,.34]],.014,5);
    // Embroidered stems and alternating small leaf marks, deliberately large enough for a drive-by view.
@@ -53,9 +53,9 @@ export function makeRowan(T, parent=null, adapter={}) {
  }
  for(let j=0;j<3;j++)ball(b,C.brass,0,.24-j*.12,.393,.028,.028,.018,8);
  // Belt, raised clasp and side satchel.
- const belt=profile(b,C.leather,[[.423,-.16],[.428,-.16],[.428,-.06],[.422,-.06]],1,.757,20);
- box(b,C.brass,0,-.11,.337,.154,.112,.035);box(b,C.leather,0,-.11,.36,.102,.067,.016);
- box(b,C.brass,.012,-.11,.374,.012,.066,.012);
+ const belt=profile(b,C.leather,[[.435,-.19],[.452,-.19],[.452,-.09],[.435,-.09]],1,.795,24);
+ box(b,C.brass,0,-.14,.369,.154,.112,.035);box(b,C.leather,0,-.14,.393,.102,.067,.016);
+ box(b,C.brass,.012,-.14,.407,.012,.066,.012);
  ball(b,C.leather,.43,-.28,.05,.13,.16,.11,12);ball(b,C.bootLight,.437,-.20,.12,.125,.074,.043,10);
  ball(b,C.brass,.437,-.22,.165,.018,.018,.012,8);
  // Collar and plum neck scarf.
@@ -80,11 +80,11 @@ export function makeRowan(T, parent=null, adapter={}) {
  // Scalloped curls continue across the back of the head.
  for(let i=0;i<7;i++){const a=Math.PI*(.08+i*.14);ball(h,i%2?C.hairLight:C.hair,.29*Math.cos(a),.10,-.23-.04*Math.sin(a),.075,.083,.076,10)}
  // Beard volume with flattened layered locks and forked tips.
- ball(h,C.hairDark,0,-.14,.166,.30,.24,.179,16);
- ball(h,C.hair,0,-.153,.211,.278,.206,.156,16);
+ ball(h,C.hairDark,0,-.17,.146,.283,.195,.177,16);
+ ball(h,C.hair,0,-.18,.195,.269,.188,.156,16);
  for(let i=0;i<7;i++){
-   const x=(i-3)*.068;const y=-.20-.061*(1-Math.abs(i-3)/3);
-   const lock=ball(h,i%3===0?C.hairLight:C.hair,x,y,.272-.04*Math.abs(x),.068,.151-.012*Math.abs(i-3),.071,10);
+   const x=(i-3)*.068;const y=-.22-.048*(1-Math.abs(i-3)/3);
+   const lock=ball(h,i%3===0?C.hairLight:C.hair,x,y,.272-.04*Math.abs(x),.069,.113-.010*Math.abs(i-3),.084,10);
    lock.rotation.z=(i-3)*.14;
  }
  for(const s of [-1,1]){
@@ -93,27 +93,27 @@ export function makeRowan(T, parent=null, adapter={}) {
    tube(h,C.hairLight,[[s*.19,-.13,.278],[s*.21,-.19,.263],[s*.17,-.25,.282]],.012,5);
  }
  // Open smile sits on the beard, beneath the moustache (visible teeth, rosy lip edges).
- ball(h,C.mouth,0,-.075,.327,.134,.067,.040,14);
- ball(h,C.white,0,-.050,.358,.112,.028,.014,12);
- ball(h,0xc57062,0,-.110,.355,.059,.015,.012,10);
+ ball(h,C.mouth,0,-.077,.345,.123,.059,.027,18);
+ ball(h,C.white,0,-.051,.365,.100,.021,.011,16);
+ ball(h,0xc57062,0,-.112,.367,.055,.011,.008,10);
  for(const s of [-1,1]){
-   const moust=ball(h,C.hairLight,s*.083,-.026,.329,.114,.043,.055,12);moust.rotation.z=-s*.22;
-   tube(h,C.hairDark,[[s*.13,-.03,.35],[s*.18,-.052,.325],[s*.195,-.075,.30]],.012,5);
+   const moust=ball(h,C.hair,s*.115,-.022,.313,.074,.025,.025,12);moust.rotation.z=-s*.24;
+   tube(h,C.hairDark,[[s*.13,-.032,.338],[s*.171,-.050,.327],[s*.19,-.064,.301]],.009,5);
  }
- ball(h,C.skinLight,0,.034,.295,.092,.075,.089,14);
- ball(h,C.blush,0,.012,.346,.052,.027,.01,10);
+ ball(h,C.skinLight,0,.043,.299,.085,.068,.084,16);
+ ball(h,C.blush,0,.016,.365,.047,.022,.01,10);
  // White sclera, hazel irises, dark pupils and tiny highlights; brows raised asymmetrically.
  for(const s of [-1,1]){
    ball(h,C.skinLight,s*.131,.111,.226,.101,.076,.06,12);
-   ball(h,C.white,s*.128,.107,.272,.071,.052,.031,12);
-   ball(h,C.iris,s*.12,.102,.300,.034,.039,.012,10);
-   ball(h,C.pupil,s*.12,.102,.31,.019,.025,.008,10);
-   ball(h,C.white,s*.114,.119,.319,.009,.011,.005,8);
-   const brow=ball(h,C.hairDark,s*.131,.185,.263,.103,.026,.028,12);brow.rotation.z=s*.16;
+   ball(h,C.white,s*.128,.107,.272,.078,.057,.032,12);
+   ball(h,C.iris,s*.125,.104,.303,.040,.045,.013,10);
+   ball(h,C.pupil,s*.125,.104,.316,.023,.030,.008,10);
+   ball(h,C.white,s*.117,.121,.324,.009,.011,.005,8);
+   const brow=ball(h,C.hairDark,s*.131,.197,.263,.098,.024,.026,12);brow.rotation.z=-s*.15;
  }
  // A low hand-moulded moss beret, with an offset oak-leaf sprig and seed pods.
  ball(h,C.mossDark,0,.303,0,.36,.061,.29,18);
- const cap=ball(h,C.moss,-.046,.386,-.006,.391,.135,.306,20);cap.rotation.z=-.17;
+ const cap=ball(h,C.moss,-.032,.412,-.017,.398,.155,.321,20);cap.rotation.z=-.17;
  ball(h,C.mossDark,-.057,.471,-.02,.046,.035,.042,10);
  tube(h,C.mossDark,[[.19,.33,.205],[.27,.39,.21],[.315,.48,.19]],.015,5);
  for(let i=0;i<3;i++){leaf(h,.26+i*.034,.387+i*.029,.208,-.7,.044,.068);leaf(h,.235+i*.034,.42+i*.03,.214,.55,.038,.06)}
@@ -138,10 +138,10 @@ export function makeRowan(T, parent=null, adapter={}) {
  for(const s of [-1,1]){
   const l=part(bounce,s*.195,.78,0);ball(l.shell,C.pants,0,-.17,0,.146,.23,.143,14);
   const sh=part(l.pivot,0,-.32,0);
-  ball(sh.shell,C.boot,0,-.147,0,.125,.19,.128,14);
+  ball(sh.shell,C.leather,0,-.147,0,.125,.19,.128,14);
   cyl(sh.shell,C.bootLight,0,-.034,0,.147,.095,.139,14);
   for(let i=0;i<8;i++){const a=i*Math.PI/4;const stripe=box(sh.shell,C.boot,Math.sin(a)*.143,-.033,Math.cos(a)*.143,.038,.085,.012);stripe.rotation.y=a}
-  for(let j=0;j<2;j++)cyl(sh.shell,C.leather,0,-.104-j*.06,0,.128,.025,.128,12);
+  for(let j=0;j<2;j++)cyl(sh.shell,C.boot,0,-.104-j*.06,0,.134,.017,.134,16);
   const boot=part(sh.pivot,0,-.285,0);
   ball(boot.shell,C.leather,0,-.07,.084,.146,.116,.234,14);
   ball(boot.shell,C.leather,0,-.065,.203,.136,.091,.145,14);
@@ -150,7 +150,7 @@ export function makeRowan(T, parent=null, adapter={}) {
   legs.push({s,l:l.pivot,sh:sh.pivot,boot:boot.pivot});
  }
  if(adapter.batch)for(const shell of rigid)adapter.batch(shell);
- const base={height:2.55,front:'+Z',animations:ROWAN_ANIMATIONS,rigidSegments:rigid.length};
+ const base={height:2.58,front:'+Z',animations:ROWAN_ANIMATIONS,rigidSegments:rigid.length};
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  function animate(time=0,mode='idle'){
    const t=Number.isFinite(time)?time:0;if(!ROWAN_ANIMATIONS.includes(mode))mode='idle';
