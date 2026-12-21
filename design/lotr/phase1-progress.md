@@ -3,6 +3,13 @@
 
 **Status — playable prototype, production sign-off pending.** Reviewed on 20 December 2026 against [master storyboard v1.5](master-storyboard.md), Git blob 348266965ac780cdc0e756dba086689f4adfa358. Build [df4ae63](https://github.com/timsayer/neds-car/commit/df4ae635496d7ca1a085156400d86bf797f150e3) includes [7b6478c](https://github.com/timsayer/neds-car/commit/7b6478c5d84ce626af0d6dec2d94f5a7c701023f). All 39 replacement chapters remain proposed. No existing track, game entry point, server, saves, score submissions or results were edited.
 
+## Producer playtest · 21 December 2026
+
+- [x] Tim played Bellwick Run and reported that the driving dynamics worked well. He particularly liked the bridges.
+- [ ] Review the finished graphics and scenery in a later pass. Device performance, online play and story visibility remain open.
+
+**Phase 2 handover.** Use Bellwick’s handling and bridge transitions as the reference when adding scenery. Recheck the same approaches after adding detail so that the road ahead stays easy to read.
+
 ## Driving guide
 
 Use a WebGL 2 browser in landscape. Pick a starting point and press **Start run**. Every section continues to the end. Use **II** or Esc to pause, change starting point and restart. The first two modes accelerate automatically. Hold Go or ↑ in manual modes. Expert has full steering authority. Re-centre with ↺ or R. Choose **Show test data** for frame rate, station, gates, rail contacts, rock contacts and render calls.
@@ -66,4 +73,4 @@ node design/lotr/phase1.browser.cjs
 
 ### Decision
 
-Hold full five-batch production until the device, network and action-readability checks above pass. The course is suitable for producer playtesting now. Storyboard budgets remain 447 seconds outbound and 514 seconds for the full route, including 52 seconds for stages 12–14. No 39-stage lap time has been measured.
+Hold full five-batch production until the device, network and action-readability checks above pass. The first producer playtest is recorded above. Storyboard budgets remain 447 seconds outbound and 514 seconds for the full route, including 52 seconds for stages 12–14. No 39-stage lap time has been measured.
