@@ -6,7 +6,7 @@ export const cards=[
  [4, "bombadil", "Tom Bombadil’s house", 16],
  [5, "barrows", "Barrow-downs", 14],
  [6, "bree", "Bree · The Prancing Pony", 13],
- [7, "weathertop", "Weathertop", 10],
+ [7, "weathertop", "Weathertop", 17],
  [8, "trolls", "Trollshaws", 9],
  [9, "ford", "Ford of Bruinen", 15],
  [10, "rivendell", "Rivendell", 18],

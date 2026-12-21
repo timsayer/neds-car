@@ -13,7 +13,7 @@ const cues={
  6:[[.425,.584,0,2.41,-7,.062],[.655,.773,0,1.43,-4,.062]],7:[[.107,.219,.15,2,3,.07]],
  8:[[.668,.786,.183,1.04,-5,.078]],
  9:[[.262,.511,0,.51,-12,.075],[.47,.512,.25,.15,0,.046]],
- 10:[[.108,.216,.09,3.6,4,.066],[.759,.843,-.21,1.7,-5,.063]],11:[[.406,.567,.19,2.06,4,.084]],
+ 10:[[.108,.216,.09,3.6,4,.066],[.759,.821,-.18,1.5,-4,.053],[.87,.903,.221,1.53,-5,.036]],11:[[.406,.567,.19,2.06,4,.084]],
  12:[[.246,.419,.178,2,6,.094]],13:[[.369,.499,.375,.86,3,.072],[.562,.596,-.22,1.6,7,.047]],
  14:[[.153,.278,-.52,2,4,.068],[.361,.496,-.813,2,8,.047],[.582,.715,-1.035,2.35,11,.052]],
  15:[[.428,.608,-.39,.48,1,.089]],16:[[.211,.46,0,3.36,11,.09]],
@@ -44,7 +44,7 @@ export function direct(f){
 // the action, then release the look before the car pulls alongside it.
 const focus={
  // event station, offset, lift, begin, hold until, feather, lens
- 7:[.491,16.4,2.42,.34,.477,.073,54],
+ 7:[.491,15.52,2.69,.337,.482,.058,44],
  8:[.456,-16.8,5.31,.269,.419,.076,65],
  10:[.514,-18.8,2.86,.368,.51,.081,48]
 }
@@ -59,7 +59,7 @@ export function compose(cam,target,f,x,side,forward){
  const bearing=clamp(Math.atan2(line.dot(side),line.dot(forward)),-1.33,1.33)
  const ray=forward.clone().multiplyScalar(Math.cos(bearing)).addScaledVector(side,Math.sin(bearing))
  const behind=origin.clone().addScaledVector(ray,-10.15)
- behind.y+=5.18
+ behind.y+=f.seg.id===7?6.25:5.18
  const ahead=origin.clone().addScaledVector(ray,13)
  ahead.y+=mix(2.34,goal.y-f.y-.48,clamp(13/line.length()))
  cam.position.lerp(behind,w);target.lerp(ahead,w);cam.fov=mix(cam.fov,fov,w)

@@ -1,3 +1,4 @@
+import {runnerModel} from './travellers.js'
 import {raceHorse,mantle} from './mount.js'
 import * as T from 'three'
 import {actor} from './actors.js'
@@ -16,7 +17,8 @@ export function cast(ctx){
  const person=(who,u,x,act='wave',scale=3.2,h=.12,face,base)=>{
   const key=roster[who]||who
   const local=(ctx.id===1||ctx.id===6)&&who!=='bearer'&&who!=='wizard'
-  const p=base??site(u,x,h),body=actor(local&&models['festive-'+key]||models[key])
+  const departing=ctx.id===10&&act==='run'&&!base
+  const p=base??site(u,x,h),body=actor(departing?runnerModel(models,key):local&&models['festive-'+key]||models[key])
   p.add(body);body.scale.setScalar(scale)
   body.rotation.y=face??(-Math.sign(x)*.57)
   const bones={}
@@ -30,7 +32,7 @@ export function cast(ctx){
   const phase=rand(0,TAU),accent={warden:0x254437,captain:0x2d4b73,king:0x86422a,lady:0xf2e8d1,guard:0x414363,scout:0x33503e,herald:0x8c632e}[who]
   const joint=name=>bones[name]?.[0]||body
   const grip=group(joint('HandR'))
-  if(accent){
+  if(accent&&!departing){
    const cape=group(body,0,.28,-.15)
    cone(cape,accent,0,.39,-.06,.38,.213,.79,11).scale.z=.58
    ball(cape,accent,0,.76,.08,.356,.122,.226)

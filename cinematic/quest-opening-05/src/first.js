@@ -21,7 +21,7 @@ function garden(ctx){
  const mesh=(geo,material,q,p=stage,cast=false)=>model(p,geo,material,q.x,q.y,q.z,cast)
  const smoke=decorate({scene:stage,maps,solid,mesh,rand,rnd:rand})
  const cottage=stage.children[0];bake(cottage)
- const pair=duet(stage,models.rowan,models.iris)
+ const pair=duet(stage,models.iris)
  const yard=group(stage);cone(yard,solid(0x9fbd5d,{map:maps.grass}),0,.721,0,8.89,8.65,1.11,46)
  const green=[],pink=[],leaf=new T.DodecahedronGeometry(1,0)
  for(let i=0;i<980;i++){

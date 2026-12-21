@@ -45,7 +45,8 @@ with sync_playwright() as pw:
  check_menu()
  assert counts['reserve']==2 and page.locator('#start').input_value()=='7'
  assert page.locator('#dest').input_value()=='10'
- tap('rivals');tap('drive')
+ page.locator('#rivals').select_option('8');tap('drive')
+ assert page.evaluate('qa.standings().length')==9
  page.wait_for_function("qa.live().state==='drive'&&!qa.live().watch")
  assert page.evaluate('qa.advance(1,false);qa.live().countdown')==3
  page.set_viewport_size({'width':844,'height':390})

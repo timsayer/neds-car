@@ -1,3 +1,4 @@
+import {outfit} from './travellers.js'
 import * as T from 'three'
 import {group,box,ball,rod,cone,ring,glow,halo,bake,solid,model,geometry,V,inst} from './kit.js'
 import {oak} from './land.js'
@@ -254,13 +255,17 @@ export function valley(c){
    }
    box(slab,wood,k*2.71,1.71,0,.18,.21,67)
   }
-  return {fig,i,k}
+  return {fig,i,k,animate:outfit(fig,i,k)}
  })
- anim.push(v=>{
-  for(const {fig,i,k} of walkers){
-   const f=at(c.g,.814+i*.009+.043*ease(.692,.856,v),k*10.61,.51)
+ anim.push((v,t)=>{
+  for(const {fig,i,k,animate} of walkers){
+   // Keep both groups on the actual 73 metre pavement, even after
+   // the car has passed. They continue running in the rear-view mirror.
+   const station=.809+i*.0091+.062*ease(.699,1,v)
+   const f=at(c.g,station,k*(9.48+.76*sin(i*3.35+t*.62)),.505)
    fig.p.position.set(f.x,f.y,f.z);fig.p.rotation.y=f.yaw
-   fig.p.visible=v>.632&&v<.977
+   fig.p.visible=v>.632&&v<.997
+   if(fig.p.visible)animate(t,v-station)
   }
  })
  c.motes(.512,3,1,19,23,12,83,0xf5aa31,.16,'leaf')

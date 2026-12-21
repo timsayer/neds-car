@@ -131,3 +131,5 @@ body.reduced #droplets{display:none}
  filter:drop-shadow(0 .045em .01em #352106) drop-shadow(0 .03em .13em #170c02)
 }
 #film-title[hidden],body:not([data-state="drive"]) #film-title{display:none}
+
+#home #rivals{margin:0;min-width:0;padding:.2em .55em;text-align:center;cursor:pointer}

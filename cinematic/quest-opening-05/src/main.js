@@ -60,7 +60,7 @@ window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowleft
 window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 import {berth,swell} from './ferry.js'
 import {frame,stages,at,end,windowed,raft,spray,ease,mix,TAU as circle} from './route.js'
-import {tick,spawn,order,step} from './race.js'
+import {tick,spawn,order,step,grid} from './race.js'
 import {show} from './story.js'
 import {lights} from './light.js'
 import {sprayFX} from './water.js'
@@ -98,7 +98,7 @@ async function loadWorld(){
 }
 function vehicle(id){
  const nativeGroup=group(scene)
- const kart=makeKart(nativeGroup,id?[id,0,id+1,0,0,0,0,0,0,id,0,id+1]:null,id>0)
+ const kart=makeKart(nativeGroup,id?[id%5,0,[0,1,3,5,2,4,6,7,9][id],id%4,0,0,0,0,id%3,id%5,0,(id+1)%5]:null,id>0)
 const stockNodes=[];kart.root.traverse(o=>{if(o.geo||o.data)stockNodes.push(o)});
 const rgb=new THREE.Color();
 for(const o of stockNodes){
@@ -161,8 +161,8 @@ function changeCamera(){camMode=(camMode+1)%3;if(ready)update(0)}
 function restart(spectator=watch){
  watch=spectator;select();elapsed=acc=splash=0;beat='';countdown=3
  document.body.classList.toggle('watch',watch)
- cars=[spawn(0,first)];q=cars[0]
- for(let i=1;i<=rivals;i++)cars.push(spawn(i,first-4,i===1?3:-3))
+ cars=grid(first,rivals);q=cars[0]
+ while(fleet.length<cars.length)fleet.push(vehicle(fleet.length))
  world.reset();ambience.reset(first);setState('drive');update(0)
 }
 function drive(view){
@@ -172,7 +172,9 @@ function drive(view){
  restart(view)
 }
 $('drive').onclick=()=>drive(false);$('watch').onclick=()=>drive(true)
-$('rivals').onclick=()=>{rivals=rivals?0:2;$('rivals').textContent=rivals?'2 rivals':'Solo'}
+if(['0','2','4','6','8'].includes(params.get('rivals')))$('rivals').value=params.get('rivals')
+$('rivals').onchange=()=>{rivals=Number($('rivals').value)}
+$('rivals').onchange()
 $('pause').onclick=()=>setState('paused');$('resume').onclick=()=>setState('drive');$('restart').onclick=()=>restart()
 $('again').onclick=()=>restart();$('homeButton').onclick=$('finish-home').onclick=()=>{setState('home');world.reset();update(0)}
 window.addEventListener('resize',()=>{resize();$('rotate').hidden=!(mobile&&state!=='home'&&innerHeight>innerWidth)})
@@ -181,7 +183,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='d
 function clock(t){return Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0')}
 function finish(){
  const rank=order(cars).indexOf(q)+1
- $('place').textContent=(watch?'AI · ':rivals?['','1st · ','2nd · ','3rd · '][rank]:'')+frame(last-.1).seg.title
+ $('place').textContent=(watch?'AI · ':'')+(rivals?rank+(['','st','nd','rd'][rank]||'th')+' of '+cars.length+' · ':'')+frame(last-.1).seg.title
  let key='ned-opening-05-'+[mode,first,last,rivals].join('-'),best=Infinity
  try{if(!watch){best=Math.min(+localStorage.getItem(key)||Infinity,q.done);localStorage.setItem(key,best)}}catch{}
  $('finish-time').textContent=clock(q.done)+(Number.isFinite(best)?'   •   Best '+clock(best):'')
@@ -197,7 +199,7 @@ function minimap(s){
   ui.strokeStyle=done?'#f9c132':'#f5f9ff';ui.stroke()
  }
  for(const c of [...cars].reverse())if(Math.abs(s-c.s)<230){
-  ui.beginPath();ui.arc(...pt(frame(c.s,c.x)),c.id?4:6,0,TAU);ui.fillStyle=['#ffd433','#64fbfc','#ff80cd'][c.id];ui.fill()
+  ui.beginPath();ui.arc(...pt(frame(c.s,c.x)),c.id?4:6,0,TAU);ui.fillStyle=['#ffd433','#5ab4ff','#ffad06','#ff80cd','#00cd96','#aa84ff','#fff','#7a869e','#41ffea'][c.id];ui.fill()
  }
 }
 const rand=random(42)
@@ -282,7 +284,7 @@ function update(dt){
  world.update(s,menu?menuT:elapsed,moving?dt:0,camera,menu?[]:cars)
  for(let i=0;i<fleet.length;i++){
   const {nativeGroup,kart,tireShadow,boat}=fleet[i],c=cars[i]
-  nativeGroup.visible=Boolean(!menu&&c&&Math.abs(s-c.s)<190)
+  nativeGroup.visible=Boolean(!menu&&c&&(i===0||c.done===null)&&Math.abs(s-c.s)<190)
   if(!nativeGroup.visible)continue
   const a=frame(c.s,c.x),aboard=raft(a.seg.id,a.u)
   const ferry=aboard&&a.seg.id===2&&Math.abs(c.s-a.seg.start-berth(a.seg,(s-a.seg.start)/a.seg.len))<=deckHalfLength+.22
@@ -297,7 +299,7 @@ function update(dt){
   foam(q,elapsed)
   $('lap').textContent=String(id).padStart(2,'0');$('mph').textContent=Math.round(Math.abs(q.speed)*2.23694)
   const rank=order(cars).indexOf(q)+1
-  $('preview-name').textContent=(watch?'AI   ·   ':'')+f.seg.title+(rivals?'   ·   '+rank+'/3':'')
+  $('preview-name').textContent=(watch?'AI   ·   ':'')+f.seg.title+(rivals?'   ·   '+rank+'/'+cars.length:'')
   startLights();minimap(s);$('timepiece').textContent=clock(elapsed)
   if(!reduced&&spray(id,f.u))splash=.9;else splash=Math.max(0,splash-dt*.82)
   $('droplets').style.opacity=splash;$('droplets').style.transform='translateY('+(1-splash)*5+'%)'
@@ -337,7 +339,7 @@ loadWorld().then(()=>{
    }
    return {state,mode,elapsed:elapsed.toFixed(3),times,offScreen:lateral.slice(0,10),highWater,jumps:[...new Set(passed)],frames,rocks:q.hits,rails:q.rail}
   },
-  forceMode:setMode,
+  standings:()=>order(cars).map(({id,x,s,speed,done})=>({id,x,s,speed,done})),forceMode:setMode,
   init:restart,
   raw(k,v){keys[k]=v},
   changeCamera,live(){return {state,elapsed,countdown,steer:q.steer,side:q.side,mode,speed:q.speed,position:q.s,watch,tilt:motion.value}},

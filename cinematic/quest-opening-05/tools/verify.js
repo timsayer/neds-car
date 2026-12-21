@@ -2,9 +2,9 @@ import {junctions} from '../src/heritage/route.js'
 import {door,back,gap,table,clearanceX,clearanceZ,inn,rearGate,party as onGreen,deckHalfLength,deckHalfWidth,limit} from '../src/opening.js'
 import assert from 'node:assert/strict'
 import {path,stages,end,frame,crossings,raft,delta} from '../src/route.js'
-import {tick,step,spawn,checkpoint,order,contact,recover} from '../src/race.js'
+import {tick,step,grid,spawn,checkpoint,order,contact,recover} from '../src/race.js'
 assert.deepEqual(stages.map(s=>s.id),Array.from({length:39},(_,i)=>i+1))
-assert.equal(stages.reduce((t,s)=>t+s.seconds,0),561)
+assert.equal(stages.reduce((t,s)=>t+s.seconds,0),568)
 assert.equal(crossings.length,12)
 for(const s of crossings){
  const p=frame(s.a),q=frame(s.b)
@@ -150,3 +150,24 @@ assert.ok(deckHalfLength<8&&deckHalfWidth<6)
 const water=stages[1]
 for(let s=water.start;s<water.end;s+=.25)if(raft(2,(s-water.start)/water.len))assert.ok(limit(s)+1.45<deckHalfWidth)
 console.log('Both return crossings, all three lead orders, single-file passage, ferry and table rebounds passed')
+
+// Race the full opening with each grid on every handling preset.
+for(let level=0;level<4;level++)for(const size of [0,2,4,6,8]){
+ const last=stages[9].end,cars=grid(0,size),driver=cars[0]
+ let chase=0,summit=0,maxGap=0
+ assert.equal(cars.length,size+1)
+ for(let t=0;t<220&&cars.some(c=>c.done===null);t+=step){
+  const f=frame(driver.s)
+  if(f.seg.id===7&&f.u>.34&&f.u<.502)summit+=step
+  const gap=Math.max(...cars.map(c=>c.s-driver.s))
+  maxGap=Math.max(maxGap,gap)
+  if(gap>3&&gap<50)chase+=step
+  for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++)assert.ok(!contact(cars[i],cars[j]))
+  tick(cars,null,level,t,0,last)
+ }
+ assert.ok(cars.every(c=>c.done&&c.s===last))
+ assert.ok(!size||chase>30&&maxGap<65)
+ assert.ok(summit>3&&driver.launches===1)
+ assert.ok(order(cars).every((c,i,all)=>!i||c.done>=all[i-1].done))
+}
+console.log('20 grid and driving mode combinations finished through Rivendell')

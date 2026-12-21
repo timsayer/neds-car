@@ -9,7 +9,7 @@ const beats=[
  '31 step 43 cloth 57 water 60 splash',
  '32 rumble 53 door 58 deep 66 breath 71 fire 74 rustle',
  '13 clang 54 door 72 cheer 88 door',
- '7 wind 18 hoof 31 fire 36 deep 39 steel 44 clash 47 fire 59 cloth 76 wind',
+ '7 wind 18 hoof 31 fire 34 deep 37 clash 41 steel 45 fire 48 hoof 53 cloth 76 wind',
  '9 twig 19 chirp 26 stone 40 leaf 54 chirp 63 hoof 76 hoof 88 water',
  '7 hoof 20 hoof 31 deep 36 surge 42 wave 48 wave 55 splash 66 water 76 hush 87 chirp',
  '3 harp 10 water 16 surge 25 water 32 leaf 41 cloth 44 harp 47 step 53 cloth 63 chirp 71 harp 83 step 88 splash 94 wind',

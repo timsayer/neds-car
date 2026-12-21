@@ -8,6 +8,16 @@ export const checkpoint=s=>gates.findLastIndex(g=>s>=g)
 export function spawn(id,s=0,x=0){
  return {id,s,x,prevX:x,prevS:s,bump:0,speed:0,side:0,steer:0,gate:checkpoint(s),rail:0,hits:0,tableHits:0,kick:0,rounding:0,touches:0,done:null,grace:0,contact:0,air:0,vy:0,landing:0,launches:0}
 }
+// Two staggered columns leave the centre open. Even the back row is on
+// the simulated road, within the ten-metre reversing allowance.
+export function grid(start,count){
+ const cars=[spawn(0,start)]
+ for(let i=1;i<=count;i++){
+  const row=(i-1)>>1,side=i%2?1:-1
+  cars.push(spawn(i,start+4.75-4.77*row+(side<0?-.39:0),side*(row%2?3.69:2.92)))
+ }
+ return cars
+}
 export function recover(c){
  c.x=0;c.side=c.steer=0;c.grace=.8;c.speed=Math.min(15,c.speed)
  if(dining(c.s))c.x=tableSide(c)*4.55
@@ -32,7 +42,7 @@ const pace=(s,mode)=>{
   // Accelerate as the last arc opens up. No second braking zone.
   return mix(entry,15.9,party(s)*(1-ease(oakOut-16,oakOut+24,s)))
  }
- if(id===7)return 32-19*windowed(f.u,.335,.514,.047)
+ if(id===7)return 32-24.9*windowed(f.u,.326,.495,.052)
  if(id===8)return 27-12.8*windowed(f.u,.259,.47,.063)
  if(id===9)return 28.8-18.4*windowed(f.u,.343,.561,.054)
  if(id===10)return 32.6-(mode===3?21.68:20.04)*windowed(f.u,.352,.541,.055)
@@ -49,7 +59,15 @@ const pace=(s,mode)=>{
  }
  return clamp(base*resistance,12,42)
 }
-export function robot(c,mode){
+// Distinct pace and passing lines. Blend the leaders back to touring pace
+// beyond the next bend, without changing their positions or a player's input.
+const speeds=[1,1.064,1.002,1.034,.975,1.009,.944,.986,.96]
+function effort(c,gap){
+ if(!c.id)return 1
+ const wave=.065*Math.sin(c.s*.015+c.id*1.84)+.03*Math.cos(c.s*.044+c.id)
+ return speeds[c.id]+wave-.169*ease(10,39,gap)+.109*ease(-14,-49,gap)
+}
+export function robot(c,mode,cars=[]){
  const dir=c.id%2?1:-1,g=stages[15]
  let target=dir*(2.95+1.08*Math.sin(c.s*.022+c.id))
  if(c.id===0)target=.55*Math.sin(.017*c.s)
@@ -57,24 +75,41 @@ export function robot(c,mode){
   const d=g.start+u*g.len-c.s
   if(d<62&&d>-13)target=mix(target,-Math.sign(x)*3.85,windowed(d,-6,39,17))
  }
+ const f=frame(c.s)
+ if(c.id){
+  target+=dir*(c.id%4<2?1.1:-1.15)
+  if(!hall(c.s+14)&&!raft(f.seg.id,f.u)&&Math.abs(c.s-table)>65){
+   let ahead=15
+   for(const other of cars){
+    const gap=other.s-c.s
+    if(other.done!==null||gap<=0||gap>=ahead||Math.abs(other.x-target)>2.46)continue
+    ahead=gap
+    target=other.x+((other.x>1.5||other.x>=-1.5&&dir<0)?-2.91:2.91)
+   }
+  }
+ }
  if(c.id&&c.s<door-34)target=dir*Math.max(Math.abs(target),4.25*windowed(c.s,54,door-70,35))
  if(c.s<back+26)target*=1-hall(c.s+8)
- if(frame(c.s).seg.id===2)target=clamp(target,-2.54,2.54)
+ if(f.seg.id===2)target=clamp(target,-2.54,2.54)
  if(Math.abs(c.s-table)<65){
-  const dir=c.rounding||(c.id===1?-1:1)
-  target=mix(target,dir*4.78,windowed(c.s,table-24,table+13,27))
+  const around=c.rounding||(c.id?Math.sign(c.x)||dir:1)
+  target=mix(target,around*4.78,windowed(c.s,table-24,table+13,27))
  }
  return {steer:clamp((target-c.x)*.37-c.side*.039,-1,1),gas:true}
 }
 export const contact=(a,b)=>!!overlap(a,b)
-function advance(c,input,mode,t,start,finish){
+function advance(c,input,mode,t,start,finish,driver){
  if(c.done!==null)return
  const {s}=c,f=frame(s),{id,kind,b}=f.seg,wet=raft(id,f.u),dt=step
  c.prevX=c.x;c.prevS=c.s;c.bump-=dt
  c.kick=Math.max(0,c.kick-dt);c.grace-=dt;c.contact-=dt
  const axis=clamp(input.steer||0,-1,1)
  c.steer+=(axis-c.steer)*dt*(axis?6.1:8.6)
- const cruise=pace(s+8,mode)*[.999,1.15,1.32,1.47][mode]*(c.id?1.001-.014*c.id+.027*Math.sin(s*.011+c.id):1)
+ // Avoid a runaway lead when the front row reaches a fast stretch
+ // while the driver is still crossing a slow section.
+ const roadSpeed=pace(s+8,mode)
+ const rolling=c.id&&s-driver>12?mix(roadSpeed,Math.min(roadSpeed,pace(driver+8,mode)+2),ease(12,33,s-driver)):roadSpeed
+ const cruise=rolling*[.999,1.15,1.32,1.47][mode]*effort(c,s-driver)
  const pull=input.brake?-25:input.reverse?(c.speed>0?-24:-12):input.gas||mode<2?clamp((cruise-c.speed)*2,-17,16):-5.2
  const jump=kind==='jump'&&s>b-39&&s<=b+11
  const floor=jump?clamp((s-b+39)/28)*25:wet?16:input.reverse?-8:0
@@ -114,7 +149,8 @@ function advance(c,input,mode,t,start,finish){
 }
 export function tick(cars,input,mode,t,start=0,finish=end){
  const queue=cars.some(c=>c.s>door-35&&c.s<back+28)?order(cars):null
- for(const c of cars)advance(c,c.id||!input?robot(c,mode):input,mode,t,start,finish)
+ const driver=cars[0].s
+ for(const c of cars)advance(c,c.id||!input?robot(c,mode,cars):input,mode,t,start,finish,driver)
  if(queue)singleFile(queue)
  // Iterate for three-wide contact and walls. Recheck the physical limits
  // after a longitudinal correction on a taper.

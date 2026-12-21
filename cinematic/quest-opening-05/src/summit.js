@@ -64,15 +64,17 @@ export function summit(c){
   const {p}=horse(u,15,1.92)
   deck.add(p)
   anim.push(v=>{
-   p.position.set(6.1+2.8*(1-windowed(v,.359,.448,.107)),0,k*6.9)
-   p.rotation.set(0,-1.6+k*.67,0)
-   p.visible=v<.62
+   p.position.set((k>0?7.45:5.29)+5*ease(.44,.51,v),0,k>0?1.93:-5.72)
+   p.rotation.set(-.26*windowed(v,.445,.451,.014),-1.6+k*.67+2.9*ease(.439,.512,v),0)
+   p.visible=v<.497
   })
  }
  const role=castAt(c,deck,u),small=role('bearer',-2.8,.36,2.97,1.11)
  const guard=role('warden',-.07,6,4.15,-2.55,'run')
  const allies=[role('friend',-3.39,4,2.79,-2.8),role('music',2.5,5.6,2.83,-2.26)]
- const brand=group(guard.joint('HandL'),.03,.31,.078)
+ // Keep the torch upright through the charge, independent of the shield.
+ const brand=group(deck)
+ brand.scale.setScalar(4.15)
  rod(brand,0x623823,[0,-.365,0],[0,.47,0],.034)
  flames(brand,0,.49,0,.15)
  const torch=new T.PointLight(0xff972a,80,14,1.45)
@@ -91,30 +93,68 @@ export function summit(c){
  ball(arm,0x3e414f,0,0,1.37,.28,.32,.31)
  box(arm,trim,0,0,1.66,1.35,.136,.184)
  cone(arm,glow(0xaedcff,1.4),0,0,2.72,.144,.018,2.2,5).rotation.x=PI/2
- const spark=halo(arm,0xc2faff,0,0,3.8,3.6)
+ const spark=halo(arm,0xc2faff,0,0,3.8,4.5)
+ const response=group(deck),clash=halo(deck,0xffdf96,-1,3.44,-.12,4.3)
+ rod(response,0x61402b,[0,-.54,0],[0,.22,0],.096)
+ rod(response,0xf4bb59,[-.47,0,0],[.47,0,0],.072)
+ cone(response,0xc3dceb,0,1.03,0,.125,.014,2.08,5)
+ const flash=new T.PointLight(0xc3ecff,0,10)
+ deck.add(flash)
+ const hand=V(),bladeEnd=V(),axis=V(0,1,0)
+ function locate(joint,out){
+  joint.getWorldPosition(out)
+  return deck.worldToLocal(out)
+ }
  anim.push((v,t)=>{
-  const advance=ease(.29,.39,v),strike=ease(.37,.397,v),fall=ease(.395,.414,v)
-  const rush=ease(.391,.451,v),retreat=ease(.437,.504,v),help=ease(.446,.515,v)
-  shade.position.set(.64+retreat*3.93+4.1*(1-advance),0,-1.11-3.19*retreat)
-  shade.rotation.set(-.25*retreat,-1.24+.39*retreat,.062*sin(6*t))
-  arm.rotation.x=-1.07+1.46*strike-1.26*ease(.397,.429,v)
-  spark.material.opacity=.94*windowed(v,.396,.4,.004)
-  small.p.position.z=.32+.56*fall
-  small.pose('Torso',-.67*fall+1.09*ease(.409,.435,v),0,.23*fall)
-  small.pose('Head',-.36+.86*fall-.46*help)
+  // Stage progress drives the sequence, so overtaking or braking cannot
+  // skip a beat. The runs, clash, strike and rescue have separate windows.
+  const lunge=ease(.333,.372,v),block=windowed(v,.371,.376,.007)
+  const advance=ease(.379,.4,v),strike=ease(.388,.409,v),fall=ease(.411,.434,v)
+  const rush=ease(.411,.46,v),repel=ease(.444,.486,v),help=ease(.457,.496,v)
+  const scatter=ease(.376,.398,v),recoil=windowed(v,.38,.384,.008)
+  small.p.position.set(-2.8+.84*(1-advance)-.46*fall,0,.36+.48*fall)
+  small.pose('Torso',-.44*fall+.95*ease(.425,.455,v),0,.32*fall)
+  small.pose('Head',-.33+.82*fall-.51*help)
   small.pose('ThighR',-1.41*fall);small.pose('ShinR',1.6*fall)
-  small.pose('UpperArmL',-.5-.98*fall,0,.41);small.body.position.y=-.97*fall+.49*help
-  guard.p.position.set(6.45-7.47*rush,0,3.84-3.92*rush)
-  guard.act=rush<.98?'run':'idle'
-  guard.pose('UpperArmL',-1.08-1.18*rush,0,.71)
-  guard.pose('UpperArmR',-.49-1.18*rush,0,-.61)
-  torch.intensity=37+62*rush+9*sin(23*t);light.intensity=127+19*cos(t*17)
+  small.pose('UpperArmL',-.5-.98*fall,0,.41);small.body.position.y=-.94*fall+.22*help
   allies.forEach((r,i)=>{
-   r.p.position.set(i?-4.34+.44*help:-5.58+1.19*help,0,i?-4.78+3.92*help:4.43-2.08*help)
-   r.pose('Torso',help*.56);r.pose('UpperArmR',-help*1.36)
-   r.act=help>.04&&help<.974?'run':'idle'
+   const run=i?lunge:advance
+   r.p.position.set(i?1-3.34*run-1.3*scatter+.36*help:-5.75+1.43*help,0,i?-5.32+4.07*run-3.52*scatter+3.12*help:3.94+1.29*run-1.46*help)
+   r.body.rotation.y=i?.64+1.52*scatter-.87*help:2.87-1.12*help
+   r.act=run>0&&run<1||scatter>0&&scatter<1||help>0&&help<1?'run':'idle'
+   r.pose('Torso',help*.56-.34*recoil)
+   r.pose('UpperArmR',i?-1.16-.94*block+.58*scatter:-help*1.36)
    plantFeet(r)
   })
+  locate(allies[1].joint('HandR'),response.position)
+  bladeEnd.set(-.81,3.46,-.4)
+  response.quaternion.setFromUnitVectors(axis,hand.copy(bladeEnd).sub(response.position).normalize())
+  response.scale.y=mix(.92,response.position.distanceTo(bladeEnd)/1.8,block)
+  clash.position.copy(bladeEnd);clash.material.opacity=block
+  shade.position.set(2.21+.86*(1-lunge)+.53*recoil-1.54*advance+5.1*repel,0,-1.11-2.08*repel)
+  shade.rotation.set(-.29*repel,-1.24+.41*repel,.044*sin(6*t))
+  // Aim the luminous point at the moving shoulder, then withdraw cleanly.
+  const hit=windowed(v,.409,.412,.005),release=ease(.413,.434,v)
+  locate(small.joint('UpperArmL'),hand)
+  bladeEnd.lerp(hand,advance)
+  shade.updateWorldMatrix(true,true)
+  const aim=arm.parent.worldToLocal(deck.localToWorld(bladeEnd.clone())).sub(arm.position)
+  const reach=block+(strike-release)
+  arm.quaternion.setFromEuler(new T.Euler(-.92+.32*repel,0,.04))
+  arm.quaternion.slerp(new T.Quaternion().setFromUnitVectors(V(0,0,1),aim.clone().normalize()),reach)
+  arm.scale.z=mix(1,aim.length()/3.8,reach)
+  spark.material.opacity=hit
+  flash.position.copy(bladeEnd);flash.intensity=102*hit+55*block
+  guard.p.position.set(9.2-10.23*rush-.76*help,0,5.42-4.31*rush)
+  guard.body.rotation.y=-2.4+3.42*ease(.43,.457,v)-2.81*help
+  guard.act=rush>0&&rush<.98?'run':'idle'
+  guard.pose('Torso',.15+.57*help)
+  guard.pose('UpperArmL',-1.08-1.17*rush+.8*help,0,-.48)
+  guard.pose('UpperArmR',-.49-1.18*rush+.91*help,0,.51)
+  plantFeet(guard)
+  locate(guard.joint('HandL'),brand.position)
+  brand.rotation.z=-.67*windowed(v,.451,.46,.017)
+  torch.intensity=37+72*rush+9*sin(23*t);light.intensity=127+19*cos(t*17)
  })
  // Broken roadside masonry frames the rising lane without enclosing it.
  for(let k of [-1,1])for(let j=0;j<12;j++){
