@@ -101,3 +101,19 @@ Times below are chapter durations in seconds, sampled at 0.15 s and 0.18 s inter
 | [37 · The Scouring of the Shire](https://timsayer.github.io/neds-car/quest-39/?stage=37&finish=0) | 12 | 12.0 | 8.3 | The falling post and the celebration |
 | [38 · The Grey Havens](https://timsayer.github.io/neds-car/quest-39/?stage=38&finish=0) | 12 | 12.0 | 8.1 | The ship pulls away from the quay |
 | [39 · Hobbiton · Home](https://timsayer.github.io/neds-car/quest-39/?stage=39&finish=0) | 10 | 9.8 | 6.6 | The greeting and chequered finish |
+
+## Preview 01 build record
+
+The [published build](https://github.com/timsayer/neds-car/commit/1d90164ac25ad4a049a38d21a98a547ae59bbd12) adds 42 files under docs/quest-39. All 42 HTTPS responses matched the tested files. The browser loaded the downloaded game files, completed the countdown, drove and paused in the mobile graphics preset.
+
+The [source snapshot](https://github.com/timsayer/neds-car/commit/4bbb7c140ae99a29d9909cacb81e8d114a2f31d6) includes a copy of the built preview alongside the source. Its shared game files include later changes to London. A fresh build with those shared files also passed the browser suite. For the exact Preview 01 bundle use the earlier shared modules from [the original game snapshot](https://github.com/timsayer/neds-car/commit/178eb65bef46542cc7afd1c8bccb95416ff2d3dc). The following commands run from the repository root and leave the working tree untouched. They require both commits to be available locally.
+
+```sh
+work=$(mktemp -d)
+git archive 4bbb7c140ae99a29d9909cacb81e8d114a2f31d6 cinematic/quest-39 docs/quest-39 | tar -x -C "$work"
+git archive 178eb65bef46542cc7afd1c8bccb95416ff2d3dc 'docs/*.js' | tar -x -C "$work"
+cd "$work/cinematic/quest-39"
+npm ci
+npm test
+diff -qr dist ../../docs/quest-39
+```
