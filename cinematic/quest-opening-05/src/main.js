@@ -18,6 +18,7 @@ import './race.css';
 import './preview.css';
 import {newMotion} from '@legacy/drive.js';
 import {makeKart} from '@legacy/kart.js';
+import {journeyGarage} from './journey-garage.js';
 import {sound} from '@legacy/sound.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -28,6 +29,7 @@ import { EffectComposer, RenderPass, EffectPass, BloomEffect, VignetteEffect, To
 const $=id=>document.getElementById(id), TAU=Math.PI*2, clamp=THREE.MathUtils.clamp;
 
 const params=new URLSearchParams(location.search), testing=params.has('test');
+const garage=document.body.hasAttribute('data-journey')?journeyGarage():null;
 const v=(x,y,z)=>new THREE.Vector3(x,y,z);
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(69,innerWidth/innerHeight,.13,272);
 let renderer;
@@ -117,7 +119,7 @@ async function loadWorld(){
 }
 function vehicle(id){
  const nativeGroup=group(scene)
- const kart=makeKart(nativeGroup,id?[id%5,0,[0,1,3,5,2,4,6,7,9][id],id%4,0,0,0,0,id%3,id%5,0,(id+1)%5]:null,id>0)
+ const kart=makeKart(nativeGroup,id?[id%5,0,[0,1,3,5,2,4,6,7,9][id],id%4,0,0,0,0,id%3,id%5,0,(id+1)%5]:garage?.design,id>0)
 const stockNodes=[];kart.root.traverse(o=>{if(o.geo||o.data)stockNodes.push(o)});
 const rgb=new THREE.Color();
 for(const o of stockNodes){
@@ -230,6 +232,10 @@ function finish(){
  let key='ned-race-13-'+[mode,first,last,rivals].join('-'),best=Infinity
  try{if(!watch){best=Math.min(+localStorage.getItem(key)||Infinity,q.done);localStorage.setItem(key,best)}}catch{}
  $('finish-time').textContent=clock(q.done)+(Number.isFinite(best)?'   •   Best '+clock(best):'')
+ if(garage&&!testing&&!watch&&first===0&&last===end){
+  const prizes=garage.finish(q.done)
+  if(prizes.length)$('finish-time').append(document.createElement('br'),'Unlocked '+prizes.map(p=>p.name).join(', '))
+ }
  setState('finished')
 }
 const ui=$('minimap').getContext('2d')

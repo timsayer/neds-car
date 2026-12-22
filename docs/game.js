@@ -207,7 +207,9 @@ function webCue(q){
 function render(dt){
  let home=state==='home',ceremony=state==='coast'||state==='finish',
   cockpit=!lookBack&&first&&!home&&(!ceremony||run.sceneTime<.24);
- const a=innerWidth/innerHeight,f=frame(q.s);
+ // Show the parked kart beyond the scenery at the start. Race positions stay unchanged.
+ const inShire=home&&ringsFormat(track);
+ const a=innerWidth/innerHeight,f=frame(inShire?26:q.s);
  let spin=q.spin>0?Math.PI*2*(1-q.spin/1.12)*q.spinDir:0;
  pose(kart.root,f,q.x,.012,q.yaw-spin);
  const wobble=!reduce.matches&&q.shock>0?q.jolt*(q.shock/.35)*Math.sin(q.shock*23):0;
@@ -238,9 +240,9 @@ function render(dt){
   const d=(portrait()?9.1:Math.max(6.78,(showcase?13.9:11.6)/a))*(night?1.086:tall?1.124:1)*(showcase?(portrait()?1.33:1.073):1);
   if(portrait())camera.fov=2*Math.atan(6.75*Math.tan(Math.PI*32/360)/(7.63*a))*180/Math.PI;
   camera.position.set(-.601*d,(night?1.19:1.08)+d*(showcase?.164:night?.043:.071),-.799*d);
-  const oriented=world.citySky||track===EIGHT||track===PAMPLONA;
+  const oriented=inShire||world.citySky||track===EIGHT||track===PAMPLONA;
   if(oriented)camera.position.applyAxisAngle(V(0,1,0),f.yaw).add(f.pos);
-  camera.lookAt(oriented?f.pos.x:0,night?1.19:tall?1.28:1.106,oriented?f.pos.z:0);
+  camera.lookAt(oriented?f.pos.x:0,(inShire?f.pos.y:0)+(night?1.19:tall?1.28:1.106),oriented?f.pos.z:0);
   offset=portrait()?0:showcase?.504:.443;vertical=portrait()?(showcase?.502:.204):showcase?.055:.017;
  }else if(ceremony){
   vertical=finishCamera(camera,q,run.sceneTime,first);
@@ -481,6 +483,13 @@ function countdown(){
 }
 async function launch(type='race'){
  if(state!=='home'||$('drive').disabled)return;
+ if(type==='race'&&menu.fullJourney){
+  // Keep just one active renderer on phones. On Back, reload the garage
+  // so its previous in-memory copy cannot undo new solo progress.
+  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()},{once:true});
+  location.assign('./quest-opening-05/race.html?v=31');
+  return
+ }
  eventType=type;initAudio();$('drive').disabled=true;
  if(useTilt)useTilt=await tilt.start();
  $('drive').disabled=false;begin();

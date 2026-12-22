@@ -51,7 +51,13 @@ export function season(api){
   if(api.track()===EIGHT)save('eightRivals',eightCount=opponents.value);
   else save('opponents',+(regularCount=opponents.value))
  };
+ // Only the solo picker offers the continuous race. A map ID sent to
+ // Race Friends always refers to one of the original two layouts.
+ let preferJourney=true;
  function choose(i){
+  if(!ringsFormat(i))preferJourney=true;
+  const full=page==='free'&&i===RINGS&&preferJourney;
+  $('single').toggleAttribute('data-journey',full);
   const laps=$('lapChoice'),journey=journeys[i],trip=expeditions[i],before=expeditions[api.track()];
   if(!laps.disabled&&!ringsFormat(api.track())&&!before&&!extended(api.track())&&!sprint(api.track())&&![EIGHT,SANTA].includes(api.track()))savedLaps=laps.value;
   const format=$('format');
@@ -63,9 +69,10 @@ export function season(api){
    format.value=i
   }else if(ringsFormat(i)){
    format.replaceChildren();
+   if(page==='free')option(format,'Full race · 39 stages','journey');
    option(format,'Loop · Back to the Shire',RINGS);
    option(format,'One way · To Mount Doom',RINGS_JOURNEY);
-   format.value=i
+   format.value=full?'journey':i
   }
   laps.value=journey?'1':page==='story'?'3':trip?local('aussieLaps','1'):i===EIGHT?local('eightLaps','10'):i===SANTA?local('santaLaps','1'):i===RINGS?local('ringsLaps','1'):sprint(i)?local('cityLaps','3'):extended(i)?local('longLaps','1'):savedLaps;
   laps.disabled=!!journey||page==='story';
@@ -73,14 +80,14 @@ export function season(api){
   $('practice').textContent=journey?'Practice':'Practice ∞';
   opponents.value=i===EIGHT?eightCount:regularCount;
   opponents.hidden=i===SANTA;
-  $('drive').textContent=i===SANTA?'Race Santa':page==='story'?'Race for stars':'Race computer';
+  $('drive').textContent=full?'Set up race ›':i===SANTA?'Race Santa':page==='story'?'Race for stars':'Race computer';
   api.choose(i);
   const map=listing(i);
   $('circuit').value=map.id;
   $('trackInfo').textContent=description(i);
   $('mapBadge').textContent='MAPS · '+map.category.label.toUpperCase()+' · '+map.number+' / '+trackOrder.length;
   $('mapLabel').textContent=courses[i].name;
-  $('description').textContent=page==='story'?legends[i]+'  Finish ★   Top 3 ★★   Win ★★★':description(i);
+  $('description').textContent=full?'Hobbiton to Home · About 10 min · Up to 8 rivals':page==='story'?legends[i]+'  Finish ★   Top 3 ★★   Win ★★★':description(i);
   if(northern[i])for(const id of ['trackInfo','description']){
    const btn=make('button','Route guide ›');
    btn.type='button';btn.className='browseRoute';btn.setAttribute('aria-haspopup','dialog');
@@ -131,10 +138,16 @@ export function season(api){
   api.mode()
  }
  const browse=trackBrowser(api.track,id=>{
-  if(page==='story')fill('free',id);else choose(id)
+  if(page!=='friends'&&id===RINGS)preferJourney=true;
+  if(page==='story')fill('free',id);else choose(id);
+  if(page==='free'&&id===RINGS&&$('pit').hidden)open(false)
  });
  for(const id of ['mapName','mapsSolo','mapsFriends'])$(id).onclick=browse;
- $('format').onchange=e=>choose(+e.target.value);
+ $('format').onchange=e=>{
+  const value=e.target.value;
+  if(page==='free'&&ringsFormat(api.track()))preferJourney=value==='journey';
+  choose(value==='journey'?RINGS:+value)
+ };
  $('lapChoice').onchange=e=>{if(expeditions[api.track()])save('aussieLaps',e.target.value);else if(api.track()===EIGHT)save('eightLaps',e.target.value);else if(api.track()===SANTA)save('santaLaps',e.target.value);else if(api.track()===RINGS)save('ringsLaps',e.target.value);else if(sprint(api.track()))save('cityLaps',e.target.value);else if(extended(api.track()))save('longLaps',e.target.value)};
  $('circuit').onchange=e=>choose(+e.target.value);
  for(const [id,delta] of [['prev',-1],['next',1]])$(id).onclick=()=>choose(adjacentTrack(api.track(),delta));
@@ -213,8 +226,10 @@ export function season(api){
  routes.set('nc500',NORTH);routes.set('waw',routes.get('wild-atlantic-way'));
  routes.set('poznań',routes.get('poznan'));
  routes.set('route66',13);routes.set('cape',22);routes.set('arctic-ice-road',14);
+ routes.set('lotr',RINGS);
  choose(routes.get(link)??0);pitch();
  const section=query.get('garage');
  if(!location.hash&&['vehicles','drivers','style','rewards'].includes(section))open(true,null,section);
- return {close,garage,setName,rankings:()=>pageRank('career'),showPrize:p=>open(true,p),sync:()=>choose(api.track()),host:()=>{close();fill('friends')},get rivals(){return +opponents.value},get story(){return page==='story'},get count(){return +$('lapChoice').value}}
+ if(!location.hash&&!section&&link==='lotr')open(false);
+ return {close,garage,setName,get fullJourney(){return page==='free'&&api.track()===RINGS&&$('format').value==='journey'},rankings:()=>pageRank('career'),showPrize:p=>open(true,p),sync:()=>choose(api.track()),host:()=>{close();fill('friends')},get rivals(){return +opponents.value},get story(){return page==='story'},get count(){return +$('lapChoice').value}}
 }

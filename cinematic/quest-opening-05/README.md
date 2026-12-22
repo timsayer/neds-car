@@ -1,4 +1,18 @@
-# Ned’s Car · Preview 05 · Hobbiton to Rivendell
+# Ned’s Car · Hobbiton to Home
+
+[Play the full race](https://timsayer.github.io/neds-car/quest-opening-05/race.html) or [open Solo with the race selected](https://timsayer.github.io/neds-car/?track=lotr). In the game, select **Solo → Maps → Family Race → Lord of the Rings → Full race**. Start at Hobbiton and finish at Home for all 39 stages. The default grid has eight rivals. The route takes about ten minutes on Beginner.
+
+The full race uses the current garage design. Driving the entire course earns one solo lap towards vehicle unlocks. Short sections, spectating and test mode earn no laps. Race Friends still uses the loop and one-way formats with the existing room protocol.
+
+## Release and checks
+
+Run `npm ci`, `npm test` and `node tools/garage-check.js` here. Vite generates both the standalone preview and the race entry. For a game-only release, copy `dist/race.html` and any new hashed assets to `docs/quest-opening-05/`. Keep existing assets, previews and credits. Serve `docs/` locally, then run `python tools/menu.py` with `GAME_URL` pointing to that server. Set `CHROMIUM_PATH` if using an installed Chromium with Playwright. Set `MENU_PICTURES` to an existing output folder to capture the screens.
+
+The [audit and race measurements](../../design/lotr/task4-audit.md) cover the approved preview. Integration checks used touch emulation and a complete eight-rival spectator run in 10:03.35. Physical handset performance remains unmeasured.
+
+## Earlier preview notes
+
+### Preview 05 · Hobbiton to Rivendell
 
 [Full preview](https://timsayer.github.io/neds-car/quest-opening-05/) · [Start in Bree](https://timsayer.github.io/neds-car/quest-opening-05/?stage=6&finish=10) · [Start after Bree](https://timsayer.github.io/neds-car/quest-opening-05/?stage=7&finish=10) · [Preview 04](https://timsayer.github.io/neds-car/quest-opening-04/) · [Storyboard](../../design/lotr/master-storyboard.md)
 

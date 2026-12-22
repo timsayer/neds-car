@@ -207,3 +207,8 @@
  #mapList[data-section=road] button{gap:.58em}
  #mapList[data-section=road] small{margin-top:.17em}
 }
+
+/* The full course has its own stage, rival and difficulty selectors. */
+#single[data-journey] :is(.modes,.rules,#hint,#opponents),
+#single[data-journey]>.choices{display:none!important}
+#single[data-journey] #description{line-height:1.45}
