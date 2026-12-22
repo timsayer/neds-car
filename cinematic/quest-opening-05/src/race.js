@@ -93,7 +93,8 @@ export function cornerLoad(c,mode){
  if(wet||hall(c.s)>.35)return 0
  const k=.55*f.k+.45*frame(c.s+Math.min(5,Math.max(0,c.speed)*.18)).k
  // The highest edge is on the right when bank is positive.
- const load=k*c.speed*c.speed*[.22,.30,.34,.38][mode]*(f.seg.id===1?1.5:1)
+ const factor=f.seg.id===1?1.5:f.seg.id>=36?1.38:1
+ const load=k*c.speed*c.speed*[.22,.30,.34,.38][mode]*factor
  return -clamp(load+Math.sin(f.bank)*4.5,-[6.6,7.5,8.4,9.1][mode],[6.6,7.5,8.4,9.1][mode])
 }
 function steeringGain(f){

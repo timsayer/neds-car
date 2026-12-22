@@ -1,14 +1,14 @@
 // All distances use the race station, including on stacked roads.
 // side is the exposed verge (+1 right), 0 is a two-sided aperture.
-import {stages,rocks,clamp,ease,mix} from './route.js'
+import {stages,rocks,clamp,ease,mix,frame} from './route.js'
 import {door,limit} from './opening.js'
 function section(id,key,label,side,from,to,edge,hold,back=0){
  const g=stages[id-1]
  return {id,key,label,side,from:g.start+from*g.len,to:g.start+to*g.len,edge,hold,back}
 }
 export const hazards=[
- section(1,'pond','Duck pond',1,268/979,342/979,4.12,1.85,6),
- {...section(1,'door','Doorway',0,0,0,2.08,.68),from:door-17,to:door-13},
+ section(1,'pond','Duck pond',1,268/979,342/979,4.12,1.93,6),
+ {...section(1,'door','Doorway',0,0,0,2.08,.80),from:door-17,to:door-13},
  section(2,'rider','Rider on left',-1,.185,.258,4.32,1.1),
  section(3,'root','Willow roots',1,.523,.566,4.12,1.25),
  section(11,'snow','Snowdrift',-1,.609,.658,4.08,.9),
@@ -23,8 +23,8 @@ export const hazards=[
  ...[[.214,-1],[.328,1],[.425,-1]].map(([u,k],i)=>({
    ...section(28,'horse'+i,'Mounted guard',k,u-.006,u+.006,6.18,.7),outer:10.84
  })),
- section(31,'web','Web',1,.527,.567,4.05,2.04,10),
- section(33,'rim','Crater edge',-1,.606,.654,5.62,4.22,9)
+ section(31,'web','Web',1,.527,.567,4.05,2.23,10),
+ section(33,'rim','Crater edge',-1,.606,.654,5.62,4.43,9)
 ]
 const byStage=Array.from({length:40},(_,i)=>hazards.filter(h=>h.id===i))
 export const stageHazards=id=>byStage[id]
@@ -41,11 +41,16 @@ export function guidance(c,id,mode,target,traffic){
  // in tunnels and on blind bends. Hold a chosen line through the obstacle.
  if(!byStage[id].length)return target
  const skill=c.skill??1,obscured=(id===31||id===12?5:0)+(traffic?8:0)
- const range=clamp(7+c.speed*(.18+skill*1.42)-obscured,9,64)
+ // Read the same approach paint, with finite reaction time. A kart
+ // tussling for position has less time to change the line it has chosen.
+ const bend=Math.min(1,Math.abs(frame(c.s).k)*25)
+ const reaction=c.id?(.12+.27*(1-skill)+.14*bend+.09*traffic):0
+ const range=clamp(7+c.speed*(.18+skill*1.42-reaction)-obscured,4.2,64)
  const h=upcoming(c,id,range)
  if(!h||h.outer&&c.x*h.side>h.outer+.3)return target
  const d=h.from-c.s,turn=ease(range,range*.31,d)
- const clearance=h.R?3.55:h.side===0?0:1.05
+ const margin=1.05+(1-skill)*(.9+.55*traffic+.52*bend)
+ const clearance=h.R?3.55:h.side===0?0:margin
  const line=h.side===0?0:h.R?-h.side*clearance:h.side*clamp(h.side*target,-3.65,clearance+(1-skill)*1.4)
  return mix(target,line,turn)
 }

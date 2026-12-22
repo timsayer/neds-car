@@ -152,7 +152,7 @@ export function battlefield(c){
 // Individual, unarmed climbers on the masonry. One body and two alternating
 // diagonals of limbs are shared across the pack, independent of its size.
 export function swarm(c,small=false){
- const count=small?52:117
+ const count=small?70:160
  const body=batch(c,count,p=>{
   ball(p,0x635345,0,.13,.11,.41,.37,.65,7)
   ball(p,0x787a54,0,.17,.62,.316,.31,.327,8)
@@ -191,7 +191,7 @@ export function swarm(c,small=false){
    const f=at(c.g,u+z/c.g.len,k*x,wall?level:.24)
    o.position.set(f.x,f.y,f.z)
    o.rotation.set(wall?(i%2?-PI/2:PI/2):.07, f.yaw+(wall?-k*PI/2:PI+.445*sin(phase+t)),wall?.18*sin(t*3+phase):.11,'YXZ')
-   o.scale.setScalar(.88+.19*sin(i*7))
+   o.scale.setScalar(1.12+.24*sin(i*7))
    put(body,o,n)
    for(let j=0;j<2;j++){
     const step=(j?1:-1)*sin(t*13.7+phase)
