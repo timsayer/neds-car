@@ -67,10 +67,10 @@ export function courtOfRohan(c){
   light.material.opacity=.85*windowed(v,.41,.453,.042)
   king.pose('Torso',.87*(1-change)-.05*change)
   king.pose('Head',.4-.61*change,.19*sin(t))
-  king.pose('UpperArmR',-1.89*change,0,-.47*change)
+  king.pose('UpperArmR',-1.89*change,0,.41*change)
   king.body.scale.y=3.29+.87*change
   hair.color.lerpColors(old,young,change)
-  niece.pose('UpperArmL',-.36-.85*change,0,.46)
+  niece.pose('UpperArmL',-.36-.85*change,0,-.34)
   nephew.pose('ForearmR',-.3-.96*change)
   whisper.pose('Torso',.57-.81*expel)
   whisper.pose('UpperArmR',-1.22*expel)

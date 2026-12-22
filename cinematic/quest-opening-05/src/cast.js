@@ -91,8 +91,8 @@ export function cast(ctx){
    pose('Head',.08*cos(b*.75),.21*sin(b*.53),-.04*d)
    for(const a of sides){
     const lr=a>0?'L':'R',v=sin((running?9:5.8)*t+phase)*a
-    pose('UpperArm'+lr,running?v*.74:bounce?-.75:-.12,0,a*(wave&&a<0?1.87+.28*sin(b*1.46):bounce?1+.59*v:.14+.06*v))
-    pose('Forearm'+lr,wave&&a<0?-.68:running?-.93:-.34,0,a*(wave?.27:.08))
+    pose('UpperArm'+lr,running?v*.74:bounce?-.75:-.12,0,a*(wave&&a<0?-1.91-.28*sin(b*1.46):bounce?1+.59*v:.14+.06*v))
+    pose('Forearm'+lr,wave&&a<0?-.68:running?-.93:-.34,0,a*(wave&&a<0?-.85:.08))
     pose('Thigh'+lr,running?-.67*v:bounce?-.36*v:0)
     pose('Shin'+lr,running?.68*Math.max(0,v):bounce?.31*Math.max(0,v):0)
    }

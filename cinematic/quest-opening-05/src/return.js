@@ -70,9 +70,9 @@ export function court(c){
  const bride=person('lady',.783,10.65,'wave',3.91,1.83,-1.14)
  anim.push((v,t)=>{
   bride.pose('Head',.21-.3*ease(.69,.762,v),.54*ease(.691,.771,v))
-  bride.pose('UpperArmL',-.69-.18*sin(t*2),0,.29)
-  bride.pose('UpperArmR',-.27,0,-.54)
-  bride.pose('ForearmR',-.65,0,-.22)
+  bride.pose('UpperArmL',-.49-.18*sin(t*2),0,-.24)
+  bride.pose('UpperArmR',-.19,0,.41)
+  bride.pose('ForearmR',-.65,0,.19)
  })
  foot(c,38,i=>{
   const f=at(c.g,.696+.0089*i,-10.5,.01)
@@ -117,8 +117,8 @@ export function sendoff(c,boat){
  const {person}=c
  function wave(role,phase){
   c.anim.push((v,t)=>{
-   role.pose('UpperArmR',-.43,0,-1.4-.14*sin(t*3+phase))
-   role.pose('ForearmR',-.07,0,-1.12-.46*sin(t*4+phase))
+   role.pose('UpperArmR',-.31,0,1.91+.15*sin(t*3+phase))
+   role.pose('ForearmR',-.15,0,1.02+.52*sin(t*4+phase))
   })
  }
  for(let [i,who] of ['host','bearer','wizard'].entries()){
