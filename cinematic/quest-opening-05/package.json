@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "node tools/verify.js && node tools/impact.js && node tools/flight.js && node tools/reach.js && node tools/framing.js && node tools/finale.js && vite build",
+    "test": "node tools/verify.js && node tools/impact.js && node tools/flight.js && node tools/reach.js && node tools/framing.js && node tools/finale.js && node tools/competitive.js && vite build",
     "preview": "vite preview"
   },
   "keywords": [],

@@ -52,7 +52,7 @@ function startLights(){
  }
 }
 
-function setMode(n){mode=n;document.body.dataset.mode=Math.min(2,n);for(const el of document.querySelectorAll('[data-level]'))el.setAttribute('aria-pressed',String(Number(el.dataset.level)===n));$('hint').textContent=['Tilt or arrows · Automatic road-following','Tilt or arrows · Auto drive with brake','Tilt or arrows · Manual acceleration and braking','Manual pedals · Faster pace and less steering assistance'][n]}
+function setMode(n){mode=n;document.body.dataset.mode=Math.min(2,n);for(const el of document.querySelectorAll('[data-level]'))el.setAttribute('aria-pressed',String(Number(el.dataset.level)===n));$('hint').textContent=['Tilt or arrows · Automatic acceleration · steer bends','Tilt or arrows · Auto drive with brake','Tilt or arrows · Manual acceleration and braking','Manual pedals · Faster pace and less steering assistance'][n]}
 async function tilt(){if(tiltOn){motion.stop();tiltOn=false;$('motion').textContent='Enable tilt steering';return;}tiltOn=await motion.start();$('motion').textContent=tiltOn?'Disable tilt steering':'Tilt unavailable';$('notice').textContent=tiltOn?'Hold phone comfortably to calibrate':'Use arrow buttons if tilt is unavailable';$('notice').hidden=false;setTimeout(()=>$('notice').hidden=true,2800)}
 for(const el of document.querySelectorAll('[data-level]'))el.onclick=()=>setMode(+el.dataset.level);
 $('camera').onclick=changeCamera;$('sound').onclick=()=>{muted=!muted;audio.mute(muted);river.mute(muted);ambience.mute(muted);$('sound-use').setAttribute('href',muted?'#muteIcon':'#soundIcon')};
@@ -178,7 +178,8 @@ function changeCamera(){camMode=(camMode+1)%3;if(ready)update(0)}
 function restart(spectator=watch){
  watch=spectator;select();elapsed=acc=splash=0;beat='';countdown=3
  document.body.classList.toggle('watch',watch)
- cars=grid(first,rivals);q=cars[0]
+ const seed=params.has('seed')?Number(params.get('seed'))>>>0:testing?1:Math.floor(Math.random()*4294967296)
+ cars=grid(first,rivals,seed);q=cars[0]
  while(fleet.length<cars.length)fleet.push(vehicle(fleet.length))
  world.reset();ambience.reset(first);setState('drive');update(0)
 }
@@ -403,7 +404,7 @@ loadWorld().then(()=>{
     if(q.air)passed.push(id)
     frames++
    }
-   return {state,mode,elapsed:elapsed.toFixed(3),times,offScreen:lateral.slice(0,10),highWater,jumps:[...new Set(passed)],frames,rocks:q.hits,rails:q.rail}
+   return {state,mode,elapsed:elapsed.toFixed(3),times,offScreen:lateral.slice(0,10),highWater,jumps:[...new Set(passed)],frames,rocks:q.hits,rails:q.rail,edgeTime:q.edgeTime,seed:q.seed}
   },
   standings:()=>order(cars).map(({id,x,s,speed,done})=>({id,x,s,speed,done})),forceMode:setMode,
   init:restart,

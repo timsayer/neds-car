@@ -17,20 +17,20 @@ function room(c,d){
  const edge=dining(c.s)&&d*tableSide(c)<0?-clearanceX:limit(c.s)
  return Math.max(0,edge-d*c.x)
 }
-export function resolve(a,b){
+export function resolve(a,b,forceLongitudinal=false){
  const hit=overlap(a,b)
  if(!hit)return false
  const sign=Math.sign(b.x-a.x)||Math.sign(b.prevX-a.prevX)||Math.sign(b.id-a.id)
  const left=room(a,-sign),right=room(b,sign)
  const fresh=a.bump<=0&&b.bump<=0
  const side=hit.side+.002
- if(hit.side<hit.nose&&left+right>=side&&hall(a.s)<.95&&hall(b.s)<.95){
+ if(!forceLongitudinal&&hit.side<hit.nose&&left+right>=side&&hall(a.s)<.95&&hall(b.s)<.95){
   const move=clamp(side*.5,side-right,left)
   a.x-=sign*move;b.x+=sign*(side-move)
   const closing=Math.max(0,(a.side-b.side)*sign)
-  const shove=closing*.81+(fresh?5.75:0)
+  const shove=fresh?Math.min(5.4,closing*.56):0
   if(fresh){
-   const force=clamp(4.3+.44*closing,4.3,9)
+   const force=clamp(.48*closing,0,4.8)
    a.recoil=-sign*force;b.recoil=sign*force
   }
   a.side-=sign*shove;b.side+=sign*shove
