@@ -1,3 +1,4 @@
+import {courseURL} from './scenery.js'
 import {duel} from './duel.js'
 import {clamp} from './route.js'
 
@@ -14,7 +15,7 @@ export function combatSound(ctx,bus){
  }
  function preload(){
   if(loading)return
-  loading=fetch('actors/combat-v2.mp3').then(r=>{
+  loading=fetch(courseURL('actors/combat-v2.mp3')).then(r=>{
    if(!r.ok)throw Error('Missing combat audio')
    return r.arrayBuffer()
   }).then(b=>ctx.decodeAudioData(b)).then(b=>buffer=b).catch(()=>{loading=null})

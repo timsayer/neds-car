@@ -51,43 +51,39 @@ export function season(api){
   if(api.track()===EIGHT)save('eightRivals',eightCount=opponents.value);
   else save('opponents',+(regularCount=opponents.value))
  };
- // Only the solo picker offers the continuous race. A map ID sent to
- // Race Friends always refers to one of the original two layouts.
- let preferJourney=true;
  function choose(i){
-  if(!ringsFormat(i))preferJourney=true;
-  const full=page==='free'&&i===RINGS&&preferJourney;
-  $('single').toggleAttribute('data-journey',full);
+  if(page!=='friends'&&i===RINGS_JOURNEY)i=RINGS;
   const laps=$('lapChoice'),journey=journeys[i],trip=expeditions[i],before=expeditions[api.track()];
-  if(!laps.disabled&&!ringsFormat(api.track())&&!before&&!extended(api.track())&&!sprint(api.track())&&![EIGHT,SANTA].includes(api.track()))savedLaps=laps.value;
+  if(!laps.disabled&&!(ringsFormat(api.track())&&page==='friends')&&!before&&!extended(api.track())&&!sprint(api.track())&&![EIGHT,SANTA].includes(api.track()))savedLaps=laps.value;
   const format=$('format');
-  $('formatChoice').hidden=!trip&&!ringsFormat(i);
+  // The race server still hosts the two original shared layouts.
+  const roomRoute=ringsFormat(i)&&page==='friends';
+  $('formatChoice').hidden=!trip&&!roomRoute;
   if(trip){
    format.replaceChildren();
    option(format,'Loop · 5 min · Back to '+trip.from,trip.base);
    option(format,'One way · 3½ min · To '+trip.to,trip.base+3);
    format.value=i
-  }else if(ringsFormat(i)){
+  }else if(roomRoute){
    format.replaceChildren();
-   if(page==='free')option(format,'Full race · 39 stages','journey');
    option(format,'Loop · Back to the Shire',RINGS);
    option(format,'One way · To Mount Doom',RINGS_JOURNEY);
-   format.value=full?'journey':i
+   format.value=i
   }
-  laps.value=journey?'1':page==='story'?'3':trip?local('aussieLaps','1'):i===EIGHT?local('eightLaps','10'):i===SANTA?local('santaLaps','1'):i===RINGS?local('ringsLaps','1'):sprint(i)?local('cityLaps','3'):extended(i)?local('longLaps','1'):savedLaps;
+  laps.value=journey?'1':page==='story'?'3':trip?local('aussieLaps','1'):i===EIGHT?local('eightLaps','10'):i===SANTA?local('santaLaps','1'):i===RINGS&&page==='friends'?local('ringsLaps','1'):sprint(i)?local('cityLaps','3'):extended(i)?local('longLaps','1'):savedLaps;
   laps.disabled=!!journey||page==='story';
   laps.options[0].textContent=journey?'One way':'1 lap';
   $('practice').textContent=journey?'Practice':'Practice ∞';
   opponents.value=i===EIGHT?eightCount:regularCount;
   opponents.hidden=i===SANTA;
-  $('drive').textContent=full?'Set up race ›':i===SANTA?'Race Santa':page==='story'?'Race for stars':'Race computer';
+  $('drive').textContent=i===SANTA?'Race Santa':page==='story'?'Race for stars':'Race computer';
   api.choose(i);
   const map=listing(i);
   $('circuit').value=map.id;
   $('trackInfo').textContent=description(i);
   $('mapBadge').textContent='MAPS · '+map.category.label.toUpperCase()+' · '+map.number+' / '+trackOrder.length;
   $('mapLabel').textContent=courses[i].name;
-  $('description').textContent=full?'Hobbiton to Home · About 10 min · Up to 8 rivals':page==='story'?legends[i]+'  Finish ★   Top 3 ★★   Win ★★★':description(i);
+  $('description').textContent=i===RINGS&&page==='free'?'Hobbiton to Home · 39 stages · About 10 min per lap':page==='story'?legends[i]+'  Finish ★   Top 3 ★★   Win ★★★':description(i);
   if(northern[i])for(const id of ['trackInfo','description']){
    const btn=make('button','Route guide ›');
    btn.type='button';btn.className='browseRoute';btn.setAttribute('aria-haspopup','dialog');
@@ -138,17 +134,11 @@ export function season(api){
   api.mode()
  }
  const browse=trackBrowser(api.track,id=>{
-  if(page!=='friends'&&id===RINGS)preferJourney=true;
-  if(page==='story')fill('free',id);else choose(id);
-  if(page==='free'&&id===RINGS&&$('pit').hidden)open(false)
+  if(page==='story')fill('free',id);else choose(id)
  });
  for(const id of ['mapName','mapsSolo','mapsFriends'])$(id).onclick=browse;
- $('format').onchange=e=>{
-  const value=e.target.value;
-  if(page==='free'&&ringsFormat(api.track()))preferJourney=value==='journey';
-  choose(value==='journey'?RINGS:+value)
- };
- $('lapChoice').onchange=e=>{if(expeditions[api.track()])save('aussieLaps',e.target.value);else if(api.track()===EIGHT)save('eightLaps',e.target.value);else if(api.track()===SANTA)save('santaLaps',e.target.value);else if(api.track()===RINGS)save('ringsLaps',e.target.value);else if(sprint(api.track()))save('cityLaps',e.target.value);else if(extended(api.track()))save('longLaps',e.target.value)};
+ $('format').onchange=e=>choose(+e.target.value);
+ $('lapChoice').onchange=e=>{if(expeditions[api.track()])save('aussieLaps',e.target.value);else if(api.track()===EIGHT)save('eightLaps',e.target.value);else if(api.track()===SANTA)save('santaLaps',e.target.value);else if(api.track()===RINGS&&page==='friends')save('ringsLaps',e.target.value);else if(sprint(api.track()))save('cityLaps',e.target.value);else if(extended(api.track()))save('longLaps',e.target.value)};
  $('circuit').onchange=e=>choose(+e.target.value);
  for(const [id,delta] of [['prev',-1],['next',1]])$(id).onclick=()=>choose(adjacentTrack(api.track(),delta));
  $('padsToggle').onclick=e=>{
@@ -231,5 +221,5 @@ export function season(api){
  const section=query.get('garage');
  if(!location.hash&&['vehicles','drivers','style','rewards'].includes(section))open(true,null,section);
  if(!location.hash&&!section&&link==='lotr')open(false);
- return {close,garage,setName,get fullJourney(){return page==='free'&&api.track()===RINGS&&$('format').value==='journey'},rankings:()=>pageRank('career'),showPrize:p=>open(true,p),sync:()=>choose(api.track()),host:()=>{close();fill('friends')},get rivals(){return +opponents.value},get story(){return page==='story'},get count(){return +$('lapChoice').value}}
+ return {close,garage,setName,rankings:()=>pageRank('career'),showPrize:p=>open(true,p),sync:()=>choose(api.track()),host:()=>{close();fill('friends')},get rivals(){return +opponents.value},get story(){return page==='story'},get count(){return +$('lapChoice').value}}
 }

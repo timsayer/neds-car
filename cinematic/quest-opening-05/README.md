@@ -1,14 +1,16 @@
 # Ned’s Car · Hobbiton to Home
 
-[Play the full race](https://timsayer.github.io/neds-car/quest-opening-05/race.html) or [open Solo with the race selected](https://timsayer.github.io/neds-car/?track=lotr). In the game, select **Solo → Maps → Family Race → Lord of the Rings → Full race**. Start at Hobbiton and finish at Home for all 39 stages. The default grid has eight rivals. The route takes about ten minutes on Beginner.
+[Open map 47 in Ned’s Car](https://timsayer.github.io/neds-car/?track=lotr) or choose **Solo → Maps → Family Race → Lord of the Rings**. Select difficulty, laps, boosts and opponents on Quick race. **Race computer** starts the countdown in the game. A single lap covers all 39 stages and takes about ten minutes on Beginner. Choosing more laps repeats the whole route.
 
-The full race uses the current garage design. Driving the entire course earns one solo lap towards vehicle unlocks. Short sections, spectating and test mode earn no laps. Race Friends still uses the loop and one-way formats with the existing room protocol.
+**Time trial** starts timing at the line. **Practice** is untimed and repeats until you exit. Both run without opponents. Beginner accelerates automatically, Intermediate uses pedals with steering assistance and Advanced includes reverse. The main game owns the kart, tilt input, pause menu, lap times, finish, records and garage progress.
+
+Race Friends still runs the two layouts supported by the multiplayer server. The [separate stage selector](https://timsayer.github.io/neds-car/quest-opening-05/race.html) remains available for individual scenes and spectator runs.
 
 ## Release and checks
 
-Run `npm ci`, `npm test` and `node tools/garage-check.js` here. Vite generates both the standalone preview and the race entry. For a game-only release, copy `dist/race.html` and any new hashed assets to `docs/quest-opening-05/`. Keep existing assets, previews and credits. Serve `docs/` locally, then run `python tools/menu.py` with `GAME_URL` pointing to that server. Set `CHROMIUM_PATH` if using an installed Chromium with Playwright. Set `MENU_PICTURES` to an existing output folder to capture the screens.
+Run `npm ci`, `npm test`, `node tools/garage-check.js` and `npm run test:map` here. The map build shares the standalone scenery and produces `dist-map/assets/map47.js`. Copy it and any new hashed assets into `docs/quest-opening-05/assets/`. Keep existing previews and credits. Bump the import URL in `docs/game.js` and its cache version in `docs/index.html` when releasing changes.
 
-The [audit and race measurements](../../design/lotr/task4-audit.md) cover the approved preview. Integration checks used touch emulation and a complete eight-rival spectator run in 10:03.35. Physical handset performance remains unmeasured.
+Serve `docs/` locally and run `python tools/menu.py` with `GAME_URL` pointing at the server. Set `CHROMIUM_PATH` for an installed Chromium and `MENU_PICTURES` to an existing directory for screenshots. These are emulated touch tests. The [stage audit](../../design/lotr/task4-audit.md) covers the earlier preview.
 
 ## Earlier preview notes
 

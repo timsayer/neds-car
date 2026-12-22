@@ -18,6 +18,9 @@ export function grid(start,count,seed=1){
   const row=(i-1)>>1,side=i%2?1:-1
   cars.push(spawn(i,start+4.75-4.77*row+(side<0?-.39:0),side*(row%2?3.69:2.92)))
  }
+ // A ninth opponent takes the free centre slot on the front row.
+ // A fifth two-wide row would start outside the reversing allowance.
+ if(count===9)cars[9]=spawn(9,start+4.56,0)
  for(const c of cars){
   c.seed=seed>>>0
   c.skill=c.id?.36+.61*(.5+.5*Math.sin(c.seed*7.164+c.id*2.7)):1
@@ -79,7 +82,7 @@ const pace=(s,mode)=>{
  return speed
 }
 // Pace variation changes the accelerator command on open road only.
-const speeds=[1,1.014,1.007,1.012,.998,1.009,.991,.996,.985]
+const speeds=[1,1.014,1.007,1.012,.998,1.009,.991,.996,.985,1.002]
 function effort(c){
  if(!c.id)return 1
  const wave=.065*Math.sin(c.s*.015+c.id*1.84)+.03*Math.cos(c.s*.044+c.id)
@@ -168,8 +171,9 @@ function advance(c,input,mode,t,start,finish,cars){
  // speed matching or catch-up bonus. A setback can cost a place.
  const open=id>10&&(id<12||id>14)&&id!==33&&id!==34?1-storyWeight(s):0
  const roadSpeed=pace(s+8,mode)*(1+.083*open)
- const cruise=roadSpeed*(id===14?mix([.999,1.15,1.32,1.47][mode],1+.045*mode,windowed(f.u,.156,.755,.084)):[.999,1.15,1.32,1.47][mode])*mix(clamp(input.throttle??1),1,storyWeight(s))
- const pull=input.brake?-25:input.reverse?(c.speed>0?-24:-12):input.gas||mode<2?clamp((cruise-c.speed)*2,-17,16):-5.2
+ const power=c.boost>0&&!wet?1+.23*(1-storyWeight(s)):1
+ const cruise=power*roadSpeed*(id===14?mix([.999,1.15,1.32,1.47][mode],1+.045*mode,windowed(f.u,.156,.755,.084)):[.999,1.15,1.32,1.47][mode])*mix(clamp(input.throttle??1),1,storyWeight(s))
+ const pull=input.brake?-25:input.reverse?(c.speed>0?-24:-12):input.gas||(!c.manual&&mode<2)?clamp((cruise-c.speed)*2,-17,16):-5.2
  const jump=kind==='jump'&&s>b-39&&s<=b+11
  const floor=jump?clamp((s-b+39)/28)*25:wet?16:input.reverse?-8:0
  const drag=spray(id,f.u)?3:0

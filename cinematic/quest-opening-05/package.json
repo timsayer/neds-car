@@ -4,6 +4,8 @@
   "description": "A continuous 39-stage cinematic race",
   "scripts": {
     "dev": "vite",
+    "build:map": "vite build --mode map",
+    "test:map": "node tools/map-rules.js && vite build --mode map",
     "build": "vite build",
     "test": "node tools/verify.js && node tools/impact.js && node tools/flight.js && node tools/reach.js && node tools/framing.js && node tools/finale.js && node tools/competitive.js && vite build",
     "preview": "vite preview"

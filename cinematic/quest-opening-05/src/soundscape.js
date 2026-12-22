@@ -66,10 +66,10 @@ export function score(){
  let combat,ctx,mixBus,noise,tremor,bed,wind,current=-1,on=false,muted=false,last=-1
  const triggered=new Set()
  function gain(){if(!on||muted)combat?.stop();if(ctx)mixBus.gain.setTargetAtTime(on&&!muted?.88:0,ctx.currentTime,.035)}
- function init(){
+ function init(shared){
   if(!window.AudioContext)return
   if(ctx){ctx.resume();return}
-  ctx=new AudioContext();mixBus=ctx.createGain();mixBus.connect(ctx.destination);gain();combat=combatSound(ctx,mixBus)
+  ctx=shared||new AudioContext();mixBus=ctx.createGain();mixBus.connect(ctx.destination);gain();combat=combatSound(ctx,mixBus)
   noise=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate)
   const channel=noise.getChannelData(0)
   for(let j=0;j<channel.length;j++)channel[j]=rand(-1,1)

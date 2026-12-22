@@ -56,7 +56,7 @@ import {board,fastest,record} from './records.js';
 import {paddock} from './rivals.js';
 import {results} from './results.js';
 import {LONDON_LAYOUT} from './capitals.js';
-import {ringsFormat,RINGS_LAYOUT} from './rings.js';
+import {RINGS,ringsFormat,RINGS_LAYOUT} from './rings.js';
 import {ringsWorld} from './ringsworld.js';
 const $=id=>document.getElementById(id);
 const mobile=navigator.maxTouchPoints>0||matchMedia('(pointer: coarse)').matches;
@@ -117,7 +117,7 @@ function mode(n){
 document.querySelectorAll('[data-level]').forEach(el=>el.onclick=()=>mode(+el.dataset.level));
 let state='home',q=fresh(),last=performance.now(),nowTime=0,dirty=true,startTime=0,ready=false,pausedPortrait=false,noticeTimeout,actual=0;
 const keys=new Set(),touch=new Map();
-let run=null,eventType='race',drawRivals,previousBest,shownPlace,count=0;
+let journey=null,run=null,eventType='race',drawRivals,previousBest,shownPlace,count=0;
 const road=roadbook(),profile=terrainDisplay(),mini=circuitMap(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const screens=results({prizeLabel:r=>menu.garage.finishLabel(r),prizeOpen:p=>{goHome();menu.showPrize(p)},getRun:()=>run,config:()=>({type:eventType,night,level,track,count:run?.count||menu.count}),
  retry:()=>{if(run?.online){goHome();net.open()}else{initAudio();begin()}},home:goHome,share:r=>net.share(r)});
@@ -146,8 +146,9 @@ const net=friends({
 function initAudio(){audioMix.init()}
 function audio(){
  const coasting=state==='coast';
+ if(journey)journey.sound(state==='drive'&&!document.hidden&&!portrait(),enabled);
  const volume=coasting?clamp(CELEBRATION+1-run.sceneTime):1;
- audioMix.update((state==='drive'||state==='ready'||coasting)&&!portrait()&&!document.hidden,q,night,run?.field,volume)
+ audioMix.update((state==='drive'||state==='ready'||coasting)&&!portrait()&&!document.hidden,q,night,run?.field,journey?volume*.31:volume)
 }
 function fx(...args){audioMix.fx(...args)}
 function tell(message,ms=1400){
@@ -169,6 +170,7 @@ function adjustResolution(dt){
  if(next!==quality){quality=next;size()}
 }
 function size(){
+ if(journey){r.resize(1,1);journey.resize();dirty=true;return}
  const budget=r.hardware?(night?1660000:2350000):state==='home'?2650000:650000;
  const full=Math.min(r.hardware?Math.max(1,devicePixelRatio):state==='home'?2:1.15,Math.sqrt(budget/innerWidth/innerHeight));
  const pixel=Math.min(full,Math.max(1,full*.866**quality));
@@ -205,6 +207,12 @@ function webCue(q){
  if(alertBadge.hidden)alertBadge.hidden=false
 }
 function render(dt){
+ if(journey&&run?.course){
+  dirty=false;
+  try{journey.draw(run,dt,{state,view,rear:lookBack,reduced:reduce.matches,count:state==='ready'?count:0})}
+  catch(error){mapError(error)}
+  return
+ }
  let home=state==='home',ceremony=state==='coast'||state==='finish',
   cockpit=!lookBack&&first&&!home&&(!ceremony||run.sceneTime<.24);
  // Show the parked kart beyond the scenery at the start. Race positions stay unchanged.
@@ -462,7 +470,8 @@ function begin(){
  reset();q.level=level;run=startRun(q,eventType,level,night,items,Math.random()*Math.PI*2,menu.count,story?4:menu.rivals);
  run.track=track;run.story=story;menu.close();
  if(!story&&!isClassic(track))guestGrid(run,driver.design);
- if(eventType==='race')drawRivals??=paddock(scene);
+ if(journey)journey.reset(run,driver.design,boosts);
+ else if(eventType==='race')drawRivals??=paddock(scene);
  mini.setup(run);
  document.body.dataset.event=eventType;
  $('timing').hidden=eventType==='practice';$('position').hidden=eventType!=='race';
@@ -470,6 +479,8 @@ function begin(){
  updateLap();updateTimes();countdown();
 }
 function goHome(){
+ if(journey){journey.dispose();journey=null}
+ document.body.classList.remove('boost');
  if(run?.online)net.stop();
  $('finish').hidden=true;
  tilt.stop();document.body.classList.toggle('noSensor',!useTilt);
@@ -483,16 +494,35 @@ function countdown(){
 }
 async function launch(type='race'){
  if(state!=='home'||$('drive').disabled)return;
- if(type==='race'&&menu.fullJourney){
-  // Keep just one active renderer on phones. On Back, reload the garage
-  // so its previous in-memory copy cannot undo new solo progress.
-  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()},{once:true});
-  location.assign('./quest-opening-05/race.html?v=31');
-  return
- }
  eventType=type;initAudio();$('drive').disabled=true;
- if(useTilt)useTilt=await tilt.start();
- $('drive').disabled=false;begin();
+ const load=track===RINGS;
+ if(load){
+  $('loading').textContent='Loading Hobbiton…';
+  $('loading').hidden=false;
+  $('home').inert=true;
+ }
+ try{
+  if(useTilt)useTilt=await tilt.start();
+  if(load){
+   const {loadMap}=await import('./quest-opening-05/assets/map47.js?v=32');
+   journey=await loadMap({mobile,audio:audioMix,
+    progress:(n,total)=>{$('loading').textContent='Loading Hobbiton · '+n+' / '+total},
+    onError:mapError});
+  }
+  begin();
+  if(document.hidden)pause()
+ }catch(error){
+  if(!load)throw error;
+  mapError(error)
+ }finally{
+  if(load){$('home').inert=false;$('loading').hidden=true}
+  $('drive').disabled=false
+ }
+}
+function mapError(error){
+ console.error(error);
+ goHome();$('solo').click();
+ $('description').textContent=r.hardware?'The course could not load. Check your connection and try again.':'This map needs WebGL 2. Open the game in Chrome or Safari with 3D graphics enabled.'
 }
 function pause(){
  if(run?.online){
@@ -550,6 +580,7 @@ for(let side of ['left','right','gas','brake','reverse']){
 }
 window.addEventListener('keydown',e=>{
  let k=e.key.toLowerCase();
+ if(!$('loading').hidden)return;
  if(!$('ranking').hidden){if(k==='escape')$('closeRank').click();return}
  if(!$('pit').hidden){if(k==='escape')menu.close();return}
  if(!$('social').hidden){if(k==='escape')$('backOnline').click();return}
@@ -580,6 +611,7 @@ window.addEventListener('resize',()=>{
 screen.orientation?.addEventListener?.('change',()=>{if(useTilt&&(state==='ready'||state==='drive')){if(run?.online)tilt.reset();else countdown()}});
 function tick(time){
  let dt=clamp((time-last)*.001,0,1);last=time;
+ if(journey?.waiting){audio();requestAnimationFrame(tick);return}
  if(run?.online&&state==='pause'&&net.rolling){
   net.step(dt,0,false,false,false,true);
   if(run.done)change('drive');
@@ -611,12 +643,13 @@ function tick(time){
    if(count!==number){count=number;tell(String(count),0)}
   }else if(elapsed>1150&&(!useTilt||tilt.ready||elapsed>1900)){
    ready=tilt.ready;change('drive');dt=0;
-   const manual=level>0&&!q.dist;
+   const manual=level>0&&(!q.dist||journey&&q.dist<0);
    tell(manual?(mobile?(driver.pitch&&useTilt?'Tilt forward or press GO':'Hold GO to accelerate'):'Hold ↑ to accelerate'):count?'GO!':ready?'Tilt to steer':mobile?'Use the steering buttons':'Go!',manual?0:count?770:1360);
   }
  }
  if(state==='drive'&&!portrait()){
-  adjustResolution(dt);
+  if(journey)dt=Math.min(dt,.14);
+  if(!journey)adjustResolution(dt);
   if(ready!==tilt.ready){ready=tilt.ready;tell(ready?'Tilt steering on':'Use the steering buttons')}
   const held=[...touch.values()],l=held.includes('left')||keys.has('a')||keys.has('arrowleft'),rt=held.includes('right')||keys.has('d')||keys.has('arrowright');
   const input=l||rt?Number(rt)-Number(l):useTilt?tilt.value:0;
@@ -624,7 +657,7 @@ function tick(time){
   const power=level&&useTilt&&driver.pitch?tilt.power:0;
   const forward=held.includes('gas')||keys.has('arrowup')||keys.has('w'),slow=held.includes('brake')||keys.has('arrowdown')||keys.has('s');
   const gas=forward||(!slow&&power>0),brake=slow||(!forward&&power<0);
-  if(level&&gas&&q.dist===0)tell('',0);
+  if(level&&gas&&(q.dist===0||journey&&q.dist<0))tell('',0);
   const {hit,bump,intensity,lap,effect,crash,scare}=run.online?net.step(dt,input,gas,brake,reverse):stepRun(run,dt,input,gas,brake,reverse);
   if(run.done){
    if(track===GREAT_OCEAN&&enabled&&'speechSynthesis' in window)try{
@@ -675,7 +708,7 @@ function tick(time){
  }else dt=0;
  // Keep the welcome animation and camera running during the countdown.
  // The race clock and kart physics still wait for GO.
- if(state==='ready'&&(track===POZNAN||track===JESSE||track===SANTA||track===PAMPLONA||track===EIGHT)&&!reduce.matches&&!portrait()&&!document.hidden){
+ if(state==='ready'&&(journey||track===POZNAN||track===JESSE||track===SANTA||track===PAMPLONA||track===EIGHT)&&!reduce.matches&&!portrait()&&!document.hidden){
   nowTime=time*.001;dirty=true
  }else if(state==='home'&&r.hardware&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&time-nowTime*1000>(ringsFormat(track)?160:40)){
   nowTime=time*.001;dirty=true;

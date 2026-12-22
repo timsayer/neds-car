@@ -3,6 +3,7 @@ import reserve from 'virtual:scenery-reserve'
 // Three's image loader rejects with a DOM Event, often without a message.
 // Retry the specific file once, then use the matching bytes from the build.
 // A successful start never downloads the reserve.
+export const courseURL=path=>new URL((import.meta.env?.MODE==='map'?'quest-opening-05/':'')+path,location.href)
 let backup
 function deadline(work,ms){
  let timer
@@ -25,7 +26,7 @@ async function recover(path,read){
  finally{URL.revokeObjectURL(local)}
 }
 export async function loadScenery(path,read){
- const url=new URL(path,location.href)
+ const url=courseURL(path)
  if(new URLSearchParams(location.search).has('retry'))url.searchParams.set('v',new URLSearchParams(location.search).get('retry'))
  try{return await deadline(read(url.href),14000)}
  catch{

@@ -26,4 +26,8 @@ function reserve(){
   }
  }
 }
-export default defineConfig({base:'./',resolve:{alias:{'@legacy':legacy}},plugins:[reserve(),raceEntry(),{name:'share-three-r170',resolveId(source,importer){if(source==='./three.js'&&importer?.startsWith(legacy))return this.resolve('three',importer,{skipSelf:true})}}],build:{assetsInlineLimit:0,sourcemap:false}})
+export default defineConfig(({mode})=>{
+ const native=mode==='map'
+ const target=native?{outDir:'dist-map',copyPublicDir:false,rollupOptions:{input:'src/map.js',preserveEntrySignatures:'strict',output:{entryFileNames:'assets/map47.js'}}}:{}
+ return {base:'./',resolve:{alias:{'@legacy':legacy}},plugins:[reserve(),!native&&raceEntry(),{name:'share-three-r170',resolveId(source,importer){if(source==='./three.js'&&importer?.startsWith(legacy))return this.resolve('three',importer,{skipSelf:true})}}],build:{...target,assetsInlineLimit:0,sourcemap:false}}
+})
