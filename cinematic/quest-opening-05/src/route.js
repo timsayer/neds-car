@@ -14,7 +14,7 @@ const orbits={
  7:[30,78,73,14,'jump'],10:[44,125,133,22,'ivory'],13:[45,118,121,21,'basalt'],
  20:[35,83,82,17,'wood'],21:[43,85,103,20,'jump'],22:[29,78,72,13,'jump',1],
  24:[32,86,71,16,'iron'],27:[32,80,71,15,'stone'],
- 30:[32,83,77,19,'ledge'],31:[18.7,56,56,17,'web',1],33:[33,84,91,19,'lava',1]
+ 30:[32,83,77,19,'ledge'],31:[18.7,56,56,17,'web',1],33:[29,84,82,23,'lava',1]
 }
 // Non-circuit stages. Forward reach, bend, vertical relief, waves and net climb.
 const lines={
@@ -62,14 +62,15 @@ for(const [id,slug,title,seconds] of cards){
   if(id===4)Object.assign(seg,{centre:transform({x:0,y:0,z:0}),gardenYaw:rot})
   limit=curve.getLength();turn=heading(1)-heading0;point=d=>transform(curve.getPointAt(d/limit))
  }else if(spec){
-  const [r,lead,tail,dy,kind,extra=0]=spec, arc=PI*(1.5+extra*2),a=lead-r,b=lead+r*(arc+1)
-  Object.assign(seg,{r,lead,tail,kind,dy,a:start+a,b:start+b,centre:place(side*r,0,-lead)})
+  const [r,lead,tail,dy,kind,extra=0]=spec, arc=PI*(1.5+extra*2),outer=id===33?47:r,a=lead-r,b=lead+r*arc+outer
+  Object.assign(seg,{r,lead,tail,kind,dy,a:start+a,b:start+b,centre:place(side*outer,0,-lead)})
   crossings.push(seg)
   limit=b+tail;turn=-side*arc
   point=d=>{
    const t=clamp((d-lead)/r,0,arc),out=Math.max(0,d-lead-r*arc)
-   const wobble=(id===4?0:r*.075)*sin(2*t)**2*sin(3*t)
-   let x=side*(r-(r+wobble)*cos(t)-out),z=-Math.min(d,lead)-(r+wobble)*sin(t)
+   // Climb on a wide outer loop, then close onto the crater rim.
+   const wobble=id===33?(outer-r)*(1-ease(3.8,6.04,t)):r*.075*sin(2*t)**2*sin(3*t)
+   let x=side*(outer-(r+wobble)*cos(t)-out),z=-Math.min(d,lead)-(r+wobble)*sin(t)
    const h=extra?dy*clamp((d-lead+r)/(r*TAU),0,2):dy*ease(id===4?lead+2.4*r:a+14,b-17,d)
    let y=h
    if(id===4)y-=.7*windowed(d,lead+67,lead+73,16)
@@ -135,9 +136,18 @@ for(let i=0;i<=end;i++)path[i].k=delta(get(i-2).yaw,get(i+2).yaw)/4
 export function frame(s,x=0,h=0){
  let j=clamp(Math.floor(s),0,end),a=path[j],b=get(j+1),u=clamp(s-j),diff=s-clamp(s,0,end)
  const yaw=a.yaw+delta(b.yaw,a.yaw)*u,seg=a.seg
- return {x:mix(a.x,b.x,u)+x*cos(yaw)-diff*sin(yaw),y:mix(a.y,b.y,u)+h,z:mix(a.z,b.z,u)-x*sin(yaw)-diff*cos(yaw),yaw,pitch:mix(a.pitch,b.pitch,u),k:mix(a.k,b.k,u),seg,u:(s-seg.start)/seg.len,s}
+ const v=(s-seg.start)/seg.len
+ const bank=seg.id===33?.43*windowed(v,.262,.47,.089)+.14*windowed(v,.554,.58,.052):0
+ return {bank,x:mix(a.x,b.x,u)+x*cos(yaw)-diff*sin(yaw),y:mix(a.y,b.y,u)+h+Math.tan(bank)*clamp(x,-8,8),z:mix(a.z,b.z,u)-x*sin(yaw)-diff*cos(yaw),yaw,pitch:mix(a.pitch,b.pitch,u),k:mix(a.k,b.k,u),seg,u:(s-seg.start)/seg.len,s}
 }
 export const at=(seg,u,x=0,h=0)=>frame(seg.start+u*seg.len,x,h)
 export const raft=(id,u)=>id===2&&u>=.37&&u<.71||id===16&&u>=.255&&u<.736
 export const spray=(n,u)=>n===4&&u>.573&&u<.621||n===9&&u>.53&&u<.735||n===10&&u>.885&&u<.92||n===25&&u>.28&&u<.34||n===22&&u>.883&&u<.95||n===36&&u>.64&&u<.7
 export const rocks=[[.384,-1.75,1.98],[.612,2.05,2.06]]
+
+// The second passenger lifts clear at 56% of the rescue stage.
+export function quake({seg:{id},u}){
+ if(id===33)return ease(.723,.733,u)*(.59+.41*windowed(u,.737,.835,.081))
+ if(id===34)return .59*(1-ease(.505,.63,u))
+ return 0
+}

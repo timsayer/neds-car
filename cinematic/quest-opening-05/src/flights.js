@@ -33,13 +33,22 @@ function wing(p,sign,light){
    const origin=base===arm?[3.58,.89,-.64]:[0,0,0]
    if(base===arm)tips.unshift([0,0,0])
    for(let i=1;i<tips.length;i++){
-    let a=tips[i-1],b=tips[i],pos=[...origin],ix=[]
-    for(let j=0;j<=10;j++){
-     const f=j*.1,s=sin(f*PI)
-     pos.push(a[0]*(1-f)+b[0]*f,a[1]*(1-f)+b[1]*f+.18*s,a[2]*(1-f)+b[2]*f-(i===tips.length-1&&base===joint?0:.66*s))
-     if(j)ix.push(0,j,j+1)
+    const a=tips[i-1],b=tips[i],pos=[],ix=[]
+    // Across the fingers the membrane sags, with a scalloped trailing
+    // edge. Along the span, fold it into the wrist with the leading spar.
+    for(let h=0;h<=8;h++)for(let j=0;j<=12;j++){
+     const f=j/12,r=h/8,s=sin(f*PI),bow=.33*s*sin(PI*r),q=pos.length/3
+     const xyz=origin.map((v,n)=>v+(a[n]*(1-f)+b[n]*f-v)*r)
+     xyz[1]+=s*r*.18-bow+.046*sin(6*PI*f)*r
+     xyz[2]-=(i===tips.length-1&&base===joint?0:.66*s)*r**3
+     pos.push(...xyz)
+     if(h&&j)ix.push(q-14,q-13,q,q-14,q,q-1)
     }
     model(base,geometry(pos,ix),sail)
+    for(let j=1;j<4;j++){
+     const points=[0,2,4,6,8].map(h=>[...pos.slice((13*h+3*j)*3,(13*h+3*j)*3+3),.031*(1-h*.109)])
+     lock(base,0x392a32,points,4)
+    }
     lock(base,skin,[[...origin,.14],[...b,.047],[b[0]*1.04,b[1]-.14,b[2]+.29,0]])
    }
   }
@@ -49,6 +58,7 @@ function wing(p,sign,light){
  return a=>{arm.rotation.z=.03+.46*sin(a);joint.rotation.z=-.091+.39*sin(a-.99);joint.rotation.x=.13*cos(a)}
 }
 export function winged(c,u,k,light=false){
+ let stalk
  const p=c.site(u,k*8),body=group(p),skin=light?0x62412d:0x322f38
  ball(body,skin,0,0,0,1.23,1.09,2.48,16)
  if(light){
@@ -70,19 +80,43 @@ export function winged(c,u,k,light=false){
  }else{
   lock(body,skin,[[0,.1,-.67,1.03],[0,.69,-1.83,.761],[0,1.41,-2.8,.579],[0,1.7,-4.11,.477],[0,1.28,-5.41,.497]],12)
   lock(body,0x716259,[[0,-.63,-1.12,.43],[0,.92,-3,.38],[0,1.19,-4,.294],[0,.91,-5.47,.322]],9)
-  lock(body,skin,[[0,.06,1.1,.914],[0,.09,3.6,.432],[.28,-.54,6.3,.27],[1.16,-.77,8.46,.147],[2.2,.01,10.1,.013]],10)
-  const head=group(body,0,1.32,-5.52)
+  const tail=[]
+  let stem=p
+  for(let j=0;j<6;j++){
+   const tip=group(stem,0,j===0?.06:0,j===0?1.15:1.52)
+   const r=[.861,.54,.359,.245,.154,.081,.008]
+   lock(tip,skin,[[0,0,0,r[j]],[0,0,.76,(r[j]+r[j+1])*.5],[0,0,1.56,r[j+1]]],13)
+   for(let a=0;a<3;a++)lock(tip,0x211924,[[0,r[j]*.54,.51*a,r[j]*.26],[0,r[j]*1.77,.51*a+.41,.002]])
+   bake(tip);tail.push(tip);stem=tip
+  }
+  const head=group(p,0,1.32,-5.52),jaw=group(head,0,0,0)
   lock(head,0x463b40,[[0,.14,.57,.506],[0,.07,-.22,.66],[0,-.19,-1.32,.306],[0,-.4,-1.79,.091]],11)
-  lock(head,0x372a30,[[0,-.12,.13,.45],[0,-.69,-.79,.263],[0,-1.21,-1.52,.081]],9)
+  lock(jaw,0x372a30,[[0,-.12,.13,.45],[0,-.69,-.79,.263],[0,-1.21,-1.52,.081]],9)
   for(let s of [-1,1]){
    ball(head,glow(0xffb966),.507*s,.17,-.63,.13,.055,.101)
    lock(head,0x211b26,[[s*.44,.22,-.74,.12],[s*.553,.56,.13,.191],[s*.671,.784,.88,.027]])
    for(let j=0;j<6;j++){
     cone(head,0xffe8bf,s*(.414-.042*j),-.47-j*.026,-.58-.172*j,.008,.068,.36-j*.017,5)
-    cone(head,0xe3cfa6,s*(.274-.036*j),-.471-j*.091,-.57-.17*j,.058,.002,.224,5)
+    cone(jaw,0xe3cfa6,s*(.274-.036*j),-.471-j*.091,-.57-.17*j,.058,.002,.224,5)
    }
   }
-  for(let i=0;i<16;i++)cone(body,0x201c27,0,i<6?2.03+.263*sin(i*.67):1.35-(i-6)*.112,-5+.61*i,.193,.012,.884,6).rotation.x=.67
+  for(let s of [-1,1]){
+   lock(head,0x32242d,[[s*.37,.13,-.68,.153],[s*.54,.39,-.11,.137],[s*.61,.68,.68,.022]],9)
+   lock(head,0x9f8161,[[s*.52,.31,-.18,.046],[s*.51,.25,-.54,.031],[s*.29,.11,-1.23,.003]])
+   ball(head,0x170e15,s*.179,-.079,-1.46,.089,.072,.159,10)
+   for(let j=0;j<9;j++){
+    const l=j/8
+    lock(body,0x665152,[[s*(.68-.27*l),.53+.87*l,-1.78-3.4*l,.087],[s*(.77-.29*l),.68+1.17*l,-1.62-3.4*l,.057],[s*(.86-.29*l),.71+1.35*l,-1.26-3.4*l,.004]])
+   }
+  }
+  head.remove(jaw);bake(head);bake(jaw);head.add(jaw)
+  stalk=(t,v)=>{
+   const snarl=sin(PI*v)**6
+   jaw.rotation.x=-.55+.75*snarl+.09*cos(7*t)
+   head.rotation.set(.16*sin(5*t)-.26*snarl,.24*k*sin(v*PI)+.087*cos(t*4),.16*sin(t*3))
+   tail.forEach((q,j)=>q.rotation.set(.17*sin(t*4-.79*j),.33*cos(t*3.8-j*.64)+k*(v-.5)*.19,0))
+  }
+  for(let i=0;i<11;i++)cone(body,0x201c27,0,i<6?2.03+.263*sin(i*.67):1.35-(i-6)*.112,-5+.61*i,.193,.012,.884,6).rotation.x=.67
   const rider=group(body,0,1.17,.17);rider.rotation.y=PI;rider.scale.setScalar(1.87)
   cone(rider,0x151521,0,.397,0,.48,.298,.837,11);iron(rider)
   for(let a of [-1,1]){
@@ -103,6 +137,7 @@ export function winged(c,u,k,light=false){
   const v=ease(u-.23,u+.09,progress),f=at(c.g,u,k*(30-v*55),12.6+69*(v-.56)**2)
   p.visible=v>0&&v<1
   p.position.set(f.x,f.y,f.z);p.rotation.set(.27-v*.61,f.yaw+PI*.7*k,k*.51*cos(PI*v),'YXZ')
+  if(stalk)stalk(t,v)
   for(let flap of wings)flap(t*(light?3.27:4.06)+u*7)
  })
  return p

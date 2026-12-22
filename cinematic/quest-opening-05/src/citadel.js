@@ -121,6 +121,40 @@ export function city(c){
  for(let n=0;n<7;n++){
   const s=lead+n*span,u=s/g.len
   const gate=arch(u,marble,11.41,false,8.62,3.3)
+  // The next wall is already in sight from the first half of the bend.
+  // Carry the facade across the rise, with a lit arcade beneath the roofs.
+  if(n<6){
+   const outer=-g.side*(n%2?-1:1)
+   for(let j=0;j<9;j++){
+    const station=(s+run+3.1+j*6.01)/g.len
+    const gallery=set(station,outer*12.15)
+    gallery.rotation.y-=outer*PI/2
+    const h=6.29+1.32*sin(n+j*.81)
+    box(gallery,0xd6c7b1,0,h*.5-24,0,9.48,h+48,4.06)
+    box(gallery,0xab9e8b,0,h-.32,2.23,9.64,.38,.59)
+    box(gallery,marble,0,h+.17,2.36,9.89,.55,.97)
+    for(let d of [-1,1]){
+     const x=2.27*d
+     box(gallery,0x4a504f,x,2.41,2.069,1.94,2.85,.1)
+     ball(gallery,0x4a504f,x,3.82,2.069,.97,1.14,.058,12)
+     box(gallery,j%3?0x97aba6:0xf7cf82,x,3.21,2.148,1.61,1.79,.083)
+     box(gallery,pale,x,3.24,2.18,.15,2.18,.121)
+     cone(gallery,marble,x+1.96,1.91,2.36,.39,.31,6.51,10)
+    }
+    if((j+n)%3===0){
+     box(gallery,0x1a3658,0,h*.54,2.68,1.36,3.96,.09)
+     rod(gallery,gold,[-.83,h*.54+2,2.71],[.83,h*.54+2,2.71],.094)
+     cone(gallery,gold,0,h*.54,2.78,.19,.02,1.84,4)
+    }
+   }
+  }
+  for(let side of [-1,1]){
+   const gatehouse=group(gate,side*9.51,0,2.04)
+   cone(gatehouse,pale,0,5.4,0,.81,.69,12,12)
+   box(gatehouse,0x183354,0,9.28,1,1.45,4.29,.13)
+   rod(gatehouse,gold,[0,7.67,1.1],[0,10.47,1.1],.063)
+   for(let j of [-1,1])rod(gatehouse,gold,[0,8.78,1.12],[j*.57,9.62,1.12],.065)
+  }
   c.writing(group(gate,0,0,2),['I','II','III','IV','V','VI','VII'][n],12.23,7.65)
   for(let k of [-1,1]){
    c.lamp(gate,k*8.41,5.9,2,.39)

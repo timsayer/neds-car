@@ -6,40 +6,90 @@ import {trail} from './journey.js'
 const {sin,cos}=Math
 // One rig between sightings. The underside of the next turn forms a
 // natural ceiling, with enough room for the spider to recoil overhead.
+// The shared hunter has a mobile thorax. Each planted toe constrains its
+// ankle, knee and hip so the weight shift travels down the planted legs.
 function hunter(p){
- const chitin=0x291e24,mark=0x66443a,skin=0x483338,body=group(p),legs=[]
- ball(body,chitin,0,3.5,-2.37,2.62,2.38,3.25,17)
- ball(body,skin,0,3.05,1.13,1.96,1.48,2.27,15)
+ const V=()=>new T.Vector3()
+ const shell=solid(0x38232a,{metalness:.21,roughness:.47}),ridge=0x69443b,under=0x1e131f,skin=0x483138
+ const body=group(p),rear=group(body,0,.29,-1.48),mask=group(body,0,.08,1.86)
+ const legs=[],jaws=[]
+ const thorax=group(body)
+ ball(thorax,shell,0,.04,.48,2.03,1.49,2.58,27)
+ ball(thorax,under,0,-.51,.61,1.9,1.13,2.17,21)
+ ball(rear,shell,0,.28,-1.21,2.57,2.28,3.58,34)
+ ball(mask,skin,0,0,.54,1.61,1.32,1.66,25)
  for(let k of [-1,1]){
-  for(let j=0;j<4;j++){
-   const a=group(p,k*1.21,3.27,2.24-j*1.22)
-   const b=group(a,k*3.41,2.78,0)
-   lock(a,skin,[[0,0,0,.524],[1.44*k,1.52,0,.387],[3.41*k,2.78,0,.264]],8)
-   ball(a,chitin,k*3.41,2.78,0,.395,.371,.34)
-   a.remove(b);bake(a);a.add(b)
-   lock(b,chitin,[[0,0,0,.29],[k*1.25,-3.24,0,.283],[k*1.95,-5.23,0,.149],[k*1.87,-6.07,0,.025]],9)
-   for(let i=0;i<7;i++){
-    const y=-.67*i
-    cone(b,mark,k*(.22-y*.37),y,0,.051,.132,.55,5).rotation.z=k*.82
-   }
-   bake(b)
-   legs.push(t=>{
-    const f=t*4.31+PI*j+k*.9
-    a.rotation.y=k*((j-1.5)*.523+.109*sin(f))
-    a.rotation.z=.18*k*Math.max(0,cos(f))
-    b.rotation.z=k*.13*Math.max(0,cos(f))
-   })
-   const x=k*(.31+.351*j),y=3.37+.67*sin(j*1.22),z=3.37-.187*j
-   ball(body,0x150e16,x,y,z,.32,.31,.36,11)
-   ball(body,glow(j===0?0xffb451:0xcf4326,1.37),x,y,z+.28,.118,.147,.097,9)
-   lock(body,mark,[[.05*k,5.77,-1.81-j*.53,.052],[1.47*k,5.17-j*.16,-2.22-j*.58,.131],[2.32*k,4.31-j*.34,-2.47-j*.617,.02]])
+  for(let j=0;j<7;j++){
+   const z=-3.99+j*.77,q=Math.sqrt(Math.max(.01,1-((z+1.21)/3.58)**2))
+   lock(rear,j%2?ridge:0x57332e,[[0,.28+q*2.27,z,.035],[1.43*k*q,.26+1.93*q,z+.39,.138],[2.32*k*q,.33+q*.99,z,.091],[2.48*k*q,.26,z-.16,.014]],8)
+   lock(rear,under,[[1.74*k*q,.32+q*1.56,z,.17],[2.44*k*q,.45+q*1.62,z-.54,.001]])
   }
-  lock(body,0x251722,[[.67*k,2.79,3,.443],[.947*k,2.17,3.78,.416],[.8*k,1.49,4,.265]])
-  lock(body,0xb0906d,[[.8*k,1.52,4,.237],[.434*k,1.03,4.26,.137],[.127*k,1.19,4.24,.022]])
-  lock(body,skin,[[1.56*k,3,1.51,.31],[2.44*k,2.34,3.11,.218],[1.72*k,1.86,4.41,.104],[1.31*k,2.25,4.76,.008]])
+  for(let j=0;j<4;j++){
+   const z=1.61-j*1.11
+   ball(thorax,ridge,k*1.48,.16,z,.57,.55,.57,13)
+   const x=k*(.325+.344*j),y=.19+.57*sin(j*1.11),d=2.13-.097*j-.028*j*j,r=j===0?.37:.248
+   ball(mask,under,x,y,d,r*1.21,r*1.23,r,15)
+   ball(mask,glow(j?0xc33c13:0xfa7b27,1.23),x,y,d+r*.62,r*.67,r*.73,r*.62,15)
+   ball(mask,0x140f13,x,y,d+r*1.16,r*.21,r*.53,r*.13)
+   ball(mask,glow(0xffebbd,2),x-.042,y+.087,d+r*1.24,.042,.042,.038)
+   // Model each section along +Y. Reuse its geometry for every pose.
+   const links=[]
+   for(let i=0;i<3;i++){
+    const link=group(p),w=[.49,.342,.187][i]
+    lock(link,shell,[[0,-.04,0,.63*w],[0,.06,0,w],[0,.28,0,.89*w],[0,.72,0,.67*w],[0,.93,0,.58*w],[0,1,0,i===2?.006:w*.68]],13)
+    ball(link,skin,0,.018,0,w*1.05,.094,w*1.05,12)
+    for(let m=0;m<10;m++){
+     const y=.16+.074*m,a=2.4*m+j
+     const r=w*(.87-.33*y)
+     lock(link,m%2?under:ridge,[[cos(a)*r,y,sin(a)*r,.048],[cos(a)*(r+.24),y+.074,sin(a)*(r+.24),.002]],5)
+    }
+    bake(link);links.push(link)
+   }
+   const axis=new T.Vector3(0,1,0),hip=V(),knee=V(),toe=V(),ankle=V(),dir=V(),normal=V()
+   const stretch=(mesh,a,b)=>{
+    dir.subVectors(b,a);mesh.position.copy(a);mesh.scale.y=dir.length()
+    mesh.quaternion.setFromUnitVectors(axis,dir.normalize())
+   }
+   legs.push((t,attack,rise)=>{
+    const phase=t*4.04+PI*(j+(k+1)*.5),step=Math.max(0,cos(phase)),reach=j===0?attack:0
+    hip.set(k*1.46,.14,z).applyQuaternion(body.quaternion).add(body.position)
+    toe.set(k*([4.66,6.93,7.31,5.64][j]+.32*sin(phase)-1.53*reach),
+     .04+step*1.09+reach*2.14+rise*(j<2?2.67:.48),
+     [6.26,2.21,-2.73,-6.45][j]+.77*sin(phase)*step+1.29*reach)
+    ankle.copy(toe);ankle.y+=1.58;ankle.z-=[.64,.19,-.31,-.63][j]
+    ankle.x+=k*(.46+reach*.41)
+    dir.subVectors(ankle,hip);const length=dir.length();dir.normalize()
+    // Law of cosines, in the plane of the limb and the upward pole.
+    const femur=4.24,tibia=5.18,along=(length*length+femur*femur-tibia*tibia)/(2*length)
+    normal.copy(axis).addScaledVector(dir,-dir.y).normalize()
+    knee.copy(hip).addScaledVector(dir,along).addScaledVector(normal,Math.sqrt(Math.max(.01,femur*femur-along*along)))
+    stretch(links[0],hip,knee);stretch(links[1],knee,ankle);stretch(links[2],ankle,toe)
+   })
+  }
+  const claw=group(mask,k*.69,-.38,1.67),palp=group(body,k*1.39,-.45,1.92)
+  lock(claw,shell,[[0,0,0,.53],[k*.22,-.41,.49,.461],[k*.14,-1.06,.76,.33]],13)
+  lock(claw,0xc7a67c,[[k*.14,-1.06,.76,.312],[k*.03,-1.52,1.03,.19],[-k*.29,-1.81,1.06,.106],[-k*.67,-1.86,.96,.005]],11)
+  lock(palp,skin,[[0,0,0,.398],[k*1.17,-.76,1.13,.278],[k*.84,-1.44,2.34,.17],[k*.18,-1.28,3.14,.092],[k*.06,-.94,3.28,.003]],12)
+  bake(claw);bake(palp);jaws.push({k,claw,palp})
+  for(let i=0;i<15;i++){
+   const a=i*.34
+   lock(thorax,under,[[k*1.68,.8*cos(a),1.79*sin(a),.092],[k*2.25,1.3*cos(a),1.87*sin(a)-.64,.004]])
+  }
  }
- bake(body)
- return (t,rise)=>{body.position.y=.152*sin(t*4)+rise*.71;body.rotation.x=-.35*rise;for(let step of legs)step(t)}
+ bake(thorax);bake(rear)
+ const shellParts=mask.children.filter(m=>m.isMesh),fixed=group(mask);fixed.add(...shellParts);bake(fixed)
+ return (t,rise,attack,load)=>{
+  body.position.set(.16*sin(t*3),3.25+.129*sin(t*4)+.83*rise-.89*load-.57*attack,2.42*attack-.92*load-.86*rise)
+  body.rotation.set(-.27*rise+.136*attack,.081*sin(t*2.7),.044*sin(t*4.4))
+  rear.rotation.x=.14*sin(t*3.7)+.45*load-.32*attack
+  mask.rotation.set(-.23*attack+.097*cos(t*5),.118*sin(t*3),.11*sin(t*4))
+  for(const {k,claw,palp} of jaws){
+   claw.rotation.z=k*(.16+.13*cos(t*9)+.57*load-.22*attack)
+   palp.rotation.x=-.42*attack-.42*rise+.21*sin(t*5+k)
+   palp.rotation.y=k*(.39*load-.23*attack)
+  }
+  for(const move of legs)move(t,attack,rise)
+ }
 }
 export function lair(c){
  const {g,site,set,anim,person}=c,rock=solid(0x504352,{map:c.maps.stone})
@@ -76,17 +126,23 @@ export function lair(c){
  const pulse=halo(sam.grip,0x9beefa,0,0,0,4.1)
  cone(sam.joint('HandL'),0xe6fbff,0,.517,.02,.074,0,1.12)
  anim.push((v,t)=>{
-  const first=v<.36,last=v>.677,withdraw=ease(.55,.582,v),flash=ease(.739,.784,v)
+  const first=v<.36,last=v>.677,withdraw=ease(.55,.582,v),flash=ease(.741,.775,v)
   spider.visible=first?v>.071&&v<.307:last?v<.839:v>.46&&v<.648
-  const u=first?.26:last?.813:.602
-  const x=first?6.29-3.7*ease(.101,.205,v):last?2.24:0
+  const u=first?.26:last?.811:.602
+  const load=last?windowed(v,.705,.718,.017):windowed(v,.494,.511,.014)
+  const strike=last?windowed(v,.736,.743,.016):first?windowed(v,.181,.193,.016):windowed(v,.529,.541,.015)
+  const x=first?6.29-3.7*ease(.101,.205,v):last?1.94-1.58*strike+1.29*flash:0
   const h=first?1.42+8.1*ease(.194,.241,v):last?.31+8.67*flash:10.3*(1-ease(.461,.492,v)+withdraw)
   const f=at(g,u,x,h)
-  spider.position.set(f.x,f.y,f.z);spider.rotation.set(0,f.yaw-(first?.73:last?.54:.16),first?-.23:0)
-  spider.scale.setScalar(first?.86:1)
-  step(t,first?.31:last?flash:withdraw)
+  spider.position.set(f.x,f.y,f.z);spider.rotation.set(0,f.yaw-(first?.73:last?.79+.46*ease(.688,.731,v)-.79*flash:.16),first?-.23:0)
+  spider.scale.setScalar(first?.86:last?1.06:1)
+  if(spider.visible)step(t,first?.31:last?flash:withdraw,strike,load)
+  sam.pose('Torso',-.51*strike+.18*flash,0,-.18*strike)
+  frodo.pose('Torso',.52*strike,.31*strike)
+  frodo.pose('UpperArmL',-1.37*strike)
+  frodo.pose('UpperArmR',-1.64*strike)
   sam.p.visible=frodo.p.visible=v>.661&&v<.881
-  pulse.material.opacity=flash*.94
+  pulse.material.opacity=1.21*windowed(v,.746,.775,.014)
   sam.pose('UpperArmR',-2.22*flash);sam.pose('UpperArmL',-1.48*flash)
  })
  c.arch(.941,0x474251,13,false)

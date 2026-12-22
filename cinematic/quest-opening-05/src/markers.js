@@ -33,7 +33,7 @@ export const beats={
  30:[[.117,.347,'Minas Morgul'],[.468,.682,'The Secret Stair']],
  31:[[.093,.265,'Shelob’s Lair'],[.422,.554,'Shelob Strikes'],[.668,.815,'Sam’s Light']],
  32:[[.074,.259,'Black Gate Battle'],[.365,.548,'Sam Helps Frodo'],[.605,.782,'Eye of Sauron']],
- 33:[[.218,.39,'Mount Doom'],[.598,.677,'Gollum Struggles'],[.686,.76,'The Ring Falls'],[.804,.955,'Barad-dûr Falls']],
+ 33:[[.218,.39,'Mount Doom'],[.598,.677,'Gollum Struggles'],[.683,.727,'The Ring Falls'],[.728,.798,'Mount Doom Erupts'],[.804,.955,'Barad-dûr Falls']],
  34:[[.311,.613,'The Eagles']],
  35:[[.306,.526,'The White Court'],[.611,.779,'Aragorn Crowned']],
  36:[[.287,.578,'Rivendell Revisited']],

@@ -21,6 +21,7 @@ export function effects(ctx){
     let [xx,zz,sp,off,r]=a[i],q=(t*rate*sp+off)%1
     if(kind==='snow'||kind==='rain')q=1-q
     obj.position.set(xx+sin(q*7+off*8)*1.44+q*(kind==='snow'?13:2),q*h,zz+cos(q*8+xx)*.81)
+    if(g.id===32||g.id===33)r*=.248
     obj.scale.set(r,r*(kind==='rain'?5:kind==='fire'?2.9:.82),r).multiplyScalar(Math.min(1,6*q,6-6*q));obj.rotation.set(q*5,off*2,q*1.2);obj.updateMatrix();mesh.setMatrixAt(i,obj.matrix)
    }mesh.instanceMatrix.needsUpdate=true
   });return parent

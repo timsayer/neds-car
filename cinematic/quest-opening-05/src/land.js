@@ -1,3 +1,4 @@
+import {terraces} from './terraces.js'
 import {pondLane} from './loam.js'
 import {door,back,hall,party,mud,limit} from './opening.js'
 import * as T from 'three'
@@ -60,6 +61,7 @@ function groundColour(n){
 }
 export function landscape(ctx){
  const {g,root,stat,maps,rand}=ctx,{id,len,start,kind,side}=g,leafy=green.includes(id),forest=woods.includes(id),tint=groundColour(id)
+ if([22,29,33].includes(id))terraces(ctx)
  const rock=solid(0xffffff,{map:maps.stone,flatShading:true}),wood=solid(0xac8764,{map:maps.wood,normalMap:maps.wn})
  const mats={
   ground:solid(tint,{map:leafy?maps.grass:maps.stone,normalMap:leafy?maps.gn:maps.sn,side:T.DoubleSide}),
@@ -75,6 +77,10 @@ export function landscape(ctx){
   snow.normalScale.set(.155,.155);mats.ground=snow
   mats.track=solid(0xd9eafa,{vertexColors:true,normalMap:maps.dn,side:T.DoubleSide})
   mats.track.normalScale.set(.27,.27)
+ }
+ if(id===33){
+  mats.basalt=solid(0xaa8b7d,{map:maps.dirt,normalMap:maps.dn,side:T.DoubleSide,vertexColors:true})
+  mats.basalt.normalScale.set(.63,.63)
  }
  const turf=group(root),batches={}
  function stripe(s0,s1,lefts,coords,mat,shade,uvScale=5){
@@ -95,6 +101,31 @@ export function landscape(ctx){
  for(let s=start-(id===1?22:0);s<g.end+(id===39?50:0);s+=2){
   const t=Math.min(s+2,g.end+(id===39?50:0)),u=(s+1-start)/len
   const floating=raft(id,u),hole=kind==='jump'&&abs(s+1-g.b)<9
+  // Road, shoulder and retaining face share the same vertices at the edge.
+  // Only carry the vault over a lower lane, leaving the jump aperture open.
+  if(id===33||id===22){
+   if(hole)continue
+   const lava=id===33,m= lava?'basalt':'stone'
+   const widths=Array.from({length:33},(_,j)=>(j-16)*.5)
+   stripe(s,t,widths,(x,a)=>lava?.032*sin(3*x+.74*a)+.021*cos(a*2+x):0,m,(x,a)=>{
+    const wheel=abs(abs(x+.2*sin(.12*a))-3)
+    return lava?.63+.12*cos(x*.83+a*.28)+.11*sin(x*3+a*.72)+.35*ease(1.76,.03,wheel)+.43*ease(6.44,7.6,abs(x)):.81+.24*ease(6.85,7,abs(x))
+   },lava?7:5)
+   for(const k of [-1,1]){
+    const shelf=lava?[7.55,8.25,8.63,9.13,9.74,10.17]:[7.52,7.7,8.22,8.24,8.53,8.61]
+    stripe(s,t,shelf.map(x=>x*k),(x,a)=>{
+     const j=shelf.indexOf(abs(x))
+     if(!lava)return [-.04,.47,.47,-.51,-.56,-2.17][j]
+     const vein=.5+.5*cos(.44*a+3*k+sin(a*.9))
+     return [-.07,.14,.42,.28,-.52,-1.74][j]+[0,.28,1.04,1.58,1.22,.47][j]*vein*(k<0?1-windowed((a-start)/len,.641,.76,.084):.61)
+    },m,(x,a)=>.38+.21*sin(a*1.3+x)**2,4)
+    if(!lava){
+     const f=frame(s,k*8.1)
+     if((s-start)%6===0)rim.push([f.x,f.y+.67,f.z,.96,.98,2.43,0x413b40,f.yaw,f.pitch])
+    }
+   }
+   continue
+  }
   const raised=deck(s,g)||kind&&g.dy>0&&s>g.a+72&&s<g.b+34&&id!==4||id===14&&u>.11&&u<.88||id===23||id===27||id===38&&u>.21&&u<.79
   const bridge=raised||kind&&abs(s-g.b)<32||[6,10,12,13,21,24,26,29,35].includes(id)
   const walkway=id===2?u>.275&&u<.809:id===16&&u>.17&&u<.82
@@ -152,7 +183,7 @@ export function landscape(ctx){
  inst(turf,cube,glow(0xffdfac,1.35),lamps)
  // Lower-branch terrain. A hillside can carry two different stations without
  // the higher one covering the lower deck with the ground mesh.
- if(id===1||id===29)return
+ if(id===1||id===29||id===33)return
  for(let s=start;s<g.end;s+=14){
   const f=frame(s),u=(s-start)/len
   for(const k of [-1,1]){

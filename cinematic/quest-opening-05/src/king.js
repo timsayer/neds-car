@@ -1,6 +1,7 @@
 import {lair} from './lair.js'
 import {lock,form} from './sculpt.js'
-import {darkTower,blackGate,eruption,volcano} from './shadow.js'
+import {doom} from './crater.js'
+import {blackGate} from './shadow.js'
 import {battlefield} from './hosts.js'
 import {city,skyline} from './citadel.js'
 import {assault,ascent} from './last-alliance.js'
@@ -119,53 +120,6 @@ function field(c){
   champion.pose('ForearmR',-.36)
  })
 }
-function doom(c){
- const {root,stat,maps,g,anim,site,set,center,motes,passage,arch,forge,person,flames,beacon,rand}=c
- const crater=center(0,root)
- eruption(c,crater)
- forge(crater,0,-15,0,172)
- passage(.432,.49,0x422e2a,11,false,0xff4308)
- for(let k of sides){
-  for(let i=0;i<5;i++)motes(.11+i*.2,k*12,-3,7,14,21,68,0xff7826,.48)
- }
- const u=.722,island=set(u,12)
- box(island,base,0,-2,0,7,4.3,19.42)
- const fissure=group(island,1.32,0,1.41)
- cone(fissure,glow(0xff4306,4),0,.36,0,2.71,2.93,.39)
- halo(island,0xff5c0b,0,1.59,0,12,.62)
- const bearer=person('bearer',u,9.39,'raise',3.82,.85)
- const shadow=person('guide',u+.009,10.75,'crouch',3.51,.7)
- const light=new T.PointLight(0xffc987,191,17,1.48);site(u-.008,7.69,6).add(light)
- const token=site(u,9.64,5.24)
- ring(token,glow(0xffc329,3),0,0,0,.617,.114)
- halo(token,0xffbf2c,0,0,0,2.22,.38)
- const collapse=site(.979,39,-13)
- collapse.scale.setScalar(.73);collapse.rotation.y-=.38
- darkTower(c,collapse)
- const flash=halo(island,0xffc44e,0,5,0,19)
- anim.push((v,t)=>{
-  const wrestle=windowed(v,.632,.676,.022),lunge=ease(.609,.65,v),seize=ease(.665,.687,v)
-  const fall=ease(.683,.704,v),drop=ease(.698,.721,v)
-  const sway=sin(109*v)*wrestle
-  const a=at(g,u+.0045+.0019*sway,9.76-.29*sway-.61*seize,.31)
-  bearer.p.position.set(a.x,a.y,a.z);bearer.body.rotation.y=.63-.35*sway
-  bearer.act=seize>.85?'kneel':'raise'
-  bearer.pose('UpperArmR',-1.57-.42*sway-.54*seize)
-  bearer.pose('UpperArmL',-1.24-.37*sway)
-  bearer.pose('Torso',.41+.27*sway+.41*seize,.35*sway)
-  const other=at(g,u-.012+.009*lunge+.0013*sway,11.49+.17*sway+1.87*fall,.47+1.42*sin(PI*fall)-5.25*fall)
-  shadow.p.position.set(other.x,other.y,other.z)
-  shadow.body.rotation.set(.39-.28*sway-.59*seize,-2.43+1.28*seize,-1.51*fall,'YXZ')
-  shadow.act=lunge>.9?'raise':'run';shadow.p.visible=v>.449&&fall<.93
-  for(let k of ['R','L'])shadow.pose('UpperArm'+k,-1.38-.39*lunge-.92*seize+.32*sway)
-  const f=at(g,u,10.59+1.19*seize+1.51*drop,3.73+.52*sway+1.85*seize+.52*sin(PI*drop)-5.4*drop)
-  token.visible=v>.596&&drop<.971;token.position.set(f.x,f.y,f.z)
-  token.rotation.y=f.yaw-.48+.3*sin(t*2);token.rotation.z=drop*TAU
-  collapse.rotation.z=-1.35*ease(.777,.911,v)
-  collapse.position.y=at(g,.979).y-13-18*ease(.821,.943,v)
-  flash.material.opacity=.77*windowed(v,.724,.749,.016)
- })
-}
 export function late(c){
  const {g,id,stat,root,set,site,center,arch,tower,column,passage,person,party,anim,horse,march,bird,lamp,rubble,standard,beacon,motes,rand,debris,forge,flames}=c
  if(id===29)city(c)
@@ -226,9 +180,6 @@ export function late(c){
    steady.pose('UpperArmL',-1.46*windowed(u,.432,.522,.042))
   })
 
-  const peak=set(.972,-59)
-  peak.scale.set(1.9,1.43,1.9);volcano(c,peak)
-  flames(peak,0,31,0,6.5)
  }
  if(id===33)doom(c)
 }

@@ -138,6 +138,30 @@ function flood(c){
   }
   box(p,stone,0,49,9.75,12,1.46,4.13)
  }
+ // A continuous bastion carries the rising inner edge of the ramp.
+ // Leave a viewing bay at the balcony and space for the mill and flood.
+ cone(slab,obsidian,0,2,0,18.25,17.64,36,48)
+ for(let i=0;i<28;i++){
+  const pier=group(slab);pier.rotation.y=TAU*i/28
+  box(pier,ebony,0,1,17.83,2.07,39,2.62)
+  for(let floor of [6,12,18]){
+   box(pier,0x1b1720,0,floor,19.19,1.62,4.62,.34)
+   box(pier,glow(0xef7123,1.64),0,floor,19.4,.22,2.73,.14)
+   cone(pier,ebony,0,floor+2.64,19.32,1.08,.04,1.67,4)
+  }
+  rod(pier,ebony,[0,12,18.1],[0,28,8],1.64,6)
+ }
+ // The ribs land on the inner drum, leaving the attacking army in view.
+ for(let i=0;i<12;i++){
+  const u=.166+i*.029
+  if(u>.336&&u<.429)continue
+  const vault=set(u)
+  box(vault,ebony,0,9.91,0,18,.98,.86)
+  rod(vault,obsidian,[9.58,3.4,0],[5.87,9.79,0],.63)
+  rod(vault,obsidian,[-9.58,3.4,0],[-5.87,9.79,0],.63)
+  box(vault,obsidian,9.81,1,0,2.63,15,2.44)
+  c.lamp(vault,8.51,4.79,.09,.32,0xff8321)
+ }
  bake(slab);arch(.033,ebony,16,false)
  for(let u of [.295,.419,.714]){
   ent(u,-g.side*17.63,1.17).rotation.y+=.4

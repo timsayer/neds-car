@@ -51,6 +51,7 @@ const pace=(s,mode)=>{
  if(id===4)return 29-17.88*windowed(f.u,.241,.507,.057)-6*windowed(f.u,.576,.656,.062)
  if(id===5)return 28.5-17.8*windowed(f.u,.547,.764,.068)
  if(id===6)return 25.4-10.6*windowed(s,inn-8,rearGate+1,15)-4.83*windowed(s,table-24,table+4,10)
+ if(id===33)return 42-25*windowed(f.u,.62,.749,.038)-10.3*windowed(f.u,.706,.726,.012)
  let resistance=1,base=len/seconds
  if(zone){
   const [a,b,r]=zone

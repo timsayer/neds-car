@@ -38,7 +38,7 @@ export function show(scene,maps,models){
    if(f.u<.19)build(id-1)
    for(let [k,{root,g,anim}] of loaded){
     if(Math.abs(id-k)>1){unload(k);continue}
-    root.visible=s>=g.start-145&&s<=g.end+61
+    root.visible=s>=g.start-(k===33?215:145)&&s<=g.end+61
     if(root.visible)for(let a of anim)a(clamp((s-g.start)/g.len),t,dt,camera,s,cars)
    }
   }

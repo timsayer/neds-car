@@ -192,9 +192,15 @@ export function ancient(c,u,x,scale){
  return p
 }
 export function armour(c,p){
- const {root,joints:j}=skeleton(c.models.darklord,[['Core',null,0,0,0],['Neck','Core',0,.73,0],['Mace','Core',-.094,.686,.025]],(x,y,z,i)=>{
-  if(!i)return ['Mace']
-  if(x<-.071&&y>.35&&y<.74)return ['Core','Mace',ease(.075,.145,-x)]
+ const {root,joints:j}=skeleton(c.models.darklord,[['Core',null,0,0,0],['Neck','Core',0,.73,0],['Shoulder','Core',-.112,.666,-.053],['Elbow','Shoulder',-.192,.551,-.116],['Grip','Elbow',-.207,.436,-.052]],(x,y,z,i)=>{
+  // The mantle and weapon share a draw call. Weight the weapon rigidly
+  // along its oblique shaft, leaving the hanging cloth with the torso.
+  if(!i)return x<-.15&&Math.abs(y-(.423-.25*z))<.056?['Grip']:['Core']
+  if(x<-.108&&y>.35&&y<.728){
+   if(y<.492)return ['Grip','Elbow',ease(.45,.492,y)]
+   if(y<.608)return ['Elbow','Shoulder',ease(.514,.591,y)]
+   return ['Core','Shoulder',ease(.108,.156,-x)]
+  }
   return ['Core','Neck',ease(.72,.79,y)]
  })
  p.add(root);root.scale.setScalar(10)

@@ -1,3 +1,4 @@
+import {heat,plume} from './heat.js'
 import * as T from 'three'
 import {group,box,rod,cone,ball,halo,glow,bake,solid,model,geometry} from './kit.js'
 import {at,ease,PI,TAU,windowed} from './route.js'
@@ -5,40 +6,41 @@ import {armour} from './workshop.js'
 import {foot} from './hosts.js'
 import {lock} from './sculpt.js'
 const {cos,sin}=Math
-// Offset concentric fiery strands surround a moving, vertically slit pupil.
+// Iron ribs continue up through a series of receding stone galleries.
 export function darkTower(c,p){
- const fixed=group(p),coal=0x201e28,ember=glow(0xff6e12,2.05)
- for(let i=0;i<5;i++){
-  const r=14-1.7*i,u=12*i
-  cone(fixed,coal,0,u+6,0,r,r-1.16,13,12)
-  cone(fixed,0x393339,0,u+11,0,r-.44,r+.71,1.62,12)
-  for(let j=0;j<12;j++){
-   const a=j*PI/6,q=group(fixed)
-   q.rotation.y=a
-   cone(q,0x2d2831,0,u+8,r,.89,.061,19,5)
-   box(q,ember,1.36,u+6,r-.27,.36,3.1,.36)
+ const fixed=group(p),coal=0x201e28,ember=glow(0xff741f,1.82)
+ const rock=solid(0x4c4247,{map:c.maps.stone,normalMap:c.maps.sn})
+ const flint=solid(0x312d38,{metalness:.46,roughness:.43})
+ for(let i=0;i<6;i++){
+  const r=[17,14,11.3,9.2,7.6,6.8][i],y=i*10
+  cone(fixed,rock,0,y+4.83,0,r,r-1.7,11,24)
+  for(let l=0;l<3;l++)cone(fixed,flint,0,y+8.1+l*.66,0,r-.72+l*.34,r-.32+l*.34,.57,24)
+  for(let j=0;j<24;j++){
+   const q=group(fixed);q.rotation.y=j*PI/12
+   const e=i%2?1:-1
+   box(q,coal,0,y+5,r-.58,1.07,7.66,1.21).rotation.x=-.144
+   if((j+2*i)%5)box(q,ember,.27*e,y+4.35,r+.14,.138,1.75+.84*sin(j),.18)
+   const h=j%3?11.1:16.5
+   lock(q,j%2?flint:coal,[[.72,y-.45,r+1.13,.74],[.72,y+7,r+.08,.49],[.72,y+9.1,r+.63,.66],[.72,y+h,r+.89,.02]],5)
   }
  }
  for(let k of [-1,1]){
-  for(let j=0;j<4;j++)lock(fixed,coal,[[k*(4.65+j),51,j-2,3.37],[k*(8+j),63,j-2,2.2],[k*(10.39+j*.83),71,j-2,1.29],[k*(9.41+j*.49),86-3*j,j-2,.01]],7)
-  for(let i=0;i<4;i++)c.tower(fixed,k*(13+i*3),2,43-i*6,3.83,coal,0x12121a,false)
+  for(let j=0;j<5;j++)lock(fixed,j%2?coal:flint,[[k*(3.6+j),42,j-2,3.21],[k*(6.4+j),59,j-2,2.65],[k*(10.61+j*.71),69,j-2,1.43],[k*(10.72+j*.75),78-j*1.3,j-2,.86],[k*(8.42+j*1.67),87-3*j,j-2,.01]],8)
+  for(let i=0;i<5;i++){
+   const q=group(fixed,k*(11+i*4.01),0,-6+(i%3)*5)
+   const h=48-i*6
+   cone(q,rock,0,h*.37,0,6.4,2.13,h*1.22,9)
+   for(let j=-2;j<=2;j++)cone(q,flint,j*1.14,h-.58*j*j,1,.76,.01,12-1.9*Math.abs(j),5)
+  }
  }
  bake(fixed)
- const eye=group(p,0,72,2.29),iris=group(eye)
- for(let i=0;i<5;i++)ball(iris,glow([0xbf2402,0xeb4504,0xff8213,0xffbf32,0xffe087][i],1.5),0,0,i*.31,10.6-i*.93,5.44-i*.47,1.64,25)
- const dark=new T.MeshBasicMaterial({color:0x130602,fog:false})
- for(let i=0;i<114;i++){
-  const a=i*TAU/114,r=9.61+1.37*sin(11*a)+.66*cos(38*a)
-  lock(iris,i%3?ember:glow(0xffb51a,2.1),[[cos(a)*5.15,sin(a)*2.8,2.48,.132],[r*cos(a+.02),r*.53*sin(a+.02),1.03,.31],[r*1.21*cos(a),r*.69*sin(a),.08,.002]],4)
- }
- iris.scale.x=1.11
- iris.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.fog=false}})
- bake(iris)
- const pupil=ball(eye,dark,0,0,3.02,1.11,4.51,.537,24),haze=halo(eye,0xf45200,0,0,0,62,.51)
+ const eye=group(p,0,72,3),haze=halo(p,0xe94309,0,72,2,54,.57,35)
+ heat(c,eye,true)
  c.anim.push((v,t)=>{
-  pupil.position.x=1.96*sin(t*1.41)
-  pupil.scale.x=.89+.18*sin(t*3.8)
-  iris.scale.y=.97+.082*sin(t*9.3);haze.material.opacity=.41+.113*cos(11*t)
+  const die=c.id===33?ease(.805,.851,v):0
+  eye.rotation.y=.19*sin(.94*t)
+  eye.scale.set(1-.46*die,(1-.993*die)*(.99+.043*sin(12*t)),1)
+  eye.visible=die<1;haze.material.opacity=(1-die)*(.46+.084*cos(t*8))
  })
 }
 export function blackGate(c){
@@ -61,10 +63,26 @@ export function blackGate(c){
   const p=site(.28,-14.8,.154),body=group(p)
   body.rotation.y=.72;body.scale.setScalar(1.21)
   const j=armour(c,body)
+  const spines=group(j.Grip,-.059,-.064,.276)
+  spines.rotation.set(.25,-.224,0)
+  const steel=solid(0x655962,{metalness:.75,roughness:.36})
+  for(let n=0;n<7;n++){
+   const blade=group(spines);blade.rotation.z=TAU*n/7
+   lock(blade,steel,[[0,.017,-.118,.011],[0,.049,-.055,.015],[0,.057,.031,.013],[0,.084,.082,.001]],6)
+  }
+  bake(spines)
+  const flash=halo(p,0xffb86e,1.7,.9,4,11,0)
+  const backlight=new T.PointLight(0xffba91,179,23,1.63);p.add(backlight);backlight.position.set(3,9,5)
   anim.push((v,t)=>{
-   j.Mace.rotation.x=-.93*ease(.125,.208,v)+1.34*ease(.208,.265,v)
-   j.Core.rotation.y=.24*sin(2*t)
-   j.Neck.rotation.x=.18-.26*ease(.18,.25,v)
+   const gather=ease(.068,.131,v),cut=ease(.138,.161,v),lift=ease(.17,.218,v),slam=ease(.222,.245,v),settle=ease(.246,.295,v)
+   const raise=gather-cut+lift-slam,across=cut-lift+slam-settle
+   j.Core.rotation.y=-.46*raise+.38*across+.059*sin(t*3)
+   j.Neck.rotation.x=.19-.16*raise+.21*across
+   j.Neck.rotation.y=-j.Core.rotation.y*.72
+   j.Shoulder.rotation.set(-.24-.74*raise+.45*across,-.69*raise+.77*across,-.19-.68*raise,'YXZ')
+   j.Elbow.rotation.x=-.38-.34*raise+.48*across
+   j.Grip.rotation.set(-.16-.49*raise+.53*across,.13+.32*across,.18*raise)
+   flash.material.opacity=.87*windowed(v,.245,.246,.006)
   })
  }
  for(let enemy of [true,false])foot(c,120,(i,v)=>{
@@ -79,44 +97,22 @@ export function blackGate(c){
  p.rotation.y-=.17
  darkTower(c,p)
 }
-export function volcano(c,p){
- const lava=glow(0xff4b09,2.4),pos=[],ix=[],uv=[]
- const r=(a,y)=>14.81+5.87*(1-y)**1.87+(1.04*cos(11*a+3*y)+.48*sin(31*a-6*y)+.64*sin(6*a+2*y))*(.57+.55*y)
- const point=(a,y,d=0)=>[(r(a,y)+d)*cos(a),-16+48*y+(1.44*sin(5*a)+1.03*cos(14*a))*y**6,(r(a,y)+d)*sin(a)]
- for(let j=0;j<=21;j++)for(let i=0;i<=96;i++){
-  const a=TAU*i/96,k=pos.length/3
-  pos.push(...point(a,j/21));uv.push(i/12,j/5)
-  if(i&&j)ix.push(k-98,k-1,k,k-98,k,k-97)
- }
- model(p,geometry(pos,ix,uv),solid(0x634039,{map:c.maps.stone,normalMap:c.maps.sn,side:T.DoubleSide}))
- for(let i=0;i<19;i++){
-  const path=[]
-  for(let j=0;j<=21;j++){
-   const t=j/21,a=i*TAU/19+.121*sin(t*9+i)+.044*sin(i*2+j)
-   path.push([...point(a,t,.107),.153+.123*sin(t*11+i)**2])
-   if(j%4===1)ball(p,0x462d2c,...point(a+.16,t),1.29,1.75,1.81,6)
-  }
-  lock(p,lava,path,6)
- }
- cone(p,lava,0,30.96,0,14.11,14.16,.45,31)
-}
 export function eruption(c,crater){
  const sparks=group(crater),embers=new T.InstancedMesh(new T.DodecahedronGeometry(1),glow(0xfb5013,1.93),96)
  sparks.add(embers);embers.frustumCulled=false
- const o=new T.Object3D(),burn=halo(crater,0xff5e11,0,38,0,92,.4)
- const host=group(crater);volcano(c,host);bake(host)
- const jets=[]
- for(let j=0;j<7;j++)jets.push(c.flames(crater,7*cos(j*.9),30,7*sin(j*.9),1.48))
+ const o=new T.Object3D(),burn=halo(crater,0xff5e11,0,33,0,69,.4)
+
+ plume(c,crater)
  c.anim.push((v,t)=>{
-  const blast=ease(.712,.776,v)
+  const blast=ease(.723,.766,v)
   burn.material.opacity=.189+blast*.5
-  for(let [i,p] of jets.entries())p.scale.setScalar(.92+blast*(4.45+sin(i+t*3)))
+
   sparks.visible=blast>.01
   if(!sparks.visible)return
   for(let j=0;j<96;j++){
-   const phase=((v-.712)*5.84+sin(j*7)**2*.56)%1,a=j*2.4,r=6+38*phase
-   o.position.set(r*sin(a),30+52*phase*(1-phase)*4-34*phase**2,r*cos(a))
-   o.scale.setScalar((.28+.63*cos(j*7)**2)*blast);o.updateMatrix();embers.setMatrixAt(j,o.matrix)
+   const phase=((v-.723)*5.84+sin(j*7)**2*.56)%1,a=j*2.4,r=2+23*phase
+   o.position.set(r*sin(a),31+34*phase*(1-phase)*4-34*phase**2,r*cos(a))
+   o.scale.setScalar((.079+.157*cos(j*7)**2)*blast);o.updateMatrix();embers.setMatrixAt(j,o.matrix)
   }
   embers.instanceMatrix.needsUpdate=true
  })

@@ -1,3 +1,4 @@
+import {quake} from './route.js'
 import {combatSound} from './duel-audio.js'
 // Original location audio. No soundtrack, quoted tunes, dialogue or
 // looping pitched cues. Cues fire on forward crossing once per run.
@@ -35,8 +36,8 @@ const beats=[
  '7 arch 18 arch 28 arch 39 arch 49 shriek 53 arch 64 arch 76 arch 81 cloth',
  '19 march 34 shriek 35 wing 46 march 62 step',
  '21 twig 35 rustle 44 stomp 49 rise 55 creak 72 steel 74 rise',
- '16 deep 41 step 53 step 59 shriek 68 march',
- '28 fire 52 deep 63 cloth 69 fall 72 crack 74 rumble 82 deep',
+ '16 clash 24.5 impact 41 step 53 step 59 shriek 68 march',
+ '28 fire 52 deep 63 cloth 68 fall 72.3 crack 72.8 rumble 74 burst 82 deep 87 impact 92 crack',
  '22 wing 39 wing 54 wing 68 wind',
  '18 cheer 41 cloth 58 cheer 70 step 79 cheer',
  '27 water 45 cloth 65 surge',
@@ -62,7 +63,7 @@ export function score(){
   for(let j=0;j<a.length;j+=2)out.push({s:stages[i].start+stages[i].len*Number(a[j])/100,name:a[j+1],pan:rand(-.62,.62)})
   return out
  })
- let combat,ctx,mixBus,noise,bed,wind,current=-1,on=false,muted=false,last=-1
+ let combat,ctx,mixBus,noise,tremor,bed,wind,current=-1,on=false,muted=false,last=-1
  const triggered=new Set()
  function gain(){if(!on||muted)combat?.stop();if(ctx)mixBus.gain.setTargetAtTime(on&&!muted?.88:0,ctx.currentTime,.035)}
  function init(){
@@ -75,6 +76,10 @@ export function score(){
   const src=ctx.createBufferSource();src.buffer=noise;src.loop=true
   bed=ctx.createGain();bed.gain.value=0
   wind=ctx.createBiquadFilter();wind.type='bandpass';wind.Q.value=.53;wind.frequency.value=260
+  const low=ctx.createBiquadFilter()
+  low.type='lowpass';low.frequency.value=161;low.Q.value=3.1
+  tremor=ctx.createGain();tremor.gain.value=0
+  src.connect(low).connect(tremor).connect(mixBus)
   src.connect(wind).connect(bed).connect(mixBus);src.start()
  }
  function puff(name,pan=0,time=0,scale=1){
@@ -141,6 +146,7 @@ export function score(){
   if(!muted)combat.update(f,speed)
   const id=f.seg.id,time=ctx.currentTime
   const wet=raft(id,f.u)||spray(id,f.u)||[9,10,23,25,38].includes(id),cave=[5,13,14,26,31,33].includes(id)
+  tremor.gain.setTargetAtTime(quake(f)*(.41+.094*Math.cos(16*time)),time,.05)
   wind.frequency.setTargetAtTime(wet?1200:cave?119:id===11?571:345,time,.31)
   bed.gain.setTargetAtTime((id===10?.075-.065*windowed(f.u,.374,.582,.11):wet?.071:cave?.12:.023)*(.4+.6*ease(0,16,speed)),time,.17)
   if(last>=0&&last<f.s)for(let e of cues)if(e.s>last&&e.s<=f.s&&!triggered.has(e)){triggered.add(e);if(!muted)play(e)}
