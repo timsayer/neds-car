@@ -108,7 +108,7 @@ export function buildVillage(env){
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
  }`});
- const pond=mesh(new T.CircleGeometry(1,64).rotateX(-PI*.5),water,-6.8,-.48,1.7);pond.scale.set(13.78,1,11.37);pond.castShadow=false;
+ const pond=mesh(new T.CircleGeometry(1,64).rotateX(-PI*.5),water,-6.8,-.48,1.7);pond.scale.set(17.15,1,14.42);pond.castShadow=false;
  movingScenery.push({root:pond,move(t){water.uniforms.clock.value=t}});sceneMarks.pond=station(7);
  const jetty=group(V(-6.1,-.12,9.87),.14);for(let i=0;i<16;i++)box(2.25,.14,.42,brown,0,.17*Math.max(0,5-i),3.38-i*.44,jetty);for(let k of [-1,1])for(let j of [-1,1])stick(jetty,[k,-1.44,j*2-.7],[k,.47,j*2-.7],.09);
  const slate=solid(0x9b998c),duckBreast=solid(0x7a3921),emerald=solid(0x0e503e),wingBlue=solid(0x374a95)

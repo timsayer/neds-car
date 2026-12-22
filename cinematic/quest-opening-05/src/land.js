@@ -90,7 +90,7 @@ export function landscape(ctx){
   for(let j=0;j<2;j++){
    let s=j?s1:s0
    for(let i=0;i<N;i++){
-    const x=lefts[i]*(id===1?(1-.60*hall(s)-.084*mud(s)):id===2?(limit(s)+1.56)/7.6:1),h=coords(x,s),f=frame(s,x,h)
+    const x=lefts[i]*(id===1?(1-.60*hall(s)-1.57/7.6*mud(s)):id===2?(limit(s)+1.56)/7.6:1),h=coords(x,s),f=frame(s,x,h)
     pos.push(f.x,f.y,f.z);uv.push(x/uvScale,s/uvScale)
     const c=shade(x,s)
     if(id===34){
@@ -123,7 +123,7 @@ export function landscape(ctx){
      const j=shelf.indexOf(abs(x))
      if(!lava)return [-.04,.47,.47,-.51,-.56,-2.17][j]
      const vein=.5+.5*cos(.44*a+3*k+sin(a*.9))
-     return [-.07,.14,.42,.28,-.52,-1.74][j]+[0,.28,1.04,1.58,1.22,.47][j]*vein*(k<0?1-windowed((a-start)/len,.641,.76,.084):.61)
+     return [-.07,.14,.42,.28,-.52,-1.74][j]+[0,.28,1.04,1.58,1.22,.47][j]*vein*(k<0?1-windowed((a-start)/len,.596,.76,.043):.61)
     },m,(x,a)=>.38+.21*sin(a*1.3+x)**2,4)
     if(!lava){
      const f=frame(s,k*8.1)
@@ -164,7 +164,8 @@ export function landscape(ctx){
    const h=(a.y+b.y)*.5,yaw=Math.atan2(a.x-b.x,a.z-b.z),x=(a.x+b.x)*.5,z=(a.z+b.z)*.5,pitch=Math.atan2(b.y-a.y,d)
    if(!hole&&!floating){
     if(id!==1&&!(id===4&&u>.567&&u<.628||id===9&&u>.515&&u<.756))edge.push([x,h+.03,z,.39,.17,d+.05,mat==='wood'?0x79583b:bridge?0x92847a:0xb99e78,yaw,pitch])
-    if(raised||walkway||trench(s,g)||id===11||id===30||id===33||id===10&&u<.29){
+    const breach=id===23&&k<0&&u>.327&&u<.665
+    if(!breach&&(raised||walkway||trench(s,g)||id===11||id===30||id===33||id===10&&u<.29)){
      rim.push([x,h+.81,z,.32,.25,d+.1,timber.includes(id)?0x865b38:0x90867a,yaw,pitch])
      if((s-start)%4===0)stakes.push([a.x,a.y+.44,a.z,.41,1.28,.41,0x6b6056,yaw])
     }

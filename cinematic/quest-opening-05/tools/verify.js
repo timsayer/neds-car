@@ -98,7 +98,10 @@ for(let mode=0;mode<4;mode++){
 }
 const startCar=spawn(0)
 for(let t=0;t<150&&!startCar.done;t+=step)tick([startCar],{steer:0},0,t,0,stages[5].end)
-assert.ok(startCar.done&&startCar.rail>0)
+assert.ok(!startCar.done&&startCar.rail>0&&startCar.wedged)
+const stopped=startCar.s
+for(let j=0;j<180;j++)tick([startCar],{steer:-Math.sign(startCar.x)},0,150+j*step)
+assert.ok(startCar.s>stopped+2&&!startCar.wedged)
 const manual=spawn(0)
 manual.speed=15
 tick([manual],{steer:1,gas:true},2,0)
@@ -155,14 +158,11 @@ console.log('Both return crossings, all three lead orders, single-file passage, 
 // Race the full opening with each grid on every handling preset.
 for(let level=0;level<4;level++)for(const size of [0,2,4,6,8]){
  const last=stages[9].end,cars=grid(0,size),driver=cars[0]
- let chase=0,summit=0,maxGap=0
+ let summit=0
  assert.equal(cars.length,size+1)
  for(let t=0;t<220&&cars.some(c=>c.done===null);t+=step){
   const f=frame(driver.s)
   if(f.seg.id===7&&f.u>.34&&f.u<.502)summit+=step
-  const gap=Math.max(...cars.map(c=>c.s-driver.s))
-  maxGap=Math.max(maxGap,gap)
-  if(gap>3&&gap<50)chase+=step
   for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++)assert.ok(!contact(cars[i],cars[j]))
   tick(cars,null,level,t,0,last)
  }

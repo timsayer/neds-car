@@ -133,3 +133,12 @@ body.reduced #droplets{display:none}
 #film-title[hidden],body:not([data-state="drive"]) #film-title{display:none}
 
 #home #rivals{margin:0;min-width:0;padding:.2em .55em;text-align:center;cursor:pointer}
+
+#race-alert{
+ position:fixed;left:50%;top:calc(var(--safe) + clamp(46px,13vmin,88px));transform:translateX(-50%);
+ max-width:42vw;text-align:center;pointer-events:none;z-index:3;background:#0b2035ed;
+ border-bottom:2px solid #ffcf53;border-radius:.46em;color:#ffe18a;
+ font:400 clamp(11px,2.85vmin,20px)/1.15 Russo,Arial;padding:.45em .85em
+}
+#race-alert.impact{background:#5e261d;color:#fff0d6;border-color:#ffa768}
+body:not([data-state=drive]) #race-alert,#race-alert[hidden]{display:none}

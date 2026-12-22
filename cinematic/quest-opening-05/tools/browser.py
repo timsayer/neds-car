@@ -16,7 +16,7 @@ with sync_playwright() as p:
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
     page.set_default_timeout(180000)
-    page.goto(url + "?test=1&mobile=1")
+    page.goto(url + "?test=1&mobile=1&finish=10")
     page.wait_for_function("window.qa?.state.state === 'home'", timeout=180000)
     for stage in range(1, 40):
         hits = page.evaluate("n => qa.test(n)", stage)

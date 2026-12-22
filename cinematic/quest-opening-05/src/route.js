@@ -1,6 +1,6 @@
 // Distances are in metres, x is the driver's right. A station is never
 // inferred from a nearest world position, including at stacked crossings.
-import {townPath} from './heritage/route.js'
+import {townPath,millBank} from './heritage/route.js'
 import * as T from 'three'
 import {cards} from './stages.js'
 export const PI=Math.PI, TAU=2*PI, clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), mix=(a,b,u)=>a+(b-a)*u
@@ -137,8 +137,9 @@ export function frame(s,x=0,h=0){
  let j=clamp(Math.floor(s),0,end),a=path[j],b=get(j+1),u=clamp(s-j),diff=s-clamp(s,0,end)
  const yaw=a.yaw+delta(b.yaw,a.yaw)*u,seg=a.seg
  const v=(s-seg.start)/seg.len
- const bank=seg.id===33?.43*windowed(v,.262,.47,.089)+.14*windowed(v,.554,.58,.052):0
- return {bank,x:mix(a.x,b.x,u)+x*cos(yaw)-diff*sin(yaw),y:mix(a.y,b.y,u)+h+Math.tan(bank)*clamp(x,-8,8),z:mix(a.z,b.z,u)-x*sin(yaw)-diff*cos(yaw),yaw,pitch:mix(a.pitch,b.pitch,u),k:mix(a.k,b.k,u),seg,u:(s-seg.start)/seg.len,s}
+ const dip=seg.id===1?millBank(s,x):0
+ const bank=seg.id===1&&dip?-Math.atan((millBank(s,x+.05)-millBank(s,x-.05))*24):seg.id===33?.43*windowed(v,.262,.47,.089)+.14*windowed(v,.554,.58,.052):0
+ return {bank,x:mix(a.x,b.x,u)+x*cos(yaw)-diff*sin(yaw),y:mix(a.y,b.y,u)+h+(seg.id===1?-2.4*dip:Math.tan(bank)*clamp(x,-8,8)),z:mix(a.z,b.z,u)-x*sin(yaw)-diff*cos(yaw),yaw,pitch:mix(a.pitch,b.pitch,u),k:mix(a.k,b.k,u),seg,u:(s-seg.start)/seg.len,s}
 }
 export const at=(seg,u,x=0,h=0)=>frame(seg.start+u*seg.len,x,h)
 export const raft=(id,u)=>id===2&&u>=.37&&u<.71||id===16&&u>=.255&&u<.736

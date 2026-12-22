@@ -1,3 +1,6 @@
+import {feedback,setback} from './course-cues.js'
+import {hazards} from './hazards.js'
+const warn=feedback()
 import {quake} from './route.js'
 import {rig} from './approved.js'
 import {loadScenery} from './scenery.js'
@@ -7,7 +10,7 @@ const titles=titleSequence()
 import {fitScreen} from './tilt.js'
 import {score} from './soundscape.js'
 const ambience=score()
-import {inside,deckHalfLength} from './opening.js'
+import {inside,deckHalfLength,table} from './opening.js'
 import {direct,compose} from './director.js'
 import {clearance} from './clearance.js'
 import './style.css';
@@ -134,7 +137,14 @@ const tireShadow=new THREE.Mesh(new THREE.PlaneGeometry(1.63,2.05).rotateX(-Math
  for(let j=-3;j<=3;j++)box(boat,j%2?0xb98851:0xcf9e66,0,.013,j*.5,3.43,.12,.48)
  for(let k of [-1,1])for(let z of [-1.62,1.62])cone(boat,0x643620,k*1.55,.18,z,.14,.14,.7)
  bake(boat)
- return {nativeGroup,boat,tireShadow,kart}
+ const web=group(nativeGroup)
+ for(let j=0;j<8;j++){
+  const y=.3+j*.154
+  rod(web,0xe7ebff,[-1.23,y,1.36],[1.23,1.93-y,1.39],.036,5)
+  for(const k of [-1,1])rod(web,0xb2bcd2,[k*1.22,y,1.37],[k*1.09,1.95-y,-1.29],.027,5)
+ }
+ bake(web);web.visible=false
+ return {nativeGroup,boat,tireShadow,kart,web}
 }
 const starts=$('start'),dest=$('dest')
 for(const g of stages)starts.add(new Option(String(g.id).padStart(2,'0')+' · '+g.title,g.id))
@@ -217,7 +227,7 @@ function clock(t){return Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0')}
 function finish(){
  const rank=order(cars).indexOf(q)+1
  $('place').textContent=(watch?'AI · ':'')+(rivals?rank+(['','st','nd','rd'][rank]||'th')+' of '+cars.length+' · ':'')+frame(last-.1).seg.title
- let key=(last>stages[9].end?'ned-opening-06-':'ned-opening-05-')+[mode,first,last,rivals].join('-'),best=Infinity
+ let key='ned-race-13-'+[mode,first,last,rivals].join('-'),best=Infinity
  try{if(!watch){best=Math.min(+localStorage.getItem(key)||Infinity,q.done);localStorage.setItem(key,best)}}catch{}
  $('finish-time').textContent=clock(q.done)+(Number.isFinite(best)?'   •   Best '+clock(best):'')
  setState('finished')
@@ -289,6 +299,18 @@ function film(s,x,f,air,dt){
   target=position(s+12,0,4.5);camera.fov=54
  }
  if(active)compose(camera,target,f,x,side,forward)
+ if(!cockpit&&!rear){
+  // Rise clear of the table on exit. Keep steering space in front of a
+  // hazard and follow the falling kart without placing the lens below ground.
+  const lift=windowed(s,table-3,table+13,10)
+  camera.position.y+=lift*3.18
+  if(q.incident?.h.back&&q.incident.h.key!=='web'){
+   const fall=setback(q,reduced),p=position(s,fall.x,fall.y+.7)
+   const w=ease(0,.42,q.incident.time)
+   camera.position.lerp(position(s-9,x*.59,6.82),w)
+   target.lerp(p,w)
+  }
+ }
  const shock=active?quake(f):0
  if(shock){
   camera.position.addScaledVector(side,.123*shock*(Math.sin(elapsed*32)+.47*Math.sin(elapsed*59)))
@@ -299,11 +321,13 @@ function film(s,x,f,air,dt){
  camera.updateProjectionMatrix();camera.updateMatrixWorld()
  // Fit the driver's seat inside the bottom margin at the steepest
  // switchbacks. Cockpit, rear and manual high views keep their lenses.
- if(active){
+ if(active&&!q.incident){
+  // Fit the rear contact patch as well as the helmet on tight switchbacks.
   const ndc=position(s,x,1+air).project(camera)
-  if(ndc.y<-.79){
-   const pitch=Math.atan(-ndc.y*Math.tan(camera.fov*Math.PI/360))
-   camera.rotateX(Math.atan(.79*Math.tan(camera.fov*Math.PI/360))-pitch)
+  const edge=Math.min(ndc.y,position(s-1.52,x,.04+air).project(camera).y)
+  if(edge<-.91){
+   const pitch=Math.atan(-edge*Math.tan(camera.fov*Math.PI/360))
+   camera.rotateX(Math.atan(.91*Math.tan(camera.fov*Math.PI/360))-pitch)
    camera.updateMatrixWorld()
   }
  }
@@ -349,26 +373,33 @@ function update(dt){
  }
  world.update(s,menu?menuT:elapsed,moving?dt:0,camera,menu?[]:cars)
  for(let i=0;i<fleet.length;i++){
-  const {nativeGroup,kart,tireShadow,boat}=fleet[i],c=cars[i]
+  const {nativeGroup,kart,tireShadow,boat,web}=fleet[i],c=cars[i]
   nativeGroup.visible=Boolean(!menu&&c&&(i===0||c.done===null)&&Math.abs(s-c.s)<190)
   if(!nativeGroup.visible)continue
-  const a=frame(c.s,c.x),aboard=raft(a.seg.id,a.u)
+  const effect=setback(c,reduced),a=frame(c.s,effect.x,effect.y),aboard=raft(a.seg.id,a.u)
   const ferry=aboard&&a.seg.id===2&&Math.abs(c.s-a.seg.start-berth(a.seg,(s-a.seg.start)/a.seg.len))<=deckHalfLength+.22
   const height=ferry?swell(f.u,elapsed):aboard?.086+.068*Math.sin(elapsed*5+i):0
   const jolt=Math.sin(Math.PI*c.jolt/.245)
   kart.root.position.set(a.x,a.y+.036+height+jolt*.169,a.z)
-  kart.root.rotation.set(a.pitch,a.yaw-Math.atan2(c.side,Math.max(12,Math.abs(c.speed)))*.56,a.bank+(aboard&&!ferry?.034*Math.sin(elapsed*4):jolt*c.recoil*.021),'YXZ')
+  kart.root.rotation.set(a.pitch,a.yaw-c.heading*.76+effect.spin,a.bank+effect.roll+(aboard&&!ferry?.034*Math.sin(elapsed*4):jolt*c.recoil*.021),'YXZ')
   kart.ride(c,a);kart.animate(moving?dt:0,c.speed,clamp(c.steer+a.k*4,-1,1),elapsed,false,i===0&&camMode===2&&!(pressed.rear||keys.r))
+  web.visible=c.incident?.h.key==='web'
+  if(web.visible){
+   web.position.copy(kart.root.position);web.quaternion.copy(kart.root.quaternion)
+   web.scale.setScalar(1+.12*(1-ease(0,.31,c.incident.time)))
+  }
+  tireShadow.visible=!c.incident?.h.back
   tireShadow.position.set(a.x,a.y+.022+height,a.z);tireShadow.rotation.set(a.pitch,a.yaw,a.bank,'YXZ')
   boat.visible=aboard&&!ferry;boat.position.set(a.x,a.y+height-.086,a.z);boat.rotation.set(a.pitch,a.yaw,Math.sin(elapsed*4)*.034,'YXZ')
  }
+ warn(q,id,mode,(!testing||params.has('audioTest'))&&moving?audio:null,!menu&&state==='drive'&&!countdown)
  if(!menu){
   foam(q,elapsed)
   $('lap').textContent=String(id).padStart(2,'0');$('mph').textContent=Math.round(Math.abs(q.speed)*2.23694)
   const rank=order(cars).indexOf(q)+1
   $('preview-name').textContent=(watch?'AI   ·   ':'')+f.seg.title+(rivals?'   ·   '+rank+'/'+cars.length:'')
   startLights();minimap(s);$('timepiece').textContent=clock(elapsed)
-  if(!reduced&&spray(id,f.u))splash=.9;else splash=Math.max(0,splash-dt*.82)
+  if(!reduced&&(spray(id,f.u)||['pond','bog'].includes(q.incident?.h.key)&&q.incident.time>.43&&q.incident.time<.8))splash=.9;else splash=Math.max(0,splash-dt*.82)
   $('droplets').style.opacity=splash;$('droplets').style.transform='translateY('+(1-splash)*5+'%)'
   if((!testing||params.has('audioTest'))&&moving){
    ambience.update(f,q.speed);audio.update(true,q,[11,13,14,21,33].includes(id),false,.31-.042*inside(s))
@@ -406,13 +437,21 @@ loadWorld().then(()=>{
    }
    return {state,mode,elapsed:elapsed.toFixed(3),times,offScreen:lateral.slice(0,10),highWater,jumps:[...new Set(passed)],frames,rocks:q.hits,rails:q.rail,edgeTime:q.edgeTime,seed:q.seed}
   },
+  hazard(key,hit=false){
+   const h=hazards.find(e=>e.key===key)
+   q=spawn(0,h.from-(hit?0:26),hit?h.R?h.x:(h.side||1)*(h.edge+.2):0)
+   cars=[q];q.speed=18;countdown=0;elapsed=0;watch=false;acc=0
+   simulate(hit?.05:0);update(.016);render(.016)
+   return q.lastEvent
+  },
+  stats:()=>({event:q.lastEvent,active:q.incident?.h.key,held:q.lost,stops:q.stops,resets:q.resets,wedged:q.wedged,events:q.events,position:q.s}),
   standings:()=>order(cars).map(({id,x,s,speed,done})=>({id,x,s,speed,done})),forceMode:setMode,
   init:restart,
   raw(k,v){keys[k]=v},
   changeCamera,live(){return {state,elapsed,countdown,steer:q.steer,side:q.side,mode,speed:q.speed,position:q.s,watch,tilt:motion.value}},
  
   get state(){return {state,elapsed,s:q.s,speed:q.speed,x:q.x,stage:frame(Math.min(q.s,last-.001)).seg.id,calls:renderer.info.render.calls,tris:renderer.info.render.triangles}},
-  seek(id,u=.42){const g=stages[id-1];q.s=g.start+u*g.len;q.speed=g.len/g.seconds;elapsed=g.seconds*u;countdown=0;update(.016);render(.016);return this.state},
+  seek(id,u=.42){const g=stages[id-1];q.s=g.start+u*g.len;q.speed=g.len/g.seconds;elapsed=g.seconds*u;splash=0;countdown=0;update(.016);render(.016);return this.state},
   advance(dt,draw=true){simulate(dt);if(draw){update(dt);render(dt)}return this.state},
   test(id,progress){for(let v of fleet)v.nativeGroup.visible=false;return clearance(id,scene,world,camera,progress)},
   cast(){

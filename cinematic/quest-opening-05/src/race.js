@@ -1,3 +1,4 @@
+import {detect,guidance,recoverIncident} from './hazards.js'
 import {overlap,resolve} from './contacts.js'
 import {door,back,oakIn,oakOut,mud,party,hall,table,tableSide,dining,clearanceX,limit,singleFile,avoidTable,inn,rearGate} from './opening.js'
 // Evolved from docs/phase1/race.js. Simulation never uses wall clock or camera.
@@ -6,7 +7,8 @@ export const step=1/120
 export const gates=stages.flatMap(s=>s.kind?[s.start,s.a,(s.a+s.b)/2,s.b]:[s.start])
 export const checkpoint=s=>gates.findLastIndex(g=>s>=g)
 export function spawn(id,s=0,x=0){
- return {id,s,x,prevX:x,prevS:s,bump:0,recoil:0,jolt:0,speed:0,side:0,steer:0,gate:checkpoint(s),rail:0,hits:0,tableHits:0,kick:0,rounding:0,touches:0,done:null,grace:0,contact:0,air:0,vy:0,landing:0,launches:0,edgeCooldown:0,edgeTime:0}
+ return {id,s,x,prevX:x,prevS:s,bump:0,recoil:0,jolt:0,speed:0,side:0,steer:0,gate:checkpoint(s),rail:0,hits:0,tableHits:0,kick:0,rounding:0,touches:0,done:null,grace:0,contact:0,air:0,vy:0,landing:0,launches:0,edgeCooldown:0,edgeTime:0,
+  mass:1,heading:0,wedged:0,stops:0,events:0,resets:0,lost:0,incident:null,cleared:null}
 }
 // Two staggered columns leave the centre open. Even the back row is on
 // the simulated road, within the ten-metre reversing allowance.
@@ -16,11 +18,14 @@ export function grid(start,count,seed=1){
   const row=(i-1)>>1,side=i%2?1:-1
   cars.push(spawn(i,start+4.75-4.77*row+(side<0?-.39:0),side*(row%2?3.69:2.92)))
  }
- for(const c of cars)c.seed=(seed>>>0)
+ for(const c of cars){
+  c.seed=seed>>>0
+  c.skill=c.id?.36+.61*(.5+.5*Math.sin(c.seed*7.164+c.id*2.7)):1
+ }
  return cars
 }
 export function recover(c){
- c.x=0;c.side=c.steer=0;c.grace=.8;c.speed=Math.min(15,c.speed)
+ c.x=0;c.incident=null;c.wedged=c.heading=c.side=c.steer=0;c.grace=.8;c.speed=Math.min(15,c.speed)
  if(dining(c.s))c.x=tableSide(c)*4.55
  for(const [u,x] of rocks)if(Math.abs(c.s-stages[15].start-stages[15].len*u)<8)c.x=x>0?-4.7:4.7
 }
@@ -61,13 +66,12 @@ const pace=(s,mode)=>{
  }
  return clamp(base*resistance,12,42)
 }
-// Distinct pace and passing lines. Blend the leaders back to touring pace
-// beyond the next bend, without changing their positions or a player's input.
-const speeds=[1,1.078,1.007,1.035,.975,1.009,.944,.986,.96]
+// Pace variation changes the accelerator command on open road only.
+const speeds=[1,1.014,1.007,1.012,.998,1.009,.991,.996,.985]
 function effort(c){
  if(!c.id)return 1
  const wave=.065*Math.sin(c.s*.015+c.id*1.84)+.03*Math.cos(c.s*.044+c.id)
- return speeds[c.id]+wave+.035*Math.sin((c.seed||1)*1.618+c.id*2.11)
+ return Math.min(1,speeds[c.id]-.012+wave*.36+.023*Math.sin((c.seed||1)*1.618+c.id*2.11))
 }
 // Residual cornering load in metres/second. The road coordinates remain
 // continuous across stacked routes; they no longer grant free steering.
@@ -76,19 +80,19 @@ export function cornerLoad(c,mode){
  const f=frame(c.s),wet=raft(f.seg.id,f.u)
  if(wet||hall(c.s)>.35)return 0
  const k=.55*f.k+.45*frame(c.s+Math.min(5,Math.max(0,c.speed)*.18)).k
- return -clamp(k*c.speed*c.speed*[.22,.30,.34,.38][mode]*(f.seg.id===1?1.5:1),-10,10)
+ // The highest edge is on the right when bank is positive.
+ const load=k*c.speed*c.speed*[.22,.30,.34,.38][mode]*(f.seg.id===1?1.5:1)
+ return -clamp(load+Math.sin(f.bank)*4.5,-[6.6,7.5,8.4,9.1][mode],[6.6,7.5,8.4,9.1][mode])
 }
 function steeringGain(f){
  return f.seg.id===2&&raft(f.seg.id,f.u)?5.2:raft(f.seg.id,f.u)?9.3:f.seg.id<=6?9.18:10.5
 }
 export function robot(c,mode,cars=[]){
- const dir=c.id%2?1:-1,g=stages[15]
- let target=dir*(2.95+1.08*Math.sin(c.s*.022+c.id))
- if(c.id===0)target=.55*Math.sin(.017*c.s)
- if(c.s>=g.start&&c.s<g.end)for(const [u,x] of rocks){
-  const d=g.start+u*g.len-c.s
-  if(d<62&&d>-13)target=mix(target,-Math.sign(x)*3.85,windowed(d,-6,39,17))
- }
+ if(c.wedged)return {steer:-c.wedged,gas:true}
+ if(c.incident)return {steer:-c.incident.sign,gas:true}
+ const dir=c.id%2?1:-1
+ let target=c.id?dir*(2.95+1.08*Math.sin(c.s*.022+c.id)):.55*Math.sin(.017*c.s)
+ let traffic=false
  const f=frame(c.s)
  if(c.id){
   target+=.62*Math.sin(c.s*.027+c.id*2.3+(c.seed||1)*.713)
@@ -98,19 +102,23 @@ export function robot(c,mode,cars=[]){
    for(const other of cars){
     const gap=other.s-c.s
     if(other.done!==null||gap<=0||gap>=ahead||Math.abs(other.x-target)>2.46)continue
-    ahead=gap
+    ahead=gap;traffic=true
     target=other.x+((other.x>1.5||other.x>=-1.5&&dir<0)?-2.91:2.91)
    }
   }
  }
  if(c.id&&c.s<door-34)target=dir*Math.max(Math.abs(target),4.25*windowed(c.s,54,door-70,35))
- if(c.s<back+26)target*=1-hall(c.s+8)
+ if(c.s<back+26)target*=1-hall(c.s+11)
  if(f.seg.id===2)target=clamp(target,-2.54,2.54)
  if(Math.abs(c.s-table)<65){
   const around=c.rounding||(c.id?Math.sign(c.x)||dir:1)
-  target=mix(target,around*4.78,windowed(c.s,table-24,table+13,27))
+  target=mix(target,around*4.38,windowed(c.s,table-24,table+13,27))
  }
- return {steer:clamp((target-c.x)*.37-c.side*.039-cornerLoad(c,mode)/steeringGain(f),-1,1),gas:true}
+ target=guidance(c,f.seg.id,mode,target,traffic)
+ const skill=c.skill??1
+ const aim=target+(.65+.72*traffic)*(1-skill)*Math.sin(c.s*.105+c.id+3*(c.seed??1))
+ const steer=(aim-c.x)*(.21+.16*skill)-c.side*.039-cornerLoad(c,mode)/steeringGain(f)*(.66+.34*skill)
+ return {steer:clamp(steer,-1,1),gas:true,throttle:effort(c)}
 }
 export const contact=(a,b)=>!!overlap(a,b)
 // Ramp out the individual speed bonuses on the approach to each set piece.
@@ -124,18 +132,29 @@ export function storyWeight(s){
  return range?windowed(u,range[0],range[1],.059):0
 }
 const early={2:[.06,.796],3:[.29,.594],4:[.159,.7],5:[.441,.829],6:[.18,.8],7:[.234,.542],8:[.174,.536],9:[.224,.541],10:[.267,.623]}
-function advance(c,input,mode,t,start,finish){
+function advance(c,input,mode,t,start,finish,cars){
  if(c.done!==null)return
  const {s}=c,f=frame(s),{id,kind,b}=f.seg,wet=raft(id,f.u),dt=step
  c.recoil*=1-5.4*dt;c.jolt=Math.max(0,c.jolt-dt)
  c.prevX=c.x;c.prevS=c.s;c.bump-=dt
  c.kick=Math.max(0,c.kick-dt);c.grace-=dt;c.contact-=dt;c.edgeCooldown-=dt
+ if(c.incident){
+  recoverIncident(c,input,mode,cars,dt,start)
+  c.gate=checkpoint(c.s)
+  return
+ }
+ if(c.cleared&&(s>c.cleared.to+6||s<c.cleared.from-14))c.cleared=null
  const axis=clamp(input.steer||0,-1,1)
+ if(c.wedged){
+  if(-axis*c.wedged<[.06,.11,.17,.21][mode]&&!input.reverse){c.lost+=dt;return}
+  c.side=-c.wedged*2.2;c.x-=c.wedged*.13
+  c.wedged=0;c.edgeCooldown=.95
+ }
  c.steer+=(axis-c.steer)*dt*(axis?6.1:8.6)
  // Each kart uses the same locally measured story pace; no driver-relative
  // speed matching or catch-up bonus. A setback can cost a place.
  const roadSpeed=pace(s+8,mode)
- const cruise=roadSpeed*(id===14?mix([.999,1.15,1.32,1.47][mode],1+.045*mode,windowed(f.u,.156,.755,.084)):[.999,1.15,1.32,1.47][mode])*mix(effort(c),1,storyWeight(s))
+ const cruise=roadSpeed*(id===14?mix([.999,1.15,1.32,1.47][mode],1+.045*mode,windowed(f.u,.156,.755,.084)):[.999,1.15,1.32,1.47][mode])*mix(clamp(input.throttle??1),1,storyWeight(s))
  const pull=input.brake?-25:input.reverse?(c.speed>0?-24:-12):input.gas||mode<2?clamp((cruise-c.speed)*2,-17,16):-5.2
  const jump=kind==='jump'&&s>b-39&&s<=b+11
  const floor=jump?clamp((s-b+39)/28)*25:wet?16:input.reverse?-8:0
@@ -143,28 +162,32 @@ function advance(c,input,mode,t,start,finish){
  c.speed=clamp(c.speed+(pull-f.pitch*7-drag)*dt,floor,54)
  const current=(wet&&id!==2?1:0)*1.46*Math.sin((s-stages[15].start)*.046)
  const drift=cornerLoad(c,mode)
- const steerAround=!c.id&&mode<2?tableSide(c)*4.72*windowed(s,table-21,table+12,29):0
+ const steerAround=mode<2?tableSide(c)*4.72*windowed(s,table-21,table+12,29):0
  const auto=(steerAround-c.x)*([.52,.34,.18,.08][mode])*(1-Math.abs(c.steer))
- const desired=(c.steer*steeringGain(f)+drift+current+auto)*clamp(Math.abs(c.speed)/10)
- const target=c.kick>0?tableSide(c)*5.9:mix(desired,-c.x*5+1.14*c.steer,hall(s+4))
- c.side+=(target+c.recoil-c.side)*dt*((id<=6?8.7:10)-wet*4)
+ // Slip angle persists between steps. Travel projected along the road
+ // falls as the kart points across it. Limit yaw at walking speed.
+ const slope=id===1?3.65*windowed(s,268,342,14)*ease(2.7,4.18,c.x):0
+ const lateral=c.steer*steeringGain(f)+drift+current+auto+slope
+ const rolling=Math.max(10,Math.abs(c.speed))
+ c.heading+=(Math.asin(clamp(lateral/rolling,-.94,.94))-c.heading)*dt*(wet?10:17)
+ const desired=Math.sin(c.heading)*Math.abs(c.speed)
+ const target=c.kick>0?tableSide(c)*5.9:mix(desired,-c.x*5+1.14*c.steer,ease(door-17,door-5,s)*hall(s+4))
+ c.side+=(target*(1-.67*clamp(c.jolt/.245))+c.recoil-c.side)*dt*((id<=6?8.7:10)-wet*4)
  c.x+=dt*c.side
  const rail=limit(s)
  if(Math.abs(c.x)>rail){
-  if(c.edgeCooldown<=0&&hall(s)<.02){
+  if(c.edgeCooldown<=0&&hall(s)<.02&&c.grace<=0){
+   // A hard glancing impact needs a turn away from the barrier.
+   // Never pin a kart on a ramp, raft or single-file section.
+   if(!wet&&!jump&&!dining(s)&&!c.air&&Math.abs(f.k)>.022&&c.side*Math.sign(c.x)>1.9&&c.speed>12){
+    c.wedged=Math.sign(c.x);c.stops++;c.speed=c.heading=c.steer=0
+   }
    c.speed=Math.max(floor,c.speed*.68);c.rail++;c.jolt=.245;c.edgeCooldown=.7
   }
   c.edgeTime+=dt
   c.contact=.4;c.x=clamp(c.x,-rail,rail);c.side=-Math.sign(c.x)*1.2
  }
- const ds=c.speed*dt/(1-f.k*c.x)
- if(id===16)for(const [u,x,r] of rocks){
-  const station=f.seg.start+u*f.seg.len,dz=s+ds-station,dx=c.x-x,clearance=r+1.35
-  if(Math.abs(dz)>clearance||dx*dx+dz*dz>=clearance**2)continue
-  const sign=Math.sign(dx)||1
-  c.x=clamp(x+sign*Math.sqrt(clearance**2-dz**2),-5.77,5.77);c.side=sign*Math.max(2,sign*c.side)
-  if(c.last!==station){c.last=station;c.speed=Math.max(floor,c.speed*.7);c.hits++}
- }
+ const ds=c.speed*dt*Math.cos(c.heading)/(1-f.k*c.x)
  c.s=clamp(avoidTable(c,c.s+ds),start-10,finish)
  c.x=clamp(c.x,-limit(c.s),limit(c.s))
  const a=kind==='jump'?clamp((c.s-b+11)/22):0
@@ -174,18 +197,17 @@ function advance(c,input,mode,t,start,finish){
  c.air=lift;c.vy=lift?(1-2*a)*4*1.54*c.speed/22:0
  while(c.gate+1<gates.length&&c.s>=gates[c.gate+1])c.gate++
  while(c.gate>=0&&c.s<gates[c.gate])c.gate--
- if(c.s>=finish){c.done=t+dt*(finish-s)/ds;c.speed=0}
+ if(c.s>=finish){c.done=t+dt*clamp((finish-s)/(ds||1));c.speed=0}
 }
 export function tick(cars,input,mode,t,start=0,finish=end){
  const queue=cars.some(c=>c.s>door-35&&c.s<back+28)?order(cars):null
  const player=cars[0]
- advance(player,input||robot(player,mode,cars),mode,t,start,finish)
- for(let i=1;i<cars.length;i++)advance(cars[i],robot(cars[i],mode,cars),mode,t,start,finish)
+ advance(player,input||robot(player,mode,cars),mode,t,start,finish,cars)
+ for(let i=1;i<cars.length;i++)advance(cars[i],robot(cars[i],mode,cars),mode,t,start,finish,cars)
  if(queue)singleFile(queue)
  // Iterate for three-wide contact and walls. Recheck the physical limits
  // after a longitudinal correction on a taper.
- if(cars.length<2)return
- for(let pass=0;pass<18;pass++){
+ for(let pass=0;cars.length>1&&pass<18;pass++){
   let moved=false
   for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){
    if(resolve(cars[i],cars[j],pass>=9))moved=true
@@ -197,5 +219,11 @@ export function tick(cars,input,mode,t,start=0,finish=end){
    if(dining(c.s)&&Math.abs(c.x)<clearanceX)c.x=tableSide(c)*clearanceX
    c.gate=checkpoint(c.s)
   }
+ }
+
+ // Contact may be the last push over a lip, so resolve hazards last.
+ for(const c of cars)if(c.done===null){
+  c.gate=checkpoint(c.s)
+  if(!c.wedged)detect(c,frame(c.s).seg.id,mode)
  }
 }

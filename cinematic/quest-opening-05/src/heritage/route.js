@@ -6,6 +6,11 @@ export const riverX=z=>111+4.6*Math.sin(z*.032)+2.6*Math.sin(z*.013);
 export const riverDistance=(x,z)=>Math.abs(x-riverX(z));
 function smooth(a,b,x){let t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
 const hills=[[-81,-40,16,32],[-6,-67,15,35],[55,-55,19,35],[-78,68,13,40],[47,118,16,44],[155,98,17,38],[181,-35,22,36],[265,-63,26,44],[307,100,25,49],[320,-12,19,30]];
+// Positive offsets face the millpond. The tyre surface and embedded
+// grass bank use the same profile in metres, before the pond water plane.
+export function millBank(s,x){
+ return smooth(251,268,s)*(1-smooth(342,358,s))*smooth(2.68,8.7,x)
+}
 export const pondDistance=(x,z)=>Math.hypot((x+6.8)/11.8,(z-1.7)/9.2);
 export const blend=smooth;
 export const hillocks=[];
@@ -125,7 +130,13 @@ export function groundHeight(x,z){
  if(hit.s>P0-9&&hit.s<station(44)&&x< -86)return T.MathUtils.lerp(raw,lawn-.044,1-smooth(8,12,d))
  const edge=WIDTH/2+(x>305?1.03:.57);
  const w=1-smooth(edge,x>305?13.8:7.2,d);
- return T.MathUtils.lerp(raw,y,w)
+ const height=T.MathUtils.lerp(raw,y,w)
+ if(hit.s>250&&hit.s<359){
+  const right=(-f.dir.z*dx+f.dir.x*dz)*SCALE
+  const cut=millBank(hit.s,right)
+  return Math.min(height,height*(1-cut)-.91*cut)
+ }
+ return height
 }
 
 // Rigid placement keeps the old ponds, lanes and the mill together.

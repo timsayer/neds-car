@@ -1,3 +1,4 @@
+import {dressCourse} from './course-cues.js'
 import {landscape,country} from './land.js'
 import {waters} from './water.js'
 import {stages,frame,clamp} from './route.js'
@@ -10,7 +11,7 @@ export function show(scene,maps,models){
   const g=stages[id-1],root=group(scene),stat=group(root),anim=[],rand=random(4041*id)
   const site=(u,x=0,h=0,parent=root)=>anchor(parent,g.start+u*g.len,x,h)
   const ctx={id,g,root,stat,rand,site,anim,maps,models}
-  landscape(ctx);waters(ctx);story(ctx);bake(stat)
+  landscape(ctx);waters(ctx);story(ctx);dressCourse(ctx);bake(stat)
   root.updateMatrixWorld(true);loaded.set(id,ctx)
  }
  const refreshed=new Set(Object.values(maps))

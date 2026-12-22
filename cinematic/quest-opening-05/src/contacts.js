@@ -9,7 +9,7 @@ export function overlap(a,b){
  if(Math.abs(A.y-B.y)>2.4)return
  const water=raft(A.seg.id,A.u)||raft(B.seg.id,B.u)
  const width=water?3.55:2.26
- const length=(water?4.66:3.12)/Math.max(.62,1-(A.k*a.x+B.k*b.x)*.5)
+ const length=Math.max(2.72,(water?4.66:3.12)/Math.max(.62,1-(A.k*a.x+B.k*b.x)*.5))
  const side=width-Math.abs(a.x-b.x),nose=length-dz
  if(side>0&&nose>0)return {side,nose}
 }
@@ -28,13 +28,16 @@ export function resolve(a,b,forceLongitudinal=false){
   const move=clamp(side*.5,side-right,left)
   a.x-=sign*move;b.x+=sign*(side-move)
   const closing=Math.max(0,(a.side-b.side)*sign)
-  const shove=fresh?Math.min(5.4,closing*.56):0
+  // Resolve the closing component of relative velocity along the normal.
+  // Longitudinally offset, glancing blows transfer less lateral momentum.
+  const angle=clamp(hit.nose/(hit.nose+Math.abs(a.s-b.s)),.16,1)
+  const invA=1/a.mass,invB=1/b.mass
+  const impulse=fresh?Math.min(1.22*closing*angle/(invA+invB),6.2/Math.max(invA,invB)):0
   if(fresh){
-   const force=clamp(.48*closing,0,4.8)
-   a.recoil=-sign*force;b.recoil=sign*force
+   a.recoil=-sign*impulse*invA*.74;b.recoil=sign*impulse*invB*.74
   }
-  a.side-=sign*shove;b.side+=sign*shove
-  if(fresh){a.speed*=.955;b.speed*=.955}
+  a.side-=sign*impulse*invA;b.side+=sign*impulse*invB
+  if(fresh){a.speed*=1-.007*impulse*invA;b.speed*=1-.007*impulse*invB}
  }else{
   const front=a.s>b.s||a.s===b.s&&a.prevS>=b.prevS?a:b,behind=front===a?b:a
   const closing=Math.max(0,behind.speed-front.speed)
@@ -46,7 +49,7 @@ export function resolve(a,b,forceLongitudinal=false){
   }else{
    behind.s-=hit.nose+.002
    behind.speed=Math.min(behind.speed,Math.max(0,front.speed-.37*closing-(fresh?1.48:0)))
-   if(front.speed>2)front.speed=Math.min(54,front.speed+.24*closing+(fresh?.91:0))
+   if(front.speed>2)front.speed=Math.min(54,front.speed+.21*closing)
   }
  }
  if(fresh){a.touches++;b.touches++;a.jolt=b.jolt=.245}

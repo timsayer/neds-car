@@ -16,7 +16,7 @@ export function pondLane(parent,maps,start,end){
   const s=start+j/4,fade=ease(0,3,Math.min(s-start,end-s))
   const local=holes.filter(h=>abs(s-h[0])<4)
   for(let i=0;i<=cols;i++){
-   const x=7.6*(1-.084*mud(s))*(2*i/cols-1)
+   const x=(7.6-1.57*mud(s))*(2*i/cols-1)
    const wave=.15*sin(s*.22)+.081*sin(s*.71)
    const rut=exp(-((abs(x-wave)-1.74)**2)/.13)+.52*exp(-((abs(x+wave)-4.36)**2)/.3)
    const speck=.043*sin(4.45*x+3.16*s)+rng(-.052,.052)

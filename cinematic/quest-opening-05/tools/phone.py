@@ -18,7 +18,7 @@ with sync_playwright() as runtime:
     page.goto(url + "?test=1&mobile=1")
     page.wait_for_function("window.qa?.state.state === 'home'")
     assert page.locator("#start").input_value() == "1"
-    assert page.locator("#dest").input_value() == "10"
+    assert page.locator("#dest").input_value() == "39"
     page.locator("#drive").tap()
     assert page.locator("#countdown").inner_text() == "3"
     for expected in ["2", "1", "GO!"]:

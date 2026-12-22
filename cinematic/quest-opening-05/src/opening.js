@@ -15,7 +15,7 @@ export const clearanceX=tabletop.halfWidth+1.31,clearanceZ=tabletop.halfLength+1
 export const dining=s=>Math.abs(s-table)<clearanceZ
 export function limit(s){
  const g=stages[1]
- if(s<back+30)return mix(6.04,.65,hall(s))-.64*mud(s)
+ if(s<back+30)return mix(6.04,.65,hall(s))-1.57*mud(s)
  if(s>=g.start&&s<g.end)return 6.04-2.54*windowed((s-g.start)/g.len,.363,.725,.082)
  if(s>=stages[15].start&&s<stages[15].end){
   const u=(s-stages[15].start)/stages[15].len
@@ -61,7 +61,7 @@ export const gap=5.05
 export function singleFile(order){
  for(let i=1;i<order.length;i++){
   const lead=order[i-1],car=order[i]
-  if(lead.s<door-29||car.s>back+11||lead.s-car.s>gap)continue
+  if(lead.incident||car.incident||lead.done!==null||car.done!==null||lead.s<door-29||car.s>back+11||lead.s-car.s>gap)continue
   const span=gap*windowed(lead.s,door-12,back+11,17)
   if(car.s>lead.s-span){
    car.s=lead.s-span
