@@ -118,37 +118,54 @@ function queen(m){
  }
  ball(torso,0x77b7b6,0,.103,.154,.023,.034,.012)
 }
-export function portrait(source,i,party=false){
+export function portrait(source,i,party=false,scan=false){
  let variants=presets.get(source)
  if(!variants)presets.set(source,variants=new Map())
- const key=i+'-'+party
+ const key=i+'-'+party+'-'+(i===6&&scan)
  if(!variants.has(key)){
   const m=source.clone(true)
   if(i===7||i===8)elder(m,i===8)
   else if(i===5)queen(m)
   else if(i===6){
    const torso=m.getObjectByName('Torso')
-   const remove=[],skin=0xb2a18c
+   const remove=[],skin=0xa18e7c
    m.traverse(o=>{if(o.isMesh){
-    if(/^(Hand|Thigh|Shin)/.test(o.parent.name)){
-     o.material=o.material.clone()
-     o.material.color.setHex(o.parent.name.startsWith('Thigh')?0x615245:skin)
-    }else remove.push(o)
+    remove.push(o)
    }})
    remove.forEach(o=>o.removeFromParent())
-   face(m.getObjectByName('Head'),6)
+   if(scan)m.getObjectByName('Head').clear()
+   else face(m.getObjectByName('Head'),6)
    form(torso,skin,[[-.14,.154,.124],[-.042,.122,.086],[.063,.138,.11],[.16,.193,.147],[.215,.226,.116],[.264,.123,.093],[.349,.069,.06]])
    form(torso,0x5d483a,[[-.202,.208,.153],[-.103,.181,.134],[-.034,.148,.111]],30,.112,8)
    for(let j=-3;j<=3;j++)lock(torso,j%2?0x715c47:0x514339,[[j*.036,-.065,.101,.036],[j*.044,-.18,.122,.04],[j*.05,-.29+.042*sin(j*4),.143,.002]])
    for(const k of [-1,1]){
     const s=k>0?'R':'L'
+    const thigh=m.getObjectByName('Thigh'+s),shin=m.getObjectByName('Shin'+s),hand=m.getObjectByName('Hand'+s)
+    thigh.position.x=k*.09
+    form(thigh,skin,[[-.23,.039,.043],[-.178,.051,.052],[-.114,.061,.069,.008],[-.071,.066,.077,.012],[.014,.074,.066],[.077,.049,.043]])
+    ball(shin,0x9b826f,0,0,.012,.052,.058,.057,12)
+    ball(shin,skin,0,-.008,.049,.034,.036,.027,10)
+    ball(shin,skin,.009*k,-.245,0,.038,.042,.038)
+    form(shin,skin,[[-.272,.029,.026],[-.181,.038,.044],[-.108,.051,.068,-.021],[.003,.046,.056]])
+    ball(shin,skin,0,-.26,.048,.055,.043,.111)
+    ball(hand,skin,0,-.045,.01,.042,.073,.038)
+    for(let n=-2;n<=2;n++){
+     const x=n*.017
+     ball(shin,skin,x,-.276,.162-.011*n*k,.014,.016,.044)
+     lock(hand,skin,[[x,-.064,.024,.013],[x*1.28,-.135+.007*n*n,.046,.011],[x*1.17,-.16+.008*n*n,.067,.005]],5)
+    }
+    ball(m.getObjectByName('Forearm'+s),skin,0,0,0,.042,.041,.045,12)
+    ball(m.getObjectByName('UpperArm'+s),skin,-.029*k,0,-.011,.083,.068,.072,12)
+    ball(torso,0x998875,.119*k,.206,-.051,.108,.092,.088)
+    lock(torso,0xb09b85,[[k*.006,.187,.129,.009],[k*.126,.221,.113,.011],[k*.193,.223,.065,.004]],7)
+    lock(hand,skin,[[k*.029,-.019,.012,.023],[k*.057,-.058,.021,.016],[k*.066,-.087,.061,.006]])
     form(m.getObjectByName('UpperArm'+s),skin,[[-.242,.038,.041],[-.178,.045,.044],[-.079,.058,.057],[.022,.069,.073],[.063,.039,.039]])
     form(m.getObjectByName('Forearm'+s),skin,[[-.239,.034,.035],[-.094,.046,.052],[.008,.039,.041]])
     for(let j=0;j<3;j++)lock(torso,0x9e8e77,[[.026*k,.137-.029*j,.147,.005],[.124*k,.155-.032*j,.111,.007],[.15*k,.171-.036*j,.086,.002]])
    }
-   torso.scale.set(.84,1.02,.83)
+   torso.scale.set(.82,1.02,.83)
    m.getObjectByName('Cape')?.clear()
-   for(const k of ['L','R'])m.getObjectByName('UpperArm'+k).scale.y=1.39
+   for(const k of ['L','R'])m.getObjectByName('UpperArm'+k).scale.y=1.32
   }else traveller(m,i,party)
   variants.set(key,m)
  }

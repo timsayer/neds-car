@@ -1,3 +1,4 @@
+import {form,lock} from './sculpt.js'
 import * as T from 'three'
 import {ball,cone,rod,group,model,geometry,solid} from './kit.js'
 // Cross-sections follow the spine from the dock to the withers, then up
@@ -63,6 +64,13 @@ export function raceHorse(r,kind){
   cone(knee,hoof,0,-.567,.111,.093,.069,.132,9).scale.z=.12
  }
  if(kind!=='bare'){
+  if(dark){
+   iron(rider)
+   for(const k of [-1,1]){
+    lock(head,0x4e4952,[[k*.108,.17,.158,.048],[k*.068,.048,.311,.046],[k*.049,-.208,.51,.029],[0,-.346,.572,.016]])
+    for(let i=0;i<6;i++)cone(b,i%2?0x25232e:0x322f38,k*.325,1.251,-.811+i*.241,.008,.171,.8+.147*Math.cos(i*2),7)
+   }
+  }
   b.add(rider)
   rider.position.set(0,1.67,-.173);rider.rotation.x=.22
  }
@@ -70,7 +78,7 @@ export function raceHorse(r,kind){
 }
 // The fabric is independent of the rigid body mesh. Each column has a
 // different hem length. The pinned top edge always follows the shoulders.
-export function mantle(rider){
+export function mantle(rider,colour=0x232234){
  const w=12,h=14,positions=[],idx=[]
  for(let i=0;i<=h;i++)for(let j=0;j<=w;j++){
   const a=i*(w+1)+j
@@ -78,7 +86,7 @@ export function mantle(rider){
   if(i&&j)idx.push(a-w-2,a-w-1,a,a-w-2,a,a-1)
  }
  const geo=geometry(positions,idx)
- const cape=model(rider,geo,solid(0x232234,{side:T.DoubleSide,roughness:.94}))
+ const cape=model(rider,geo,solid(colour,{side:T.DoubleSide,roughness:.94}))
  cape.frustumCulled=false;cape.userData.movingCloth=true
  return t=>{
   const v=geo.attributes.position
@@ -90,4 +98,51 @@ export function mantle(rider){
   }
   v.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere()
  }
+}
+
+// A deep cowl with a projecting brow. The lining stays dark under backlight.
+export function cowl(p){
+ form(p,0x16141f,[[.67,.365,.286,-.084],[.83,.313,.29,-.03],[1,.229,.273,.007],[1.27,.27,.253,.096],[1.41,.179,.174,.161],[1.507,.04,.081,.242]],22,.044)
+ ball(p,0x04040a,0,1.127,.317,.176,.24,.085)
+ for(const k of [-1,1]){
+  lock(p,0x373440,[[0,1.465,.359,.021],[k*.179,1.32,.382,.043],[k*.219,1.07,.368,.044],[k*.144,.923,.326,.052],[k*.269,.656,.28,.005]])
+  for(let i=0;i<4;i++){
+   const x=k*(.157+.046*i)
+   lock(p,i%2?0x2e2b3a:0x171721,[[x*.76,1.15,.246-i*.094,.034],[x,.852,.198-i*.075,.087],[x*1.17,.687,.192-i*.096,.083],[x*1.49,.121-i*.067,-.25-i*.163,.004]])
+  }
+ }
+}
+export function iron(p){
+ cowl(p)
+ for(const k of [-1,1]){
+  for(let j=0;j<5;j++){
+   const t=j*.2
+   cone(p,j%2?0x6c6871:0x514e56,k*(.31-.073*t),.427-.05*t,.37+.27*t,.108-.018*t,.092,.082,7).rotation.x=1.47
+   cone(p,0x4d4a54,k*.453,-.299+.041*j,.091,.143,.154,.06,7)
+  }
+  for(let j=0;j<4;j++)rod(p,0x86808b,[k*(.187+.031*j),.419,.655],[k*(.187+.031*j),.344,.75],.016)
+ }
+ const sword=group(p,-.25,.38,.62)
+ sword.rotation.set(.49,-.43,.75)
+ rod(sword,0x907e62,[-.19,.135,0],[.19,.135,0],.026)
+ form(sword,0xaaa5a4,[[.145,.065,.018],[.289,.053,.023],[1.23,.034,.013],[1.456,0,0]],4)
+ rod(sword,0xcfcfdc,[0,.161,.022],[0,1.242,.015],.009)
+}
+export function cavalry(p,k){
+ // Face, nasal guard, brass trim, cheek plates, horsehair and shield boss.
+ ball(p,0xb07550,0,1.12,.174,.224,.265,.184)
+ form(p,0x524c41,[[1.21,.27,.311,.08],[1.29,.268,.309,.08],[1.437,.171,.228,.068],[1.531,.033,.068,.037]],14)
+ cone(p,0xe2bc6b,0,1.238,.08,.285,.285,.048,14).scale.z=.32
+ rod(p,0xe4bc74,[0,1.522,.052],[0,1.281,.39],.035)
+ rod(p,0xd6a561,[0,1.27,.396],[0,1.083,.396],.033)
+ for(const a of [-1,1]){
+  ball(p,0x2b1913,.083*a,1.153,.34,.033,.017,.013)
+  lock(p,0x99743b,[[.215*a,1.235,.245,.049],[.206*a,1.09,.21,.064],[.186*a,.94,.218,.034]])
+  for(let n=0;n<5;n++)lock(p,k<0?0xccaa6a:0x935432,[[a*.206,1.27,.16-n*.075,.047],[a*.23,1.02,.081-n*.067,.063],[a*.27,.79+.046*Math.sin(n),-.33-n*.026,.005]])
+ }
+ const shield=group(p,-.413,.423,.21)
+ shield.rotation.z=1.42
+ for(const [r,y,col] of [[.503,0,0xd8ad60],[.462,.027,0x235745],[.354,.046,0xb69c60],[.332,.063,0x174938],[.12,.08,0xd3b474]])cone(shield,col,0,y,0,r,r,.057,20)
+ ball(shield,0x998066,0,.126,0,.103,.083,.103)
+ for(let j=0;j<12;j++)ball(shield,0xf3d18c,.401*Math.sin(j*.524),.07,.401*Math.cos(j*.524),.024,.022,.024,5)
 }

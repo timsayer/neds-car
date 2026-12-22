@@ -9,7 +9,7 @@ const sides=[-1,1],brass=0xd69a44,pine=0x174435,oak=0x593327,granite=0x655c58
 
 // Give the travellers a continuous shelf along the actual grade. The marsh
 // causeway and the ledge have separate foundations from the racing surface.
-function shelf(c,a,b,x,colour,y=0,width=6){
+export function shelf(c,a,b,x,colour,y=0,width=6){
  const n=Math.ceil((b-a)*c.g.len/2.1)
  for(let i=0;i<=n;i++){
   const v=mix(a,b,i/n),p=c.set(v,x,y),f=at(c.g,v),q=at(c.g,v+.002)
@@ -18,11 +18,12 @@ function shelf(c,a,b,x,colour,y=0,width=6){
 }
 export function trail(c,u,x){
  const {id,g,person,set,anim}=c,side=Math.sign(x),cliff=id===18,swamp=id===23
- const actors=[person('guide',u,x,'idle',3.32),person('bearer',u-.024,x,'idle',2.94),person('friend',u-.039,x,'idle',2.95)]
- const [scout]=actors,h=cliff?.3:.04
+ const actors=[person('guide',u,x,'idle',cliff?4.47:3.36),person('bearer',u-.024,x,'idle',2.94),person('friend',u-.039,x,'idle',2.95)]
+ const h=cliff?.3:.04
  shelf(c,u-.083,u+.206,side*11.9,swamp?0x494d35:0x5d5654,h,7.82)
  if(cliff){
   const crag=set(u,-14,h)
+  const key=new T.PointLight(0xffdbb3,23,10,1.41);c.site(u-.012,-6.71,5.43).add(key)
   cone(crag,granite,0,1.2,0,2.5,1.7,2.48,7)
   for(let j=0;j<10;j++)ball(crag,0x70645a,cos(j*2)*2.2,.3,sin(j*2)*2.2,.72,.6,.63,6)
  }
@@ -30,20 +31,31 @@ export function trail(c,u,x){
   const jump=ease(u-.217,u-.127,v),warn=windowed(v,u-.093,u-.04,.045),duck=swamp?windowed(v,.548,.593,.04):0
   for(const [i,fig] of actors.entries()){
    const walk=ease(u-.136+.019*i,u+.155+.022*i,v)
-   const s=u-i*.021+walk*.159
-   const pos=at(g,s,side*(10.19+.83*(i%2)+(!i&&cliff?3.81*(1-jump):0)),h)
-   fig.p.position.set(pos.x,pos.y+(!i&&cliff?2.44*(1-jump)+sin(PI*jump)*1.13:0),pos.z)
+   const s=u-i*(cliff?.016:.021)+(cliff?ease(u-.004+.014*i,u+.194,v):walk)*.159
+   const pos=at(g,s,side*((cliff?9.27:10.19)+.83*(i%2)+(!i&&cliff?3.81*(1-jump):0)),h)
+   fig.p.position.set(pos.x,pos.y-(cliff&&i?.118:0)+(!i&&cliff?2.44*(1-jump)+sin(PI*jump)*1.13:0),pos.z)
    fig.p.rotation.y=pos.yaw
    fig.body.rotation.y=mix(i?PI*.84:-side*.64,PI*side,ease(u-.126,u-.033,v))+(i?0:side*.69*warn)
-   const gait=windowed(v,u-.074+i*.019,u+.111+i*.019,.054),beat=t*(i?8.4:7.8)+2*i
+   const gait=cliff?windowed(v,u+.024+i*.019,u+.137+i*.019,.028):windowed(v,u-.074+i*.019,u+.111+i*.019,.054),beat=t*(i?8.4:7.8)+2*i
    fig.pose('Torso',i?.17*gait+.71*duck:.88-.36*warn+.39*duck,0,.055*sin(beat))
-   fig.pose('Head',i?-.06+.33*duck:-.68+.23*warn,side*((i?-.65:.79)*warn+.16*sin(t*4)))
+   fig.pose('Head',i?-.06+.33*duck:-.68+.23*warn,side*((i?-.65:cliff?.05:.79)*warn+.16*sin(t*4)))
    for(const k of sides){
-    const sideName=k>0?'R':'L',leg=gait*k*sin(beat),bend=(i?.12:.45)+duck*.64
-    fig.pose('Thigh'+sideName,-bend-.69*leg)
-    fig.pose('Shin'+sideName,bend*1.22+gait*.82*Math.max(0,k*cos(beat)))
-    fig.pose('UpperArm'+sideName,.66*leg-(i?.12:.82)-(i===0&&k===1?1.35*warn:0),0,k*(.19+.24*duck))
+    const sideName=k>0?'R':'L',leg=gait*k*sin(beat),bend=(i?.12:.879)+duck*.64
+    fig.pose('Thigh'+sideName,-bend-.69*leg,0,i?0:k*.21)
+    fig.pose('Shin'+sideName,bend*(i?1.22:1.67)+gait*.82*Math.max(0,k*cos(beat)))
+    fig.pose('UpperArm'+sideName,.66*leg-(i?.12:.82)-(i===0&&k===1?.814*warn:0),0,k*(.19+.24*duck+(!i&&cliff?.41*warn:0)))
     fig.pose('Forearm'+sideName,i?-.76:-.15-.43*warn*(1+sin(13*t)))
+   }
+   if(cliff){
+    const look=ease(.426,.514,v),away=ease(.556,.623,v)
+    fig.body.rotation.y=i?PI-.49+.49*away:.54+.58*look+2.02*away
+    if(!i){
+     fig.pose('Torso',.86-.27*look+.24*away,0,-.034*sin(t*3))
+     fig.pose('Head',-.818+.249*look-.211*away,-.79+.91*look-.61*away+.091*sin(t*3.34))
+     fig.pose('UpperArmR',-.87-.548*look+.84*away,-.273,.335)
+     fig.pose('UpperArmL',-.63+.18*look-.41*away,0,-.143)
+     fig.pose('ForearmR',-.35+.163*away)
+    }
    }
    plantFeet(fig,.046*gait*Math.abs(sin(beat)))
   }

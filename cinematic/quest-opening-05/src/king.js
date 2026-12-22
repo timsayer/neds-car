@@ -1,3 +1,6 @@
+import {assault,ascent,memory} from './last-alliance.js'
+import {shelf,trail} from './journey.js'
+import {charge} from './charge.js'
 import * as T from 'three'
 import {V,group,model,solid,anchor,inst,geometry,cone,box,ball,rod,ring,glow,halo,merge,bake} from './kit.js'
 import {frame,at,ease,mix,clamp,PI,TAU,windowed} from './route.js'
@@ -123,30 +126,28 @@ function mammoth(c,u,k){
 }
 function field(c){
  const {g,anim,person,horse,site,set,standard,march,bird,rand}=c
- for(let k of sides){
-  for(let j=0;j<6;j++){
-   const {p}=horse(.21,k*12,1.95+j*.047,'rider',PI),phase=rand()
-   anim.push((u,t)=>{
-    const spread=9.93+4.1*(j%2)+sin(t*1.84+phase)*.52
-    const advance=.118+u*.88-.099*ease(.29,.672,u)
-    const f=at(g,Math.min(.933,advance+j*.039),k*spread)
-    p.position.set(f.x,f.y-.081,f.z);p.rotation.y=f.yaw+PI;p.visible=u<.838&&j*.039+advance<.93
-   })
-  }
-  march(.633,k,16);march(.849,k,13)
-  for(let i=0;i<4;i++)standard(.058+i*.051,k*12,0x1e613a)
- }
- mammoth(c,.475,-1);mammoth(c,.621,1);mammoth(c,.753,-1)
- bird(.657,-1)
- const champion=person('lady',.855,9.73,'raise',3.7)
- box(champion.grip,gold,0,.11,0,.29,.062,.06)
- cone(champion.grip,0xfff3d4,0,.643,0,.072,.01,1.06)
- const king=horse(.858,14.12,2.35,'shadow',-.82)
- anim.push(u=>{king.p.rotation.z=-.91*ease(.778,.848,u);champion.act=u<.763?'idle':'raise'})
+ charge(c)
+ mammoth(c,.668,-1);mammoth(c,.729,1);mammoth(c,.803,-1)
+ bird(.739,-1)
+ const champion=person('guard',.872,9.81,'raise',3.95,.016,1.22)
+ const helm=champion.joint('Head')
+ for(let i=-3;i<=3;i++)ball(helm,0xdfb957,i*.036,.071,-.086,.046,.173,.069).rotation.x=.21
+ cone(helm,0x797475,0,.154,.012,.184,.093,.148,9)
+
+ const king=horse(.874,14.12,2.35,'shadow',-1.38)
+ const flash=halo(site(.872,11.8,4),0xffe48a,0,0,0,6)
+ anim.push(u=>{
+  const strike=ease(.809,.842,u),repel=ease(.829,.873,u)
+  flash.material.opacity=windowed(u,.832,.837,.009)
+  king.p.rotation.z=-1.41*repel
+  king.p.position.y=at(g,.874).y-1.25*repel
+  champion.pose('UpperArmR',-2.7+1.64*strike)
+  champion.pose('ForearmR',-.36)
+ })
 }
 function lair(c){
  const {g,root,anim,site,set,rand,arch,passage,person}=c
- guide(c,.273,-9.41)
+ trail(c,.255,-9.41)
  arch(.129,base,11,false)
  for(let i=0;i<14;i++){
   const p=set(.261+i*.036,i%2?11:-11)
@@ -156,6 +157,15 @@ function lair(c){
   }
   for(let j=0;j<4;j++)ring(p,0x968da1,0,4,0,1.15*j+.48,.055,7).rotation.y=PI/2
  }
+ for(let i=0;i<7;i++){
+  const p=set(.336+i*.046)
+  const k=i%2?1:-1
+  rod(p,0xc1c0c5,[-11,9,0],[11,14,0],.063)
+  rod(p,0xd7d4ca,[k*8.4,11.5+k*1.91,0],[k*8.4,7.21,0],.051)
+  ball(p,0xbab5ad,k*8.4,6.37,0,.754,1.41,.754)
+  for(let j=0;j<4;j++)ring(p,0x88888e,k*8.4,5.86+j*.33,0,.74,.071,11).rotation.x=PI*.5+.27*cos(j)
+ }
+ shelf(c,.484,.649,14.15,0x453d48,.09,13.5)
  const spider=prism(root,g.start+g.len*.579)
  const frodo=person('bearer',.575,9.89,'run',3.11),sam=person('friend',.551,9.25,'raise',3.49)
  const vial=ball(sam.grip,glow(0xbbfcff,6),0,0,0,.085,.14,.096)
@@ -215,7 +225,12 @@ function doom(c){
   const f=at(g,u,10.23+3*fall,7.23+2.24*sin(PI*fall)-7.3*fall)
   token.visible=v>.553&&v<.698;token.position.set(f.x,f.y,f.z);token.rotation.y=f.yaw+.78*sin(t*2);token.rotation.z=fall*TAU
   bearer.act=lunge>.85?'kneel':'raise';shadow.body.position.z=-7+7*lunge
-  shadow.act=lunge>.9?'raise':'run';plume.scale.setScalar(2.76+13*blast)
+  shadow.act=lunge>.9?'raise':'run'
+  shadow.body.position.x=1.65*fall;shadow.body.position.y=-4.7*fall
+  shadow.body.rotation.z=-1.35*fall
+  shadow.p.visible=fall<.91
+  shadow.pose('UpperArmR',-2.43*lunge)
+  plume.scale.setScalar(2.76+13*blast)
   collapse.rotation.z=1.52*ease(.707,.854,v);flash.material.opacity=.77*windowed(v,.693,.724,.036)
  })
 }
@@ -223,6 +238,7 @@ export function late(c){
  const {g,id,stat,root,set,site,center,arch,tower,column,passage,person,party,anim,horse,march,bird,lamp,rubble,standard,beacon,motes,rand,debris,forge,flames}=c
  if(id===27)city(c)
  if(id===28){
+  assault(c)
   river(c,.12,.954,55,0x3c7a8d,-5.14)
   const ruins=center(-4)
   for(let i=0;i<7;i++){
@@ -243,6 +259,7 @@ export function late(c){
  }
  if(id===29)field(c)
  if(id===30){
+  shelf(c,.55,.812,-11.68,0x474641,.045,8.41)
   const fortress=center(8.11)
   tower(fortress,0,0,47,6.63,0x457776,0x122e38)
   for(let j=0;j<6;j++)tower(fortress,12*cos(j*1.05),12*sin(j*1.05),17+(j%3)*6,3.1,0x45706c,ebony)
@@ -254,18 +271,28 @@ export function late(c){
    }
   }
   arch(.248,0x38696a,14);march(.372,1,18)
-  bird(.419,-1);guide(c,.622,-10)
+  bird(.419,-1);if(c.models.river)ascent(c);else guide(c,.622,-10)
   for(let i=0;i<13;i++)box(set(.56+i*.014,11),stone,0,i*.23,0,4.12,.57+i*.47,4.33)
  }
  if(id===31)lair(c)
  if(id===32){
+  memory(c)
+  shelf(c,.51,.773,11.31,0x513e31,.056,7.76)
   const towerBase=set(.39,-42,-2);towerBase.rotation.y+=.63;watchTower(towerBase,c)
   for(let i=0;i<7;i++){
    const k=i%2?-1:1;rubble(.04+i*.15,k)
-   motes(.05+.144*i,0,0,22,27,18,143,0xff7735,.41)
+   motes(.05+.144*i,0,0,19,20,19,57,0xff7735,.41)
   }
   const steady=person('friend',.565,9.38,'bow',3.12),tired=person('bearer',.567,11,'kneel',3.12)
-  anim.push(u=>{tired.act=u<.493?'kneel':'run';steady.act=u<.477?'bow':'run'})
+  anim.push(u=>{
+   const lift=ease(.415,.505,u),go=ease(.492,.69,u)
+   tired.act=u<.493?'kneel':'run';steady.act=u<.477?'bow':'run'
+   for(const [i,h] of [steady,tired].entries()){
+    const f=at(g,.563+.171*go+i*.003,9.13+i*(2.47-.882*lift),.068)
+    h.p.position.set(f.x,f.y,f.z);h.body.rotation.y=(i?-1.33:1.33)*(1-go)+PI*go
+   }
+   steady.pose('UpperArmL',-1.46*windowed(u,.432,.522,.042))
+  })
   march(.762,-1,23)
   const volcano=set(.94,65)
   cone(volcano,0x4e3931,0,12,0,49,13,75,18)

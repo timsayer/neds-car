@@ -27,7 +27,7 @@ export function pass(c){
  }
  for(let i=0;i<8;i++)motes(.06+i*.121,0,-2,23,21,25,95+i*13,0xddeeff,.48,'snow')
  // Walk uphill on the levelled ledge, then turn back as the cornice breaks.
- for(const [i,role] of ['friend','keeper','bearer','music','warden','wizard'].entries()){
+ for(const [i,role] of ['friend','keeper','bearer','music','aragorn','wizard'].entries()){
   const u=.361+i*.023,fig=person(role,u,-9,'run',i===5?3.52:i===4?3.25:2.61,0,PI)
   anim.push((v,t)=>{
    const run=ease(.09,.39,v),back=ease(.442,.724,v),turn=ease(.39,.444,v)

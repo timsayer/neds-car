@@ -1,5 +1,6 @@
 import {rig} from './approved.js'
 import {loadScenery} from './scenery.js'
+import {workshops} from './workshop.js'
 import {titleSequence} from './titles.js'
 const titles=titleSequence()
 import {fitScreen} from './tilt.js'
@@ -76,17 +77,21 @@ function reduce(){
 $('reduce').onclick=()=>{reduced=!reduced;reduce()};reduce()
 const audio=sound(),motion=fitScreen(newMotion(),mobile,screenChanged),river=brookAmbience(),keys={},pressed={},foam=sprayFX(scene)
 const maps={},models={},fleet=[]
+const castFiles=workshops(gltf,models)
 let monster
 function loadBalrog(){
  return monster??=rig(gltf,'balrog-v2',14).then(asset=>models.balrog=asset).catch(e=>{monster=null;throw e})
 }
 async function loadWorld(){
+ const startId=+starts.value||1
+ const loadedCast=castFiles(testing?1:startId,testing?39:startId+1)
  const needBridge=testing||(last>stages[13].start&&+starts.value>=11&&+starts.value<=14)
  const cast=Promise.all([rig(gltf,'grey-v2',11),rig(gltf,'white-v1',9),needBridge?loadBalrog():null])
  const names=['rowan','iris','hill-home','cart','birthday-host','young-traveller','gardener','lantern-keeper','fiddler','pavilion','banquet']
  const [[grey,white],[grass,gn,dirt,dn,wood,wn,stone,sn,hdr,...figures]]=await Promise.all([cast,Promise.all([
  tex('grass-color',true),tex('grass-normal',false),tex('road-color',true),tex('road-normal',false),tex('wood-color',true),tex('wood-normal',false),
  tex('stone-color',true),tex('stone-normal',false),loadScenery('tex/sky.hdr',url=>new RGBELoader(mgr).loadAsync(url)), ...names.map(name=>loadScenery('models/'+name+'.glb',url=>gltf.loadAsync(url)))])])
+ await loadedCast
  models['grey-wanderer']=grey.scene
  models.white=white
  Object.assign(maps,{grass,gn,dirt,dn,wood,wn,stone,sn})
@@ -180,6 +185,15 @@ function drive(view){
  if(!ready)return
  if(!testing||params.has('audioTest')){audio.init();river.init();ambience.init()}
  if(mobile&&!tiltOn&&!view&&(!testing||params.has('autoTilt')))tilt()
+ const id=+starts.value||1
+ if(!testing&&!models['ready'+id]){
+  ready=false;$('loading').classList.remove('done')
+  castFiles(id,id+1).then(()=>{models['ready'+id]=true;ready=true;$('loading').classList.add('done');begin(view)})
+  return
+ }
+ begin(view)
+}
+function begin(view){
  if(last>stages[13].start&&+starts.value>=12&&+starts.value<=14&&!models.balrog){
   ready=false;$('loading').classList.remove('done')
   loadBalrog().then(()=>{ready=true;$('loading').classList.add('done');restart(view);prev=performance.now()})
@@ -297,6 +311,7 @@ function update(dt){
  const s=menu?first+(first===0?564:first===519?49:frame(first).seg.len*.42):Math.min(q.s,last-.001),x=menu?0:q.x,f=frame(s),id=f.seg.id
  film(s,x,f,q.air,dt)
  titles(s,id,countdown,state==='drive'&&!keys.r&&!pressed.rear,reduced)
+ if(!testing&&!models['prefetch'+id]){models['prefetch'+id]=true;castFiles(id,id+3)}
  const moving=menu||state==='drive'&&!countdown&&!motion.portrait()
  // Stream the cavern during the preceding leg. For a direct selection
  // from the menu wait for the model before constructing that chapter.

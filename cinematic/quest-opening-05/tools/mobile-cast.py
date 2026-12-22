@@ -14,7 +14,7 @@ with sync_playwright() as pw:
  assert not page.locator('#error').is_visible()
  page.locator('#watch').tap()
  page.evaluate('qa.advance(4,false)')
- for stage,u in [(1,.024),(1,.571),(10,.845),(12,.36),(13,.502),(14,.195),(14,.455),(14,.645),(19,.651),(20,.449),(27,.779),(38,.64)]:
+ for stage,u in [(1,.024),(1,.571),(10,.845),(12,.36),(13,.502),(14,.195),(14,.455),(14,.645),(18,.532),(19,.31),(19,.651),(20,.449),(22,.265),(26,.559),(27,.779),(29,.386),(29,.598),(30,.604),(32,.222),(33,.69),(35,.449),(35,.717),(38,.64),(39,.903)]:
   result=page.evaluate("""([stage,u])=>{
    const gl=document.querySelector('#game > canvas:not([id])').getContext('webgl2')
    const pixel=new Uint8Array(4),samples=[]

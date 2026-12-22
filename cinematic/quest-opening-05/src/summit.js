@@ -1,3 +1,4 @@
+import {cowl} from './mount.js'
 import * as T from 'three'
 import {group,box,cone,rod,ball,ring,solid,glow,halo,bake,model,V,inst} from './kit.js'
 import {PI,TAU,ease,windowed,at,mix} from './route.js'
@@ -70,7 +71,7 @@ export function summit(c){
   })
  }
  const role=castAt(c,deck,u),small=role('bearer',-2.8,.36,2.97,1.11)
- const guard=role('warden',-.07,6,4.15,-2.55,'run')
+ const guard=role('aragorn',-.07,6,4.15,-2.55,'run')
  const allies=[role('friend',-3.39,4,2.79,-2.8),role('music',2.5,5.6,2.83,-2.26)]
  // Keep the torch upright through the charge, independent of the shield.
  const brand=group(deck)
@@ -87,6 +88,7 @@ export function summit(c){
  }
  ball(cloak,0x202234,0,4.68,0,.83,1.16,.78)
  ball(cloak,0x05060e,0,4.64,.55,.6,.73,.37)
+ const mantle=group(cloak,0,.58,-.161);mantle.scale.setScalar(3.65);cowl(mantle)
  bake(cloak)
  const arm=group(shade,.24,3.72,.23)
  rod(arm,0x252434,[0,0,0],[0,.02,1.33],.32)

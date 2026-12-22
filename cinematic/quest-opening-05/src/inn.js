@@ -25,7 +25,8 @@ export function innGuests(c,u){
   crowd.push({guest,mug})
  }
  // A weathered traveller keeps to the unlit corner beside the stable gate.
- const watcher=person('guest3',u+.077,-10.75,'idle',4.46,.08,.63)
+ const watcher=person('aragorn',u+.077,-10.75,'idle',4.46,.08,.63)
+ if(!watcher.hero){
  const hood=group(watcher.joint('Head'))
  ball(hood,0x1d2723,0,.19,-.046,.255,.305,.238)
  for(const k of [-1,1]){
@@ -38,6 +39,7 @@ export function innGuests(c,u){
  ball(mantle,0x263c30,0,.989,-.039,.349,.119,.247)
  ball(mantle,0xbd9854,.113,.974,.188,.044,.044,.032)
  bake(mantle)
+ }
  const glowSpot=set(u+.089,-12.77)
  lamp(glowSpot,0,4.65,0,.24)
  const pip=group(watcher.grip)

@@ -1,3 +1,4 @@
+import {markers} from './markers.js'
 import {ease,clamp,stages} from './route.js'
 // The first title shares the countdown. The three chapter gates use race
 // distance for the perspective move, so they pause and resume with the car.
@@ -12,8 +13,11 @@ export function titleSequence(){
  panel.id='film-title'
  panel.setAttribute('role','status')
  panel.append(tag,title);document.body.append(panel)
+ const captionAt=markers()
  let last=''
  return function(s,id,countdown,active,reduced){
+  const g=stages[id-1]
+  captionAt(id,(s-g.start)/g.len,active&&countdown<=0)
   panel.hidden=true
   if(!active)return
   const chapter=chapters.find(e=>e[0]===id)

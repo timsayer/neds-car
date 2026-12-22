@@ -1,3 +1,6 @@
+import {shelf} from './journey.js'
+import {court,rescue,sendoff,celebration} from './return.js'
+import {waterfall} from './water.js'
 import * as T from 'three'
 import {V,group,model,solid,anchor,cone,box,ball,rod,ring,glow,halo,merge,bake} from './kit.js'
 import {frame,at,ease,mix,clamp,PI,TAU,windowed} from './route.js'
@@ -11,27 +14,12 @@ export function home(c){
  if(id===34){
   const p=set(.578,15.41)
   cone(p,base,0,-6,0,10.72,7.21,15,9)
-  const two=party(.572,1,2,'kneel',3.12,1.56)
-  bird(.691,1,true);bird(.613,-1,true)
-  anim.push(u=>{for(let a of two)a.p.visible=u<.665})
+  rescue(c)
   for(let j=0;j<4;j++){const k=j%2?-1:1;flames(set(.121+j*.086,k*13.63),0,0,0,2.54)}
  }
- if(id===35){
-  for(let i=0;i<6;i++){
-   const k=i%2?-1:1
-   tower(set(.041+i*.17,k*28),0,0,26+i*3,7,marble,0x394f65)
-   arch(.094+i*.134,marble,15);standard(.15+i*.132,-k*10,0x193a61)
-   if(i!==3)party(.123+i*.164,k,4,'wave',2.72)
-  }
-  const court=set(.666,13.41)
-  for(let i=0;i<4;i++)box(court,i%2?gold:marble,0,i*.51,0,11.6-i*.66,.54,21-i*.81)
-  tower(court,13,0,38,6.8,pale,0x537384)
-  person('king',.658,12.16,'wave',4.41,1.83);person('lady',.681,12.16,'wave',4.28,1.83)
-  person('wizard',.693,14.46,'raise',3.41,1.83)
-  party(.738,-1,4,'bow',3.1)
-  motes(.614,0,2,24,55,19,226,0xffde71,.21,'snow')
- }
+ if(id===35)court(c)
  if(id===36){
+  waterfall(c,.346,-22,12,38);waterfall(c,.491,24,11,31)
   for(let i=0;i<4;i++){
    const k=i%2?1:-1;tower(set(.07+i*.21,24*k),0,0,17+i*4,4,marble,0x568076)
    arch(.128+i*.224,marble,12)
@@ -44,6 +32,11 @@ export function home(c){
    house(k===1?.21:.34,18*k,17,9,0x85715d,0x49423b)
    for(let j=0;j<3;j++)cone(set(.075+j*.077,25*k),base,0,8.12,0,2.66,1.25,19+j*5)
   }
+  const hurdle=site(.53,-9.13)
+  for(let j=0;j<6;j++)rod(hurdle,bark,[-j*.91,0,0],[-j*.91,4.11+sin(j),.21],.306)
+  rod(hurdle,bark,[-5.5,1.81,.32],[.33,2.39,.32],.254)
+  bake(hurdle)
+  anim.push(u=>{hurdle.rotation.x=-1.51*ease(.392,.511,u)})
   march(.36,-1,7);party(.469,1,4,'raise',3.4)
   debris(.563,-11,7,8,0x735141,.432)
   const post=site(.61,10)
@@ -59,20 +52,28 @@ export function home(c){
    lamp(p,0,2.06,0,.28)
   }
   for(let i=0;i<4;i++)tower(set(.112+i*.204,-18.51),0,0,14+i*4.72,4.77,marble,0x638487)
+  shelf(c,.53,.716,9.55,bark,0,4.44)
   const boat=sail(.69,23,-1.61,true),q=boat.position.clone(),r=boat.rotation.y
   for(let j=0;j<3;j++)sail(.29+j*.172,rand(53,71),-1.78,true)
-  party(.623,1);person('wizard',.672,10.72,'wave',3.54);person('lady',.588,10.41,'wave',3.66)
+  sendoff(c,boat);person('lady',.588,10.41,'wave',3.66)
   anim.push((v,t)=>{
-   const f=ease(.469,.904,v),a=at(g,.69,23+41*f,-1.86)
+   const f=ease(.568,.878,v),a=at(g,.69,23+41*f,-1.86)
    boat.position.set(a.x,a.y,a.z);boat.rotation.y=r-.86*f
   })
  }
  if(id===39){
+  shelf(c,.48,.776,10.54,0x6c7b31,0,6.24)
+  celebration(c)
   for(let i=0;i<5;i++)homes(.082+.179*i,i%2?-18.52:19.85,1.42+.14*(i%3))
   for(let j=0;j<3;j++)modelsClone('pavilion',set(.64+j*.116,j%2?23:-24),1.31)
   const traveller=person('friend',.657,10.01,'run',3.39)
   person('goldberry',.688,10.74,'wave',3.56)
-  anim.push(u=>traveller.act=u>.553?'wave':'run')
+  for(let i=0;i<2;i++)person(i?'music':'keeper',.669+.011*i,9.29,'wave',1.931-.18*i,0,-1.82)
+  anim.push(u=>{
+   const q=ease(.371,.61,u),f=at(g,.544+.113*q,9.86)
+   traveller.p.position.set(f.x,f.y,f.z);traveller.body.rotation.y=PI-.96*ease(.559,.621,u)
+   traveller.act=q>.94?'wave':'run'
+  })
   for(let k of sides){party(.845,k,8,'dance');party(1.033,k,4,'wave')}
   const finish=set(1)
   for(let k of sides){cone(finish,bark,k*9,5.3,0,.37,.28,12.1);lamp(finish,k*9,11.52,0,.52)}

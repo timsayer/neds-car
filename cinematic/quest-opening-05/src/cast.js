@@ -1,8 +1,9 @@
+import {guideFace,ancient,ranger} from './workshop.js'
 import {portrait,keys} from './portraits.js'
 import {whiteRider} from './white-rider.js'
 import {gandalf} from './gandalf.js'
 import {runnerModel} from './travellers.js'
-import {raceHorse,mantle} from './mount.js'
+import {raceHorse,mantle,iron,cavalry} from './mount.js'
 import * as T from 'three'
 import {actor} from './actors.js'
 import {group,ball,box,cone,halo,glow,rod,ring,bake,V,merge,anchor,mat,model} from './kit.js'
@@ -12,12 +13,13 @@ import {pinion,labourer} from './wild.js'
 const {sin,cos}=Math
 const mounts=new Map()
 export const friends=['young-traveller','gardener','lantern-keeper','fiddler']
-const roster={watcher:'birthday-host',elder:'birthday-host',wizard:'grey-wanderer',host:'birthday-host',tom:'rowan',goldberry:'iris',bearer:friends[0],friend:friends[1],
+const roster={aragorn:'lantern-keeper',watcher:'birthday-host',elder:'birthday-host',wizard:'grey-wanderer',host:'birthday-host',tom:'rowan',goldberry:'iris',bearer:friends[0],friend:friends[1],
  keeper:friends[2],music:friends[3],warden:'lantern-keeper',lady:'iris',king:'birthday-host',guide:'fiddler',scout:'gardener',guard:'young-traveller',captain:'fiddler',herald:'rowan'}
 export const sides=[-1,1]
 export function cast(ctx){
  const {root,g,site,models,anim,rand,stat}=ctx
  const person=(who,u,x,act='wave',scale=3.2,h=.12,face,base)=>{
+  if(who==='aragorn'&&models.strider)return ranger(ctx,u,x,act,scale,h,face,base)
   const key=roster[who]||who
   const local=(ctx.id===1||ctx.id===6)&&who!=='bearer'&&who!=='wizard'
   const departing=ctx.id===10&&act==='run'&&!base
@@ -26,10 +28,10 @@ export function cast(ctx){
    const length=models.white.animations.find(a=>a.name===clip).duration
    white.seek(clip,normalised?Math.min(.99999,t):t%length/length)
   }}:who==='wizard'?gandalf(models[key]):null
-  const queen=who==='lady'&&[15,38].includes(ctx.id)
+  const queen=who==='lady'&&[15,35,36,38].includes(ctx.id)
   const traveller=who==='watcher'?8:who==='elder'?7:queen?5:who==='guide'?6:keys.includes(who)||['bearer','friend','music','keeper','host'].includes(who)?keys.indexOf(key):-1
   const source=wizard?null:departing?runnerModel(models,key):local&&models['festive-'+key]||models[key]
-  const p=base??site(u,x,h),body=wizard?.body??actor(traveller<0?source:portrait(source,traveller,local))
+  const p=base??site(u,x,h),body=wizard?.body??actor(traveller<0?source:portrait(source,traveller,local,!!models.scout))
   p.add(body);body.scale.setScalar(scale)
   body.rotation.y=face??(-Math.sign(x)*.57)
   const bones={}
@@ -43,6 +45,7 @@ export function cast(ctx){
   const phase=rand(0,TAU),accent={warden:0x254437,captain:0x2d4b73,king:0x86422a,lady:0xf2e8d1,guard:0x414363,scout:0x33503e,herald:0x8c632e}[who]
   const joint=name=>bones[name]?.[0]||body
   const grip=group(joint('HandR'))
+  if(traveller===6&&models.scout)guideFace(ctx,joint('Head'))
   if(accent&&!departing&&!queen){
    const cape=group(body,0,.28,-.15)
    cone(cape,accent,0,.39,-.06,.38,.213,.79,11).scale.z=.58
@@ -115,10 +118,10 @@ export function cast(ctx){
    raceHorse(r,kind)
    if(kind==='rider'){
     r.cape.material=new T.MeshStandardMaterial({color:x<0?0x3e613b:0x624531})
-    cone(r.rider,0xc7a877,0,1.34,.068,.3,.19,.25)
+    cavalry(r.rider,Math.sign(x))
     rod(r.rider,0x613c24,[.49,.15,.24],[.49,2.79,.24],.037)
     cone(r.rider,0xfde8ab,.49,2.82,.24,.097,0,.46)
-    box(r.rider,0xb33024,.49,2.28,-.13,.057,.34,.72)
+    box(r.rider,x<0?0x28704b:0xba3b24,.49,2.28,-.13,.057,.34,.72)
    }
    if(kind!=='shadow'){
     const coat=new T.MeshStandardMaterial({color:kind==='bare'?0x7d4124:x<0?0x5e3726:0x986040})
@@ -134,7 +137,7 @@ export function cast(ctx){
    legs:template.legs.map(({phase},j)=>({phase,hip:joint('hip'+j),knee:joint('knee'+j)})),gait:template.gait}
   a.add(root);root.scale.setScalar(scale)
   const phase=rand(0,6)
-  const wind=kind==='shadow'?mantle(r.rider):null
+  const wind=kind==='bare'?null:mantle(r.rider,kind==='shadow'?0x232234:x<0?0x28563a:0x654738)
   anim.push((progress,t)=>{
    r.gait(t+phase,kind==='bare'?.73:1)
    if(wind)wind(t+phase)
@@ -157,6 +160,7 @@ export function cast(ctx){
   return unit
  }
  function ent(u,x,scale=1,tree=true){
+  if(tree&&models.elderwood&&[19,22].includes(ctx.id))return ancient(ctx,u,x,scale)
   const station=g.start+g.len*u
   const subtree=group(root),perform=labourer(subtree,tree,station,x,ctx.id===19)
   const p=subtree.children[0];p.scale.setScalar(scale);p.rotation.y+=-Math.sign(x)*.44
@@ -173,6 +177,16 @@ export function cast(ctx){
   for(const a of sides){
    ball(plume,0xfda132,a*.89,.53,-2.67,.16,.19,.2)
    for(let j=-1;j<2;j++)rod(plume,0x956a4a,[a*.61,-.47,.36],[a*.61+.35*j,-1.74,-.51],.088)
+  }
+  if(!light){
+   const w=group(plume,0,.856,0);w.rotation.y=PI;w.scale.setScalar(1.58)
+   cone(w,0x201d26,0,.393,0,.49,.275,.8,11);iron(w)
+   for(const a of sides){
+    rod(w,0x252435,[.262*a,.77,0],[.278*a,.438,.389],.115)
+    rod(w,0x19151e,[.367*a,.17,0],[.762*a,-.63,.197],.159)
+    rod(plume,0x987857,[a*.412,1.49,-1],[a*.91,.22,-2.71],.036)
+   }
+   for(let i=0;i<9;i++)cone(plume,0x41373a,0,1.01-.066*i,-1.6+.551*i,.267,.013,1.124-.083*i,6).rotation.x=.68
   }
   bake(plume);const wings=sides.map(a=>pinion(p,a,false));p.scale.setScalar(light?1.43:1.82)
   anim.push((progress,t)=>{

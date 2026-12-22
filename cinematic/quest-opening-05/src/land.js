@@ -168,11 +168,14 @@ export function landscape(ctx){
  }
  for(let i=0;i<len*(leafy?10:1.9);i++){
   const k=i%2?1:-1,s=rand(start,g.end),u=(s-start)/len,x=rand(7.83,14.8),p=frame(s,k*x)
+  if(id===35&&u>.25&&u<.74)continue
   if(id===12&&u<.58||id===13||id===15&&u>.41&&u<.74||id===17&&u>.33||id===10&&u>.79&&u<.95||deck(s,g)||trench(s,g)||water(id,u)||id===14||kind&&s>g.a+38&&s<g.b+21&&id!==4||id===4&&u>.51&&u<.84)continue
   if(x>9.3&&clearance(p.x,p.z)<7.9)continue
   if(id===3&&k>0&&u>.454&&u<.607||id===6&&u>.056||id===4&&k===1&&u>.15&&u<.61)continue
   const h=p.y-.21-(id===29?0:Math.max(0,x-9)*.19)
+  if(id===29&&i%3!==0)continue
   if(i%5===0||!leafy){
+   if(id===29||id===18&&k<0&&u>.419&&u<.76)continue
    const size=rand(.13,leafy?.69:1.36)
    stones.push([p.x,h,p.z,size,size*.87,size*.78,id===11?0xcee5f4:0x887d73,i])
   }else{
@@ -187,6 +190,7 @@ export function landscape(ctx){
  if(leafy&&id!==6&&id!==3&&id!==4){
   for(let j=0;j<len*(forest?.61:.211);j++){
    let s=rand(start,g.end),u=(s-start)/len,k=j%2?1:-1,x=rand(forest?16:17,forest?44:51)
+   if(id===35&&u>.203&&u<.789||id===29&&u<.855&&x<45)continue
    if(id===19&&k<0&&((u>.092&&u<.42)||(u>.59&&u<.79))&&x<30)continue
    if(id===10&&u<.36||id===2&&u>.28&&u<.792||id===8&&x<24||id===38&&k>0||id===6&&x<31||id===9&&u>.26&&u<.76||water(id,u)&&x<26||id===4&&u>.51&&u<.88||id===1&&u>.59&&x<26||id===29&&x<32)continue
    if(g.kind&&s<g.b+48&&s>start+g.lead-65&&k===side)continue

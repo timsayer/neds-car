@@ -151,7 +151,7 @@ function council(c){
  const glint=halo(deck,0xffc540,0,3,0,3.14,.49)
  const light=new T.PointLight(0xffc160,65,13,1.63)
  deck.add(light);light.position.set(0,4.21,1.4)
- const members=['friend','keeper','scout','captain','wizard','warden','guard','music'].map((part,i)=>{
+ const members=['friend','keeper','scout','captain','wizard','aragorn','guard','music'].map((part,i)=>{
   const a=2.37+i*.358+(i>=4?.51:0),x=7.44*sin(a),z=7.44*cos(a)
   const chair=group(base,x,0,z);chair.rotation.y=a+PI
   const height=[1.05,1.06,1.38,1.36,1.56,1.21,1.42,1.06][i]
@@ -259,7 +259,7 @@ export function valley(c){
   oak(plot,0,0,0,1.04,1,0xffb832)
  }
  council(c)
- const walkers=['bearer','friend','music','keeper','warden','wizard','scout','guard','captain'].map((r,i)=>{
+ const walkers=['bearer','friend','music','keeper','aragorn','wizard','scout','guard','captain'].map((r,i)=>{
   const k=i%2?1:-1,fig=person(r,.83+i*.009,k*10.32,'run',i<4?2.75:i===5?4.46:3.73,0,PI)
   if(i<2){
    const slab=set(.872,k*11.69)
@@ -271,7 +271,7 @@ export function valley(c){
    }
    box(slab,wood,k*2.71,1.71,0,.18,.21,67)
   }
-  return {fig,i,k,animate:outfit(fig,i,k)}
+  return {fig,i,k,animate:fig.hero?()=>{}:outfit(fig,i,k)}
  })
  anim.push((v,t)=>{
   for(const {fig,i,k,animate} of walkers){

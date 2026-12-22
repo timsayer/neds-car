@@ -1,3 +1,4 @@
+import {dead} from './oath.js'
 import {siege,mill,watchTower,ranks} from './siege.js'
 import {trail,goldenHall,refuge} from './journey.js'
 import {stride} from './stride.js'
@@ -61,7 +62,7 @@ function defence(c){
   shield.act=v>.51?'kneel':v>.416?'idle':'raise'
   shield.pose('Torso',.1+.53*windowed(v,.424,.435,.024)+.47*ease(.511,.54,v))
  })
- const ally=person('warden',.664,-9.6,'run',3.61)
+ const ally=person('aragorn',.664,-9.6,'run',3.61)
  anim.push(v=>{
   const r=ease(.417,.585,v),f=at(g,.664-.067*r,-10.4,.05)
   ally.p.position.set(f.x,f.y,f.z)
@@ -193,7 +194,7 @@ export function middle(c){
   anim.push(v=>pair.forEach((a,i)=>{a.pose('Head',-.53*ease(.1,.236,v),-.84);a.pose('UpperArmR',-1.65*ease(.18,.268,v))}))
   for(let j=0;j<5;j++){
    const k=j%2?1:-1
-   ent(.332+.132*j,k*18.6,j===0?1.37:1.06+j*.117)
+   ent(.332+.132*j,k*(j===0?16.9:18.6),j===0?1.37:1.06+j*.117)
    for(let l=0;l<3;l++){const q=at(g,.36+j*.126,k*(32+l*4));oak(stat,q.x,q.y,q.z,.92,l,0xb09e64)}
   }
   // The first white silhouette is revealed by the trees, after the Ents.
@@ -266,18 +267,5 @@ export function middle(c){
   trail(c,.282,-10.5);passage(.773,.89,0x504747,14)
  }
  if(id===25)refuge(c)
- if(id===26){
-  arch(.174,0x55605c,15,false);passage(.194,.398,0x2e383e,13,false,0x65cb89)
-  const mist=new T.MeshStandardMaterial({color:0x7edeba,emissive:0x44987e,emissiveIntensity:.98,opacity:.58,transparent:true,depthWrite:false})
-  for(let i=0;i<26;i++){
-   const k=i%2?-1:1,u=.411+i*.019,p=site(u,k*rand(9.41,16.34))
-   cone(p,mist,0,1.4,0,1,.64,3.16);ball(p,mist,0,3.87,0,.65,.87,.65)
-   cone(p,mist,0,4.61,0,.72,.12,.76);rod(p,mist,[.86,0,1],[.87,5,1],.081)
-   for(let k of sides)ball(p,ebony,k*.26,4,.62,.1,.13,.06)
-   bake(p)
-   const height=p.position.y
-   anim.push((v,t)=>{p.position.y=height+.31*sin(t*3+i)-6+6*ease(u-.24,u-.07,v);p.rotation.y=at(g,u).yaw+PI*ease(.56,.76,v)})
-  }
-  person('warden',.643,-9.32,'raise',4);motes(.672,0,.3,21,69,11,124,0x99ffd6,.19,'fire')
- }
+ if(id===26)dead(c)
 }

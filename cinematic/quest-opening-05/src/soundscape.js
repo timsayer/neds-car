@@ -32,7 +32,7 @@ const beats=[
  '17 wind 41 rustle 56 steel 67 march',
  '7 arch 18 arch 28 arch 39 arch 53 arch 64 arch 76 arch 81 cloth',
  '27 stone 43 wing 57 step 71 crack',
- '16 hoof 29 hoof 38 stomp 46 hoof 55 wing 64 stomp 73 hoof 79 clash',
+ '2 hoof 7 hoof 12 hoof 17 hoof 22 hoof 27 hoof 32 hoof 37 hoof 42 hoof 47 hoof 52 hoof 54 clash 56 impact 57 hoof 59 steel 60 stomp 62 clash 64 wing 65 hoof 67 impact 69 steel 71 stomp 73 hoof 77 clash 80 steel 83 impact 87 hush',
  '19 march 35 wing 46 march 62 step',
  '21 twig 35 rustle 44 stomp 49 rise 53 steel 58 creak',
  '16 deep 41 step 53 step 68 march',
