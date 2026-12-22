@@ -1,3 +1,4 @@
+import {spill} from './vents.js'
 import {terraces} from './terraces.js'
 import {pondLane} from './loam.js'
 import {door,back,hall,party,mud,limit} from './opening.js'
@@ -82,6 +83,7 @@ export function landscape(ctx){
   mats.basalt=solid(0xaa8b7d,{map:maps.dirt,normalMap:maps.dn,side:T.DoubleSide,vertexColors:true})
   mats.basalt.normalScale.set(.63,.63)
  }
+ if(id===34)mats.ground.vertexColors=true
  const turf=group(root),batches={}
  function stripe(s0,s1,lefts,coords,mat,shade,uvScale=5){
   const batch=batches[mat]??={pos:[],ix:[],uv:[],col:[]}, {pos,ix,uv,col}=batch,N=lefts.length,k=pos.length/3
@@ -90,7 +92,11 @@ export function landscape(ctx){
    for(let i=0;i<N;i++){
     const x=lefts[i]*(id===1?(1-.60*hall(s)-.084*mud(s)):id===2?(limit(s)+1.56)/7.6:1),h=coords(x,s),f=frame(s,x,h)
     pos.push(f.x,f.y,f.z);uv.push(x/uvScale,s/uvScale)
-    const c=shade(x,s);col.push(c,c,c)
+    const c=shade(x,s)
+    if(id===34){
+     const w=spill(g,s,x)
+     col.push(c+5.62*w,c+.63*w,c)
+    }else col.push(c,c,c)
     if(j&&i){let b=k+i;ix.push(b-1,b,b+N,b-1,b+N,b+N-1)}
    }
   }
@@ -176,7 +182,7 @@ export function landscape(ctx){
   }
  }
  for(const [name,{pos,ix,uv,col}] of Object.entries(batches)){
-  model(turf,geometry(pos,ix,uv,name==='ground'?null:col),mats[name],0,0,0,false)
+  model(turf,geometry(pos,ix,uv,name==='ground'&&id!==34?null:col),mats[name],0,0,0,false)
  }
  const white=solid(0xffffff),cube=new T.BoxGeometry()
  for(const batch of [edge,rim,stakes])inst(turf,cube,white,batch,batch!==edge)
