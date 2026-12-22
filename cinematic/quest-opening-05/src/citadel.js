@@ -88,9 +88,13 @@ function chamber(c){
  const helper=person('music',.89,-9,'idle',2.63,0,PI)
  anim.push((v,t)=>{
   const flare=ease(.835,.883,v),escape=ease(.84,.942,v)
-  steward.pose('Torso',.17+.62*flare)
   steward.pose('Head',.18-.25*flare)
-  steward.p.visible=v<.894&&v>.739
+  const sink=ease(.88,.9,v)
+  steward.p.visible=v<.904&&v>.739
+  steward.body.position.y=-2.13*sink
+  steward.pose('UpperArmR',-1.06*flare+.9*sink)
+  steward.pose('UpperArmL',-.93*flare+.83*sink)
+  steward.pose('Torso',.17+.35*flare+.84*sink,0,-.39*sink)
   fire.visible=v>.83
   jets.forEach((j,i)=>j.scale.setScalar(.08+flare*(2.26+.213*cos(t*6+i))))
   glowLight.intensity=flare*344

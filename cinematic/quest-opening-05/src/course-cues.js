@@ -11,6 +11,14 @@ export function dressCourse({id,root,stat,anim}){
  const marks=group(root),amber=glow(0xffb536,1.4),ivory=glow(0xffefb0,1.13)
  for(const h of zones){
   const k=h.side
+  if(h.outer){
+   // A pair of cones leave room for either the inside or outside pass.
+   for(const side of [-1,1]){
+    const p=anchor(marks,h.from-4,k*(8.51+side*2.24),.06)
+    for(const j of [-1,1])box(p,amber,0,0,j*.32,1.02,.037,.164).rotation.y=side*k*j*.73
+   }
+   continue
+  }
   if(h.R){
    const foam=anchor(root,h.z,h.x,.064)
    for(let j=0;j<2;j++){
@@ -33,7 +41,7 @@ export function dressCourse({id,root,stat,anim}){
   }
   if(h.key==='door'){
    for(const side of [-1,1]){
-    const gate=anchor(marks,h.from+1,side*3.96)
+    const gate=anchor(marks,h.from+1,side*3.42)
     box(gate,0x563717,0,.39,0,.26,.92,.29)
     box(gate,amber,0,.73,0,.28,.14,.31)
     ball(gate,0xba883f,0,.91,0,.21,.18,.21)
@@ -91,8 +99,8 @@ export function setback(c,reduced){
  const t=e.time,k=e.sign,amount=ease(0,.69,t),fall=e.h.key
  let x=c.x,y=0,spin=0,roll=0
  if(fall==='pond'||fall==='bog'||fall==='rim'){
-  x=mix(e.x,k*(fall==='rim'?15.6:fall==='pond'?11.7:10.5),amount)
-  y=fall==='pond'?-2.12*amount:fall==='bog'?-3.19*ease(.34,1.14,t):-10*ease(.32,1.21,t)
+  x=mix(e.x,k*(fall==='rim'?24.5:fall==='pond'?11.7:10.5),amount)
+  y=fall==='pond'?-2.12*amount:fall==='bog'?-3.19*ease(.34,1.14,t):-9*ease(.61,1.61,t)
   roll=-k*amount*(reduced?.12:.54)
  }else if(!e.h.R&&!reduced){
   spin=k*Math.sin(Math.PI*clamp(t/e.duration))*(fall==='reach'?1.24:fall==='door'?.27:.56)
@@ -110,10 +118,10 @@ export function feedback(){
   let msg=''
   if(driving){
    if(c.wedged)msg=c.wedged>0?'← Steer left to rejoin':'Steer right to rejoin →'
-   else if(e)msg=e.h.R?(mode<2?'Grounded on a boulder':e.sign>0?'← Steer left or reverse':'Steer right or reverse →'):cueText[e.h.key]
+   else if(e)msg=e.h.R?(mode<2?'Grounded on a boulder':e.sign>0?'← Steer left or reverse':'Steer right or reverse →'):e.h.outer?'Blocked by a rider':cueText[e.h.key]
    else if(h&&c.cleared!==h){
     const move=h.side===0?'Centre':h.side>0?'← Keep left':'Keep right →'
-    msg=h.label+'  ·  '+move
+    msg=h.outer?(Math.abs(c.x)>4?'Rider  ·  Pass either side':''):h.label+'  ·  '+move
    }
    if(audio&&seen!==e&&e)audio.fx(e.h.key==='pond'||e.h.key==='bog'?'air':e.h.key==='reach'?'snarl':'skid',e.sign*.4,.38,1.13)
    if(audio&&previous===c&&c.jolt>.15&&!e&&!c.played)audio.fx('skid',0,.22,1.39)

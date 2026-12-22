@@ -1,3 +1,4 @@
+import {swarm} from './hosts.js'
 import {quarry} from './quarry.js'
 import {stride} from './stride.js'
 import * as T from 'three'
@@ -74,7 +75,7 @@ export function halls(c){
  }
  box(gate,ash,-6,16,0,10,3,21)
  quarry(c)
- march(.59,-1,9);march(.68,1,8)
+ swarm(c)
  motes(.526,16,.37,6,7,19,78,0xffd996,.29,'leaf')
  // He has left the tomb before the armed runner reaches the exit.
  const escort=person('wizard',.804,-9.76,'run',3.1,0,PI)

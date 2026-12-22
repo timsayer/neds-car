@@ -49,7 +49,7 @@ const focus={
  13:[.527,18.1,2.35,.399,.511,.056,54],
  15:[.612,-12.1,3.1,.437,.59,.058,43],
  19:[.75,-10.3,3.37,.625,.728,.051,51],
- 20:[.537,12,3.21,.397,.516,.054,48],
+ 20:[.539,11.7,3.83,.39,.53,.05,50],
  21:[.46,19.2,2.1,.302,.435,.05,66],
  22:[.295,-17.63,5.75,.169,.263,.042,66],
  26:[.615,-11.71,3.86,.432,.583,.059,48],
@@ -58,11 +58,11 @@ const focus={
  31:[.602,0,3.8,.492,.555,.032,61],
 
 
- 35:[.774,12.1,4.73,.688,.762,.052,45],
+ 35:[.774,12.1,4.68,.69,.769,.047,51],
  38:[.69,28,7.82,.491,.662,.067,57],
- 29:[.905,11.7,3.83,.849,.891,.023,53],
+ 29:[.905,12.1,4.15,.842,.899,.022,44],
  27:[.54,-9.62,2.81,.384,.516,.061,53],
- 17:[.58,-11.3,2.12,.394,.563,.065,50],
+ 17:[.585,-10.8,2.75,.371,.573,.053,44],
  32:[.28,-14.8,6.92,.101,.258,.042,48],
  7:[.491,15.52,2.69,.337,.482,.058,44],
  8:[.456,-16.8,5.31,.269,.419,.076,65],
@@ -93,6 +93,23 @@ export function compose(cam,target,f,x,side,forward){
   cam.fov=mix(cam.fov,50+3*fall,w)
   return
  }
+ if(id===22&&f.u<.17){
+  // Establish the tower from above the first crossing, then descend
+  // before the player has to commit to the tight turn.
+  const w=windowed(f.u,.008,.085,.082),centre=f.seg.centre
+  const origin=side.clone().set(f.x,f.y,f.z).addScaledVector(side,x)
+  const view=origin.clone().addScaledVector(forward,-42).addScaledVector(side,-12*f.seg.side)
+  view.y+=27
+  const aim=origin.clone().set(centre.x,centre.y+38,centre.z)
+  cam.position.lerp(view,w);target.lerp(aim,w)
+  cam.fov=mix(cam.fov,90,w)
+  return
+ }
+ if(id===16&&f.u<.352){
+  const w=windowed(f.u,.209,.303,.048)
+  target.y+=w*4.9
+  cam.fov+=w*5
+ }
  if(id===14){
   // Aim into the same span from the rising balcony, high overlook and
   // falling gallery. Return the sightline to the road inside each tunnel.
@@ -111,7 +128,7 @@ export function compose(cam,target,f,x,side,forward){
   cam.fov=mix(cam.fov,49+9*ease(.28,.396,u)+11*ease(.594,.69,u),w)
   return
  }
- const key=id===31&&f.u<.27?[.26,2.8,4,.139,.222,.036,63]:id===33&&f.u>.788?[.979,39,28,.846,.89,.047,77]:id===31&&f.u>.65?[.811,-3.86,3.97,.694,.765,.038,52]:id===32&&f.u>.56?[.954,43,61,.648,.748,.081,75]:id===21&&f.u>.8?[.951,19.8,5.34,.847,.93,.029,57]:id===28&&f.u>.636&&f.u<.752?[.705,10.71,3.11,.654,.694,.018,48]:id===28&&f.u>.744?[.872,11.87,3.16,.776,.859,.035,45]:id===21&&f.u>.49?[.641,-11.3,3.4,.51,.604,.046,57]:
+ const key=id===31&&f.u<.27?[.26,2.8,4,.139,.222,.036,63]:id===33&&f.u>.788?[.979,39,28,.846,.89,.047,77]:id===31&&f.u>.65?[.811,-3.86,3.97,.694,.765,.038,52]:id===32&&f.u>.56?[.954,43,61,.648,.748,.081,75]:id===21&&f.u>.8?[.951,19.8,5.34,.847,.93,.029,57]:id===28&&f.u>.636&&f.u<.752?[.73,21,7.12,.653,.723,.016,59]:id===28&&f.u>.744?[.872,11.6,3.12,.784,.865,.03,39]:id===21&&f.u>.49?[.641,-11.3,3.4,.51,.604,.046,57]:
   id===22&&f.u>.53?[.705,14.8,7,.61,.689,.052,66]:
   id===22&&f.u>.316?[.419,-17.63,5.75,.353,.393,.041,66]:
   id===19&&f.u<.5?[.332,-16.9,7.37,.151,.311,.052,58]:id===25&&f.u>.6?[.745,11.7,2.1,.642,.72,.041,53]:id===13&&f.u>.556?[.627,-17.2,5.1,.573,.621,.017,57]:id===17&&f.u>.658?[.881,-15,1.73,.749,.873,.071,53]:focus[id]
@@ -124,8 +141,8 @@ export function compose(cam,target,f,x,side,forward){
  const bearing=clamp(Math.atan2(line.dot(side),line.dot(forward)),-1.33,1.33)
  const ray=forward.clone().multiplyScalar(Math.cos(bearing)).addScaledVector(side,Math.sin(bearing))
  const lookout=id===32&&f.u>.56||id===33&&f.u>.788
- const behind=origin.clone().addScaledVector(ray,lookout?-12.67:id===18?-7.76:-10.15)
- behind.y+=lookout?4.12:id===21&&f.u<.48?12.38:id===18?3.43:f.seg.id===7?6.25:id===10?4.22:5.18
+ const behind=origin.clone().addScaledVector(ray,lookout?-12.67:id===18?-7.76:id===35?-11.8:-10.15)
+ behind.y+=lookout?4.12:id===21&&f.u<.48?12.38:id===18?3.43:id===35?4.3:f.seg.id===7?6.25:id===10?4.22:5.18
  const ahead=origin.clone().addScaledVector(ray,13)
  ahead.y+=lookout?10.44:mix(2.34,goal.y-f.y-.48,clamp(13/line.length()))
  cam.position.lerp(behind,w);target.lerp(ahead,w);cam.fov=mix(cam.fov,fov,w)

@@ -148,3 +148,59 @@ export function battlefield(c){
   f.y+=.124*Math.abs(sin(t*6+i));return f
  })
 }
+
+// Individual, unarmed climbers on the masonry. One body and two alternating
+// diagonals of limbs are shared across the pack, independent of its size.
+export function swarm(c,small=false){
+ const count=small?52:117
+ const body=batch(c,count,p=>{
+  ball(p,0x635345,0,.13,.11,.41,.37,.65,7)
+  ball(p,0x787a54,0,.17,.62,.316,.31,.327,8)
+  for(const k of [-1,1]){
+   rod(p,0x807551,[k*.22,.19,.61],[k*.51,.38,.42],.073,5)
+   ball(p,0xffae35,k*.117,.269,.895,.062,.041,.044,5)
+  }
+  ball(p,0x382e29,0,.105,.911,.137,.065,.03,5)
+ })
+ const limbs=[-1,1].map(k=>batch(c,count,p=>{
+  for(const j of [-1,1]){
+   const side=k*j
+   rod(p,0x433a32,[side*.23,.16,j*.31],[side*.54,.24,j*.53],.109,5)
+   rod(p,0x83704e,[side*.54,.24,j*.53],[side*.66,-.18,j*.88],.078,5)
+   ball(p,0x383233,side*.65,-.17,j*.91,.11,.074,.13,5)
+  }
+ }))
+ const o=new T.Object3D(),joint=new T.Object3D(),mx=new T.Matrix4()
+ const locations=[]
+ // Cluster around the pillars already built by halls() and the green spires.
+ for(const k of [-1,1])for(const j of small?[1,2,3,4]:[7,8,9,10,11,12,21,25,26]){
+  const u=small?.133+j*.097:.016+j*.033
+  locations.push({u,k})
+ }
+ const batchSize=Math.ceil(count/locations.length)
+ c.anim.push((v,t)=>{
+  let n=0
+  for(let i=0;i<count;i++){
+   const {u,k}=locations[Math.floor(i/batchSize)]
+   if(Math.abs(u-v)*c.g.len>98)continue
+   const phase=i*2.413,wall=i%4!==0
+   const climb=(t*(.16+.04*sin(phase))+i*.613)%1
+   const level=(i%2?climb:1-climb)*(small?9.5:19)+.67
+   const z=wall?sin(phase)*.88+.27*cos(t*3+phase):3.41*sin(t*1.21+phase)
+   const x=wall?(small?9.21:12.34):9.52+.59*sin(phase+2*t)
+   const f=at(c.g,u+z/c.g.len,k*x,wall?level:.24)
+   o.position.set(f.x,f.y,f.z)
+   o.rotation.set(wall?(i%2?-PI/2:PI/2):.07, f.yaw+(wall?-k*PI/2:PI+.445*sin(phase+t)),wall?.18*sin(t*3+phase):.11,'YXZ')
+   o.scale.setScalar(.88+.19*sin(i*7))
+   put(body,o,n)
+   for(let j=0;j<2;j++){
+    const step=(j?1:-1)*sin(t*13.7+phase)
+    joint.position.set(0,.11*Math.max(step,0),.29*step)
+    joint.rotation.y=.17*step;joint.updateMatrix()
+    limbs[j].setMatrixAt(n,mx.multiplyMatrices(o.matrix,joint.matrix))
+   }
+   n++
+  }
+  refresh([body,...limbs],n)
+ })
+}

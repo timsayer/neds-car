@@ -8,7 +8,7 @@ function section(id,key,label,side,from,to,edge,hold,back=0){
 }
 export const hazards=[
  section(1,'pond','Duck pond',1,268/979,342/979,4.12,1.85,6),
- {...section(1,'door','Doorway',0,0,0,2.48,.68),from:door-17,to:door-13},
+ {...section(1,'door','Doorway',0,0,0,2.08,.68),from:door-17,to:door-13},
  section(2,'rider','Rider on left',-1,.185,.258,4.32,1.1),
  section(3,'root','Willow roots',1,.523,.566,4.12,1.25),
  section(11,'snow','Snowdrift',-1,.609,.658,4.08,.9),
@@ -20,6 +20,9 @@ export const hazards=[
  }),
  section(23,'bog','Broken causeway',-1,.34,.651,5.54,2.1,7),
  section(27,'rubble','Fallen masonry',1,.673,.721,4.13,.81),
+ ...[[.214,-1],[.328,1],[.425,-1]].map(([u,k],i)=>({
+   ...section(28,'horse'+i,'Mounted guard',k,u-.006,u+.006,6.18,.7),outer:10.84
+ })),
  section(31,'web','Web',1,.527,.567,4.05,2.04,10),
  section(33,'rim','Crater edge',-1,.606,.654,5.62,4.22,9)
 ]
@@ -40,13 +43,14 @@ export function guidance(c,id,mode,target,traffic){
  const skill=c.skill??1,obscured=(id===31||id===12?5:0)+(traffic?8:0)
  const range=clamp(7+c.speed*(.18+skill*1.42)-obscured,9,64)
  const h=upcoming(c,id,range)
- if(!h)return target
+ if(!h||h.outer&&c.x*h.side>h.outer+.3)return target
  const d=h.from-c.s,turn=ease(range,range*.31,d)
  const clearance=h.R?3.55:h.side===0?0:1.05
  const line=h.side===0?0:h.R?-h.side*clearance:h.side*clamp(h.side*target,-3.65,clearance+(1-skill)*1.4)
  return mix(target,line,turn)
 }
 export function exposed(c,h,mode){
+ if(h.outer&&c.x*h.side>h.outer)return false
  if(h.R)return (c.x-h.x)**2+(c.s-h.z)**2<h.R*h.R
  return (h.side?h.side*c.x:Math.abs(c.x))>=threshold(h,mode,c.speed)
 }

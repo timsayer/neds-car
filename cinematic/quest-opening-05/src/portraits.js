@@ -105,6 +105,22 @@ function queen(m,i){
  m.traverse(o=>{if(o.isMesh&&!/skin|Head/.test(o.material.name))drop.push(o)})
  for(const o of drop)o.removeFromParent()
  face(h,arwen?9:5);h.scale.set(.71,.824,.71);h.position.y=.338
+ if(arwen||i===13){
+  h.scale.set(.553,.642,.55)
+  h.position.y=.328
+  torso.scale.set(.83,1,.87)
+  for(const k of [-1,1]){
+   const side=k>0?'R':'L'
+   const wrist=m.getObjectByName('Forearm'+side)
+   wrist.scale.set(.77,1,.79)
+   const hand=m.getObjectByName('Hand'+side)
+   hand.scale.multiplyScalar(.79)
+   for(let j=0;j<3;j++)lock(h,arwen?0x39201d:0xc08b48,
+    [[k*(.112+.014*j),.24,-.086,.043],[k*(.145+.011*j),.057,-.114,.047],
+     [k*(.168+.016*j),-.227,-.121,.046],[k*(.177+.021*j),-.458,-.155,.032],
+     [k*(.15+.018*j),-.6+.036*j,-.164,.003]],8)
+  }
+ }
  if(arwen){
   for(let k of [-1,1]){
    for(let j=0;j<5;j++){
@@ -116,6 +132,15 @@ function queen(m,i){
   ball(h,0x53bbbc,0,.194,.184,.016,.031,.012)
  }
  const skirt=m.getObjectByName('Skirt')
+ if(arwen||i===13)skirt.scale.set(.64,1,.7)
+ if(arwen){
+  // Narrow pleated overskirt, embroidered split panels and a fitted belt.
+  form(torso,0xc0a46c,[[-.018,.147,.129],[.008,.143,.125],[.027,.148,.128]],32)
+  for(const k of [-1,1]){
+   lock(skirt,0xe5cd9c,[[k*.043,.026,.14,.006],[k*.095,-.18,.172,.007],[k*.196,-.366,.19,.008],[k*.283,-.62,.198,.009]])
+   lock(skirt,0x4c837e,[[k*.081,.026,.105,.012],[k*.139,-.18,.133,.013],[k*.236,-.366,.151,.014],[k*.32,-.62,.155,.016]])
+  }
+ }
  form(skirt,arwen?0x659b97:i===13?0xb1baa0:0xe3d3bb,[[-.642,.412,.32,-.081],[-.59,.399,.314,-.077],[-.387,.318,.246,-.052],[-.12,.207,.178],[.048,.149,.132],[.111,.13,.108]],48,.072,12)
  form(skirt,0xd6b775,[[-.636,.419,.325,-.08],[-.619,.414,.325,-.08]],48,.072,12)
  form(torso,arwen?0x94cfc3:0xe3d7c0,[[-.105,.164,.142],[0,.132,.115],[.148,.175,.14],[.213,.213,.119],[.26,.128,.104],[.306,.058,.065]],24,.024)

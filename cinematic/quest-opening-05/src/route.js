@@ -106,6 +106,14 @@ for(const [id,slug,title,seconds] of cards){
     y=mix(y,-3,f);if(id===9)x*=1-f
     if(id===2)x=mix(x,14,windowed(t,.345,.733,.245))
    }
+   // Ease into alternating bends after the rescue. The hall, ship and
+   // finish straight retain their staging and the endpoints still join.
+   if(id===36||id===37||id===39){
+    const count=id===37?2.5:2
+    const fade=id===39?1-ease(.48,.78,t):1
+    x+=(id===37?15:13)*sin(TAU*count*t)*u*u*fade
+   }
+   if(id===38)x+=11*sin(TAU*2*t)*u*u*(1-ease(.34,.55,t))
    if(id===12)x*=ease(.8,.44,t)
    if(id===35){x*=ease(.253,.085,t);y=mix(y,8,windowed(t,.258,.758,.146))}
    return place(x,y,-d)

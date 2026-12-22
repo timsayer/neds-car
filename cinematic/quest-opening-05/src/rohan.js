@@ -29,8 +29,8 @@ export function courtOfRohan(c){
   for(let j=0;j<4;j++)rod(front,gold,[s*(10.4+.375*j),2,1.54],[s*(10.4+.375*j),4,1.54],.068)
  }
  c.writing(group(front,0,0,2.4),'EDORAS',13.2,15.8)
- const king=person('theoden',.539,11.21,'idle',4.08,.28,-1.24)
- const wiz=person('wizard',.559,10.08,'restore',3.44,.28,.53)
+ const king=person('theoden',.536,11.95,'idle',4.08,.28,-1.24)
+ const wiz=person('wizard',.56,9.95,'restore',3.21,.28,.52)
  const niece=person('eowyn',.516,13.14,'idle',3.74,.28,-.36)
  const nephew=person('eomer',.497,12.63,'idle',3.98,.28,-1.83)
  const whisper=person('grima',.53,14.17,'idle',3.54,.28,-1.84)
@@ -57,14 +57,15 @@ export function courtOfRohan(c){
   bake(p);bake(mail)
  }
  const light=halo(wiz.p,0xfff3c5,0,4.56,0,14)
- const shadow=site(.54,13,3.61),vapour=group(shadow)
+ const shadow=site(.536,11.95,3.61),vapour=group(shadow)
  for(let j=0;j<10;j++)ball(vapour,0x251e2a,sin(j*4)*.31,j*.346,cos(j*4)*.43,.29,.49,.28,7)
  bake(vapour)
  const old=new T.Color(0xe4ded2),young=new T.Color(0xb77b38)
  anim.push((v,t)=>{
   const change=ease(.429,.492,v),expel=ease(.411,.505,v)
   wiz.sample('StaffRaise',ease(.322,.446,v),true)
-  light.material.opacity=.85*windowed(v,.41,.453,.042)
+  light.material.opacity=.57*windowed(v,.437,.468,.026)
+  // Sweep the existing haze away from the king rather than over his face.
   king.pose('Torso',.87*(1-change)-.05*change)
   king.pose('Head',.4-.61*change,.19*sin(t))
   king.pose('UpperArmR',-1.89*change,0,.41*change)
@@ -77,7 +78,7 @@ export function courtOfRohan(c){
   const f=at(g,.53-.054*expel,13.97-.9*expel,.28)
   whisper.p.position.set(f.x,f.y,f.z)
   vapour.visible=v>.396&&v<.506
-  vapour.position.set(1.79*expel,6.36*expel,6.61*expel)
+  vapour.position.set(3*expel,8.16*expel,4.61*expel)
   vapour.rotation.z=expel*1.74;vapour.scale.setScalar(.81*sin(expel*PI))
   for(let a of [king,nephew,whisper])if(a.p.visible)plantFeet(a)
  })

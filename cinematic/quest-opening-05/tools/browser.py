@@ -1,6 +1,7 @@
 """Exercise a served build with the mobile graphics preset in headless Chromium."""
 import json
 import os
+from expected import check_verge
 from playwright.sync_api import sync_playwright
 
 url = os.getenv("PREVIEW_URL", "http://localhost:4173/").rstrip("/") + "/"
@@ -54,6 +55,8 @@ with sync_playwright() as p:
             }""")
             print("Occupied Ford lanes", len(live), flush=True)
             assert not live, live[:10]
+        elif stage in (11,12,27):
+            check_verge(stage,hits)
         elif stage == 16:
             assert {h[1] for h in hits} == {-3, 3}
             assert all((h[1] == -3 and 163 <= h[0] <= 167) or

@@ -1,3 +1,5 @@
+import {stageHazards} from './hazards.js'
+import {limit} from './opening.js'
 import * as T from 'three'
 import {group,box,ball,rod,cone,bake,glow,halo} from './kit.js'
 import {at,PI,ease,clamp} from './route.js'
@@ -35,6 +37,17 @@ export function charge(c){
  // Distances along the road keep all nine horses on each flank in step
  // with the kart, even on the tight inside line. Each rank hits separately.
  const slots=[[9.32,10],[13.25,4],[17.48,13],[10.21,23],[14.59,30],[18.9,35],[11.73,43],[21.71,49],[16.56,55]]
+ for(const h of stageHazards(28)){
+  const u=((h.from+h.to)*.5-g.start)/g.len
+  const {p,r}=horse(u,h.side*8.51,1.78,'rider',PI+h.side*.09)
+  anim.push((v,t)=>{
+   p.visible=Math.abs(v-u)<.22
+   if(!p.visible)return
+   for(const {hip,knee} of r.legs){hip.rotation.x*=.05;knee.rotation.x*=.06}
+   r.head.rotation.z=.11*sin(2.9*t)
+   r.body.position.y*=.97
+  })
+ }
  volley(c)
  for(let i=0;i<6;i++)duel(c,.681+i*.024,i%2?1:-1,i)
  const floor=new T.CircleGeometry(1,14).rotateX(-PI/2)
@@ -67,7 +80,7 @@ export function charge(c){
     const d=metres-hit*g.len,blow=ease(-5,1,d),fall=ease(-1,21,d),settle=ease(8,24,d)
     const drift=sin(phase+t*1.8)*.39
     const s=down?Math.min(metres,hit*g.len+12):Math.min(metres-8.4*ease(0,19,d),hit*g.len+13)
-    const f=at(g,s/g.len,k*(lane+drift+(down?1.83*fall:3.52*fall)), -.14)
+    const f=at(g,s/g.len,k*(lane+drift+(limit(g.start+s)-6.04)+(down?1.83*fall:3.52*fall)), -.14)
     p.visible=metres>0&&s<.806*g.len&&s-pace> -15&&lane+lead*.08<26
     footprint.visible=p.visible
     footprint.rotation.set(f.pitch,f.yaw,0,'YXZ')

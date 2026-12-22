@@ -58,13 +58,25 @@ const pace=(s,mode)=>{
  if(id===5)return 28.5-17.8*windowed(f.u,.547,.764,.068)
  if(id===6)return 25.4-10.6*windowed(s,inn-8,rearGate+1,15)-4.83*windowed(s,table-24,table+4,10)
  if(id===33)return 42-25*windowed(f.u,.62,.749,.038)-10.3*windowed(f.u,.706,.726,.012)
+ // Keep the chase live while giving each readable action time on screen.
+ // Local caps apply equally to the entire field, including overtaking rivals.
  let resistance=1,base=len/seconds
  if(zone){
   const [a,b,r]=zone
   resistance=mix(1,r,windowed(f.u,a,b,.075))
   base*=1+(b-a+.075)*(1/r-1)
  }
- return clamp(base*resistance,12,42)
+ let speed=clamp(base*resistance,12,42)
+ const u=f.u
+ if(id===17)speed=mix(speed,9.25,windowed(u,.404,.563,.045))
+ if(id===20)speed=mix(speed,9.7,windowed(u,.416,.533,.041))
+ if(id===22)speed=mix(speed,18.5,windowed(u,.023,.129,.052))
+ if(id===28){
+  speed=mix(speed,14.4,windowed(u,.645,.73,.028))
+  speed=mix(speed,10.1,windowed(u,.792,.858,.037))
+ }
+ if(id===29)speed=mix(speed,9.8,windowed(u,.854,.906,.019))
+ return speed
 }
 // Pace variation changes the accelerator command on open road only.
 const speeds=[1,1.014,1.007,1.012,.998,1.009,.991,.996,.985]
@@ -153,7 +165,8 @@ function advance(c,input,mode,t,start,finish,cars){
  c.steer+=(axis-c.steer)*dt*(axis?6.1:8.6)
  // Each kart uses the same locally measured story pace; no driver-relative
  // speed matching or catch-up bonus. A setback can cost a place.
- const roadSpeed=pace(s+8,mode)
+ const open=id>10&&(id<12||id>14)&&id!==33&&id!==34?1-storyWeight(s):0
+ const roadSpeed=pace(s+8,mode)*(1+.083*open)
  const cruise=roadSpeed*(id===14?mix([.999,1.15,1.32,1.47][mode],1+.045*mode,windowed(f.u,.156,.755,.084)):[.999,1.15,1.32,1.47][mode])*mix(clamp(input.throttle??1),1,storyWeight(s))
  const pull=input.brake?-25:input.reverse?(c.speed>0?-24:-12):input.gas||mode<2?clamp((cruise-c.speed)*2,-17,16):-5.2
  const jump=kind==='jump'&&s>b-39&&s<=b+11

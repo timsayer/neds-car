@@ -48,20 +48,27 @@ function defence(c){
  }
  c.motes(.572,-11,.25,6,22,12,149,0xf7d986,.29,'snow')
  march(.564,1,12)
- for(let j=0;j<4;j++){
-  const shaft=site(.573,0),f=at(g,.58)
-  rod(shaft,0x503c27,[-1.41,0,0],[1.41,0,0],.068)
-  cone(shaft,pale,-1.44,0,0,.15,0,.61).rotation.z=PI/2
-  anim.push(u=>{
-   const v=ease(.305+j*.043,.407+j*.043,u)
-   shaft.visible=v>0&&v<1
-   const a=at(g,.58,-10+23*(1-v),2.84+5.2*sin(v*PI));shaft.position.set(a.x,a.y,a.z)
-   shaft.rotation.z=-.79+v*1.59
-  })
- }
+ // The arrow tips track the shield joint even as the defender kneels.
+ // The high arc stays above the open lanes, then the last shot drops
+ // beyond the shield. All projectiles are narrative, outside kart physics.
+ const volleys=[.401,.442,.479,.516].map((end,i)=>{
+  const arrow=group(root),hit=i===3,from=at(g,.569,13,3.32)
+  rod(arrow,0x59351b,[0,0,0],[2.54,0,0],.055)
+  cone(arrow,pale,.09,0,0,.128,0,.36).rotation.z=PI/2
+  for(const k of sides)box(arrow,0xded0ac,2.35,k*.084,0,.43,.118,.048).rotation.z=k*.24
+  bake(arrow)
+  const bone=shield.joint(hit?'Torso':'HandL')
+  const local=hit?V(.12,.134,.119):V((i-1)*.116,i===1?.084:-.067,.18)
+  return {arrow,bone,local,end,from}
+ })
+ const spark=halo(shield.joint('HandL'),0xffd68a,0,0,.19,1.08,0)
  anim.push((v,t)=>{
+  const collapse=ease(.51,.557,v)
   shield.act=v>.51?'kneel':v>.416?'idle':'raise'
-  shield.pose('Torso',.1+.53*windowed(v,.424,.435,.024)+.47*ease(.511,.54,v))
+  shield.pose('Torso',.1+.82*collapse,-.08,.32*collapse)
+  shield.pose('Head',.12+.63*collapse)
+  shield.pose('UpperArmR',-1.6+1.43*collapse)
+  spark.material.opacity=.88*(windowed(v,.401,.403,.006)+windowed(v,.442,.444,.006)+windowed(v,.479,.481,.006))
  })
  const ally=person('aragorn',.664,-9.6,'run',3.61)
  anim.push(v=>{
@@ -72,6 +79,20 @@ function defence(c){
   if(v>.2&&v<.92){
    plantFeet(shield,-.19);plantFeet(ally,-.09)
    for(const friend of pair)plantFeet(friend,-.16)
+  }
+ })
+ const plusX=V(1,0,0),tip=V(),ray=V()
+ anim.push(v=>{
+  for(const {arrow,bone,local,end,from} of volleys){
+   const t=clamp((v-end+.036)/.036)
+   arrow.visible=t>0&&v<.68
+   if(!arrow.visible)continue
+   bone.localToWorld(tip.copy(local))
+   arrow.position.set(from.x,from.y,from.z).lerp(tip,t)
+   arrow.position.y+=5.12*sin(t*PI)
+   ray.set(from.x,from.y,from.z).sub(tip)
+   ray.y-=5.12*PI*cos(PI*t)
+   arrow.quaternion.setFromUnitVectors(plusX,ray.normalize())
   }
  })
  march(.748,1,7)
@@ -163,6 +184,8 @@ function flood(c){
   c.lamp(vault,8.51,4.79,.09,.32,0xff8321)
  }
  bake(slab);arch(.033,ebony,16,false)
+ // A pair of figures against the gate set the scale of the tower.
+ for(const k of sides)ent(.128,k*19.42,1.16).rotation.y+=k*.41
  for(let u of [.295,.419,.714]){
   ent(u,-g.side*17.63,1.17).rotation.y+=.4
   mill(c,u+.036)
@@ -247,6 +270,17 @@ export function middle(c){
  if(id===22)flood(c)
  if(id===23){
   trail(c,.511,10.22)
+  // Pale faces sit just below the reeds along the broken left bank.
+  for(let i=0;i<15;i++){
+   const mask=set(.337+i*.023,-10.4-1.82*sin(i*4),-1.43)
+   ball(mask,0x89c9b6,0,0,0,.59,.21,.85,11)
+   for(const k of sides){
+    ball(mask,0x20393b,k*.24,.171,-.17,.129,.056,.184,7)
+    rod(mask,0xb7e0c4,[k*.09,.213,-.31],[k*.38,.156,-.34],.042)
+   }
+   ball(mask,0x51736a,0,.172,.33,.163,.048,.073)
+   ball(mask,0x9ed3c4,0,.215,.04,.074,.108,.185)
+  }
   for(let i=0;i<53;i++){
    const p=set(rand(.12,.94),rand(10,27)*(i%2?1:-1),-1.54)
    const a=group(p)

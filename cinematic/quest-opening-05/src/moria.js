@@ -1,3 +1,4 @@
+import {form,lock} from './sculpt.js'
 import {furnace} from './furnace.js'
 import {pass,west} from './pass.js'
 import {halls} from './halls.js'
@@ -119,11 +120,11 @@ export function moria(c){
  }
  if(id===16){
   for(let k of sides){
-   const p=set(k===1?.579:.492,k*21.36,-1.31)
+   const p=set(k===1?.533:.507,k*22.08,-1.31)
    p.rotation.y-=k*.32
    // Project the stone grain by distance so the plinth and face read at
    // the same scale, independent of each individual primitive's UVs.
-   const c=solid(0x8d877a,{normalMap:maps.sn,normalScale:new T.Vector2(.52,.52)})
+   const c=solid(k<0?0x908c83:0x817f76,{normalMap:maps.sn,normalScale:new T.Vector2(.52,.52)})
    c.onBeforeCompile=shader=>{
     shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`
      #include <uv_vertex>
@@ -144,12 +145,25 @@ export function moria(c){
     rod(p,0xb2ac99,[i*1.63,43,5.68],[i*.74,37+Math.abs(i)*1.1,8.19],.51)
    }
    for(const j of sides)rod(p,c,[.22*j,62.79,5.21],[3.74*j,63.81,3.43],.73)
-   cone(p,c,0,24,0,11.23,7.32,51,10)
+   // Continuous cut-stone mantles with differently weathered seams.
+   form(p,c,[[3,11.46,10.2],[9,10.72,9.25],[21,8.8,7.63],[30,7.92,6.35],
+    [39,7.28,5.81],[45,8.31,5.86],[48,10.26,6.23],[52,8.76,4.91],[55,4.89,4.17]],36,.062,11)
+   for(const d of sides){
+    lock(p,0x716f66,[[d*4.9,54,3.09,1.1],[d*7.44,49,4.51,1.36],[d*3.6,42,6.61,1.03],[d*.67,36,6.37,.35]],8)
+    rod(p,0x555550,[d*.81,61,5.28],[d*3.43,61.07,4.12],.38)
+    rod(p,c,[d*.94,60.23,5.03],[d*3.87,60.42,3.64],.53)
+   }
+   form(p,c,[[53,2.82,2.36,1.94],[56,4.37,4.17,1.16],[59,5.28,5.18],[62,5.41,5.39],[65,5.19,5.27],[67,4.55,4.62]],18)
+   rod(p,0x534f46,[-1.27,57.83,5.99],[1.27,57.83,5.99],.19)
+   for(let j=0;j<3;j++)cone(p,j===1?0x625f53:c,0,65.07+j*.64,0,5.74,5.77,.53,18)
    for(let j=0;j<10;j++){
     let a=j*.63;rod(p,c,[10.57*cos(a),1,10.57*sin(a)],[6.49*cos(a+.12),47,6.49*sin(a+.12)],1.19)
    }
    cone(p,c,0,3,0,14,13,7,9);ball(p,c,0,49,0,10.1,8.42,6.42)
-   ball(p,c,0,60,0,5.42,7.31,5.31);cone(p,c,0,65.46,0,5.43,5.44,3.21,10)
+   if(k<0){
+    for(let j=-2;j<=2;j++)lock(p,c,[[j*1.27,58,5.16,.87],[j*1.12,55,6.26,.89],[j*.73,50.8+Math.abs(j),6.82,.56],[j*.44,48.09+Math.abs(j),6.57,.17]])
+   }else for(const d of sides)lock(p,c,[[d*4.23,65,1.96,1.33],[d*5.4,58,2.15,1.23],[d*5.77,51,3.08,1.46]])
+
    cone(p,c,0,54.53,4.6,.61,3.44,7.64,8);ball(p,c,0,60.3,5.38,1.02,1.97,1.3)
    for(let i of sides){
     box(p,0x5d615e,i*2.02,61.84,4.61,2.23,.61,.89)
@@ -157,7 +171,11 @@ export function moria(c){
    }
    rod(p,c,[-k*8,39,6],[-k*11,52,12],3.01)
    ball(p,c,-k*11,54,11.97,3.41,4.6,2.23)
-   for(let j=-2;j<=2;j++)rod(p,c,[-k*11+j,54,12],[-k*11+j*1.42,61-Math.abs(j)*.62,12],.73)
+   for(let j=0;j<4;j++){
+    const x=-k*11+(j-1.5)*1.38
+    lock(p,c,[[x,54.72,12,.91],[x,57.89,12.16,.7],[x+(j-1.5)*.21,61.44-Math.abs(j-1)*.64,11.85,.51]])
+   }
+   rod(p,c,[-k*9,53,12],[-k*6.82,55.72,12.61],1.03)
    rod(p,c,[k*8,39,6],[k*7,29,7.1],2.93)
    ball(p,c,k*7,28,7,2.66,3.32,2.86)
    rod(p,c,[k*7,31,8],[k*7,7,8],1.07)

@@ -15,8 +15,10 @@ export const clearanceX=tabletop.halfWidth+1.31,clearanceZ=tabletop.halfLength+1
 export const dining=s=>Math.abs(s-table)<clearanceZ
 export function limit(s){
  const g=stages[1]
- if(s<back+30)return mix(6.04,.65,hall(s))-1.57*mud(s)
+ if(s<back+30)return mix(6.04,.49,hall(s))-1.57*mud(s)
  if(s>=g.start&&s<g.end)return 6.04-2.54*windowed((s-g.start)/g.len,.363,.725,.082)
+ const field=stages[27]
+ if(s>=field.start&&s<field.end)return 6.04+7.1*windowed((s-field.start)/field.len,.147,.449,.103)
  if(s>=stages[15].start&&s<stages[15].end){
   const u=(s-stages[15].start)/stages[15].len
   if(u>=.255&&u<.736)return 5.62

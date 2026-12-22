@@ -2,7 +2,7 @@ import {lair} from './lair.js'
 import {lock,form} from './sculpt.js'
 import {doom} from './crater.js'
 import {blackGate} from './shadow.js'
-import {battlefield} from './hosts.js'
+import {battlefield,swarm} from './hosts.js'
 import {city,skyline} from './citadel.js'
 import {assault,ascent} from './last-alliance.js'
 import {shelf,trail} from './journey.js'
@@ -84,30 +84,52 @@ function mammoth(c,u,k){
  })
  anim.push((v,t)=>{
   const near=ease(u-.29,u-.046,v)
-  const f=at(g,u+.046*(1-near),k*(24.5-near*3.5))
+  // One animal folds at its front knees before settling outwards in dust.
+  const kneel=k>0?ease(.655,.689,v):0,down=k>0?ease(.675,.717,v):0
+  const f=at(g,u+.046*(1-near),k*(24.5-near*3.5+2.65*down))
   creature.position.set(f.x,f.y-.08,f.z)
-  creature.rotation.set(f.pitch,f.yaw-k*.46,0,'YXZ')
+  creature.rotation.set(f.pitch,f.yaw-k*.46,-k*.39*down,'YXZ')
   trunk.rotation.z=.32*sin(t*2.8);trunk.rotation.x=-.65*windowed(v,u-.135,u-.053,.053)
   head.rotation.y=sin(t*1.6)*.29-k*.51*ease(u-.21,u,v)
-  head.rotation.x=-.35*windowed(v,u-.14,u-.06,.09)
+  head.rotation.x=-.35*windowed(v,u-.14,u-.06,.09)+.26*kneel
   legs.forEach((p,i)=>{
    const stride=near*PI*5+i*2.14
-   p.rotation.x=.217*sin(stride)
-   p.position.y=8.94+.54*Math.max(0,cos(stride))
+   p.rotation.x=.217*sin(stride)*(1-kneel)+(i%2?.81*kneel:-.69*down)
+   p.position.y=8.94+.54*Math.max(0,cos(stride))*(1-down)-(i%2?3.21*kneel:2.65*down)
    toes[i].position.z=p.position.z-8.7*sin(p.rotation.x)
   })
-  back.position.y=.18*sin(t*4)
+  back.position.y=.18*sin(t*4)*(1-down)-2.79*down-1.23*kneel
+  back.rotation.x=.244*kneel-.175*down
  })
 }
 function field(c){
  const {g,anim,person,horse,site,set,standard,march,bird,rand}=c
  skyline(c);battlefield(c);charge(c)
+ c.motes(.73,23,.31,8,13,4,78,0xdfbd90,.29,'snow')
  mammoth(c,.668,-1);mammoth(c,.729,1);mammoth(c,.803,-1)
  bird(.739,-1)
- const champion=person('guard',.872,9.81,'raise',3.95,.016,1.22)
+ // Reuse the Edoras portrait and joints so the same rider is recognisable.
+ const champion=person('eowyn',.872,10.03,'idle',4.1,.016,.99)
+ const mail=group(champion.joint('Torso'))
+ form(mail,0x465d63,[[-.116,.19,.166],[-.031,.16,.136],[.134,.196,.156],[.22,.22,.145],[.265,.136,.114]],18,.02)
+ for(const k of sides){
+  ball(mail,0x9c9067,k*.209,.207,0,.109,.085,.14)
+  rod(mail,gold,[0,.017,.152],[k*.175,.18,.106],.009)
+ }
+ for(let i=0;i<5;i++)rod(mail,0xbfad7f,[0,.012+i*.034,.158],[0,.031+i*.034,.158],.008)
+ bake(mail)
+ const blade=champion.grip
+ rod(blade,bark,[0,-.16,0],[0,.12,0],.027)
+ rod(blade,gold,[-.144,.06,0],[.144,.06,0],.023)
+ cone(blade,0xe6eff4,0,.526,0,.061,.006,.91,5)
+ const shield=group(champion.joint('HandL'),0,0,.081)
+ cone(shield,0x26493b,0,0,0,.248,.249,.069,16).rotation.x=PI/2
+ ring(shield,gold,0,0,.038,.232,.013,18)
+ ball(shield,0xcfac62,0,0,.047,.074,.074,.04)
+ bake(shield)
  const helm=champion.joint('Head')
- for(let i=-3;i<=3;i++)ball(helm,0xdfb957,i*.036,.071,-.086,.046,.173,.069).rotation.x=.21
- cone(helm,0x797475,0,.154,.012,.184,.093,.148,9)
+ for(let i=-3;i<=3;i++)ball(helm,0xdfb957,i*.036,.072,-.126,.038,.173,.046).rotation.x=.21
+ ring(helm,gold,0,.219,0,.158,.012,18).rotation.x=PI/2
 
  const king=horse(.874,14.12,2.35,'shadow',-1.38)
  const flash=halo(site(.872,11.8,4),0xffe48a,0,0,0,6)
@@ -116,7 +138,9 @@ function field(c){
   flash.material.opacity=windowed(u,.832,.837,.009)
   king.p.rotation.z=-1.41*repel
   king.p.position.y=at(g,.874).y-1.25*repel
-  champion.pose('UpperArmR',-2.7+1.64*strike)
+  champion.pose('Torso',.12+.39*strike,-.56+.78*strike)
+  champion.pose('UpperArmL',-1.17+.79*strike,0,.31)
+  champion.pose('UpperArmR',-2.7+1.42*strike)
   champion.pose('ForearmR',-.36)
  })
 }
@@ -156,7 +180,7 @@ export function late(c){
     lamp(p,0,8.9,.46,.59,0x58ffcf)
    }
   }
-  arch(.248,0x38696a,14);march(.372,1,18)
+  arch(.248,0x38696a,14);swarm(c,true)
   bird(.419,-1);if(c.models.river)ascent(c);else guide(c,.622,-10)
   for(let i=0;i<13;i++)box(set(.56+i*.014,11),stone,0,i*.23,0,4.12,.57+i*.47,4.33)
  }

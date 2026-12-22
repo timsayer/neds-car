@@ -67,18 +67,18 @@ export function court(c){
   cone(crown,gold,.076*sin(a),.014,.076*cos(a),.011,.001,i%3?.038:.062,5)
  }
  bake(crown)
- const bride=person('lady',.783,10.65,'wave',3.91,1.83,-1.14)
+ const bride=person('lady',.781,10.85,'idle',4.72,1.83,-1.14)
  anim.push((v,t)=>{
   bride.pose('Head',.21-.3*ease(.69,.762,v),.54*ease(.691,.771,v))
-  bride.pose('UpperArmL',-.49-.18*sin(t*2),0,-.24)
-  bride.pose('UpperArmR',-.19,0,.41)
+  bride.pose('UpperArmL',-.32-.08*sin(t*2),0,.14)
+  bride.pose('UpperArmR',-.18,0,-.15)
   bride.pose('ForearmR',-.65,0,.19)
  })
  foot(c,38,i=>{
   const f=at(c.g,.696+.0089*i,-10.5,.01)
   f.yaw+=PI/2;return f
  },false)
- person('wizard',.778,14.44,'raise',3.51,1.83)
+ person('wizard',.778,14.74,'raise',3.3,1.83)
  party(.797,-1,4,'bow',3.1)
  const sunrise=halo(king.p,0xffdb6d,0,5,0,5,.56)
  anim.push(u=>{

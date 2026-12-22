@@ -83,6 +83,10 @@ export function landscape(ctx){
   mats.basalt=solid(0xaa8b7d,{map:maps.dirt,normalMap:maps.dn,side:T.DoubleSide,vertexColors:true})
   mats.basalt.normalScale.set(.63,.63)
  }
+ if(id===20){
+  mats.runner=solid(0x8a291d,{normalMap:maps.gn,side:T.DoubleSide,vertexColors:true})
+  mats.welt=solid(0xc89f52,{side:T.DoubleSide})
+ }
  if(id===34)mats.ground.vertexColors=true
  const turf=group(root),batches={}
  function stripe(s0,s1,lefts,coords,mat,shade,uvScale=5){
@@ -90,7 +94,7 @@ export function landscape(ctx){
   for(let j=0;j<2;j++){
    let s=j?s1:s0
    for(let i=0;i<N;i++){
-    const x=lefts[i]*(id===1?(1-.60*hall(s)-1.57/7.6*mud(s)):id===2?(limit(s)+1.56)/7.6:1),h=coords(x,s),f=frame(s,x,h)
+    const x=lefts[i]*(id===1?(1-.62*hall(s)-1.57/7.6*mud(s)):id===2||id===28?(limit(s)+1.56)/7.6:1),h=coords(x,s),f=frame(s,x,h)
     pos.push(f.x,f.y,f.z);uv.push(x/uvScale,s/uvScale)
     const c=shade(x,s)
     if(id===34){
@@ -151,6 +155,10 @@ export function landscape(ctx){
   }else if(!hole&&!floating){
    stripe(s,t,[-7.6,-6.8,-4.5,-3,-1.6,0,1.6,3,4.5,6.8,7.6],(x,s)=>id===1&&(Math.abs(s-419)<10||Math.abs(s-841)<10)?.018:0,mat,(x,s)=>abs(x)>7?.59:abs(x)===3?.84:.99+.04*sin(s*.63+x),mat==='wood'?3.2:6.5)
   }
+  if(id===20&&u>.348&&u<.599){
+   stripe(s,t,[-3.79,-3.36,0,3.36,3.79],()=>.048,'runner',x=>abs(x)>3.35?.65:1)
+   for(const k of [-1,1])stripe(s,t,[3.47*k,3.62*k],()=>.057,'welt',()=>1)
+  }
   if(id!==1&&id!==29&&!raised&&!walkway&&!trench(s,g)&&!water(id,u)){
    for(const k of [-1,1]){
     if(id===17&&k<0&&u>.69){stripe(s,t,[-7,-8,-9,-11],x=>-.12-.41*(abs(x)-7),"ground",()=>1,8);continue}
@@ -160,12 +168,12 @@ export function landscape(ctx){
    }
   }
   for(const k of [-1,1]){
-   const a=frame(s,k*(id===2?limit(s)+1.42:7.46)),b=frame(t,k*(id===2?limit(t)+1.42:7.46)),d=Math.hypot(b.x-a.x,b.z-a.z)
+   const a=frame(s,k*(id===2||id===28?limit(s)+1.42:7.46)),b=frame(t,k*(id===2||id===28?limit(t)+1.42:7.46)),d=Math.hypot(b.x-a.x,b.z-a.z)
    const h=(a.y+b.y)*.5,yaw=Math.atan2(a.x-b.x,a.z-b.z),x=(a.x+b.x)*.5,z=(a.z+b.z)*.5,pitch=Math.atan2(b.y-a.y,d)
    if(!hole&&!floating){
-    if(id!==1&&!(id===4&&u>.567&&u<.628||id===9&&u>.515&&u<.756))edge.push([x,h+.03,z,.39,.17,d+.05,mat==='wood'?0x79583b:bridge?0x92847a:0xb99e78,yaw,pitch])
+    if(id!==1&&!(id===20&&u>.339&&u<.59)&&!(id===4&&u>.567&&u<.628||id===9&&u>.515&&u<.756))edge.push([x,h+.03,z,.39,.17,d+.05,mat==='wood'?0x79583b:bridge?0x92847a:0xb99e78,yaw,pitch])
     const breach=id===23&&k<0&&u>.327&&u<.665
-    if(!breach&&(raised||walkway||trench(s,g)||id===11||id===30||id===33||id===10&&u<.29)){
+    if(!breach&&!(id===20&&u>.339&&u<.59)&&(raised||walkway||trench(s,g)||id===11||id===30||id===33||id===10&&u<.29)){
      rim.push([x,h+.81,z,.32,.25,d+.1,timber.includes(id)?0x865b38:0x90867a,yaw,pitch])
      if((s-start)%4===0)stakes.push([a.x,a.y+.44,a.z,.41,1.28,.41,0x6b6056,yaw])
     }
@@ -238,7 +246,7 @@ export function landscape(ctx){
    const size=rand(.62,forest?1.56:1.27)*(id===15?1.7:1),i=j%3
    // Keep the far verge out of a close-up's draw list when it is behind the camera.
    const key=i+'-'+floor((s-start)/85)+'-'+k
-   if(clearance(p.x,p.z)<Math.min(26,7.3+size*10.9))continue
+   if(clearance(p.x,p.z)<Math.min(29,(id===10?12.3:7.3)+size*10.9))continue
    if(!forestCells.has(key))forestCells.set(key,[i,[],[]])
    const [,tr,le]=forestCells.get(key),a=[p.x,p.y-1.53,p.z,size,size*(forest?1.31:1),size,0xffffff,j]
    tr.push(a);le.push([...a.slice(0,6),id===15?[0xffcf44,0xffaf1d,0xfce872][i]:id===3||id===19?0x78a886:id===37?0xb98664:0xffffff,j])

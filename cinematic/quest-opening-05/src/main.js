@@ -307,7 +307,7 @@ function film(s,x,f,air,dt){
   if(q.incident?.h.back&&q.incident.h.key!=='web'){
    const fall=setback(q,reduced),p=position(s,fall.x,fall.y+.7)
    const w=ease(0,.42,q.incident.time)
-   camera.position.lerp(position(s-9,x*.59,6.82),w)
+   camera.position.lerp(position(s-8.1,q.incident.h.key==='rim'?-11.5:x*.59,9.32),w)
    target.lerp(p,w)
   }
  }
@@ -440,7 +440,7 @@ loadWorld().then(()=>{
   hazard(key,hit=false){
    const h=hazards.find(e=>e.key===key)
    q=spawn(0,h.from-(hit?0:26),hit?h.R?h.x:(h.side||1)*(h.edge+.2):0)
-   cars=[q];q.speed=18;countdown=0;elapsed=0;watch=false;acc=0
+   cars=[q];q.speed=18;countdown=0;elapsed=4;watch=false;acc=splash=0
    simulate(hit?.05:0);update(.016);render(.016)
    return q.lastEvent
   },

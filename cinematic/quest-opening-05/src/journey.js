@@ -68,15 +68,21 @@ export function goldenHall(c){
  const timber=solid(0x985734,{map:c.maps.wood}),thatch=solid(0xffbf47,{map:c.maps.wood})
  for(let i=0;i<=10;i++){
   const v=.366+.021*i,p=set(v)
-  box(p,oak,0,13,0,40,1.14,14)
+  // Open the low false ceiling up to the gold ridge. A red runner
+  // follows the curved timber floor, so the entrance reads as a court.
+  box(p,oak,0,20.2,0,1.34,1.38,14)
+  if(i%2===0){
+   rod(p,brass,[0,11.72,0],[0,19.78,0],.24)
+   for(const k of sides)rod(p,oak,[0,19.61,0],[k*17,12.97,0],.46)
+  }
   for(const k of sides){
-   const x=k*17.6
-   box(p,timber,x,3,0,1.04,23,14)
+   const x=k*(k>0?20.3:18.4)
+   box(p,timber,x,4.4,0,1.04,23,14)
    box(p,thatch,k*10.44,16.42,0,22.84,1.62,15.2).rotation.z=-k*.36
    box(p,oak,k*8.4,11.52,0,17.5,.64,.83)
    rod(p,brass,[k*16.4,8.07,0],[k*11.4,11.51,0],.25)
    if(i%2===0){
-    const pillar=k*(i===6||i===8?16.48:14.53)
+    const pillar=k*(k>0?18.43:15.24)
     cone(p,timber,pillar,4,0,.78,.56,16)
     for(const y of [.86,7.8,10.5])cone(p,brass,pillar,y,0,.85,.86,.36)
     lamp(p,pillar-k*.65,6.94,0,.41)
@@ -86,7 +92,13 @@ export function goldenHall(c){
    }
   }
  }
- for(const u of [.356,.59])arch(u,oak,11,true,10,3)
+ for(const u of [.35,.60])arch(u,oak,14,true,11,3)
+ for(const k of sides){
+  const door=set(.35,k*9.35)
+  door.rotation.y-=k*.87
+  box(door,oak,0,5.8,-2,3.72,11.6,.84)
+  for(const y of [1,5,10])box(door,brass,0,y,-1.56,3.77,.24,.09)
+ }
  shelf(c,.46,.565,12.37,0x88422e,.28,8.47)
  const throne=set(.54,13.65,.3)
  for(let j=0;j<3;j++)box(throne,brass,1.84+j*.21,.13+j*.25,0,2.34-.38*j,.26,3.84)

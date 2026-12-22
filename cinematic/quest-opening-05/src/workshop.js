@@ -78,7 +78,7 @@ export function ranger(c,u,x,act,scale,h,face,base){
   return ['Torso']
  })
  const p=base||c.site(u,x,h);p.add(body)
- body.scale.setScalar(scale*1.19);body.rotation.y=face??-Math.sign(x)*.6
+ body.scale.setScalar(scale*(c.id===35?1.52:1.46));body.rotation.y=face??-Math.sign(x)*.6
  const grip=group(joints.HandR),joint=n=>joints[n]||body
  function pose(n,a,b=0,d=0){
   if(!joints[n])return
