@@ -111,13 +111,35 @@ export function buildVillage(env){
  const pond=mesh(new T.CircleGeometry(1,64).rotateX(-PI*.5),water,-6.8,-.48,1.7);pond.scale.set(13.78,1,11.37);pond.castShadow=false;
  movingScenery.push({root:pond,move(t){water.uniforms.clock.value=t}});sceneMarks.pond=station(7);
  const jetty=group(V(-6.1,-.12,9.87),.14);for(let i=0;i<16;i++)box(2.25,.14,.42,brown,0,.17*Math.max(0,5-i),3.38-i*.44,jetty);for(let k of [-1,1])for(let j of [-1,1])stick(jetty,[k,-1.44,j*2-.7],[k,.47,j*2-.7],.09);
- for(let i=0;i<4;i++){let duck=group(V(-8+i*1.1,-.445,6-i*.68),1.2);const size=i===0?1.94:1.28;duck.scale.setScalar(size);bulb(duck,cream,0,.055,0,.26,.205,.44);bulb(duck,i?ochre:green,0,.37,.29,.17);bulb(duck,ochre,0,.34,.455,.115,.046,.13);bulb(duck,matDark,.137,.414,.358,.038)
-  const wake=new T.MeshBasicMaterial({color:0xffedbd,transparent:true,opacity:.56,depthWrite:false})
-  for(let j=0;j<3;j++){
-   const arc=mesh(new T.RingGeometry(.49,.53,30,1,.08,2.97).rotateX(-PI/2),wake,0,.027,-.32-j*.43,duck)
-   arc.scale.set(1+j*.54,1,1.3+j*.27);arc.castShadow=false
+ const slate=solid(0x9b998c),duckBreast=solid(0x7a3921),emerald=solid(0x0e503e),wingBlue=solid(0x374a95)
+ for(let i=0;i<6;i++){
+  const duck=group(V(-5,-.445,5)),drake=i===0||i===3,down=i>3
+  duck.scale.setScalar(down?1.08:1.91)
+  const back=drake?slate:down?ochre:tOak
+  bulb(duck,back,0,.081,0,.244,.178,.472)
+  bulb(duck,drake?duckBreast:back,0,.157,.233,.19,.186,.208)
+  bulb(duck,drake?cream:brown,0,.284,.272,.124,.065,.118)
+  bulb(duck,drake?emerald:back,0,.363,.278,.136,.163,.132)
+  bulb(duck,drake?emerald:back,0,.451,.326,.166,.157,.183)
+  bulb(duck,drake?ochre:red,0,.422,.536,.098,.033,.134)
+  bulb(duck,matDark,0,.424,.662,.034,.022,.021)
+  for(let k of [-1,1]){
+   bulb(duck,matDark,k*.145,.488,.388,.028)
+   bulb(duck,cream,k*.162,.501,.396,.009)
+   bulb(duck,drake?matDark:brown,k*.084,.195,-.398,.082,.041,.21).rotation.x=.32
+   for(let j=0;j<5;j++)bulb(duck,j===2&&!down?wingBlue:j%2?back:drake?matDark:brown,k*(.158+j*.017),.209-j*.019,-.148,.033,.046,.239-.011*j).rotation.x=.105
   }
-  movingScenery.push({root:duck,move(t){duck.position.x=.41-i*1.49+Math.sin(t*.52)*1.87;duck.position.y=-.445+.028*Math.sin(t*3+i);duck.rotation.y=1.3+.35*Math.cos(t*.48)}})}
+  const wake=new T.MeshBasicMaterial({color:0xffedbd,transparent:true,opacity:.48,depthWrite:false})
+  for(let j=0;j<3;j++){
+   const arc=mesh(new T.RingGeometry(.49,.517,30,1,.28,2.61).rotateX(-PI/2),wake,0,.022,-.32-j*.39,duck)
+   arc.scale.set(1+j*.48,1,1+j*.24);arc.castShadow=false
+  }
+  movingScenery.push({root:duck,move(t){
+   const a=.296*t-.36*i+(i>=3?3.02:0),rx=6.77-.44*(i%3),rz=4.31+.48*(i%3)
+   duck.position.set(-5.1+rx*Math.sin(a),-.447+.012*Math.sin(3*t+i),1.48+rz*Math.cos(a))
+   duck.rotation.y=Math.atan2(rx*Math.cos(a),-rz*Math.sin(a));duck.rotation.z=.038*Math.sin(2.5*t+i)
+  }})
+ }
  for(let i=0;i<270;i++){let a=range(0,2*PI),k=range(.88,1.04),x=-6.8+11.8*k*Math.cos(a),z=1.7+9.2*k*Math.sin(a);if(Math.sin(6*a)<.13||Math.hypot(x+6.1,z-10)<2)continue;const y=groundHeight(x,z);leafy.push({x,y:Math.max(-.57,y)+.15,z,sx:.056,sy:range(.68,1.46),sz:.057,rz:range(-.31,.31)})}
  instanced(new T.ConeGeometry(1,1,5),leaf,leafy,false);
  // Planted cottage borders and hedgerows follow the road edges, with deliberate

@@ -28,9 +28,13 @@ export function resolve(a,b){
   const move=clamp(side*.5,side-right,left)
   a.x-=sign*move;b.x+=sign*(side-move)
   const closing=Math.max(0,(a.side-b.side)*sign)
-  const shove=closing*.65+(fresh?2.35:0)
+  const shove=closing*.81+(fresh?5.75:0)
+  if(fresh){
+   const force=clamp(4.3+.44*closing,4.3,9)
+   a.recoil=-sign*force;b.recoil=sign*force
+  }
   a.side-=sign*shove;b.side+=sign*shove
-  if(fresh){a.speed*=.973;b.speed*=.973}
+  if(fresh){a.speed*=.955;b.speed*=.955}
  }else{
   const front=a.s>b.s||a.s===b.s&&a.prevS>=b.prevS?a:b,behind=front===a?b:a
   const closing=Math.max(0,behind.speed-front.speed)
@@ -41,11 +45,11 @@ export function resolve(a,b){
    front.speed=Math.max(behind.speed,0)
   }else{
    behind.s-=hit.nose+.002
-   behind.speed=Math.min(behind.speed,Math.max(0,front.speed-.27*closing))
-   if(front.speed>2)front.speed=Math.min(54,front.speed+.18*closing)
+   behind.speed=Math.min(behind.speed,Math.max(0,front.speed-.37*closing-(fresh?1.48:0)))
+   if(front.speed>2)front.speed=Math.min(54,front.speed+.24*closing+(fresh?.91:0))
   }
  }
- if(fresh){a.touches++;b.touches++}
- a.bump=b.bump=.19
+ if(fresh){a.touches++;b.touches++;a.jolt=b.jolt=.245}
+ a.bump=b.bump=.28
  return true
 }

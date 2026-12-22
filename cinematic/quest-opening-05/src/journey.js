@@ -1,3 +1,4 @@
+import {adult} from './rohan.js'
 import * as T from 'three'
 import {V,box,cone,ring,ball,rod,group,glow,halo,bake,solid,model,random} from './kit.js'
 import {at,ease,PI,windowed,mix} from './route.js'
@@ -93,7 +94,7 @@ export function goldenHall(c){
  const lampStand=site(.527,11,7.8),light=new T.PointLight(0xffba68,140,26,1.66)
  lampStand.add(light);anim.push(v=>{light.intensity=114+195*windowed(v,.427,.477,.066)})
  for(let k of sides){
-  for(let i=0;i<4;i++)person(i%2?'warden':'guard',.68+.027*i,k*10.5,'wave',2.9)
+  for(let i=0;i<4;i++){const u=.68+.027*i;box(set(u,k*10.5),oak,0,-5,0,5,10,6);adult(c,person(i%2?'warden':'guard',u,k*10.5,'wave',3.31,0))}
  }
 }
 export function refuge(c){

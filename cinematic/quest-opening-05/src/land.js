@@ -5,7 +5,7 @@ import {Tree} from './vendor/ez-tree/tree.js'
 import {PI,TAU,ease,frame,path,at,end,mix,clamp,windowed,raft} from './route.js'
 import {solid,inst,model,geometry,group,anchor,box,rod,ball,cone,V,glow,bake} from './kit.js'
 const {sin,cos,floor,abs}=Math
-const green=[1,2,3,4,5,6,8,9,10,15,16,17,19,20,23,25,29,35,36,37,38,39]
+const green=[1,2,3,4,5,6,8,9,10,15,16,17,19,20,23,25,28,35,36,37,38,39]
 const timber=[4,6,20,38],dark=[12,13,14,21,22,24,26,30,31,32,33]
 export const woods=[3,4,8,15,19,25,36]
 export const deck=(s,g)=>g.kind&&abs(s-(g.dy<0?g.a:g.b))<24
@@ -49,13 +49,13 @@ export function oak(p,x,y,z,size=1,i=0,c=0xffffff){
  model(q,stem,bark);const m=paint.clone();m.color.multiply(new T.Color(c));model(q,leaf,m);return q
 }
 const chunk=new T.DodecahedronGeometry(1,0),sphere=new T.SphereGeometry(1,7,5),stalk=new T.ConeGeometry(.065,1,3)
-const peaks=new T.IcosahedronGeometry(1,1)
+const peaks=new T.IcosahedronGeometry(1,4)
 for(let i=0;i<peaks.attributes.position.count;i++){
  const a=peaks.attributes.position,v=V().fromBufferAttribute(a,i)
- v.multiplyScalar(.89+.17*sin(v.x*12+v.z*24+v.y*14));a.setXYZ(i,...v.toArray())
+ v.multiplyScalar(.87+.096*sin(v.x*7.4+v.z*9.2+v.y*4.81)+.042*cos(v.z*17-v.x*11));a.setXYZ(i,...v.toArray())
 }peaks.computeVertexNormals()
 function groundColour(n){
- return n===11?0xe6edf7:n===14||n===33?0x56312c:n===15?0xb6a54c:n===23?0x657645:n===20||n===29?0xb5a164:
+ return n===11?0xe6edf7:n===14||n===33?0x56312c:n===15?0xb6a54c:n===23?0x657645:n===20||n===28?0xb5a164:
   green.includes(n)?0x94b75f:dark.includes(n)?0x544d50:0xa79c88
 }
 export function landscape(ctx){
@@ -95,8 +95,8 @@ export function landscape(ctx){
  for(let s=start-(id===1?22:0);s<g.end+(id===39?50:0);s+=2){
   const t=Math.min(s+2,g.end+(id===39?50:0)),u=(s+1-start)/len
   const floating=raft(id,u),hole=kind==='jump'&&abs(s+1-g.b)<9
-  const raised=deck(s,g)||kind&&g.dy>0&&s>g.a+72&&s<g.b+34&&id!==4||id===14&&u>.11&&u<.88||id===23||id===28||id===38&&u>.21&&u<.79
-  const bridge=raised||kind&&abs(s-g.b)<32||[6,10,12,13,21,24,26,27,35].includes(id)
+  const raised=deck(s,g)||kind&&g.dy>0&&s>g.a+72&&s<g.b+34&&id!==4||id===14&&u>.11&&u<.88||id===23||id===27||id===38&&u>.21&&u<.79
+  const bridge=raised||kind&&abs(s-g.b)<32||[6,10,12,13,21,24,26,29,35].includes(id)
   const walkway=id===2?u>.275&&u<.809:id===16&&u>.17&&u<.82
   const mat=walkway||raised&&timber.includes(id)?'wood':id===1&&s>=door-1&&s<=back?'wood':id===1&&mud(s)>.5?'loam':id===1&&party(s)>.1?'green':bridge?'stone':'track'
   if(id===11){
@@ -114,10 +114,11 @@ export function landscape(ctx){
   }else if(!hole&&!floating){
    stripe(s,t,[-7.6,-6.8,-4.5,-3,-1.6,0,1.6,3,4.5,6.8,7.6],(x,s)=>id===1&&(Math.abs(s-419)<10||Math.abs(s-841)<10)?.018:0,mat,(x,s)=>abs(x)>7?.59:abs(x)===3?.84:.99+.04*sin(s*.63+x),mat==='wood'?3.2:6.5)
   }
-  if(id!==1&&!raised&&!walkway&&!trench(s,g)&&!water(id,u)){
+  if(id!==1&&id!==29&&!raised&&!walkway&&!trench(s,g)&&!water(id,u)){
    for(const k of [-1,1]){
     if(id===17&&k<0&&u>.69){stripe(s,t,[-7,-8,-9,-11],x=>-.12-.41*(abs(x)-7),"ground",()=>1,8);continue}
-    if(id===29)stripe(s,t,[6.95,8,10,14,18,21,25,29,36,47].map(n=>k*n),(x,a)=>-.13-.9*ease(29,47,abs(x))+.055*sin(a*.5+x),'ground',()=>1,8)
+    if(id===21&&u>.154&&u<.715&&k===1)continue
+    if(id===28)stripe(s,t,[6.95,8,10,14,18,21,25,29,36,47,59,71,81].map(n=>k*n),(x,a)=>-.13-.65*ease(66,81,abs(x))+.055*sin(a*.5+x),'ground',()=>1,8)
     else stripe(s,t,[6.95,8,10,14,20].map(n=>k*n),(x,a)=>-.18-Math.max(0,abs(x)-9)*.19+.12*sin(a*.5+x), 'ground',()=>1,8)
    }
   }
@@ -133,11 +134,11 @@ export function landscape(ctx){
     if(raised||walkway||deck(s,g)){
      const w=id===2?(limit(s+1)+1.56):7.6,c=frame(s+1,k*w/2)
      const masonry=id===7||id===10
-     edge.push([c.x,h-(masonry?.94:.7),c.z,w+.01,1.31,d+.53,0x76665f,yaw,pitch])
+     edge.push([c.x,h-(masonry?.94:id===31?1.06:.83),c.z,w+.01,1.31,d+.53,0x76665f,yaw,pitch])
     }
     if(raised&&(s-start)%14===0){
      const p=frame(s,k*6.31),other=abs(s-(g.dy<0?g.a:g.b))
-     if(other>14&&(![22,27,33].includes(id)||s<g.start+g.lead+g.r*5.6))stakes.push([p.x,p.y-26,p.z,1.35,51,1.67,0x786558,yaw])
+     if(id!==31&&other>14&&(![22,31,33].includes(id)||s<g.start+g.lead+g.r*5.6))stakes.push([p.x,p.y-26,p.z,1.35,51,1.67,0x786558,yaw])
     }
     if((s-start)%8===0&&id!==1&&id!==4)lamps.push([a.x,a.y+.143,a.z,.14,.074,.32,leafy?0xe6c79b:0xffbb60,yaw])
    }
@@ -151,13 +152,13 @@ export function landscape(ctx){
  inst(turf,cube,glow(0xffdfac,1.35),lamps)
  // Lower-branch terrain. A hillside can carry two different stations without
  // the higher one covering the lower deck with the ground mesh.
- if(id===1)return
+ if(id===1||id===29)return
  for(let s=start;s<g.end;s+=14){
   const f=frame(s),u=(s-start)/len
   for(const k of [-1,1]){
    if((kind||id===14)&&k===side&&s>start+g.lead-70&&s<(g.b??g.end)+48)continue
    const mount=[8,9,10,11,12,14,16,18,21,24,25,26,27,30,31,32,33,34,36].includes(id)
-   if(id===38&&k===1||id===14)continue
+   if(id===32&&k>0&&u>.46||id===33&&k>0&&u>.76||id===21&&k===1&&s>start+len*.8||id===38&&k===1||id===14||id===28||id===31)continue
    const offset=mount?rand(47,77):rand(55,99),p=frame(s,k*offset)
    if(nearRoad(p.x,p.z,offset*.68+15)||id===12&&k>0||id===13)continue
    const h=mount?rand(24,69):rand(10,34)
@@ -172,10 +173,10 @@ export function landscape(ctx){
   if(id===12&&u<.58||id===13||id===15&&u>.41&&u<.74||id===17&&u>.33||id===10&&u>.79&&u<.95||deck(s,g)||trench(s,g)||water(id,u)||id===14||kind&&s>g.a+38&&s<g.b+21&&id!==4||id===4&&u>.51&&u<.84)continue
   if(x>9.3&&clearance(p.x,p.z)<7.9)continue
   if(id===3&&k>0&&u>.454&&u<.607||id===6&&u>.056||id===4&&k===1&&u>.15&&u<.61)continue
-  const h=p.y-.21-(id===29?0:Math.max(0,x-9)*.19)
-  if(id===29&&i%3!==0)continue
+  const h=p.y-.21-(id===28?0:Math.max(0,x-9)*.19)
+  if(id===28&&i%3!==0)continue
   if(i%5===0||!leafy){
-   if(id===29||id===18&&k<0&&u>.419&&u<.76)continue
+   if(id===28||id===18&&k<0&&u>.419&&u<.76)continue
    const size=rand(.13,leafy?.69:1.36)
    stones.push([p.x,h,p.z,size,size*.87,size*.78,id===11?0xcee5f4:0x887d73,i])
   }else{
@@ -187,12 +188,12 @@ export function landscape(ctx){
  }
  inst(groundGroup,peaks,rock,ranges,true)
  inst(groundGroup,chunk,rock,stones,true);inst(groundGroup,stalk,white,grass);inst(groundGroup,chunk,white,blossoms);inst(groundGroup,chunk,white,brush)
- if(leafy&&id!==6&&id!==3&&id!==4){
-  for(let j=0;j<len*(forest?.61:.211);j++){
+ if(leafy&&id!==28&&id!==6&&id!==3&&id!==4){
+  for(let j=0;j<len*(forest?.84:.304);j++){
    let s=rand(start,g.end),u=(s-start)/len,k=j%2?1:-1,x=rand(forest?16:17,forest?44:51)
-   if(id===35&&u>.203&&u<.789||id===29&&u<.855&&x<45)continue
+   if(id===35&&u>.203&&u<.789||id===28&&u<.855&&x<45)continue
    if(id===19&&k<0&&((u>.092&&u<.42)||(u>.59&&u<.79))&&x<30)continue
-   if(id===10&&u<.36||id===2&&u>.28&&u<.792||id===8&&x<24||id===38&&k>0||id===6&&x<31||id===9&&u>.26&&u<.76||water(id,u)&&x<26||id===4&&u>.51&&u<.88||id===1&&u>.59&&x<26||id===29&&x<32)continue
+   if(id===10&&u<.36||id===2&&u>.28&&u<.792||id===8&&x<24||id===38&&k>0||id===6&&x<31||id===9&&u>.26&&u<.76||water(id,u)&&x<26||id===4&&u>.51&&u<.88||id===1&&u>.59&&x<26||id===28&&x<32)continue
    if(g.kind&&s<g.b+48&&s>start+g.lead-65&&k===side)continue
    let p=frame(s,k*x)
    if(clearance(p.x,p.z)<(forest?17:14.9)||id===17&&k<0&&u>.7)continue
@@ -241,8 +242,8 @@ export function country(scene,maps){
    if((n===7||n===10)&&g.centre&&Math.hypot(x-g.centre.x,z-g.centre.z)<g.r-7)y=Math.min(y,g.centre.y+8)
    if(n===10&&d>9)y-=ease(9,24,d)*16
    if(n===6&&d<25)y=Math.min(y,f.y-.94)
-   if(n===29)y=mix(f.y-1.4,y,ease(30,44,d))
-   if(n===14||n===33&&d<33||n===13&&d<43||n===28||n===30&&u>.32)y-=27
+   if(n===28)y=mix(f.y-1.4,y,ease(72,90,d))
+   if(n===14||n===33&&d<33||n===13&&d<43||n===27||n===30&&u>.32)y-=27
    if(water(n,u)||n===17&&u>.67||n===12&&u<.6)y-=4.9
    if(n===2&&u>.305&&u<.764)y=Math.min(y,f.y-2.64+ease(54,74,d)*27)
    if(d>89)y-=24

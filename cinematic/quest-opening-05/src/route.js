@@ -13,8 +13,8 @@ const orbits={
 
  7:[30,78,73,14,'jump'],10:[44,125,133,22,'ivory'],13:[45,118,121,21,'basalt'],
  20:[35,83,82,17,'wood'],21:[43,85,103,20,'jump'],22:[29,78,72,13,'jump',1],
- 24:[32,86,71,16,'iron'],27:[39,112,104,20,'marble',1],28:[32,80,71,15,'stone'],
- 30:[32,83,77,19,'ledge'],31:[31,87,91,-16,'web'],33:[33,84,91,19,'lava',1]
+ 24:[32,86,71,16,'iron'],27:[32,80,71,15,'stone'],
+ 30:[32,83,77,19,'ledge'],31:[18.7,56,56,17,'web',1],33:[33,84,91,19,'lava',1]
 }
 // Non-circuit stages. Forward reach, bend, vertical relief, waves and net climb.
 const lines={
@@ -22,7 +22,7 @@ const lines={
  9:[341,11,4,1,4],11:[278,-26,31,2,4],12:[265,16,5,1,-9],
  15:[267,-19,9,2,4],16:[421,25,5,2,-6],17:[264,-20,8,1,10],18:[228,21,11,2,-9],
  19:[276,-19,6,2,8],23:[257,-16,3,1,-5],25:[273,-20,9,2,8],26:[251,20,10,1,-6],
- 29:[663,-32,5,1,-5],32:[370,28,11,2,7],34:[263,20,15,1,-15],35:[289,18,6,1,10],
+ 28:[663,-15,2,1,-5],32:[370,28,11,2,7],34:[263,20,15,1,-15],35:[289,18,6,1,10],
  36:[243,-15,10,1,-5],37:[288,21,6,2,-2],38:[284,-14,4,1,-6],39:[238,19,5,1,5]
 }
 export const stages=[],path=[],crossings=[]
@@ -78,6 +78,17 @@ for(const [id,slug,title,seconds] of cards){
    if(id===5)y+=4*windowed(d,lead+16,lead+48,55)
    if(kind==='jump')y+=1.15*windowed(d,b-10,b+10,17)
    return place(x,y,z)
+  }
+ }else if(id===29){
+  // Seven inhabited terraces. Six rising hairpins join level streets.
+  const r=17.3,run=39,span=run+PI*r,lead=54,tail=83
+  limit=lead+6*span+run+tail
+  Object.assign(seg,{span,run,r,lead,tail,dy:49.2})
+  point=d=>{
+   const n=clamp(Math.floor((d-lead)/span),0,6),q=d-lead-n*span
+   const dir=n%2?-1:1,t=n===6?0:clamp((q-run)/r,0,PI)
+   const z=-lead+(n%2?-run:0)-dir*((n===6?q:Math.min(run,q))+r*sin(t))
+   return place(side*(2*r*n+r*(1-cos(t))),8.2*(n+ease(0,PI,t)),z)
   }
  }else if(id===14){
   // Three galleries on a horseshoe overlooking a single freestanding bridge.

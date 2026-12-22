@@ -1,3 +1,4 @@
+import {courtOfRohan,defence as wallGuard,relief,garrison} from './rohan.js'
 import {dead} from './oath.js'
 import {siege,mill,watchTower,ranks} from './siege.js'
 import {trail,goldenHall,refuge} from './journey.js'
@@ -113,27 +114,15 @@ function fortress(c){
   const a=i/9*TAU
   tower(fort,21*cos(a),21*sin(a),17+(i%3)*6.2,4,0x726b63,0x3e3d38,false)
  }
- for(let i=0;i<11;i++){
-  const u=.204+i*.043
-  const parapet=set(u,-g.side*9.11)
-  box(parapet,stone,0,-14,0,3,30,19)
-  for(let j=-2;j<=2;j++)box(parapet,stone,0,1.52,j*3.69,1.96,1.97,1.87)
-  if(i%2===0){person('guard',u,-g.side*9.72,'raise',3.27,2.41);standard(u,g.side*10.6,0x17493c)}
- }
+ wallGuard(c)
  siege(c)
- for(let k of sides)march(.089,k,15,0x64312b)
+
  for(let i=0;i<4;i++)motes(.16+i*.215,0,-2,51,41,34,312,0xc9d7fd,.95,'rain')
  debris(.641,g.side*11,8,5,0x9b886d,.503)
  const burst=flames(site(.638,g.side*12),0,0,0,2.37)
  anim.push(v=>burst.visible=v>.505)
- arch(.123,0x8c8171,15,false);passage(.822,.924,0x5a514c,11)
- const relief=person('wizard',.973,-9.13,'relief',3.3,-.14,.27)
- anim.push((v,t)=>{
-  const q=ease(.765,1,v),f=at(g,.988-.028*q,-9.13,-.14)
-  relief.p.position.set(f.x,f.y,f.z)
-  stride(relief,t)
- })
-
+ arch(.123,0x8c8171,15,false);passage(.797,.841,0x5a514c,11)
+ relief(c)
 }
 function flood(c){
  const {g,stat,root,set,site,center,arch,tower,ent,anim,person,lamp,forge,motes,rand,beacon,flames,debris}=c
@@ -155,7 +144,7 @@ function flood(c){
   mill(c,u+.036)
   debris(u+.028,-g.side*12.7,6.12,6.8,stone,u-.044)
  }
- watchTower(c)
+ garrison(c);watchTower(c)
  const water=model(q,new T.PlaneGeometry(106,101,22,22).rotateX(-PI/2),surface(c,0x39727e,.58),0,-5,0,false)
  const wall=site(.844,-g.side*15)
  const crest=group(wall),pos=[],ix=[],uv=[]
@@ -227,12 +216,7 @@ export function middle(c){
    cone(hall,gold,3.7*i,5,13,.61,.55,12);box(hall,0x8b3328,i*3.62,5,12.67,2.88,9,.23)
   }
   for(let i=0;i<5;i++)standard(.27+i*.108,-g.side*10.41,0x184c31)
-  const king=person('king',.54,g.side*9,'kneel',3.76,.28)
-  person('lady',.561,g.side*11,'wave',3.56,.28)
-  const wiz=person('wizard',.527,g.side*14,'restore',3.33,.28,-1.98)
-  anim.push((u,t)=>wiz.sample('StaffRaise',ease(.313,.573,u),true,t))
-  const aura=halo(wiz.p,0xfff0cb,0,4,0,12)
-  anim.push(u=>{king.act=u<.443?'kneel':'raise';aura.material.opacity=.72*windowed(u,.407,.469,.047)})
+  courtOfRohan(c)
   house(.873,17,19,8,0xa7854d,0xd9a348);horse(.901,-11,2.16,'rider')
  }
  if(id===21)fortress(c)

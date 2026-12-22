@@ -5,8 +5,8 @@ import assert from 'node:assert/strict'
 import {path,stages,end,frame,crossings,raft,delta} from '../src/route.js'
 import {tick,step,grid,spawn,checkpoint,order,contact,recover} from '../src/race.js'
 assert.deepEqual(stages.map(s=>s.id),Array.from({length:39},(_,i)=>i+1))
-assert.equal(stages.reduce((t,s)=>t+s.seconds,0),586)
-assert.equal(crossings.length,12)
+assert.equal(stages.reduce((t,s)=>t+s.seconds,0),598)
+assert.equal(crossings.length,11)
 for(const s of crossings){
  const p=frame(s.a),q=frame(s.b)
  assert.ok(Math.hypot(p.x-q.x,p.z-q.z)<.6&&Math.abs(p.y-q.y)>11)

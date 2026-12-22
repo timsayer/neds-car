@@ -36,3 +36,28 @@ for(let level=0;level<4;level++){
  }
 }
 console.log('Side, wall, rear and three-kart pond runs passed on all four levels')
+
+import {stages} from '../src/route.js'
+import {beats} from '../src/markers.js'
+for(let {id} of stages){
+ let end=0
+ for(let [from,to,caption] of beats[id]){
+  assert.ok(from>=end&&to>from&&to<=1)
+  assert.ok(caption.replace(' · ',' ').split(' ').length<=3)
+  end=to
+ }
+}
+for(const mode of [0,1,2,3]){
+ for(const [n,u] of [[7,.297],[20,.326],[29,.747],[31,.316],[33,.575]]){
+  const stage=stages[n-1],s=stage.start+u*stage.len
+  for(const side of [-1,1]){
+   const player=spawn(0,s,0),rival=spawn(3,s-5,side*3.53)
+   player.speed=29;rival.speed=37
+   for(let j=0;j<173;j++){
+    tick([player,rival],{gas:true},mode,j*step)
+    assert.ok(rival.s<player.s,'automatic pass in stage '+n)
+   }
+  }
+ }
+}
+console.log('Caption coverage and forty slow-zone approaches passed')

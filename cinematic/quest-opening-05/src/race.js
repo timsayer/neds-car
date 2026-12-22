@@ -6,7 +6,7 @@ export const step=1/120
 export const gates=stages.flatMap(s=>s.kind?[s.start,s.a,(s.a+s.b)/2,s.b]:[s.start])
 export const checkpoint=s=>gates.findLastIndex(g=>s>=g)
 export function spawn(id,s=0,x=0){
- return {id,s,x,prevX:x,prevS:s,bump:0,speed:0,side:0,steer:0,gate:checkpoint(s),rail:0,hits:0,tableHits:0,kick:0,rounding:0,touches:0,done:null,grace:0,contact:0,air:0,vy:0,landing:0,launches:0}
+ return {id,s,x,prevX:x,prevS:s,bump:0,recoil:0,jolt:0,speed:0,side:0,steer:0,gate:checkpoint(s),rail:0,hits:0,tableHits:0,kick:0,rounding:0,touches:0,done:null,grace:0,contact:0,air:0,vy:0,landing:0,launches:0}
 }
 // Two staggered columns leave the centre open. Even the back row is on
 // the simulated road, within the ten-metre reversing allowance.
@@ -30,9 +30,9 @@ export function order(cars){
 // No timed holds. Tapping, braking, passing and taking the inside line all work.
 const terrain={
  11:[.35,.6,.78],12:[.254,.504,.59],13:[.397,.624,.58],14:[.163,.758,.59],
- 15:[.393,.62,.57],16:[.26,.73,.79],17:[.352,.601,.61],18:[.402,.572,.38],19:[.128,.706,.73],20:[.39,.57,.78],21:[.33,.56,.77],
- 22:[.22,.78,.71],23:[.344,.608,.71],24:[.41,.59,.73],25:[.33,.57,.69],26:[.44,.65,.78],27:[.65,.84,.73],29:[.536,.865,.65],30:[.505,.644,.74],32:[.093,.279,.63],
- 31:[.39,.61,.63],33:[.57,.78,.63],34:[.38,.59,.8],35:[.49,.7,.62],37:[.44,.66,.8],38:[.46,.73,.68],39:[.52,.82,.73]}
+ 15:[.393,.62,.57],16:[.26,.73,.79],17:[.352,.601,.61],18:[.402,.572,.38],19:[.128,.706,.73],20:[.36,.565,.393],21:[.31,.614,.671],
+ 22:[.22,.78,.71],23:[.344,.608,.71],24:[.41,.59,.73],25:[.33,.57,.69],26:[.44,.65,.78],29:[.78,.935,.523],28:[.536,.865,.65],30:[.505,.644,.74],32:[.093,.279,.63],
+ 31:[.343,.718,.71],33:[.607,.73,.337],34:[.38,.59,.8],35:[.49,.7,.62],37:[.44,.66,.8],38:[.46,.73,.68],39:[.52,.82,.73]}
 const pace=(s,mode)=>{
  const f=frame(s),g=f.seg,{id,seconds,len}=g,zone=terrain[id]
  if(id===1){
@@ -61,7 +61,7 @@ const pace=(s,mode)=>{
 }
 // Distinct pace and passing lines. Blend the leaders back to touring pace
 // beyond the next bend, without changing their positions or a player's input.
-const speeds=[1,1.064,1.002,1.034,.975,1.009,.944,.986,.96]
+const speeds=[1,1.078,1.007,1.035,.975,1.009,.944,.986,.96]
 function effort(c,gap){
  if(!c.id)return 1
  const wave=.065*Math.sin(c.s*.015+c.id*1.84)+.03*Math.cos(c.s*.044+c.id)
@@ -98,9 +98,21 @@ export function robot(c,mode,cars=[]){
  return {steer:clamp((target-c.x)*.37-c.side*.039,-1,1),gas:true}
 }
 export const contact=(a,b)=>!!overlap(a,b)
-function advance(c,input,mode,t,start,finish,driver){
+// Ramp out the individual speed bonuses on the approach to each set piece.
+// Compare metres along the centre line so the inside of a curve cannot
+// defeat the slowdown. Braking, obstacles and impacts still cost places.
+export function storyWeight(s){
+ const {seg:{id},u}=frame(s),z=terrain[id]
+ if(z)return windowed(u,z[0]-.092,z[1]+.052,.049)
+ if(id===1)return Math.max(windowed(s,10,95,14),windowed(s,118,back+12,17),windowed(s,oakIn-28,oakOut+19,22))
+ const range=early[id]
+ return range?windowed(u,range[0],range[1],.059):0
+}
+const early={2:[.06,.796],3:[.29,.594],4:[.159,.7],5:[.441,.829],6:[.18,.8],7:[.234,.542],8:[.174,.536],9:[.224,.541],10:[.267,.623]}
+function advance(c,input,mode,t,start,finish,driver,shared){
  if(c.done!==null)return
  const {s}=c,f=frame(s),{id,kind,b}=f.seg,wet=raft(id,f.u),dt=step
+ c.recoil*=1-5.4*dt;c.jolt=Math.max(0,c.jolt-dt)
  c.prevX=c.x;c.prevS=c.s;c.bump-=dt
  c.kick=Math.max(0,c.kick-dt);c.grace-=dt;c.contact-=dt
  const axis=clamp(input.steer||0,-1,1)
@@ -108,20 +120,25 @@ function advance(c,input,mode,t,start,finish,driver){
  // Avoid a runaway lead when the front row reaches a fast stretch
  // while the driver is still crossing a slow section.
  const roadSpeed=pace(s+8,mode)
+ const near=c.id&&s<driver?shared.weight*(1-ease(17,43,Math.abs(s-driver))):0
  const rolling=c.id&&s-driver>12?mix(roadSpeed,Math.min(roadSpeed,pace(driver+8,mode)+2),ease(12,33,s-driver)):roadSpeed
- const cruise=rolling*(id===14?mix([.999,1.15,1.32,1.47][mode],1+.045*mode,windowed(f.u,.156,.755,.084)):[.999,1.15,1.32,1.47][mode])*effort(c,s-driver)
+ const cruise=mix(rolling,Math.min(rolling,shared.target),near)*(id===14?mix([.999,1.15,1.32,1.47][mode],1+.045*mode,windowed(f.u,.156,.755,.084)):[.999,1.15,1.32,1.47][mode])*mix(effort(c,s-driver),1,Math.max(near,storyWeight(s)))
  const pull=input.brake?-25:input.reverse?(c.speed>0?-24:-12):input.gas||mode<2?clamp((cruise-c.speed)*2,-17,16):-5.2
  const jump=kind==='jump'&&s>b-39&&s<=b+11
  const floor=jump?clamp((s-b+39)/28)*25:wet?16:input.reverse?-8:0
  const drag=spray(id,f.u)?3:0
  c.speed=clamp(c.speed+(pull-f.pitch*7-drag)*dt,floor,54)
+ if(near&&s<driver&&shared.sync&&c.speed>0&&!jump&&!wet){
+  const cap=shared.rate*(1-f.k*c.x)
+  c.speed=mix(c.speed,Math.min(cap,c.speed),near)
+ }
  const current=(wet&&id!==2?1:0)*1.46*Math.sin((s-stages[15].start)*.046)
  const drift=-f.k*c.speed*c.speed*.065*(mode===0?.16:mode===3?.59:.33)
  const steerAround=!c.id&&mode<2?tableSide(c)*4.72*windowed(s,table-21,table+12,29):0
  const auto=(steerAround-c.x)*(mode===0?1.43:mode===1?.83:mode===2?.48:.23)*(1-Math.abs(c.steer))
  const desired=(c.steer*(id===2&&wet?5.2:wet?9.3:id<=6?9.18:10.5)+drift+current+auto)*clamp(Math.abs(c.speed)/10)
  const target=c.kick>0?tableSide(c)*5.9:mix(desired,-c.x*5+1.14*c.steer,hall(s+4))
- c.side+=(target-c.side)*dt*((id<=6?8.7:10)-wet*4)
+ c.side+=(target+c.recoil-c.side)*dt*((id<=6?8.7:10)-wet*4)
  c.x+=dt*c.side
  const rail=limit(s)
  if(Math.abs(c.x)>rail){
@@ -150,7 +167,11 @@ function advance(c,input,mode,t,start,finish,driver){
 export function tick(cars,input,mode,t,start=0,finish=end){
  const queue=cars.some(c=>c.s>door-35&&c.s<back+28)?order(cars):null
  const driver=cars[0].s
- for(const c of cars)advance(c,c.id||!input?robot(c,mode,cars):input,mode,t,start,finish,driver)
+ const player=cars[0],shared={weight:storyWeight(driver),target:pace(driver+8,mode),rate:0,sync:!input||(!input.brake&&!input.reverse&&(input.gas||mode<2))}
+ advance(player,input||robot(player,mode,cars),mode,t,start,finish,driver,shared)
+ shared.rate=Math.max(0,(player.s-driver)/step)
+ shared.sync=shared.sync&&!player.jolt&&player.contact<=0&&player.kick<=0&&shared.rate>4&&!player.done
+ for(let i=1;i<cars.length;i++)advance(cars[i],robot(cars[i],mode,cars),mode,t,start,finish,driver,shared)
  if(queue)singleFile(queue)
  // Iterate for three-wide contact and walls. Recheck the physical limits
  // after a longitudinal correction on a taper.

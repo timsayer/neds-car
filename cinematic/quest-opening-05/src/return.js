@@ -1,3 +1,5 @@
+import {foot} from './hosts.js'
+import {adult} from './rohan.js'
 import * as T from 'three'
 import {group,ball,box,rod,ring,cone,glow,halo,bake} from './kit.js'
 import {PI,TAU,ease,windowed,at} from './route.js'
@@ -33,7 +35,22 @@ export function court(c){
    rod(p,pale,[.931*k,8,0],[.931*k,11,0],.119)
    for(let n=0;n<3;n++)for(let l of [-1,1])rod(p,pale,[.93*k,8.77+n*.42,0],[.93*k,9.67+n*.524,.925*l],.087)
   }
-  for(let j=0;j<4;j++)person('guard',.348+j*.092,8.31*k,'idle',2.88,0,-k*1.57)
+  for(let j=0;j<4;j++){
+   const herald=person('guard',.348+j*.092,10.43*k,'idle',3.05,0,-k*1.57)
+   adult(c,herald);herald.grip.clear()
+   const horn=group(herald.joint('Head'),0,.031,.21);horn.scale.setScalar(.86)
+   rod(horn,gold,[0,0,0],[0,.149,.716],.028)
+   cone(horn,gold,0,.192,.8,.041,.164,.39,12).rotation.x=1.36
+   box(horn,0x84363a,0,-.117,.505,.021,.36,.271)
+   anim.push(()=>{herald.pose('UpperArmR',-1.1,0,-.41);herald.pose('ForearmR',-1.28)})
+  }
+  for(let j=0;j<5;j++){
+   const banner=set(.72+.024*j,k*16.85)
+   rod(banner,gold,[0,0,0],[0,14,0],.13)
+   box(banner,j%2?0x903935:0x244a69,0,10,0,.14,6.82,2.89)
+   ring(banner,gold,-.081*k,10,0,.92,.086,16).rotation.y=PI/2
+   cone(banner,gold,0,14,0,.33,.012,1.53)
+  }
  }
  for(const u of [.337,.509,.672]){
   const light=new T.PointLight(0xffdeb3,171,28,1.35)
@@ -50,7 +67,17 @@ export function court(c){
   cone(crown,gold,.076*sin(a),.014,.076*cos(a),.011,.001,i%3?.038:.062,5)
  }
  bake(crown)
- person('lady',.791,11.42,'wave',3.91,1.83)
+ const bride=person('lady',.783,10.65,'wave',3.91,1.83,-1.14)
+ anim.push((v,t)=>{
+  bride.pose('Head',.21-.3*ease(.69,.762,v),.54*ease(.691,.771,v))
+  bride.pose('UpperArmL',-.69-.18*sin(t*2),0,.29)
+  bride.pose('UpperArmR',-.27,0,-.54)
+  bride.pose('ForearmR',-.65,0,-.22)
+ })
+ foot(c,38,i=>{
+  const f=at(c.g,.696+.0089*i,-10.5,.01)
+  f.yaw+=PI/2;return f
+ },false)
  person('wizard',.778,14.44,'raise',3.51,1.83)
  party(.797,-1,4,'bow',3.1)
  const sunrise=halo(king.p,0xffdb6d,0,5,0,5,.56)
@@ -61,11 +88,11 @@ export function court(c){
   king.act=u>.743?'wave':'idle'
   sunrise.material.opacity=.74*windowed(u,.733,.744,.012)
  })
- motes(.79,0,2,24,37,18,159,0xffde71,.21,'snow')
+ motes(.79,0,2,24,37,18,277,0xffde71,.21,'snow')
 }
 export function rescue(c){
  const {site,person,party,anim,bird}=c
- const pair=[person('friend',.561,11.07,'kneel',3.03,1.49),person('bearer',.594,18.38,'kneel',3.09,1.49)]
+ const pair=[person('friend',.561,17.39,'kneel',3.03,1.49),person('bearer',.594,21.18,'kneel',3.09,1.49)]
  // Carry the same two figures from the ledge into the ascent. Blend in
  // world coordinates, keeping the model scale independent of the eagles.
  for(const [i,h] of pair.entries()){
@@ -88,12 +115,18 @@ export function rescue(c){
 
 export function sendoff(c,boat){
  const {person}=c
- box(boat,0x79573a,0,1.83,0,3.4,.24,7.01)
- for(let [i,who] of ['host','bearer','wizard'].entries()){
-  const spot=group(boat,-1.23,1.946,1.78-i*1.77)
-  person(who,.667,15,'wave',i===2?2.17:1.52,0,-1.41,spot)
+ function wave(role,phase){
+  c.anim.push((v,t)=>{
+   role.pose('UpperArmR',-.43,0,-1.4-.14*sin(t*3+phase))
+   role.pose('ForearmR',-.07,0,-1.12-.46*sin(t*4+phase))
+  })
  }
- for(let [i,who] of ['friend','music','keeper'].entries())person(who,.607+i*.018,9.95,'wave',2.94,0,1.56)
+ for(let [i,who] of ['host','bearer','wizard'].entries()){
+  const spot=group(boat,-1.54,1.952,1.87-i*1.89)
+  const passenger=person(who,.667,15,'wave',i===2?2.17:1.52,0,-1.41,spot)
+  if(i<2)wave(passenger,i*1.36)
+ }
+ for(let [i,who] of ['friend','music','keeper'].entries())wave(person(who,.607+i*.018,9.95,'wave',2.94,0,1.56),2*i)
 }
 export function celebration(c){
  // Seed the stars once. Ballistic arcs rewind deterministically on replay.

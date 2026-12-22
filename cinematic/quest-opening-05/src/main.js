@@ -138,7 +138,7 @@ const tireShadow=new THREE.Mesh(new THREE.PlaneGeometry(1.63,2.05).rotateX(-Math
 const starts=$('start'),dest=$('dest')
 for(const g of stages)starts.add(new Option(String(g.id).padStart(2,'0')+' · '+g.title,g.id))
 starts.value=String(clamp(Math.floor(+params.get('stage')||1),1,39))
-if(['0','6','10','14','17','20','25','33','39'].includes(params.get('finish')))dest.value=params.get('finish')
+if(['0','6','10','14','17','20','21','22','25','28','29','31','32','33','39'].includes(params.get('finish')))dest.value=params.get('finish')
 function select(){
  if(starts.value==='dragon'){
   for(const o of dest.options)o.disabled=o.value!=='0'
@@ -288,6 +288,16 @@ function film(s,x,f,air,dt){
  }
  if(active)compose(camera,target,f,x,side,forward)
  camera.lookAt(target);camera.updateProjectionMatrix();camera.updateMatrixWorld()
+ // Fit the driver's seat inside the bottom margin at the steepest
+ // switchbacks. Cockpit, rear and manual high views keep their lenses.
+ if(active){
+  const ndc=position(s,x,1+air).project(camera)
+  if(ndc.y<-.79){
+   const pitch=Math.atan(-ndc.y*Math.tan(camera.fov*Math.PI/360))
+   camera.rotateX(Math.atan(.79*Math.tan(camera.fov*Math.PI/360))-pitch)
+   camera.updateMatrixWorld()
+  }
+ }
 }
 function simulate(dt){
  if(state!=='drive'||motion.portrait())return
@@ -336,8 +346,9 @@ function update(dt){
   const a=frame(c.s,c.x),aboard=raft(a.seg.id,a.u)
   const ferry=aboard&&a.seg.id===2&&Math.abs(c.s-a.seg.start-berth(a.seg,(s-a.seg.start)/a.seg.len))<=deckHalfLength+.22
   const height=ferry?swell(f.u,elapsed):aboard?.086+.068*Math.sin(elapsed*5+i):0
-  kart.root.position.set(a.x,a.y+.036+height,a.z)
-  kart.root.rotation.set(a.pitch,a.yaw-Math.atan2(c.side,Math.max(12,Math.abs(c.speed)))*.56,aboard&&!ferry?.034*Math.sin(elapsed*4):0,'YXZ')
+  const jolt=Math.sin(Math.PI*c.jolt/.245)
+  kart.root.position.set(a.x,a.y+.036+height+jolt*.169,a.z)
+  kart.root.rotation.set(a.pitch,a.yaw-Math.atan2(c.side,Math.max(12,Math.abs(c.speed)))*.56,aboard&&!ferry?.034*Math.sin(elapsed*4):jolt*c.recoil*.021,'YXZ')
   kart.ride(c,a);kart.animate(moving?dt:0,c.speed,clamp(c.steer+a.k*4,-1,1),elapsed,false,i===0&&camMode===2&&!(pressed.rear||keys.r))
   tireShadow.position.set(a.x,a.y+.022+height,a.z);tireShadow.rotation.set(a.pitch,a.yaw,0,'YXZ')
   boat.visible=aboard&&!ferry;boat.position.set(a.x,a.y+height-.086,a.z);boat.rotation.set(a.pitch,a.yaw,Math.sin(elapsed*4)*.034,'YXZ')

@@ -12,7 +12,7 @@ const {sin,cos}=Math
 export function home(c){
  const {g,id,stat,root,set,site,arch,tower,house,homes,person,party,anim,horse,march,bird,lamp,standard,beacon,motes,rand,debris,forge,flames,sail,modelsClone,writing}=c
  if(id===34){
-  const p=set(.578,15.41)
+  const p=set(.578,18.92)
   cone(p,base,0,-6,0,10.72,7.21,15,9)
   rescue(c)
   for(let j=0;j<4;j++){const k=j%2?-1:1;flames(set(.121+j*.086,k*13.63),0,0,0,2.54)}
@@ -57,8 +57,8 @@ export function home(c){
   for(let j=0;j<3;j++)sail(.29+j*.172,rand(53,71),-1.78,true)
   sendoff(c,boat);person('lady',.588,10.41,'wave',3.66)
   anim.push((v,t)=>{
-   const f=ease(.568,.878,v),a=at(g,.69,23+41*f,-1.86)
-   boat.position.set(a.x,a.y,a.z);boat.rotation.y=r-.86*f
+   const f=ease(.568,.878,v),a=at(g,.69,21+38*f,-1.86)
+   boat.position.set(a.x,a.y,a.z);boat.rotation.y=r+.06+1.26*f
   })
  }
  if(id===39){

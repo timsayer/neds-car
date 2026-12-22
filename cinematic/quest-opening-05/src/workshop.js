@@ -165,22 +165,27 @@ export function ancient(c,u,x,scale){
  const boulder=group(j.Elbow,-.01,-.15,.063)
  ball(boulder,0x70635a,0,0,0,.113,.098,.092,7)
  const shot=c.site(u,x),rock=ball(shot,0x716459,0,0,0,1.61,1.49,1.55,7)
- const start=at(c.g,u,x+k*2.46,8.47),end=at(c.g,u+.032,k*14.2,3.84)
+ const start=at(c.g,u,x+k*2.46,8.47),end=forest?start:{...c.g.centre,y:c.g.centre.y+29+6*sin(u*15)}
  c.anim.push((v,t)=>{
   const near=(v-u)*c.g.len
-  p.visible=near> -63&&near<17
+  p.visible=near> -100&&near<17
   const raise=ease(-102,-48,near),release=ease(-49,-21,near),lift=raise-release,turn=ease(-71,-13,near)
   p.rotation.y=at(c.g,u).yaw-k*(.49+.66*turn)
   j.Crown.rotation.set(.11+.25*turn+.026*sin(1.4*t),-.22*k+.31*sin(t*.94),.032*sin(t))
   j.Trunk.rotation.x=.032*sin(1.6*t)+(forest?.105*turn:.22-.36*raise+.46*release)
-  j.Reach.rotation.x=forest?-.38*raise:-.65*lift
-  j.Elbow.rotation.x=(forest?-.42*raise:-.75*lift)+.087*sin(2*t)
+  j.Reach.rotation.x=forest?-.38*raise:-1.13*lift+.44*release
+  j.Elbow.rotation.x=(forest?-.42*raise:-1.14*lift)+.087*sin(2*t)
   j.Bough.rotation.z=.099*sin(1.5*t)+.18*lift
   boulder.visible=!forest&&near< -48
+  if(!forest&&near< -48){
+   boulder.updateWorldMatrix(true,false)
+   const e=boulder.matrixWorld.elements
+   start.x=e[12];start.y=e[13];start.z=e[14]
+  }
   shot.visible=!forest&&near>=-48&&near< -17
   if(shot.visible){
    const q=ease(-48,-17,near)
-   shot.position.set(start.x+(end.x-start.x)*q,start.y+(end.y-start.y)*q+3.41*sin(q*PI),start.z+(end.z-start.z)*q)
+   shot.position.set(start.x+(end.x-start.x)*q,start.y+(end.y-start.y)*q+10.41*sin(q*PI),start.z+(end.z-start.z)*q)
    rock.rotation.x=q*6
   }
  })

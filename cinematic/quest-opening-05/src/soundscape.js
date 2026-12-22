@@ -26,17 +26,17 @@ const beats=[
  '12 hoof 36 cloth 48 breath 69 hoof',
  '19 steel 31 creak 43 fall 55 crack 67 rumble 88 hoof',
  '21 stomp 31 impact 42 crack 56 creak 63 surge 79 wave 88 splash',
- '14 water 37 splash 53 wing 67 twig',
+ '14 water 37 splash 48 shriek 53 wing 67 twig',
  '13 march 28 grind 41 door 71 march',
  '14 step 29 water 53 cloth 71 splash 85 surge',
  '17 wind 41 rustle 56 steel 67 march',
- '7 arch 18 arch 28 arch 39 arch 53 arch 64 arch 76 arch 81 cloth',
- '27 stone 43 wing 57 step 71 crack',
- '2 hoof 7 hoof 12 hoof 17 hoof 22 hoof 27 hoof 32 hoof 37 hoof 42 hoof 47 hoof 52 hoof 54 clash 56 impact 57 hoof 59 steel 60 stomp 62 clash 64 wing 65 hoof 67 impact 69 steel 71 stomp 73 hoof 77 clash 80 steel 83 impact 87 hush',
- '19 march 35 wing 46 march 62 step',
- '21 twig 35 rustle 44 stomp 49 rise 53 steel 58 creak',
- '16 deep 41 step 53 step 68 march',
- '28 fire 52 deep 62 cloth 67 fall 70 crack 74 rumble 82 deep',
+ '27 stone 43 shriek 43 wing 57 step 71 crack',
+ '2 hoof 7 hoof 12 hoof 17 hoof 22 hoof 27 hoof 32 hoof 37 hoof 42 hoof 47 hoof 52 hoof 54 clash 56 impact 57 hoof 59 steel 60 stomp 62 clash 64 shriek 64 wing 65 hoof 67 impact 69 steel 71 stomp 73 hoof 77 clash 80 steel 83 impact 87 hush',
+ '7 arch 18 arch 28 arch 39 arch 49 shriek 53 arch 64 arch 76 arch 81 cloth',
+ '19 march 34 shriek 35 wing 46 march 62 step',
+ '21 twig 35 rustle 44 stomp 49 rise 55 creak 72 steel 74 rise',
+ '16 deep 41 step 53 step 59 shriek 68 march',
+ '28 fire 52 deep 63 cloth 69 fall 72 crack 74 rumble 82 deep',
  '22 wing 39 wing 54 wing 68 wind',
  '18 cheer 41 cloth 58 cheer 70 step 79 cheer',
  '27 water 45 cloth 65 surge',
@@ -93,6 +93,25 @@ export function score(){
   src.start(t,rand(0,.79));src.stop(t+life+.04)
  }
  function play({name,pan}){
+  if(name==='shriek'){
+   const start=ctx.currentTime,loc=ctx.createStereoPanner()
+   loc.pan.setValueAtTime(-.72,start);loc.pan.linearRampToValueAtTime(.72,start+1.58)
+   loc.connect(mixBus)
+   for(let [j,pitch] of [.51,1,1.041,1.93].entries()){
+    const v=ctx.createOscillator(),env=ctx.createGain(),t=start+.026*j
+    v.type=j===1?'triangle':'sine'
+    for(let [dt,f] of [[0,271],[.154,836],[.45,992],[.596,895],[.79,1012],[1.08,751],[1.72,197]])v.frequency.exponentialRampToValueAtTime(pitch*f,t+dt)
+    const shake=ctx.createOscillator(),depth=ctx.createGain()
+    shake.frequency.value=13+j;depth.gain.value=25
+    shake.connect(depth).connect(v.detune)
+    env.gain.setValueAtTime(.0001,t);env.gain.linearRampToValueAtTime([.032,.037,.019,.009][j],t+.18)
+    env.gain.setValueAtTime(.018/(j+1),t+.865);env.gain.exponentialRampToValueAtTime(.0001,t+1.73)
+    v.connect(env).connect(loc)
+    for(let o of [v,shake]){o.start(t);o.stop(t+1.76)}
+   }
+   puff('breath',pan,0,1.12);puff('wing',-pan,.38,.71)
+   return
+  }
   if(name==='harp'||name==='chirp'){
    const bird=name==='chirp',notes=bird?[2240,2790,2010]:[293.66,440,659.25,739.99]
    for(const [i,hz] of notes.entries()){

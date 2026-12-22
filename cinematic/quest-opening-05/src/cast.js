@@ -1,3 +1,4 @@
+import {winged} from './flights.js'
 import {guideFace,ancient,ranger} from './workshop.js'
 import {portrait,keys} from './portraits.js'
 import {whiteRider} from './white-rider.js'
@@ -9,11 +10,11 @@ import {actor} from './actors.js'
 import {group,ball,box,cone,halo,glow,rod,ring,bake,V,merge,anchor,mat,model} from './kit.js'
 import {at,frame,ease,clamp,PI,TAU,windowed,mix} from './route.js'
 import {RiderEncounter} from './riders.js'
-import {pinion,labourer} from './wild.js'
+import {labourer} from './wild.js'
 const {sin,cos}=Math
 const mounts=new Map()
 export const friends=['young-traveller','gardener','lantern-keeper','fiddler']
-const roster={aragorn:'lantern-keeper',watcher:'birthday-host',elder:'birthday-host',wizard:'grey-wanderer',host:'birthday-host',tom:'rowan',goldberry:'iris',bearer:friends[0],friend:friends[1],
+const roster={theoden:'birthday-host',eomer:'birthday-host',eowyn:'iris',grima:'birthday-host',aragorn:'lantern-keeper',watcher:'birthday-host',elder:'birthday-host',wizard:'grey-wanderer',host:'birthday-host',tom:'rowan',goldberry:'iris',bearer:friends[0],friend:friends[1],
  keeper:friends[2],music:friends[3],warden:'lantern-keeper',lady:'iris',king:'birthday-host',guide:'fiddler',scout:'gardener',guard:'young-traveller',captain:'fiddler',herald:'rowan'}
 export const sides=[-1,1]
 export function cast(ctx){
@@ -28,8 +29,8 @@ export function cast(ctx){
    const length=models.white.animations.find(a=>a.name===clip).duration
    white.seek(clip,normalised?Math.min(.99999,t):t%length/length)
   }}:who==='wizard'?gandalf(models[key]):null
-  const queen=who==='lady'&&[15,35,36,38].includes(ctx.id)
-  const traveller=who==='watcher'?8:who==='elder'?7:queen?5:who==='guide'?6:keys.includes(who)||['bearer','friend','music','keeper','host'].includes(who)?keys.indexOf(key):-1
+  const queen=who==='eowyn'||who==='lady'&&[15,35,36,38].includes(ctx.id)
+  const traveller=({theoden:10,eomer:11,grima:12,eowyn:13})[who]??(who==='watcher'?8:who==='elder'?7:queen?(ctx.id===35?9:5):who==='guide'?6:keys.includes(who)||['bearer','friend','music','keeper','host'].includes(who)?keys.indexOf(key):-1)
   const source=wizard?null:departing?runnerModel(models,key):local&&models['festive-'+key]||models[key]
   const p=base??site(u,x,h),body=wizard?.body??actor(traveller<0?source:portrait(source,traveller,local,!!models.scout))
   p.add(body);body.scale.setScalar(scale)
@@ -137,7 +138,7 @@ export function cast(ctx){
    legs:template.legs.map(({phase},j)=>({phase,hip:joint('hip'+j),knee:joint('knee'+j)})),gait:template.gait}
   a.add(root);root.scale.setScalar(scale)
   const phase=rand(0,6)
-  const wind=kind==='bare'?null:mantle(r.rider,kind==='shadow'?0x232234:x<0?0x28563a:0x654738)
+  const wind=kind==='bare'||kind==='white'?null:mantle(r.rider,kind==='shadow'?0x232234:x<0?0x28563a:0x654738)
   anim.push((progress,t)=>{
    r.gait(t+phase,kind==='bare'?.73:1)
    if(wind)wind(t+phase)
@@ -167,34 +168,6 @@ export function cast(ctx){
   anim.push((v,t)=>perform({s:station+(v-u)*(ctx.id===22?1020:646),time:t}))
   return p
  }
- function bird(u,k,light=false){
-  const p=site(u,k*8),plume=group(p)
-  const brown=light?0x885439:0x302338
-  ball(plume,brown,0,0,0,1.29,1.19,2.97)
-  ball(plume,light?0xffefd8:0x303039,0,.43,-2.23,1.03,1.03,1.38)
-  cone(plume,light?0xe2a946:0x3e3446,0,.22,-3.67,.63,.14,1.33,7).rotation.x=-PI/2
-  for(let i=-2;i<=2;i++)ball(plume,brown,i*.5,-.15,3.16,.53,.23,1.94).rotation.y=.17*i
-  for(const a of sides){
-   ball(plume,0xfda132,a*.89,.53,-2.67,.16,.19,.2)
-   for(let j=-1;j<2;j++)rod(plume,0x956a4a,[a*.61,-.47,.36],[a*.61+.35*j,-1.74,-.51],.088)
-  }
-  if(!light){
-   const w=group(plume,0,.856,0);w.rotation.y=PI;w.scale.setScalar(1.58)
-   cone(w,0x201d26,0,.393,0,.49,.275,.8,11);iron(w)
-   for(const a of sides){
-    rod(w,0x252435,[.262*a,.77,0],[.278*a,.438,.389],.115)
-    rod(w,0x19151e,[.367*a,.17,0],[.762*a,-.63,.197],.159)
-    rod(plume,0x987857,[a*.412,1.49,-1],[a*.91,.22,-2.71],.036)
-   }
-   for(let i=0;i<9;i++)cone(plume,0x41373a,0,1.01-.066*i,-1.6+.551*i,.267,.013,1.124-.083*i,6).rotation.x=.68
-  }
-  bake(plume);const wings=sides.map(a=>pinion(p,a,false));p.scale.setScalar(light?1.43:1.82)
-  anim.push((progress,t)=>{
-   const v=ease(u-.23,u+.09,progress),f=at(g,u,k*(28-v*54),11+77*(v-.59)**2)
-   p.visible=v>0&&v<1
-   p.position.set(f.x,f.y,f.z);p.rotation.set(.27-v*.61,f.yaw+PI*.71*k,.65*cos(PI*v),'YXZ')
-   wings.forEach(w=>w(.13+.56*sin(t*4.6),.45*sin(t*4.6-1.1)))
-  });return p
- }
+ const bird=(u,k,light)=>winged(ctx,u,k,light)
  Object.assign(ctx,{person,party,horse,march,ent,bird})
 }

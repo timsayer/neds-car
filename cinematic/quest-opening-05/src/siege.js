@@ -1,3 +1,4 @@
+import {adult} from './rohan.js'
 import {group,box,rod,ball,cone,ring,merge,glow} from './kit.js'
 import {ease,at,PI} from './route.js'
 import {form,lock} from './sculpt.js'
@@ -27,7 +28,7 @@ export function siege(c){
    rod(soldier,iron,[0,.34,k*.33],[.3,-.76,k*.55],.24)
   }
   merge(soldier)
-  const guard=person('guard',u-.009,9.12,'idle',3.16,2.45,1.69)
+  const guard=person('guard',u-.009,9.12,'idle',3.51,1.18,1.69);adult(c,guard)
   const torch=set(u+.017,8.99)
   cone(torch,iron,0,2.21,0,.14,.19,4.51)
   c.lamp(torch,0,4.48,0,.36,0xff8314)
@@ -50,15 +51,6 @@ export function siege(c){
   anim.push(v=>{
    const f=ease(.516,.602,v)
    wing.rotation.z=f*.88;wing.rotation.x=k*f*.63;wing.position.y=-3.9*f
-  })
- }
- for(let i=0;i<6;i++){
-  const k=i%2?1:-1,rider=horse(.962,11*k,1.85,'rider')
-  anim.push(v=>{
-   const u=1.002-.021*(i>>1)-.087*ease(.845,1,v)
-   const f=at(g,Math.min(.999,u),k*(i<2?10.34:13.61))
-   rider.p.visible=v>.794
-   rider.p.position.set(f.x,f.y,f.z);rider.p.rotation.y=f.yaw
   })
  }
 }
@@ -102,12 +94,18 @@ export function watchTower(c){
   cone(p,iron,-2.55,.83,3.91*k,.27,.32,2)
   c.lamp(p,-2.55,2.04,3.91*k,.29,0xff5b1a)
  }
+ const fall=group(p)
+ fall.add(look.body)
  const staff=look.grip
+ for(let k of sides)lock(staff,0x171525,[[0,.83,0,.037],[.111*k,1.03,0,.04],[.084*k,1.27,0,.009]])
+ ball(staff,glow(0xd7faff,2),0,1.063,0,.081,.081,.081)
  rod(staff,0x211c29,[0,-.54,0],[0,.91,0],.023)
  for(const k of sides)lock(staff,iron,[[0,.77,0,.032],[.054*k,.91,0,.021],[.07*k,1,0,.002]])
  ball(staff,glow(0xff9a55,1.7),0,.918,0,.036,.036,.036)
  c.anim.push((v,t)=>{
-  const a=ease(.572,.689,v)
+  const a=ease(.572,.649,v),q=ease(.646,.716,v)
+  fall.rotation.z=.97*q;fall.position.set(-3.18*q,-13*q*q,2.2*q)
+  fall.visible=q<.93
   look.pose('Torso',.14*a,.58-.86*a)
   look.pose('Head',.24,.43-.68*a)
   look.pose('UpperArmL',-.47-1.26*a,0,.76*a)

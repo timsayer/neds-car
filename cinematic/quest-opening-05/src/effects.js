@@ -1,3 +1,4 @@
+import {shipwright} from './ship.js'
 import * as T from 'three'
 import {anchor,glow,box,ball,rod,cone,halo,V,model,group,solid,bake,ring} from './kit.js'
 import {frame,PI,TAU,clamp,ease,windowed,mix} from './route.js'
@@ -75,6 +76,8 @@ export function effects(ctx){
   const ship=site(u,x,y),body=group(ship)
   const spec=large?1.65:.69
   ship.scale.setScalar(spec)
+  if(large)shipwright(body)
+  else {
   const hull=0x653e2b
   ball(body,hull,0,.25,0,2.5,1.73,8.4,16)
   for(const k of sides){
@@ -82,17 +85,9 @@ export function effects(ctx){
    rod(body,gold,[0,3.88,k*9],[0,4.55,k*8.11],.29)
    for(let i=-3;i<=3;i++)cone(body,gold,k*2.24,1.01,i*1.34,.37,.34,.13,10).rotation.z=PI*.5
   }
-  if(large)for(let i of [-1,1]){
-   const h=i===1?11:15
-   cone(body,barkColour,0,h*.5,3.15*i,.17,.13,h)
-   rod(body,gold,[-4,h-1.26,3.15*i],[4,h-1.26,3.15*i],.14)
-   let geo=new T.PlaneGeometry(7.72,h-4,14,8),a=geo.attributes.position
-   for(let j=0;j<a.count;j++)a.setZ(j,1.57*sin(a.getY(j)*PI/(h-4)+PI*.5))
-   geo.computeVertexNormals()
-   model(body,geo,solid(0xffecc6,{side:T.DoubleSide}),0,h*.5+1,3.15*i)
   }
   bake(body)
-  anim.push((v,t)=>body.rotation.z=.066*sin(t*1.7))
+  anim.push((v,t)=>ship.rotation.z=(large?.024:.066)*sin(t*1.7))
   return ship
  }
  const barkColour=0x864122

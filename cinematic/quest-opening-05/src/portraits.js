@@ -12,12 +12,12 @@ const looks=[
  [0xaba093,0xefe4d1,0x655042,0xbb903d,0x83282b],
  [0xae8038,0xf7d282,0x386d78,ivory,ivory],
  [0x51433a,0x90795b,0x2f7887,0x705b47,0x51443b],
- [0x322021,0x51332c,0x3a534e,0x51332c,0x51332c]
+ [0x322021,0x51332c,0x3a534e,0x51332c,0x51332c],null,[0x221619,0x492728,0x487286,ivory,ivory]
 ]
 export const keys=['young-traveller','gardener','lantern-keeper','fiddler','birthday-host']
 const presets=new WeakMap()
 function face(head,i){
- const [hair,light,eye]=looks[i],old=i===4,elf=i===5,guide=i===6
+ const [hair,light,eye]=looks[i],old=i===4,elf=i===5||i===9,guide=i===6
  const skin=guide?0xb2a18c:elf?0xf0b694:old?0xedb189:0xf0b289
  const lip=guide?0x53382c:0x934f42
  head.clear()
@@ -98,20 +98,31 @@ function traveller(m,i,party){
   }
  }
 }
-function queen(m){
+function queen(m,i){
+ const arwen=i===9
  const torso=m.getObjectByName('Torso'),h=m.getObjectByName('Head')
  const drop=[]
  m.traverse(o=>{if(o.isMesh&&!/skin|Head/.test(o.material.name))drop.push(o)})
  for(const o of drop)o.removeFromParent()
- face(h,5);h.scale.set(.71,.824,.71);h.position.y=.338
+ face(h,arwen?9:5);h.scale.set(.71,.824,.71);h.position.y=.338
+ if(arwen){
+  for(let k of [-1,1]){
+   for(let j=0;j<5;j++){
+    const w=j*.008
+    lock(h,j%2?0x402120:0x24171b,[[k*.039,.316,.074,.039],[k*.146,.24,.079,.041],[k*(.156+w),.069,.094-w,.038],[k*(.159+w),-.093,.11-w,.036],[k*(.138+w),-.279,.161-w,.031],[k*(.153+w),-.424,.218-w,.006]],8)
+   }
+   for(let j=0;j<4;j++)lock(h,0xf7e9d3,[[k*.111,.213,.156,.009],[k*(.159+j*.021),.247+j*.024,.093,.013],[k*(.176+j*.018),.243+j*.039,.014,.002]],6)
+  }
+  ball(h,0x53bbbc,0,.194,.184,.016,.031,.012)
+ }
  const skirt=m.getObjectByName('Skirt')
- form(skirt,0xe3d3bb,[[-.642,.412,.32,-.081],[-.59,.399,.314,-.077],[-.387,.318,.246,-.052],[-.12,.207,.178],[.048,.149,.132],[.111,.13,.108]],48,.072,12)
+ form(skirt,arwen?0x659b97:i===13?0xb1baa0:0xe3d3bb,[[-.642,.412,.32,-.081],[-.59,.399,.314,-.077],[-.387,.318,.246,-.052],[-.12,.207,.178],[.048,.149,.132],[.111,.13,.108]],48,.072,12)
  form(skirt,0xd6b775,[[-.636,.419,.325,-.08],[-.619,.414,.325,-.08]],48,.072,12)
- form(torso,0xe3d7c0,[[-.105,.164,.142],[0,.132,.115],[.148,.175,.14],[.213,.213,.119],[.26,.128,.104],[.306,.058,.065]],24,.024)
+ form(torso,arwen?0x94cfc3:0xe3d7c0,[[-.105,.164,.142],[0,.132,.115],[.148,.175,.14],[.213,.213,.119],[.26,.128,.104],[.306,.058,.065]],24,.024)
  for(let k of [-1,1]){
   const arm=m.getObjectByName('UpperArm'+(k>0?'R':'L')),wrist=arm.getObjectByName('Forearm'+(k>0?'R':'L'))
   form(arm,ivory,[[-.24,.048,.048],[-.129,.054,.054],[.018,.085,.081],[.05,.04,.041]],16,.033)
-  form(wrist,0xdcc8aa,[[-.254,.109,.115,-.044],[-.151,.075,.079,-.02],[.018,.051,.05]],24,.092)
+  form(wrist,arwen?0x77aaa6:0xdcc8aa,[[-.254,.109,.115,-.044],[-.151,.075,.079,-.02],[.018,.051,.05]],24,.092)
   form(wrist,0xe9c476,[[-.251,.112,.118,-.044],[-.24,.11,.116,-.044]],24,.09)
   lock(torso,0xdfba72,[[k*.146,.22,.081,.007],[k*.073,.148,.127,.009],[0,.108,.15,.004]])
   for(let j=1;j<6;j++)ball(torso,0xffecad,k*.021*j,.116+.015*j,.145-.007*j,.009,.015,.007)
@@ -125,7 +136,8 @@ export function portrait(source,i,party=false,scan=false){
  if(!variants.has(key)){
   const m=source.clone(true)
   if(i===7||i===8)elder(m,i===8)
-  else if(i===5)queen(m)
+  else if([5,9,13].includes(i))queen(m,i)
+  else if(i>=10&&i<=12)elder(m,false,i)
   else if(i===6){
    const torso=m.getObjectByName('Torso')
    const remove=[],skin=0xa18e7c
@@ -174,11 +186,11 @@ export function portrait(source,i,party=false,scan=false){
 
 // The council elder keeps the game's speaking and hand joints. Long panels
 // hang from the waist. Finer hair follows a separate, delayed pivot.
-function elder(m,watch=false){
+function elder(m,watch=false,i=7){
  const chest=m.getObjectByName('Torso'),head=m.getObjectByName('Head'),drop=[]
  m.traverse(o=>{if(o.isMesh&&!(o.parent.name.startsWith('Hand')||o.parent.name.startsWith('Shin')))drop.push(o)})
  drop.forEach(o=>o.removeFromParent())
- const coat=watch?0xded8ca:0x65303b,trim=watch?0xa08d65:0xc8a062,silk=watch?0xaaa396:0x283947,silver=0xcfd7d2,skin=0xdd9e7d
+ const coat=i===10?0x733624:i===11?0x315238:i===12?0x1b1920:watch?0xded8ca:0x65303b,trim=i===12?0x494453:watch?0xa08d65:0xc8a062,silk=i===12?0x28222e:watch?0xaaa396:0x283947,silver=0xcfd7d2,skin=0xdd9e7d
  const hem=group(m,0,.662,0);hem.name='Panels'
  form(hem,coat,[[-.597,.267,.252,-.024],[-.556,.266,.244,-.023],[-.32,.216,.194,-.034],[-.19,.199,.17],[-.06,.179,.146],[.112,.157,.119]],48,.061,11)
  for(let y of [-.566,-.534])form(hem,trim,[[y,.271,.256,-.023],[y+.011,.27,.255,-.023]],48,.06,11)
@@ -214,16 +226,16 @@ function elder(m,watch=false){
  const hair=group(head,0,.215,-.071);hair.name='Tresses'
  for(let j=-11;j<=11;j++){
   const x=j*.014
-  lock(hair,watch?(j%4?0xc9c4bb:0x918e86):j%4?0x312123:0x614136,[[.5*x,.062,-.023,.019],[x,0,-.055,.032],[1.06*x,-.169,-.117,.035],[1.14*x,-.34,-.129,.031],[1.44*x,-.505,-.142,.022],[1.39*x,-.62+.051*sin(3*j),-.163,.002]],8)
+  lock(hair,i===10?0xac9671:i===11?0xac7131:watch?(j%4?0xc9c4bb:0x918e86):j%4?0x312123:0x614136,[[.5*x,.062,-.023,.019],[x,0,-.055,.032],[1.06*x,-.169,-.117,.035],[1.14*x,-.34,-.129,.031],[1.44*x,-.505,-.142,.022],[1.39*x,-.62+.051*sin(3*j),-.163,.002]],8)
  }
  for(const k of [-1,1]){
   for(let j=0;j<10;j++){
    const t=j/10
-   lock(head,watch?(j%4?0xc9c4bb:0x918e86):j%4?0x322021:0x694035,[[k*.023,.307,.076-.1*t,.024],[k*.119,.291,.106-.17*t,.032],[k*.157,.221,.054-.136*t,.036],[k*.161,.118,.018-.122*t,.023],[k*.144,.025,-.06-.097*t,.007]],8)
+   lock(head,i===10?0xd5c59d:i===11?0xaa7539:watch?(j%4?0xc9c4bb:0x918e86):j%4?0x322021:0x694035,[[k*.023,.307,.076-.1*t,.024],[k*.119,.291,.106-.17*t,.032],[k*.157,.221,.054-.136*t,.036],[k*.161,.118,.018-.122*t,.023],[k*.144,.025,-.06-.097*t,.007]],8)
   }
-  if(watch)continue
+  if(watch||i>=10)continue
   lock(head,skin,[[k*.151,.098,.012,.03],[k*.186,.148,-.017,.036],[k*.234,.206,-.037,.001]],9)
   for(const d of [-1,1])lock(head,silver,[[0,.193,.154,.006],[k*.046,.222+.014*d,.154,.006],[k*.119,.205+.009*d,.123,.005],[k*.17,.18,.054,.006],[k*.184,.192,-.026,.003]],8)
  }
- if(!watch)ball(head,0x658f98,0,.2,.159,.011,.015,.008,9)
+ if(!watch&&i===7)ball(head,0x658f98,0,.2,.159,.011,.015,.008,9)
 }

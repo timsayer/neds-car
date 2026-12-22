@@ -11,9 +11,10 @@ const palettes={
  ember:[0x54231c,0xff8642,1.64,1.18,.0084],gold:[0xb89852,0xffda75,2.23,1.67,.009],
  storm:[0x424b63,0xb1c4fe,1.58,1.16,.01],night:[0x17293e,0x6dbcea,.94,1.14,.013],
  ghost:[0x193431,0x66ffba,1.26,1.16,.015],ash:[0x634b48,0xff9a68,1.63,1.41,.0085],
+ plain:[0xd4ac89,0xffd192,2.1,1.52,.00151],
  sunset:[0xc48979,0xffbc6e,2.34,1.65,.0068]
 }
-const names=('dusk night woods meadow mist party storm gloom storm vale snow dusk mine ember gold vale dawn gloom woods dawn storm ash ghost gloom vale ghost meadow storm dawn ghost night ash ember sunset meadow vale gloom sunset meadow').split(' ')
+const names=('dusk night woods meadow mist party storm gloom storm vale snow dusk mine ember gold vale dawn gloom woods dawn storm ash ghost gloom vale ghost storm plain meadow ghost night ash ember sunset meadow vale gloom sunset meadow').split(' ')
 function style(f){
  let {seg:{id},u}=f
  let n=names[id-1]
@@ -56,6 +57,8 @@ export function lights(scene,skyLight,sun,sky){
   const a=style(frame(s-26)),b=style(frame(s+26)),f=frame(s),id=f.seg.id
   let k=0
   if(a!==b){for(let i=-26;i<=26;i+=2)if(style(frame(s+i))===b)k+=1/27;k=ease(0,1,k)}
+  const far=id===28?992:272
+  if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix()}
   const fog=scene.fog;fog.color.setHex(a[0]).lerp(haze.setHex(b[0]),k);fog.density=mix(a[4],b[4],k)
   const L=fog.color.r*.3+fog.color.g*.5+fog.color.b*.2
   scene.environmentIntensity=.27+Math.min(.45,L)

@@ -16,8 +16,8 @@ export function loft(parent,colour,sections,vertical=false){
  model(parent,geometry(p,idx),mat)
 }
 export function raceHorse(r,kind){
- const dark=kind==='shadow',hide=dark?0x251f25:kind==='bare'?0x884c2a:0x6b3923
- const mane=dark?0x11101a:0x37201a,hoof=0x15151c,rein=0x43271b
+ const dark=kind==='shadow',hide=kind==='white'?0xf1e8d5:dark?0x251f25:kind==='bare'?0x884c2a:0x6b3923
+ const mane=kind==='white'?0xd8cbb2:dark?0x11101a:0x37201a,hoof=0x15151c,rein=0x43271b
  const {body:b,head,tail,rider,legs}=r
  b.clear();head.clear();tail.clear()
  b.add(head,tail)
@@ -63,7 +63,7 @@ export function raceHorse(r,kind){
   rod(knee,hide,[0,-.41,.02],[0,-.536,.095],.055)
   cone(knee,hoof,0,-.567,.111,.093,.069,.132,9).scale.z=.12
  }
- if(kind!=='bare'){
+ if(kind!=='bare'&&kind!=='white'){
   if(dark){
    iron(rider)
    for(const k of [-1,1]){
@@ -72,6 +72,7 @@ export function raceHorse(r,kind){
    }
   }
   b.add(rider)
+  if(kind==="rider")rider.scale.y=.9
   rider.position.set(0,1.67,-.173);rider.rotation.x=.22
  }
  ball(b,rein,0,1.658,-.158,.365,.102,.427)

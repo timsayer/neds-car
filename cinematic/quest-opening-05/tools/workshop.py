@@ -14,7 +14,7 @@ with sync_playwright() as pw:
  assert page.locator('#dest').input_value()=='39'
  page.locator('#drive').tap()
  page.evaluate('qa.advance(4,false)')
- for i,u,key in [(7,.439,'strider'),(18,.536,'scout'),(19,.309,'elderwood'),(22,.241,'elderwood'),(26,.536,'strider'),(29,.587,''),(29,.69,''),(30,.601,'river'),(32,.216,'darklord'),(33,.68,'scout'),(35,.48,'court'),(35,.739,'strider'),(38,.651,'white-v1'),(39,.608,'')]:
+ for i,u,key in [(7,.439,'strider'),(18,.536,'scout'),(19,.309,'elderwood'),(20,.49,'white-v1'),(21,.917,'white-v1'),(22,.241,'elderwood'),(26,.536,'strider'),(28,.587,''),(28,.69,''),(29,.877,'white-v1'),(30,.601,'river'),(31,.542,''),(32,.216,'darklord'),(33,.68,'scout'),(35,.48,'court'),(35,.739,'strider'),(38,.651,'white-v1'),(39,.608,'')]:
   result=page.evaluate("""([i,u])=>{
    let state=qa.seek(i,u)
    const gl=document.querySelector('#game > canvas:not([id])').getContext('webgl2')
