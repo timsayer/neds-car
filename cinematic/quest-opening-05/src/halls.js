@@ -87,6 +87,39 @@ export function halls(c){
   if(escort.p.visible)stride(escort,t,true)
  })
  for(let j=0;j<14;j++)box(set(.753+j*.008,-10.06),ash,0,-1.22,0,5.1,2.44,4.42)
- arch(.068,ash,18);passage(.212,.252,ash,15)
+ // A low working adit gives way to shafts, landings and a vaulted hall.
+ passage(.009,.112,granite,8.92,false,0xfca04e)
+ for(let j=0;j<12;j++){
+  const frame=set(.012+j*.0088),timber=0x5e3928
+  for(const k of [-1,1]){
+   box(frame,timber,k*8.61,3.85,0,.59,8.56,.66)
+   rod(frame,timber,[k*8.58,4.81,0],[k*5.12,7.94,0],.381,5)
+   for(const y of [2,5,7.36])box(frame,0x373035,k*8.61,y,0,.66,.27,.72)
+  }
+  box(frame,timber,0,7.824,0,17.8,.661,.67)
+  if(j%3===2){
+   const cart=group(frame,(j%2?1:-1)*7.94,.09,0)
+   box(cart,0x644331,0,1,0,1.64,1.12,2.57)
+   for(const k of [-1,1]){
+    box(cart,brass,0,1.06,k*.96,1.77,1.32,.096)
+    for(const l of [-1,1])cone(cart,0x312725,k*.82,.339,l*.89,.421,.421,.157).rotation.z=PI/2
+   }
+   for(let i=0;i<8;i++)ball(cart,i%3?0x343339:0xb58854,.37*sin(i*4),1.5,.821*cos(i*5),.53,.48,.45,5)
+  }
+ }
+ passage(.212,.252,ash,15)
+ const shaft=set(.33)
+ for(const k of [-1,1]){
+  for(const j of [0,1,2,3]){
+   const p=group(shaft,k*24,j*8.8,0),dir=j%2?1:-1
+   for(let i=0;i<22;i++)box(p,granite,0,.4*i,dir*(i-10.5)*1.26,4.14,1.21,1.31)
+   box(p,carving,0,8.37,dir*15.56,5.1,1.39,4.55)
+   box(p,ash,0,-.68,dir*15.56,3.31,17.51,3.62)
+   lamp(p,-k*2,9.54,dir*14.41,.55,0xf69b39)
+  }
+  rod(shaft,carving,[k*21,3,15.6],[k*6,16,15.6],1.05,7)
+ }
+ box(shaft,granite,0,16.91,15.56,49,1.77,4.51)
+ for(let j=-5;j<=5;j++)lamp(shaft,j*3.5,18.22,13.6,.27,0x8fcfff)
  arch(.834,carving,18);passage(.866,.998,0x362c38,13,false,0xff662c)
 }

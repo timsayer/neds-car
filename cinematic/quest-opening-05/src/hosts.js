@@ -149,58 +149,85 @@ export function battlefield(c){
  })
 }
 
-// Individual, unarmed climbers on the masonry. One body and two alternating
-// diagonals of limbs are shared across the pack, independent of its size.
+// Ten silhouettes. The bodies are batched by costume, the jointed limbs
+// by segment, so a hundred climbers still cost fourteen draws.
 export function swarm(c,small=false){
- const count=small?70:160
- const body=batch(c,count,p=>{
-  ball(p,0x635345,0,.13,.11,.41,.37,.65,7)
-  ball(p,0x787a54,0,.17,.62,.316,.31,.327,8)
+ const count=small?70:160,skins=[0x938664,0x8e916a,0x8e7756,0x918275,0x808965,0xab896a,0x788c80,0x7f7458,0x95805f,0x817a73]
+ const bodies=skins.map((skin,i)=>batch(c,Math.ceil(count/10),p=>{
+  const cloth=[0x53413a,0x634039,0x352e2d,0x675d44,0x39413c][i%5]
+  const iron=i%2?0x655a4d:0x49494e,w=.295+.038*(i%4)
+  cone(p,cloth,0,.355,0,.24,w,.686,7)
+  cone(p,cloth,0,-.064,0,.332,.216,.323,7)
+  cone(p,0x382823,0,.09,0,.256,.26,.128,9)
+  rod(p,iron,[-w,.667,0],[.219,.134,.163],.072)
+  ball(p,skin,0,.867,.188,.307,.303,.312,8)
+  ball(p,skin,0,.728,.386,.214,.132,.164,7)
+  ball(p,0x352123,0,.727,.52,.156,.047,.042,7)
+  cone(p,skin,0,.835,.515,.081,.052,.164,5)
   for(const k of [-1,1]){
-   rod(p,0x807551,[k*.22,.19,.61],[k*.51,.38,.42],.073,5)
-   ball(p,0xffae35,k*.117,.269,.895,.062,.041,.044,5)
+   cone(p,skin,k*.361,.947,.082,.117,.002,.314+.061*(i%3),5).rotation.z=-k*1.01
+   ball(p,0xffdb68,k*.125,.903,.456,.055,.041,.034,6)
+   rod(p,0x463b34,[k*.036,.925,.502],[k*.219,1,.366],.039,6)
+   cone(p,0xe6d595,k*.1,.76,.562,.026,.001,.101,4)
+   if(i%3===1||i>=6&&k===1)ball(p,iron,k*w,.64,0,.191,.187,.18,7)
   }
-  ball(p,0x382e29,0,.105,.911,.137,.065,.03,5)
- })
- const limbs=[-1,1].map(k=>batch(c,count,p=>{
-  for(const j of [-1,1]){
-   const side=k*j
-   rod(p,0x433a32,[side*.23,.16,j*.31],[side*.54,.24,j*.53],.109,5)
-   rod(p,0x83704e,[side*.54,.24,j*.53],[side*.66,-.18,j*.88],.078,5)
-   ball(p,0x383233,side*.65,-.17,j*.91,.11,.074,.13,5)
+  if(i===0||i===7)cone(p,cloth,0,1.164,.154,.354,.034,i===7?.595:.256,7)
+  if([1,4,6,9].includes(i)){
+   cone(p,iron,0,1.113,.195,.361,.194,.286,8)
+   if(i===4||i===9)box(p,iron,0,1.225,.115,.082,i===9?.39:.216,.607)
+   if(i===6)box(p,iron,0,.965,.519,.068,.267,.076)
   }
+  if(i===5||i===8)for(let j=-2;j<=2;j++)cone(p,i===5?0x35261f:0x6d3522,j*.078,1.184,.193,.065,0,.359-.067*Math.abs(j),4)
+  if(i===3)rod(p,0xf3e3c3,[-.203,1.04,.374],[.175,1.054,.422],.044)
+ }))
+ const parts=[0,1,2,3].map(i=>batch(c,count*2,p=>{
+  const r=i<2?.116:.146
+  cone(p,[0x443632,0x86785c,0x53483b,0x47332b][i],0,.5,0,r,r*.7,1,6)
+  ball(p,i===1?0x917f56:0x403730,0,.978,0,r,.182,r,6)
+  if(i===1)for(let j=-1;j<=1;j++)cone(p,0xb7a280,j*.056,1.162,0,.034,0,.241,5)
  }))
  const o=new T.Object3D(),joint=new T.Object3D(),mx=new T.Matrix4()
- const locations=[]
- // Cluster around the pillars already built by halls() and the green spires.
- for(const k of [-1,1])for(const j of small?[1,2,3,4]:[7,8,9,10,11,12,21,25,26]){
-  const u=small?.133+j*.097:.016+j*.033
-  locations.push({u,k})
+ const up=new T.Vector3(0,1,0),d=new T.Vector3(),ns=new Uint16Array(10)
+ function link(index,id,x,y,z,a,b,h){
+  joint.position.set(x,y,z);d.set(a-x,b-y,h-z)
+  joint.scale.y=d.length();joint.quaternion.setFromUnitVectors(up,d.normalize())
+  joint.updateMatrix();parts[index].setMatrixAt(id,mx.multiplyMatrices(o.matrix,joint.matrix))
  }
- const batchSize=Math.ceil(count/locations.length)
+ const loc=[]
+ for(const k of [-1,1])for(const j of small?[1,2,3,4]:[7,8,9,10,11,25,26,27]){
+  const u=small?.133+j*.097:.016+j*.033
+  loc.push({u,k,f:at(c.g,u,0,0)})
+ }
  c.anim.push((v,t)=>{
+  ns.fill(0)
   let n=0
   for(let i=0;i<count;i++){
-   const {u,k}=locations[Math.floor(i/batchSize)]
-   if(Math.abs(u-v)*c.g.len>98)continue
-   const phase=i*2.413,wall=i%4!==0
-   const climb=(t*(.16+.04*sin(phase))+i*.613)%1
-   const level=(i%2?climb:1-climb)*(small?9.5:19)+.67
-   const z=wall?sin(phase)*.88+.27*cos(t*3+phase):3.41*sin(t*1.21+phase)
-   const x=wall?(small?9.21:12.34):9.52+.59*sin(phase+2*t)
-   const f=at(c.g,u+z/c.g.len,k*x,wall?level:.24)
-   o.position.set(f.x,f.y,f.z)
-   o.rotation.set(wall?(i%2?-PI/2:PI/2):.07, f.yaw+(wall?-k*PI/2:PI+.445*sin(phase+t)),wall?.18*sin(t*3+phase):.11,'YXZ')
-   o.scale.setScalar(1.12+.24*sin(i*7))
-   put(body,o,n)
-   for(let j=0;j<2;j++){
-    const step=(j?1:-1)*sin(t*13.7+phase)
-    joint.position.set(0,.11*Math.max(step,0),.29*step)
-    joint.rotation.y=.17*step;joint.updateMatrix()
-    limbs[j].setMatrixAt(n,mx.multiplyMatrices(o.matrix,joint.matrix))
+   const {u,k,f}=loc[Math.floor(i*loc.length/count)]
+   if(Math.abs(u-v)*c.g.len>95)continue
+   const phase=i*2.413,wall=i%5!==0,scale=1.03+.136*sin(i*3.86)
+   const cycle=(t*(.66+.08*cos(phase))+i*.432)
+   const high=small?8.1:19.2,climb=cycle*1.25*scale%high
+   const y=wall?.87+climb:1.024*scale
+   const offset=wall?(small?.25:.697)*sin(phase):3.2*sin(phase+t)
+   const r=wall?(small?9.38+.053*y:13.3)-.56*scale:8.99+.34*cos(phase+t)
+   o.position.set(f.x+k*r*cos(f.yaw)+offset*sin(f.yaw),f.y+y,f.z-k*r*sin(f.yaw)+offset*cos(f.yaw))
+   o.rotation.set(wall?.065:.36,f.yaw+(wall?k*PI/2:cos(phase+t)>0?0:PI),.077*sin(cycle*6.28),'YXZ')
+   o.scale.setScalar(scale)
+   const type=i%10;put(bodies[type],o,ns[type]++)
+   for(const sign of [-1,1]){
+    const slot=2*n+(sign===1?1:0),s=(cycle+(sign>0?.5:0))%1
+    const arc=sin(s*2*PI),grip=s<.53?.33-1.25*s:-.3325+.6625*ease(.53,1,s)
+    const reach=wall?.917+grip:.256+.43*arc
+    const foot=wall?-.498-grip:-1+.28*Math.max(0,arc)
+    const palm=wall?.561-.176*Math.max(0,-arc):.32-.48*arc
+    const toe=wall?.568-.18*Math.max(0,arc):.139+.464*arc
+    link(0,slot,sign*.319,.615,0,sign*.691,reach-.337,.113)
+    link(1,slot,sign*.691,reach-.337,.113,sign*.455,reach,palm)
+    link(2,slot,sign*.143,0,0,sign*.395,foot+.41,wall?.339:.248+arc*.213)
+    link(3,slot,sign*.395,foot+.41,wall?.339:.248+arc*.213,sign*.226,foot,toe)
    }
    n++
   }
-  refresh([body,...limbs],n)
+  bodies.forEach((mesh,i)=>refresh([mesh],ns[i]));refresh(parts,n*2)
  })
 }

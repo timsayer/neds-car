@@ -10,7 +10,9 @@ import {sides,friends} from './cast.js'
 import {river,surface} from './water.js'
 import {stone,base,marble,pale,gold,ebony,bark,linen} from './built.js'
 const {sin,cos}=Math
+import {threeCrossings} from './crossings.js'
 function chamber(ctx){
+ if(__SCENE_LAB__)return threeCrossings(ctx)
  const {root,center,stat,maps,g,rand,anim,arch,passage,column,lamp,person,forge,motes,flames,site,set}=ctx
  // The bridge under the duel and the road never share a transform.
  const pit=center(0,root),stage=group(pit),span=group(pit,-11,8,-10)
@@ -48,7 +50,7 @@ function chamber(ctx){
  for(let i=0;i<4;i++)motes(.186+i*.182,25*g.side,-21,18,25,36,190,0xff7c22,.51)
  passage(.016,.119,0x342d39,13,false,0xff673a)
  passage(.284,.314,0x40343a,12);passage(.488,.503,0x322b33,12)
- passage(.613,.623,0x463535,14)
+ // Clear the view through the staff impact and first falling stones.
  passage(.797,.901,0x463535,14);arch(.947,pale,15)
  for(let j=0;j<19;j++){
   const p=set(.105+j*.04,-g.side*27)

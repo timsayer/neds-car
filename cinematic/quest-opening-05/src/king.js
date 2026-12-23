@@ -153,7 +153,12 @@ export function late(c){
   const ruins=center(-4)
   for(let i=0;i<7;i++){
    tower(ruins,12*cos(i*.91),12*sin(i*.91),rand(12,28),3.83,0x998b77,ebony,false)
-   rubble(.08+i*.127,1)
+   // Broken parapet supported from the bed, clear of the lower crossing.
+   const u=.08+i*.127,p=set(u,13.4)
+   if(i!==5){
+    box(p,stone,0,-17.7,0,7,35.16,12.4)
+    for(let j=0;j<8;j++)ball(p,j%2?0x817a70:0x635f60,rand(-2,2),.31,rand(-5,5),rand(.72,2),rand(1.1,2.45),rand(.7,2.2),6)
+   }
   }
   for(let i=0;i<6;i++)column(set(.237+i*.091,11.88),0,0,rand(4,19),stone)
   person('captain',.517,-10,'run',3.49);march(.37,1,9,0x42546a)

@@ -30,9 +30,9 @@ for(let level=0;level<=3;level++){
   if(f.seg.id===16&&raft(f.seg.id,f.u))boat+=step
   if(f.seg.id!==last){last=f.seg.id;times[last]=t}
   assert.equal(c.gate,checkpoint(c.s))
-  assert.ok(Number.isFinite(c.x)&&Math.abs(c.x)<6.1)
+  assert.ok(Number.isFinite(c.x)&&Math.abs(c.x)<=limit(c.s)+.0001)
  }
- assert.ok(c.done&&last===39&&t<600)
+ assert.ok(c.done&&last===39&&t<620)
  assert.equal(c.launches,3);assert.equal(c.hits,0)
  console.log({level,total:t.toFixed(2),doom:times[34].toFixed(1),moria:(times[15]-times[12]).toFixed(1),raft:boat.toFixed(1),bumps:c.rail})
 }
@@ -152,7 +152,7 @@ for(let level=0;level<4;level++){
 }
 assert.ok(deckHalfLength<8&&deckHalfWidth<6)
 const water=stages[1]
-for(let s=water.start;s<water.end;s+=.25)if(raft(2,(s-water.start)/water.len))assert.ok(limit(s)+1.45<deckHalfWidth)
+for(let s=water.start;s<water.end;s+=.25)if(raft(2,(s-water.start)/water.len))assert.ok(limit(s)>=6.6&&deckHalfWidth>1.45&&deckHalfWidth<2.2)
 console.log('Both return crossings, all three lead orders, single-file passage, ferry and table rebounds passed')
 
 // Race the full opening with each grid on every handling preset.

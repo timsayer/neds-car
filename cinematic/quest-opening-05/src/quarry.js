@@ -7,12 +7,12 @@ const {sin,cos}=Math
 // shoulders so the hands stay closed around the same weapon through recoil.
 export function quarry(c){
  const {site,anim,maps}=c,rand=random(941)
- const base=site(.627,-18.4,-.14),platform=group(base)
- base.rotation.y+=.77
+ const base=site(.64,-10.71,-.14),platform=group(base)
+ base.rotation.y+=1.57
  const skin=solid(0x827875,{normalMap:maps.sn,normalScale:new T.Vector2(.22,.22),roughness:.84})
  const flesh=0x80645a,shadow=0x493439,leather=0x4b2921,bronze=0xad7845,iron=0x424049,ivory=0xe1c09c
- cone(platform,0x58515a,0,-10,0,7.34,7.19,20,18)
- ring(platform,0x986744,0,.02,0,6.8,.083,36).rotation.x=PI/2
+ cone(platform,0x58515a,0,-10,0,3.18,3.06,20,18)
+ ring(platform,0x986744,0,.02,0,2.96,.083,36).rotation.x=PI/2
  const spine=group(base,0,4.4,-.4),torso=group(spine),head=group(spine,0,4.57,1.49),mask=group(head)
  form(torso,skin,[[-1.15,1.4,1],[-.62,1.82,1.29],[.22,1.68,1.44],[1.24,1.88,1.67,.09],[2.37,2.48,1.56],[3.32,2.84,1.58,-.22],[4.21,2.41,1.38,-.38],[4.92,1.53,.99,-.25],[5.21,.71,.54]],24,.039,7)
  form(torso,leather,[[-1.99,2.03,1.49],[-1.12,1.99,1.43],[-.37,1.72,1.38]],22,.06)
@@ -71,7 +71,7 @@ export function quarry(c){
   dir.copy(b).sub(a);m.position.copy(a);m.scale.y=dir.length()
   m.quaternion.setFromUnitVectors(up,dir.normalize())
  }
- const rock=new T.DodecahedronGeometry(1),anvil=group(base,0,0,5.52)
+ const rock=new T.DodecahedronGeometry(1),anvil=group(base,0,0,8.9)
  const pieces=Array.from({length:29},(_,i)=>{
   const m=model(anvil,rock,solid([0x9d8575,0x817067,0xb5a590][i%3]))
   const size=i<6?.89:rand(.19,.52)
@@ -79,18 +79,18 @@ export function quarry(c){
   return [m,(i%3-1)*1.28,Math.floor(i/3)%2*.94+.58,rand(-.79,.56),rand(-3.6,2.6),rand(1.3,5.8)]
  })
  const lamp=new T.PointLight(0xffad65,310,26,1.65);lamp.position.set(3,9,6);base.add(lamp)
- const pulse=halo(base,0xffc16a,0,2,5.5,9,.7)
+ const pulse=halo(base,0xffc16a,0,2,8.9,9,.7)
  anim.push((u,t)=>{
   base.visible=u>.36&&u<.77
   if(!base.visible)return
-  const lift=ease(.506,.575,u),slam=ease(.575,.604,u)**1.56,back=ease(.604,.62,u),settle=ease(.62,.674,u)
+  const lift=ease(.512,.594,u),slam=ease(.596,.63,u)**1.56,back=ease(.653,.683,u),settle=ease(.68,.733,u)
   const lean=.24-.43*lift+.66*slam-.19*back+.08*settle
   spine.rotation.set(lean,-.21*lift+.24*slam,.048*sin(6*t))
   spine.position.y=4.25+.48*lift-.89*slam+.27*back
   head.rotation.set(-.59*lean+.13,-.33+.57*lift-.48*slam,.04)
   jaw.rotation.x=.1+.65*windowed(u,.558,.597,.025)
-  haft.position.set(-2.21*lift+2.21*slam,5.34+4.62*lift-6.66*slam+1.23*back-.65*settle,3.16-2.32*lift+1.54*slam+.6*back)
-  haft.rotation.set(.78-1.24*lift+2.031*slam-.49*back+.32*settle,0,.31*lift-.31*slam)
+  haft.position.set(-2.21*lift+2.21*slam,5.34+4.62*lift-8.42*slam+1.23*back-.65*settle,3.16-2.32*lift+5.47*slam-4.55*back)
+  haft.rotation.set(.78-1.24*lift+2.031*slam-1.5*back+.32*settle,0,.31*lift-.31*slam)
   for(const {k,upper,lower,shoulder,elbow,palm} of arms){
    s.copy(shoulder).applyEuler(spine.rotation).add(spine.position)
    palm.set(0,k*.77,0).applyEuler(haft.rotation).add(haft.position)
@@ -99,9 +99,10 @@ export function quarry(c){
    elbow.lerpVectors(s,palm,.49).addScaledVector(dir,Math.sqrt(Math.max(.47,9.61-s.distanceToSquared(palm)*.25)))
    segment(upper,s,elbow);segment(lower,elbow,palm)
   }
-  const hit=ease(.602,.643,u),fire=windowed(u,.603,.606,.009)
+  const hit=ease(.613,.631,u),fire=windowed(u,.628,.634,.009)
   pulse.material.opacity=fire*.95;lamp.intensity=159+fire*219
   for(const [m,x,y,z,dx,h] of pieces){
+   m.visible=u>.629&&u<.691
    m.position.set(x+dx*hit,y*(1-hit)+.31*hit+4*h*hit*(1-hit),z-hit*1.46)
    m.rotation.set(hit*h,h,hit*dx)
   }

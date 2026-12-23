@@ -1,3 +1,4 @@
+import {captain} from './captains.js'
 import {winged} from './flights.js'
 import {guideFace,ancient,ranger} from './workshop.js'
 import {portrait,keys} from './portraits.js'
@@ -20,6 +21,7 @@ export const sides=[-1,1]
 export function cast(ctx){
  const {root,g,site,models,anim,rand,stat}=ctx
  const person=(who,u,x,act='wave',scale=3.2,h=.12,face,base)=>{
+  if(who==='captain'&&models.strider)return captain(ctx,u,x,act,scale,h,face,base)
   if(who==='aragorn'&&models.strider)return ranger(ctx,u,x,act,scale,h,face,base)
   const key=roster[who]||who
   const local=(ctx.id===1||ctx.id===6)&&who!=='bearer'&&who!=='wizard'

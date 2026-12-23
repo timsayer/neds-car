@@ -1,26 +1,8 @@
-<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="theme-color" content="#062457"><title>Ned's Car – The Lord of the Rings · Hobbiton to Bree · Preview 03</title>  <script type="module" crossorigin src="./assets/index-Myp9nigo.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-6S0qFBWv.css">
-</head>
-<body data-state="home" data-mode="0"><div id="game" aria-label="The Lord of the Rings race"></div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
-<symbol id="steerIcon" viewBox="0 0 32 32"><path stroke-width="5" d="M20 6 10 16l10 10"/></symbol>
-<symbol id="flagIcon" viewBox="0 0 32 32"><path d="m5 28 4-24m0 2q5-3 10 0t10 0l-2 13q-5 3-10 0t-10 0"/><path fill="currentColor" stroke="none" d="m9 6 7-1-1 7-7 1zm6 6 6 1-1 6-6 .4z"/></symbol>
-<symbol id="camIcon" viewBox="0 0 32 32"><path d="M6 10h4l2-4h8l2 4h4q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V13q0-3 3-3Z"/><circle cx="16" cy="17" r="5"/></symbol>
-<symbol id="pauseIcon" viewBox="0 0 32 32"><path stroke-width="6" d="M11 8v16M21 8v16"/></symbol>
-<symbol id="soundIcon" viewBox="0 0 32 32"><path d="M4 12h5l7-6v20l-7-6H4z" fill="currentColor"/><path d="M21 11q4 5 0 10M25 7q8 9 0 18"/></symbol>
-<symbol id="muteIcon" viewBox="0 0 32 32"><path d="M4 12h5l7-6v20l-7-6H4z" fill="currentColor"/><path d="m21 12 8 8m0-8-8 8"/></symbol>
-<symbol id="playIcon" viewBox="0 0 32 32"><path fill="currentColor" d="M8 5v22l19-11Z"/></symbol>
-<symbol id="phoneIcon" viewBox="0 0 32 32"><rect x="3" y="8" width="26" height="16" rx="3"/><path d="M24 15v2"/></symbol>
-</defs></svg>
-<nav><button id="camera" class="round" title="Change camera (C)" aria-label="Change camera"><svg><use href="#camIcon"/></svg></button><button id="sound" class="round" title="Toggle sound" aria-label="Toggle sound"><svg><use id="sound-use" href="#soundIcon"/></svg></button><button id="pause" class="round" title="Pause" aria-label="Pause"><svg><use href="#pauseIcon"/></svg></button></nav>
-<section id="hud"><div class="metrics"><div class="lap"><svg><use href="#flagIcon"/></svg> STAGE <span id="lap">01</span></div><div class="mph"><b id="mph">0</b> MPH</div></div><div id="timepiece"></div><div id="preview-name"><b>THE SHIRE</b> · Stage 01</div><button id="rear" class="round" title="Hold to look behind (R)" aria-label="Hold to look behind"><svg viewBox="0 0 32 32"><path d="M4 9h24l2 12H2ZM16 4v5M11 25l5-4 5 4"/></svg></button><div id="inputs"><button class="round touch" id="left" aria-label="Steer left"><svg><use href="#steerIcon"/></svg></button><button class="round touch" id="right" aria-label="Steer right"><svg><use href="#steerIcon"/></svg></button></div></section>
-<div id="pedals"><button class="round" id="reverse" aria-label="Reverse">REV</button><button class="round" id="brake" aria-label="Brake">BRAKE</button><button class="round" id="gas" aria-label="Accelerate">GO</button></div>
-<canvas id="minimap" width="144" height="144" aria-label="Circuit minimap"></canvas><div id="countdown" role="status" hidden></div><div id="stage-cue" role="status" hidden></div><div id="notice" role="status" hidden></div>
-<div id="home"><div class="bill"><div class="brand">NED’S CAR</div>
-<h1>The Lord of<br>the Rings</h1>
-<div class="chapter"><span></span> PREVIEW 03  ·  HOBBITON TO BREE <span></span></div></div>
-<div class="panel"><div class="selectors"><label>Start from<select id="start"></select></label>
-<label>Finish at<select id="dest"><option value="6">06 · Leave Bree</option><option value="39">39 · Home</option><option value="33">33 · Mount Doom</option><option value="0">This stage only</option></select></label></div><div class="modes"><button data-level="0" aria-pressed="true">Beginner</button><button data-level="1" aria-pressed="false">Intermediate</button><button data-level="2" aria-pressed="false">Advanced</button><button data-level="3" aria-pressed="false">Expert</button></div><p id="hint">Tilt or arrows to steer · Auto drive</p><div class="rows"><button class="primary" id="drive"><svg><use href="#playIcon"/></svg> DRIVE</button><button id="watch" class="sub">Watch AI</button></div><div class="rows"><button id="rivals" class="sub">2 rivals</button><button id="quality-home" class="sub">Graphics</button></div></div></div>
-<div id="overlay" hidden><div class="panel"><h2>PAUSED</h2><button class="primary" id="resume"><svg><use href="#playIcon"/></svg> RESUME</button><button id="motion" class="sub">Tilt steering</button><button id="centre" class="sub">Re-centre steering</button><button id="reduce" class="sub">Reduced motion</button><button id="quality" class="sub">Graphics</button><button id="restart" class="sub">Restart drive</button><button id="homeButton" class="sub">Back to start</button></div></div>
-<div id="finish" hidden><div class="panel"><h2>FINISH!</h2><p id="place"></p><p id="finish-time"></p><button class="primary" id="again">RACE AGAIN</button><button class="sub" id="finish-home">Back to start</button></div></div><div id="rotate" hidden><svg><use href="#phoneIcon"/></svg><p>Turn your phone sideways</p></div>
-<div id="droplets"></div><div id="loading">Preparing the adventure…<small id="loadmsg">Loading scenery and original kart</small></div><div id="error" hidden></div></body></html>
+<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ned’s Car · The journey</title>
+<script>
+const to=new URL("../quest-opening-05/",location.href)
+to.search=location.search
+to.hash=location.hash
+location.replace(to)
+</script>
+<a href="../quest-opening-05/">Open the current race</a> · <a href="archive.html">Original preview</a></html>

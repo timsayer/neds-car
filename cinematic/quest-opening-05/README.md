@@ -1,4 +1,20 @@
-# Ned’s Car · Preview 05 · Hobbiton to Rivendell
+# Ned’s Car · Hobbiton to Home
+
+[Open map 47 in Ned’s Car](https://timsayer.github.io/neds-car/?track=lotr) or choose **Solo → Maps → Family Race → Lord of the Rings**. Select difficulty, laps, boosts and opponents on Quick race. **Race computer** starts the countdown in the game. A single lap covers all 39 stages and takes about ten minutes on Beginner. Choosing more laps repeats the whole route.
+
+**Time trial** starts timing at the line. **Practice** is untimed and repeats until you exit. Both run without opponents. Beginner accelerates automatically, Intermediate uses pedals with steering assistance and Advanced includes reverse. The main game owns the kart, tilt input, pause menu, lap times, finish, records and garage progress.
+
+Race Friends still runs the two layouts supported by the multiplayer server. The [separate stage selector](https://timsayer.github.io/neds-car/quest-opening-05/race.html) remains available for individual scenes and spectator runs.
+
+## Release and checks
+
+Run `npm ci`, `npm test`, `node tools/garage-check.js` and `npm run test:map` here. The map build shares the standalone scenery and produces `dist-map/assets/map47.js`. Copy it and any new hashed assets into `docs/quest-opening-05/assets/`. Keep existing previews and credits. Bump the import URL in `docs/game.js` and its cache version in `docs/index.html` when releasing changes.
+
+Serve `docs/` locally and run `python tools/menu.py` with `GAME_URL` pointing at the server. Set `CHROMIUM_PATH` for an installed Chromium and `MENU_PICTURES` to an existing directory for screenshots. These are emulated touch tests. The [stage audit](../../design/lotr/task4-audit.md) covers the earlier preview.
+
+## Earlier preview notes
+
+### Preview 05 · Hobbiton to Rivendell
 
 [Full preview](https://timsayer.github.io/neds-car/quest-opening-05/) · [Start in Bree](https://timsayer.github.io/neds-car/quest-opening-05/?stage=6&finish=10) · [Start after Bree](https://timsayer.github.io/neds-car/quest-opening-05/?stage=7&finish=10) · [Preview 04](https://timsayer.github.io/neds-car/quest-opening-04/) · [Storyboard](../../design/lotr/master-storyboard.md)
 

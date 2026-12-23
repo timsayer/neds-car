@@ -147,6 +147,8 @@ export function refuge(c){
  const lamp=new T.PointLight(0xffcd81,160,29,1.55);lamp.position.set(1,6,2);council.add(lamp)
  anim.push(v=>{
   const answer=ease(.414,.482,v)
+  leader.pose('Head',.27-.46*answer,-.32+.71*answer)
+  leader.pose('ForearmR',-.64-.44*answer)
   leader.pose('UpperArmR',-1.23+.76*answer);leader.pose('Torso',.25-.2*answer)
   frodo.pose('UpperArmR',-.2-.95*answer);sam.pose('Head',-.19,.72*answer)
  })

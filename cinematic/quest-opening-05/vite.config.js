@@ -1,5 +1,6 @@
 import {defineConfig} from 'vite'
 import fs from 'node:fs'
+import {raceEntry} from './tools/race-entry.js'
 import path from 'node:path'
 const legacy=fs.existsSync(path.resolve('../neds-car-dev/docs'))?path.resolve('../neds-car-dev/docs'):path.resolve('../../docs')
 
@@ -25,4 +26,8 @@ function reserve(){
   }
  }
 }
-export default defineConfig({base:'./',resolve:{alias:{'@legacy':legacy}},plugins:[reserve(),{name:'share-three-r170',resolveId(source,importer){if(source==='./three.js'&&importer?.startsWith(legacy))return this.resolve('three',importer,{skipSelf:true})}}],build:{assetsInlineLimit:0,sourcemap:false}})
+export default defineConfig(({mode})=>{
+ const native=mode==='map',lab=mode==='lab'
+ const target=native?{outDir:'dist-map',copyPublicDir:false,rollupOptions:{input:'src/map.js',preserveEntrySignatures:'strict',output:{entryFileNames:'assets/map47.js'}}}:{}
+ return {base:'./',define:{__SCENE_LAB__:JSON.stringify(lab)},resolve:{alias:{'@legacy':legacy}},plugins:[reserve(),!native&&raceEntry(),{name:'share-three-r170',resolveId(source,importer){if(source==='./three.js'&&importer?.startsWith(legacy))return this.resolve('three',importer,{skipSelf:true})}}],build:{outDir:lab?"dist-lab":"dist",...target,assetsInlineLimit:0,sourcemap:false}}
+})

@@ -84,7 +84,7 @@ function chamber(c){
  for(let j=-1;j<=1;j++)jets.push(flames(fire,0,0,j*1.86,1))
  const glowLight=new T.PointLight(0xff8325,0,17,1.5);fire.add(glowLight);glowLight.position.y=4
  const rescuer=person('wizard',.894,-10,'defend',3.36,0,1.278)
- const wounded=person('guard',.901,-11,'kneel',3.17,.03,1.3)
+ const wounded=person('captain',.901,-11,'kneel',3.17,.03,1.3)
  const helper=person('music',.89,-9,'idle',2.63,0,PI)
  anim.push((v,t)=>{
   const flare=ease(.835,.883,v),escape=ease(.84,.942,v)
@@ -100,7 +100,8 @@ function chamber(c){
   glowLight.intensity=flare*344
   rescuer.sample('StaffRaise',ease(.814,.916,v),true)
   for(let [i,h] of [wounded,helper].entries()){
-   const a=at(c.g,.891+.009*i+.06*escape,-10.93+1.75*i)
+   const a=at(c.g,.907+.009*i+.055*escape,8.39+1.96*i)
+   if(!i){h.pose('ThighL',-1.27*(1-escape));h.pose('ShinL',1.64*(1-escape));h.body.position.y-=.9*(1-escape)}
    h.p.position.set(a.x,a.y,a.z);h.body.rotation.y=PI
    h.act=escape>.06?'run':i?'idle':'kneel'
   }

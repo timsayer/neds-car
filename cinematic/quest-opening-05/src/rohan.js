@@ -54,22 +54,50 @@ export function courtOfRohan(c){
    rod(p,gold,[0,.373,.048],[0,.191,.185],.019)
    rod(a.grip,0xb8c6cb,[0,0,0],[0,1.09,0],.036,4)
   }
-  bake(p);bake(mail)
+  if(a!==king)bake(p)
+  bake(mail)
  }
  const light=halo(wiz.p,0xfff3c5,0,4.56,0,14)
  const shadow=site(.536,11.95,3.61),vapour=group(shadow)
  for(let j=0;j<10;j++)ball(vapour,0x251e2a,sin(j*4)*.31,j*.346,cos(j*4)*.43,.29,.49,.28,7)
  bake(vapour)
- const old=new T.Color(0xe4ded2),young=new T.Color(0xb77b38)
+ const old=new T.Color(0xefebe4),young=new T.Color(0x935022)
+ const beard=group(king.joint('Head')),age=group(king.joint('Head'))
+ for(let i=-6;i<=6;i++){
+  const x=.018*i
+  lock(beard,hair,[[x,.017,.143,.022],[x,-.11,.216,.021],[x*.68,-.271+.011*Math.abs(i),.177,.017],[x*.32,-.399+.02*Math.abs(i),.146,.003]])
+ }
+ for(const k of [-1,1]){
+  for(let i=0;i<4;i++)rod(age,0x805547,[.015*k,.162+.013*i,.146],[.087*k,.159+.013*i,.119],.004,5)
+  ball(age,0x796456,.068*k,.071,.146,.046,.018,.012)
+ }
+ const flashLamp=new T.PointLight(0xffe4a2,0,15,1.42);king.p.add(flashLamp);flashLamp.position.set(-3,4,2)
+ const spell=group(c.root)
+ const rodTip=group(wiz.p,0,4.68,0)
+ const dest=group(king.p,0,4.22,0)
+ const beam=cone(spell,glow(0xfff1b7,2.2),0,0,0,.087,.021,1)
+ const lightUp=new T.Vector3(0,1,0),A=new T.Vector3(),B=new T.Vector3()
+ 
  anim.push((v,t)=>{
-  const change=ease(.429,.492,v),expel=ease(.411,.505,v)
-  wiz.sample('StaffRaise',ease(.322,.446,v),true)
-  light.material.opacity=.57*windowed(v,.437,.468,.026)
+  const change=ease(.505,.531,v),expel=ease(.502,.536,v)
+  const hit=windowed(v,.497,.506,.004)
+  beard.scale.y=1-.79*change;beard.scale.x=1-.37*change;age.visible=change<.39
+  flashLamp.intensity=hit*112+change*27
+  wiz.body.rotation.y=.52
+  wiz.body.rotation.x=.34*ease(.478,.501,v)-.34*ease(.509,.534,v)
+  spell.visible=hit>0
+  if(spell.visible){
+   rodTip.getWorldPosition(A);dest.getWorldPosition(B)
+   beam.position.lerpVectors(A,B,.5);beam.scale.y=A.distanceTo(B)
+   beam.quaternion.setFromUnitVectors(lightUp,B.sub(A).normalize())
+  }
+  wiz.sample('StaffRaise',ease(.455,.503,v),true)
+  light.material.opacity=.34*windowed(v,.497,.509,.009)
   // Sweep the existing haze away from the king rather than over his face.
   king.pose('Torso',.87*(1-change)-.05*change)
   king.pose('Head',.4-.61*change,.19*sin(t))
   king.pose('UpperArmR',-1.89*change,0,.41*change)
-  king.body.scale.y=3.29+.87*change
+  king.body.scale.y=3.18+.98*change
   hair.color.lerpColors(old,young,change)
   niece.pose('UpperArmL',-.36-.85*change,0,-.34)
   nephew.pose('ForearmR',-.3-.96*change)
@@ -77,7 +105,7 @@ export function courtOfRohan(c){
   whisper.pose('UpperArmR',-1.22*expel)
   const f=at(g,.53-.054*expel,13.97-.9*expel,.28)
   whisper.p.position.set(f.x,f.y,f.z)
-  vapour.visible=v>.396&&v<.506
+  vapour.visible=v>.491&&v<.54
   vapour.position.set(3*expel,8.16*expel,4.61*expel)
   vapour.rotation.z=expel*1.74;vapour.scale.setScalar(.81*sin(expel*PI))
   for(let a of [king,nephew,whisper])if(a.p.visible)plantFeet(a)

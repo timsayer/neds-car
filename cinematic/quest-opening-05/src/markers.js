@@ -1,3 +1,4 @@
+import {actionTime} from './action-time.js'
 // A single line of context during the shot. The track position is the clock,
 // so a standing start, camera change, pause or restart cannot queue text.
 export const beats={
@@ -12,24 +13,24 @@ export const beats={
  9:[[.185,.36,'Ford of Bruinen'],[.395,.55,'White Horses']],
  10:[[.098,.27,'Hidden Rivendell'],[.348,.494,'Council of Elrond'],[.71,.904,'The Fellowship Departs']],
  11:[[.267,.546,'Crossing Caradhras']],
- 12:[[.16,.334,'Doors of Durin'],[.38,.584,'The Watcher']],
+ 12:[[.06,.467,'The Watcher'],[.49,.644,'Doors of Durin']],
  13:[[.141,.321,'Mines of Moria'],[.374,.487,'Balin’s Tomb'],[.519,.647,'The Cave Troll'],[.649,.817,'Goblins swarm']],
  14:[[.11,.235,'Durin’s Bane'],[.341,.453,'Bridge of Khazad-dûm'],[.615,.741,'Gandalf Falls']],
  15:[[.31,.605,'Galadriel’s Mirror']],
  16:[[.217,.421,'The Argonath'],[.516,.696,'Down the Anduin']],
- 17:[[.31,.477,'Boromir protects hobbits'],[.479,.637,'Boromir’s death']],
+ 17:[[.317,.506,'Boromir protects hobbits'],[.51,.65,'Boromir’s death']],
  18:[[.343,.55,'Meeting Gollum']],
  19:[[.119,.334,'Meeting Treebeard'],[.542,.771,'Gandalf Returns']],
- 20:[[.117,.286,'Edoras · Golden Hall'],[.316,.404,'Saruman’s spell'],[.405,.52,'Gandalf frees Théoden'],[.522,.598,'Éowyn and Éomer']],
+ 20:[[.117,.286,'Edoras · Golden Hall'],[.349,.493,'Saruman’s spell'],[.494,.557,'Gandalf frees Théoden'],[.559,.598,'Éowyn and Éomer']],
  21:[[.083,.232,'Helm’s Deep'],[.288,.462,'Uruk-hai Assault'],[.503,.628,'The Breach'],[.823,.97,'The White Rider']],
  22:[[.008,.159,'Orthanc · Isengard'],[.16,.357,'The Ents attack'],[.562,.689,'Saruman Falls'],[.723,.89,'Isengard Floods']],
  23:[[.314,.597,'The Dead Marshes']],
  24:[[.267,.549,'The Black Gate']],
- 25:[[.373,.612,'Faramir’s Hideout']],
+ 25:[[.303,.385,'Ithilien'],[.388,.612,'Faramir helps Frodo']],
  26:[[.36,.569,'The Dead Kings'],[.648,.893,'The Dead Follow']],
- 27:[[.042,.309,'Osgiliath · Ruined city'],[.31,.643,'Gondor retreats']],
+ 27:[[.042,.309,'Osgiliath · Ruined city'],[.31,.643,'Faramir retreats']],
  28:[[.044,.189,'Ride of Rohan'],[.255,.399,'Pelennor Fields'],[.488,.604,'Shield Wall'],[.637,.746,'War Mûmakil'],[.766,.889,'Éowyn slays Witch-king']],
- 29:[[.019,.134,'Minas Tirith'],[.203,.326,'Seven Gates'],[.462,.588,'Gandalf Repels Nazgûl'],[.796,.857,'Denethor’s pyre'],[.858,.917,'Denethor’s death'],[.92,.997,'Faramir survives']],
+ 29:[[.019,.134,'Minas Tirith'],[.203,.326,'Seven Gates'],[.462,.588,'Gandalf Repels Nazgûl'],[.78,.855,'Faramir is rescued'],[.858,.917,'Denethor’s death'],[.92,.997,'Faramir survives']],
  30:[[.117,.347,'Minas Morgul'],[.468,.682,'The Secret Stair']],
  31:[[.093,.265,'Shelob’s Lair'],[.422,.554,'Shelob Strikes'],[.668,.815,'Sam’s Light']],
  32:[[.074,.259,'Black Gate Battle'],[.365,.548,'Sam Helps Frodo'],[.605,.782,'Eye of Sauron']],
@@ -46,6 +47,7 @@ export function markers(){
  tag.id='story-beat';tag.hidden=true
  document.body.append(tag)
  return (id,v,visible)=>{
+  if(typeof __SCENE_LAB__!=="undefined"&&__SCENE_LAB__&&id===14)v=actionTime(v)
   const beat=visible&&beats[id]?.find(([a,b])=>a<=v&&v<=b)
   tag.hidden=!beat
   if(!beat)return

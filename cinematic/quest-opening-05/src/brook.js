@@ -3,10 +3,10 @@ import {ease as blend} from './route.js';
 export function brookAmbience(){
  let ctx,bus,brook,mute=false,active=false;
  function volume(){if(ctx)bus.gain.setTargetAtTime(mute||!active?0:1,ctx.currentTime,.028)}
- function init(){
+ function init(shared){
   if(!window.AudioContext)return;
   if(ctx){ctx.resume();return}
-  ctx=new AudioContext();bus=ctx.createGain();bus.connect(ctx.destination);volume();
+  ctx=shared||new AudioContext();bus=ctx.createGain();bus.connect(ctx.destination);volume();
   const noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate),d=noise.getChannelData(0);
   for(let i=0;i<d.length;i++)d[i]=2*Math.random()-1;
   const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter();

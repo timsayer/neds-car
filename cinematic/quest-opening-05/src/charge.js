@@ -39,7 +39,7 @@ export function charge(c){
  const slots=[[9.32,10],[13.25,4],[17.48,13],[10.21,23],[14.59,30],[18.9,35],[11.73,43],[21.71,49],[16.56,55]]
  for(const h of stageHazards(28)){
   const u=((h.from+h.to)*.5-g.start)/g.len
-  const {p,r}=horse(u,h.side*8.51,1.78,'rider',PI+h.side*.09)
+  const {p,r}=horse(u,h.x,1.78,'rider',PI+h.side*.09)
   anim.push((v,t)=>{
    p.visible=Math.abs(v-u)<.22
    if(!p.visible)return
@@ -48,6 +48,7 @@ export function charge(c){
    r.body.position.y*=.97
   })
  }
+ for(const k of [-1,1])standard(.568,k*9.2,0x77372a)
  volley(c)
  for(let i=0;i<6;i++)duel(c,.681+i*.024,i%2?1:-1,i)
  const floor=new T.CircleGeometry(1,14).rotateX(-PI/2)
