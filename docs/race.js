@@ -308,6 +308,7 @@ function raceStep(run,dt,controls,events){
 export function stepRun(run,seconds,input,gas,brake,reverse){
  const events={};
  if(run.done)return events;
+ if(run.course)return run.course.step(run,seconds,input,gas,brake,reverse);
  if(run.type==='practice'&&!openRoad){
   run.elapsed+=seconds;
   if(run.santa){run.santa.finish=null;run.santa.advance(run.elapsed%run.santa.target)}
@@ -327,6 +328,7 @@ export function stepRun(run,seconds,input,gas,brake,reverse){
 // Player time, splits, place and record remain immutable throughout the finish.
 export function stepFinish(run,seconds){
  if(!run.done)return;
+ if(run.course)return run.course.step(run,seconds);
  const post=run.post??={...run,carry:0};
  const h=1/120;
  post.carry+=seconds;

@@ -207,3 +207,49 @@
  #mapList[data-section=road] button{gap:.58em}
  #mapList[data-section=road] small{margin-top:.17em}
 }
+
+/* Map 47 uses the normal menu, HUD and results. Only the 3D scene and
+   road-side story cues change when a driving session is active. */
+#journeyScene{position:fixed;inset:0;pointer-events:none;display:block}
+.journey-active #game{visibility:hidden}
+.journey-active.boost #journeyScene{filter:brightness(1.13) saturate(1.23)}
+:not(.journey-active)>#journeyDrops,body:not(.journey-active) :is(#journeyCredits,#journeyCaptions,#story-beat,#film-title,#race-alert),
+body:not([data-state=drive]) #journeyCaptions{display:none}
+#journeyCaptions{position:fixed;left:var(--left);top:calc(max(env(safe-area-inset-top),var(--safe)) + clamp(97px,19vmin,164px));width:fit-content;max-width:26vw;pointer-events:none}
+#journeyStage{padding:.5em .67em;background:#081d3be6;border-radius:.55em;color:#fff;font-size:clamp(11px,2.35vmin,18px)}
+#story-beat{color:#ffe8ad;background:#121919d9;border-left:2px solid #dbac57;padding:.4em .65em;margin-top:.32em;text-wrap:balance;font:600 clamp(13px,3.15vmin,20px)/1.25 Georgia,serif}
+#journeyDrops{position:fixed;inset:0;pointer-events:none;opacity:0}
+#journeyDrops i{display:block;position:absolute;border-radius:55% 44% 56% 45%;box-shadow:0 1px 3px #0005,inset 0 2px 3px #fff8,inset 0 -2px 2px #0a2a4266;backdrop-filter:blur(1.5px)}
+#loading{z-index:30}
+#film-title{
+ position:fixed;z-index:4;left:50%;top:31%;width:82vw;padding:2vmin 0 2.6vmin;
+ font-family:Georgia,'Times New Roman',serif;text-align:center;white-space:nowrap;
+ pointer-events:none;background:radial-gradient(ellipse at center,#130d09c9 8%,#16100c85 42%,transparent 71%);
+}
+#film-title.prologue{top:68%}
+#film-title div{
+ display:flex;align-items:center;justify-content:center;gap:1.25em;
+ color:#fff6d1;font-size:clamp(10px,2.74vmin,24px);letter-spacing:.32em;
+ text-transform:uppercase;text-shadow:0 1px 3px black;
+}
+#film-title div:before,#film-title div:after{
+ content:'';height:1px;width:14%;background:linear-gradient(90deg,transparent,#ffd78a)
+}
+#film-title div:after{transform:rotate(180deg)}
+#film-title strong{
+ display:block;font-weight:700;font-variant:small-caps;
+ font-size:min(5.1vw,9.6vmin);letter-spacing:.033em;line-height:1.24;
+ color:#ffda81;background:linear-gradient(#f8cd74 9%,#fff8d2 39%,#f9cf79 54%,#cf8e37 71%,#ffe89f 84%);
+ -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+ filter:drop-shadow(0 .045em .01em #352106) drop-shadow(0 .03em .13em #170c02)
+}
+#film-title[hidden],body:not([data-state="drive"]):not([data-state="ready"]) #film-title{display:none}
+
+#race-alert{
+ position:fixed;left:50%;top:calc(var(--safe) + clamp(46px,13vmin,88px));transform:translateX(-50%);
+ max-width:42vw;text-align:center;pointer-events:none;z-index:3;background:#0b2035ed;
+ border-bottom:2px solid #ffcf53;border-radius:.46em;color:#ffe18a;
+ font:400 clamp(11px,2.85vmin,20px)/1.15 Russo,Arial;padding:.45em .85em
+}
+#race-alert.impact{background:#5e261d;color:#fff0d6;border-color:#ffa768}
+body:not([data-state=drive]) #race-alert,#race-alert[hidden]{display:none}
