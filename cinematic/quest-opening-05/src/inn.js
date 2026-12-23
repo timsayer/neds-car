@@ -1,0 +1,86 @@
+import {group,ball,box,cone,ring,rod,bake,halo,glow} from './kit.js'
+import {plantFeet} from './feet.js'
+import {ease,PI,windowed} from './route.js'
+const {sin,cos}=Math
+function tankard(hand){
+ const mug=group(hand,0,.04,.092)
+ for(let i=0;i<11;i++){
+  const a=i*PI*2/11
+  box(mug,i%2?0x98552a:0xb87a39,.066*sin(a),.044,.066*cos(a),.038,.164,.018).rotation.y=a
+ }
+ for(const y of [-.01,.102])ring(mug,0x433128,0,y,0,.076,.009).rotation.x=PI/2
+ ring(mug,0x78431c,0,.04,-.091,.054,.012).rotation.y=PI/2
+ cone(mug,0xf0d995,0,.124,0,.067,.072,.021,12)
+ for(let i=0;i<6;i++)ball(mug,0xffedb4,.04*sin(i),.143,.04*cos(i),.028,.017,.023,6)
+ bake(mug)
+ return mug
+}
+export function innGuests(c,u){
+ const {person,anim,horse,set,writing,lamp,g}=c
+ const crowd=[]
+ for(let i=0;i<10;i++){
+  const k=i%2?1:-1,j=i>>1
+  const guest=person('guest'+(i%6),u+(j-2)*4.82/g.len,k*(10.6+.81*sin(i*7)),'idle',3.76+.26*cos(7*i),.09,-k*1.18+(j%2?.51:-.23))
+  const mug=tankard(guest.grip)
+  crowd.push({guest,mug})
+ }
+ // A weathered traveller keeps to the unlit corner beside the stable gate.
+ const watcher=person('aragorn',u+.077,-10.75,'idle',4.46,.08,.63)
+ if(!watcher.hero){
+ const hood=group(watcher.joint('Head'))
+ ball(hood,0x1d2723,0,.19,-.046,.255,.305,.238)
+ for(const k of [-1,1]){
+  ball(hood,0x243329,.166*k,.138,.035,.098,.247,.154)
+  rod(hood,0x243329,[0,.408,.151],[.216*k,.267,.148],.069)
+ }
+ bake(hood)
+ const mantle=group(watcher.body)
+ cone(mantle,0x22372e,0,.656,-.133,.354,.212,.79,14).scale.z=.206
+ ball(mantle,0x263c30,0,.989,-.039,.349,.119,.247)
+ ball(mantle,0xbd9854,.113,.974,.188,.044,.044,.032)
+ bake(mantle)
+ }
+ const glowSpot=set(u+.089,-12.77)
+ lamp(glowSpot,0,4.65,0,.24)
+ const pip=group(watcher.grip)
+ rod(pip,0x4c2e1a,[0,0,0],[.16,.04,.097],.016)
+ cone(pip,0x864822,.16,.052,.097,.037,.052,.089)
+ ball(pip,glow(0xff863a,2),.16,.103,.097,.044,.012,.044)
+ halo(pip,0xff9226,.16,.103,.097,.41,.45)
+ // The pack pony looks up from his hay as the driver clears the table.
+ const stable=u+.089,pony=horse(stable,10.14,1.69,'bare',-.98)
+ const pack=group(pony.r.body)
+ for(const k of [-1,1]){
+  box(pack,0x834521,k*.385,1.39,-.21,.25,.47,.69)
+  for(const z of [-.43,.01])box(pack,0x4b3222,k*.505,1.39,z,.044,.48,.061)
+  box(pack,0xe0b66a,k*.54,1.46,-.21,.036,.086,.111)
+ }
+ cone(pack,0x577468,0,1.808,-.36,.166,.166,1.02).rotation.z=PI/2
+ bake(pack)
+ const stablePost=set(stable+.012,11.37)
+ for(const k of [-1,1])box(stablePost,0x65422c,1.76*k,2.47,-.32,.236,5.69,.26)
+ writing(stablePost,'BILL THE PONY',5.07,5.78)
+ const hay=set(stable-.015,9.6)
+ box(hay,0x814424,0,.59,0,2.45,1.21,1.22)
+ for(let i=0;i<27;i++)ball(hay,i%2?0xe4b644:0xc5882a,1.03*sin(i*2.4),1.29+.1*cos(i),.49*cos(i*2.4),.28,.23,.21,6)
+ anim.push((v,t)=>{
+  for(const [i,{guest:r,mug}] of crowd.entries()){
+   if(!r.p.visible)continue
+   const sip=ease(.46,.91,sin(t*1.52+2.32*i)),cheer=.5+.5*cos(t*3+i)
+   r.pose('Head',-.21*sip,.21*sin(t+i))
+   r.pose('UpperArmR',-.56-.44*sip,.24,-.19)
+   r.pose('ForearmR',-1.02-.92*sip,0,.27)
+   r.pose('UpperArmL',-.11,0,.26+.29*cheer)
+   mug.rotation.x=1.58+.88*sip
+   plantFeet(r)
+  }
+  watcher.pose('Head',.23,.46*sin((v-u)*14))
+  watcher.pose('UpperArmR',-.81,0,-.2);watcher.pose('ForearmR',-1.97,0,.41)
+  plantFeet(watcher)
+  const a=windowed(v,u+.014,u+.122,.06),r=pony.r
+  r.body.position.y=.012*cos(t*2);r.body.rotation.x=0
+  for(const {hip,knee} of r.legs){hip.rotation.x=0;knee.rotation.x=0}
+  r.head.rotation.set(.55-.68*a+.07*sin(t*2),.39*a,.09*sin(t*2.2))
+  r.tail.rotation.z=.42*sin(t*2.3)
+ })
+}
