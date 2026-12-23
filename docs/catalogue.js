@@ -43,7 +43,7 @@ export function description(id){
 }
 function subtitle(id){
  if(isClassic(id))return id===5?'Original kart':'Original Reaper kart';
- if(id===RINGS)return 'Tim · Loop or one way';
+ if(id===RINGS)return 'Tim · Hobbiton to Home';
  if(expeditions[id])return 'Loop or one way';
  if(id===NORTH)return 'Scotland • Loop';
  if(id===WILD)return 'Ireland • One way';
