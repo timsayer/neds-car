@@ -1,0 +1,349 @@
+import {courtOfRohan,defence as wallGuard,relief,garrison} from './rohan.js'
+import {dead} from './oath.js'
+import {siege,mill,watchTower,ranks} from './siege.js'
+import {trail,goldenHall,refuge} from './journey.js'
+import {stride} from './stride.js'
+import {plantFeet} from './feet.js'
+import * as T from 'three'
+import {V,group,model,solid,anchor,inst,geometry,cone,box,ball,rod,ring,glow,halo,merge,bake} from './kit.js'
+import {frame,at,ease,mix,clamp,PI,TAU,windowed} from './route.js'
+import {oak} from './land.js'
+import {sides,friends} from './cast.js'
+import {river,surface,waterfall} from './water.js'
+import {stone,base,marble,pale,gold,ebony,bark,linen} from './built.js'
+const {sin,cos}=Math
+export function guide(ctx,u,x=10.2){
+ const {person,anim,set,g}=ctx
+ // A hunched, russet-scarfed pathfinder, using the existing fiddler rig.
+ const helper=person('guide',u,x,'crouch',2.93),a=person('bearer',u-.033,x,'idle',2.86),b=person('friend',u-.051,x,'idle',2.92)
+ const p=helper.p
+ anim.push((v,t)=>{
+  const go=ease(u-.17,u-.034,v),f=at(g,u+go*.09,x,0)
+  p.position.set(f.x,f.y,f.z);p.rotation.y=f.yaw+PI*.76*Math.sign(x)*go
+  helper.act=go<.46?'crouch':'run';helper.pose('UpperArmR',-1.55*go,0,-.93);helper.pose('Head',.17,-.72*go)
+  if(ctx.id===23||ctx.id===30)a.act=b.act=go<.37?'crouch':'run'
+  if(ctx.id===31)helper.p.visible=go<.97
+ })
+ return [helper,a,b]
+}
+function defence(c){
+ const {root,g,person,march,party,set,site,arch,rand,anim,standard,modelsClone,sail}=c
+ const centre=g.clearing,p=group(root,centre.x,centre.y+.14,centre.z)
+ p.rotation.y=g.angle
+ const bank=group(p),seat=group(bank,-9.3,0,-1)
+ cone(bank,0x7a8145,0,-1.71,0,16.33,14.4,3.36,44)
+ for(let j=0;j<4;j++)box(seat,stone,0,.31+j*.61,0,7.5-j,.65,11-j*1.4)
+ for(let k of sides){
+  cone(seat,stone,-1,5.3,3.1*k,1.22,1.06,7,8)
+  for(const y of [2.71,8.22,8.86])box(seat,marble,-1,y,3.1*k,2.71,.42,2.7)
+  box(seat,stone,-1,9.5,k*2.32,2.7,1.04,4.06)
+ }
+ for(let i=0;i<60;i++){
+  const a=rand(0,TAU),r=rand(12.55,14)
+  ball(bank,i%3?0x646b37:0x827b69,r*cos(a),-.12,r*sin(a),rand(.3,.83),rand(.25,.78),rand(.55,1.29),6)
+ }
+ bake(bank)
+ const shield=person('captain',.5,0,'idle',4.54,0,.34,group(p,3,0,0))
+ const pair=['keeper','music'].map((name,i)=>person(name,.5,0,'crouch',3.21,0,.67,group(p,-2.2+2.96*i,0,-3.89-i*.26)))
+ const ally=person('aragorn',.51,0,'run',3.8,0,.26,group(p,1,0,-11))
+ // The attackers step in alternately. Their blades and the shield share
+ // a beat so that the two sides never need to cross a racing lane.
+ const guard=[-1,1,0].map((k,i)=>{
+  const a=group(p),chest=group(a,0,2.57,0),hand=group(chest,-.95,1.49,0)
+  for(const j of sides){
+   rod(a,0x403435,[j*.39,2.71,0],[j*.67,1.24,j*.44],.406)
+   rod(a,ebony,[j*.67,1.24,j*.44],[j*.69,.27,j*.38],.32)
+   ball(a,ebony,j*.69,.25,j*.38+.19,.38,.32,.54)
+   ball(chest,0x525159,j*.88,1.55,0,.64,.48,.64)
+   for(let h=1;h<4;h++)cone(chest,0x635f5c,j*(.42+.22*h),2,.22,.103,.003,.73-.086*h,4)
+   ball(chest,0xfe9416,j*.19,2.26,.478,.092,.042,.07)
+  }
+  cone(chest,0x373438,0,.79,0,.663,1.117,1.86,7)
+  cone(chest,0x312626,0,-.11,0,.98,.664,.876,8)
+  ball(chest,0x583e31,0,2.22,0,.52,.62,.543,7)
+  cone(chest,0x37343a,0,2.69,0,.674,.423,.598,8)
+  box(chest,linen,0,2.49,.607,.109,.81,.12)
+  rod(chest,0x514136,[.97,1.61,0],[1.38,.42,.53],.269)
+  rod(hand,0x403335,[0,0,0],[-.27,-1.12,.19],.281)
+  rod(hand,0x564d42,[-.27,-1.12,.19],[0,-1.46,1.08],.226)
+  if(k){
+   rod(hand,bark,[0,-1.61,.82],[0,-1.61,2.18],.111)
+   box(hand,0x87847e,0,-1.61,2.79,.17,.438,2.67)
+   box(hand,0xc2bdb0,0,-1.81,3.94,.18,.622,.33)
+  }else{
+   for(const j of sides){
+    rod(hand,bark,[0,-1.43,1.18],[0,-1.43+j*1.91,.624],.087)
+    rod(hand,linen,[0,-1.43+j*1.91,.624],[0,-1.43,-.568],.016)
+   }
+  }
+  merge(hand)
+  anim.push((v,t)=>{
+   const parry=sin((v-.355)*144+i*PI),retire=ease(.477,.53,v)
+   a.position.set(k?1.16+k*2.71:-.02,0,k?5.49-parry+retire*2.64:10.55)
+   a.rotation.y=PI+(k?.44*k-.23:-.28)
+   chest.rotation.x=k?parry*.21:.18
+   hand.rotation.x=k?-.88+.71*parry:-1.11+.073*sin(t*3)
+  })
+  return hand
+ })
+ const volleys=[.402,.445,.482,.519].map((end,i)=>{
+  const arrow=group(p),hit=i===3
+  rod(arrow,0x59351b,[0,0,0],[2.54,0,0],.055)
+  cone(arrow,pale,.09,0,0,.128,0,.36).rotation.z=PI/2
+  for(const k of sides)box(arrow,0xded0ac,2.35,k*.084,0,.43,.118,.048).rotation.z=k*.24
+  bake(arrow)
+  const bone=hit?shield.joint('Torso'):shield.shield||shield.joint('HandL')
+  const local=hit?V(-.049,.175,.089):V((i-1)*.116,i===1?.114:-.094,.048)
+  return {arrow,bone,local,end}
+ })
+ const spark=halo(shield.joint('HandL'),0xffd68a,0,0,.19,.51,0)
+ const plusX=V(1,0,0),tip=V(),ray=V(),from=V()
+ anim.push((v,t)=>{
+  p.visible=v>.17&&v<.791
+  if(!p.visible)return
+  const fall=ease(.518,.573,v),step=ease(.513,.592,v),swing=cos((v-.355)*144)*(1-fall)
+  ally.p.position.set(1+step,0,-11+8.83*step)
+  ally.act=step<1?'run':'kneel'
+  shield.body.rotation.y=.73-.18*swing
+  shield.pose('Torso',.078+.82*fall,.32*swing,.12*fall)
+  shield.pose('Head',-.079+.67*fall,-.19)
+  shield.pose('UpperArmR',-1.31-.61*swing+1.26*fall,.42*swing,-.25)
+  shield.pose('ForearmR',-.37-.33*swing)
+  shield.pose('UpperArmL',-.87+.51*fall,-.44,.29)
+  shield.pose('ForearmL',-.089+.31*fall)
+  shield.pose('ThighR',-1.26*fall);shield.pose('ShinR',1.71*fall)
+  shield.pose('ThighL',.31*fall);shield.pose('ShinL',1.23*fall)
+  if(shield.shield)shield.shield.rotation.set(1.01-.64*fall,-.12,.09)
+  if(shield.sword)shield.sword.rotation.set(1.9+.68*swing,-.3,-.35)
+  plantFeet(shield);plantFeet(ally)
+  for(const friend of pair)plantFeet(friend)
+  spark.material.opacity=0
+  p.worldToLocal(guard[2].localToWorld(from.set(0,-1.43,1.18)))
+  for(const {arrow,bone,local,end} of volleys){
+   const f=clamp((v-end+.028)/.028)
+   arrow.visible=f>0
+   if(!arrow.visible)continue
+   p.worldToLocal(bone.localToWorld(tip.copy(local)))
+   arrow.position.copy(from).lerp(tip,f)
+   arrow.position.y+=1.11*sin(f*PI)
+   ray.copy(from).sub(tip);ray.y-=1.11*PI*cos(PI*f)
+   arrow.quaternion.setFromUnitVectors(plusX,ray.normalize())
+   if(end<.51)spark.material.opacity+=.82*windowed(v,end,end+.002,.005)
+  }
+ })
+ march(.748,1,7)
+ // A boat pushes off as the last car-lengths of the forest open onto the cove.
+ river(c,.672,1.045,44,0x216675,-.77,-27,.24)
+ const jetty=set(.859,-11.2)
+ for(let i=-5;i<=5;i++)box(jetty,i%2?0x8e6744:0xa68254,i*.69,-.15,0,.65,.31,2.7)
+ for(const k of sides)for(const x of [-3,1.5])cone(jetty,bark,x,-1.3,k*1.25,.19,.16,4.25)
+ for(let i=0;i<98;i++){
+  const u=rand(.707,.974)
+  if(Math.abs(u-.87)<.034)continue
+  const bank=set(u,-rand(8.3,10.18),-.92)
+  ball(bank,0x64624e,0,-.41,0,.83,.77,.93,6)
+  for(let j=0;j<4;j++)cone(bank,j%2?0x647032:0x899140,j*.19,.44,0,.09,0,rand(.72,2.15),4).rotation.z=rand(-.39,.39)
+ }
+ const ship=sail(.878,-16,-.9),oars=[]
+ for(const k of sides){
+  const rower=person(k===1?'bearer':'friend',.88,0,'sit',3.31,0,PI,group(ship,0,.55,k*2.25))
+  const oar=group(ship,k*1.42,2.28,k*2.25)
+  rod(oar,bark,[-k,0,0],[k*3.8,-2.66,0],.106)
+  ball(oar,0xbe9259,k*3.5,-2.56,0,.35,.92,.14).rotation.z=k*.79
+  oars.push([k,rower,oar])
+ }
+ anim.push((v,t)=>{
+  const r=ease(.766,.973,v),f=at(g,.879+.059*r,-16.5-12*r,-.96+.11*sin(3*t))
+  ship.position.set(f.x,f.y,f.z);ship.rotation.y=f.yaw+.62+.17*r;ship.rotation.z=.054*sin(3*t)
+  for(const [k,actor,oar] of oars){
+   oar.rotation.set(.51*cos(4*t),k*.56*sin(4*t),.12*k*cos(4*t))
+   actor.pose('Torso',.29+.23*cos(4*t))
+   actor.pose('UpperArmR',-.92+.32*sin(4*t));actor.pose('UpperArmL',-.94+.36*sin(4*t))
+  }
+ })
+ for(const k of sides)standard(.977,8.32*k,0x29545a,8)
+}
+function fortress(c){
+ const {g,root,set,stat,tower,column,center,arch,passage,person,party,horse,site,anim,rand,march,standard,flames,debris,motes}=c
+ const fort=center(8)
+ cone(fort,stone,0,-11,0,31,26,27,17)
+ for(let i=0;i<9;i++){
+  const a=i/9*TAU
+  tower(fort,21*cos(a),21*sin(a),17+(i%3)*6.2,4,0x726b63,0x3e3d38,false)
+ }
+ wallGuard(c)
+ siege(c)
+
+ for(let i=0;i<4;i++)motes(.16+i*.215,0,-2,51,41,34,312,0xc9d7fd,.95,'rain')
+ debris(.641,g.side*11,8,5,0x9b886d,.503)
+ const burst=flames(site(.638,g.side*12),0,0,0,2.37)
+ anim.push(v=>burst.visible=v>.505)
+ arch(.123,0x8c8171,15,false);passage(.797,.841,0x5a514c,11)
+ relief(c)
+}
+function flood(c){
+ const {g,stat,root,set,site,center,arch,tower,ent,anim,person,lamp,forge,motes,rand,beacon,flames,debris}=c
+ const q=center(0,root),obsidian=solid(0x343343,{map:c.maps.stone,normalMap:c.maps.sn}),slab=group(q)
+ box(slab,obsidian,0,35,0,15,89,15)
+ for(let a=0;a<4;a++){
+  const p=group(slab,0,0,0);p.rotation.y=PI*.5*a
+  box(p,ebony,0,38,8,4,84,3)
+  for(let k of sides){
+   cone(p,0x151b27,6.94*k,37,7,3.91,1.98,95,5)
+   cone(p,0x191822,6.92*k,89,7,2.12,0,12.6,5)
+   for(let j=0;j<10;j++)box(p,glow(0xff9737,1.71),3.91*k,6+j*6.51,7.64,.47,3,.53)
+  }
+  box(p,stone,0,49,9.75,12,1.46,4.13)
+ }
+ // A continuous bastion carries the rising inner edge of the ramp.
+ // Leave a viewing bay at the balcony and space for the mill and flood.
+ cone(slab,obsidian,0,2,0,18.25,17.64,36,48)
+ for(let i=0;i<28;i++){
+  const pier=group(slab);pier.rotation.y=TAU*i/28
+  box(pier,ebony,0,1,17.83,2.07,39,2.62)
+  for(let floor of [6,12,18]){
+   box(pier,0x1b1720,0,floor,19.19,1.62,4.62,.34)
+   box(pier,glow(0xef7123,1.64),0,floor,19.4,.22,2.73,.14)
+   cone(pier,ebony,0,floor+2.64,19.32,1.08,.04,1.67,4)
+  }
+  rod(pier,ebony,[0,12,18.1],[0,28,8],1.64,6)
+ }
+ // The ribs land on the inner drum, leaving the attacking army in view.
+ for(let i=0;i<12;i++){
+  const u=.166+i*.029
+  if(u>.336&&u<.429)continue
+  const vault=set(u)
+  box(vault,ebony,0,9.91,0,18,.98,.86)
+  rod(vault,obsidian,[9.58,3.4,0],[5.87,9.79,0],.63)
+  rod(vault,obsidian,[-9.58,3.4,0],[-5.87,9.79,0],.63)
+  box(vault,obsidian,9.81,1,0,2.63,15,2.44)
+  c.lamp(vault,8.51,4.79,.09,.32,0xff8321)
+ }
+ bake(slab);arch(.033,ebony,16,false)
+ // A pair of figures against the gate set the scale of the tower.
+ for(const k of sides)ent(.128,k*19.42,1.16).rotation.y+=k*.41
+ for(let u of [.295,.419,.714]){
+  ent(u,-g.side*17.63,1.17).rotation.y+=.4
+  mill(c,u+.036)
+  debris(u+.028,-g.side*12.7,6.12,6.8,stone,u-.044)
+ }
+ garrison(c);watchTower(c)
+ const water=model(q,new T.PlaneGeometry(106,101,22,22).rotateX(-PI/2),surface(c,0x39727e,.58),0,-5,0,false)
+ const wall=site(.844,-g.side*15)
+ const crest=group(wall),pos=[],ix=[],uv=[]
+ const curve=[[-19,-8],[-15,0],[-8,1],[-4,3.18],[-1.9,4.6],[.36,4.9],[1.6,4.2],[1.8,3.51],[.9,2.85],[.51,1.24],[2,-6]]
+ for(let i=0;i<=60;i++){
+  const z=i-30,h=(.87+.24*sin(i*.71)+.22*cos(i*1.14))*ease(30,21,Math.abs(z)),dx=sin(i*.63)*1.56
+  for(const [j,[x,y]] of curve.entries()){
+   const n=pos.length/3,m=n-curve.length
+   pos.push(x+dx,y*h,z);uv.push(j*.19,i*.19)
+   if(i&&j)ix.push(m-1,m,n,m-1,n,n-1)
+  }
+  if(h>.1)for(let l=0;l<5;l++)
+   ball(crest,l%2?0xd5eff3:0x8bbac7,dx+rand(-1.33,1.43),4.68*h+rand(-.42,.32),z,.81,rand(.24,.61),rand(.59,1.23),6)
+ }
+ model(wall,geometry(pos,ix,uv),surface(c,0x194955,.36),0,0,0,false)
+ bake(crest)
+ anim.push(u=>{
+  const v=ease(.577,.842,u)
+  water.position.y=-4.3+6.67*v
+  const a=at(g,.844,-g.side*(43-27*v),-3.9+v*3.95)
+  crest.position.y=.16*sin(u*86);wall.visible=v>.14;wall.position.set(a.x,a.y,a.z)
+ })
+}
+export function middle(c){
+ const {g,id,stat,maps,root,set,site,center,arch,gate,tower,house,passage,person,party,ent,anim,horse,march,bird,lamp,rubble,standard,beacon,motes,rand}=c
+ if(id===17)defence(c)
+ if(id===18){
+  for(let i=0;i<15;i++){
+   const k=i%2?1:-1,p=set(.033+i*.068,k*(14+i%3*1.98))
+   cone(p,solid(0xb4a595,{map:maps.stone}),0,3,0,6.3,2.11,rand(11,32),7).rotation.z=k*.17
+  }
+  trail(c,.557,-10.15)
+ }
+ if(id===19){
+  const pair=[person('keeper',.265,-10.7,'idle',2.77),person('music',.252,-9.63,'idle',2.67)]
+  anim.push(v=>pair.forEach((a,i)=>{a.pose('Head',-.53*ease(.1,.236,v),-.84);a.pose('UpperArmR',-1.65*ease(.18,.268,v))}))
+  for(let j=0;j<5;j++){
+   const k=j%2?1:-1
+   ent(.332+.132*j,k*(j===0?16.9:18.6),j===0?1.37:1.06+j*.117)
+   for(let l=0;l<3;l++){const q=at(g,.36+j*.126,k*(32+l*4));oak(stat,q.x,q.y,q.z,.92,l,0xb09e64)}
+  }
+  // The first white silhouette is revealed by the trees, after the Ents.
+  const returning=person('wizard',.754,-10.3,'reveal',3.21,0,.34)
+  const glade=set(.755,-12.28)
+  box(glade,0x545039,0,-1.24,0,8.92,2.26,19)
+  for(let k of sides)for(let j=0;j<5;j++)ball(glade,0x62614a,-2+j*1.24,-.39,k*8.73,.81,.72,1.16,6)
+  const dawn=halo(returning.p,0xfff9ca,0,3,-1.1,16,.72)
+  motes(.754,-12,0,2.1,4,6,44,0xfff2cf,.38,'leaf')
+  anim.push((v,t)=>{
+   const approach=ease(.47,.602,v),f=at(g,.771-.021*approach,-10.3,-.11)
+   returning.p.position.set(f.x,f.y,f.z)
+   returning.body.rotation.y=.14+.79*ease(.59,.731,v)
+   if(v<.602)returning.sample('Walk',(approach*.021*g.len/2.72)%1,true)
+   else returning.sample('StaffRaise',ease(.602,.772,v),true,t)
+   dawn.material.opacity=.86*windowed(v,.645,.696,.067)
+  })
+  motes(.54,0,.8,28,78,13,130,0xffca56,.16,'fire')
+ }
+ if(id===20){
+  for(let k of sides){
+   const h=horse(.15,k*9.1,1.94,'rider',PI)
+   anim.push(v=>{const f=at(g,.081+v*.97,k*10);h.p.visible=v<.282;h.p.position.set(f.x,f.y,f.z);h.p.rotation.y=f.yaw+PI})
+  }
+  goldenHall(c)
+  const hall=center(8.4)
+  box(hall,0x8d5934,0,-4,0,24,24,25)
+  for(let k of sides)box(hall,0xeab94e,k*6,12.1,0,15.9,1.1,28).rotation.z=-k*.56
+  for(let i=-3;i<=3;i++){
+   cone(hall,gold,3.7*i,5,13,.61,.55,12);box(hall,0x8b3328,i*3.62,5,12.67,2.88,9,.23)
+  }
+  for(let i=0;i<5;i++)standard(.27+i*.108,-g.side*10.41,0x184c31)
+  courtOfRohan(c)
+  house(.873,17,19,8,0xa7854d,0xd9a348);horse(.901,-11,2.16,'rider')
+ }
+ if(id===21)fortress(c)
+ if(id===22)flood(c)
+ if(id===23){
+  trail(c,.511,10.22)
+  // Pale faces sit just below the reeds along the broken left bank.
+  for(let i=0;i<15;i++){
+   const mask=set(.337+i*.023,-10.4-1.82*sin(i*4),-1.43)
+   ball(mask,0x89c9b6,0,0,0,.59,.21,.85,11)
+   for(const k of sides){
+    ball(mask,0x20393b,k*.24,.171,-.17,.129,.056,.184,7)
+    rod(mask,0xb7e0c4,[k*.09,.213,-.31],[k*.38,.156,-.34],.042)
+   }
+   ball(mask,0x51736a,0,.172,.33,.163,.048,.073)
+   ball(mask,0x9ed3c4,0,.215,.04,.074,.108,.185)
+  }
+  for(let i=0;i<53;i++){
+   const p=set(rand(.12,.94),rand(10,27)*(i%2?1:-1),-1.54)
+   const a=group(p)
+   ball(a,i%2?0xb5d9b8:0x9bcea9,0,0,0,.52,.169,.88)
+   for(let k of sides)ball(a,0x3a4748,k*.21,.14,.09,.11,.054,.18)
+   if(i%3===0){halo(a,0x9affda,0,.59,0,5.84);cone(a,glow(0x87f6cb,1.4),0,.78,0,.21,0,1.49)}
+   if(i%4===0)for(let j=0;j<9;j++)cone(a,0x776b47,j*.25,0,2.4*sin(j),.118,.014,4.3)
+  }
+  bird(.656,-1);motes(.512,0,-1,44,83,5,115,0x80ffd6,.22,'fire')
+ }
+ if(id===24){
+  const wall=set(.523)
+  gate(.523,ebony,21)
+  for(let j=0;j<3;j++)motes(.455+.066*j,0,1,18,21,12,51,0xff873e,.25)
+  for(let k of sides){
+   box(wall,0x393339,k*32,7,0,39,29,9)
+   tower(wall,k*20,0,34,7.21,0x332d31,ebony,false)
+   for(let j=0;j<13;j++)cone(wall,ebony,k*(13+2*j),26,0,1,0,7,5)
+   for(let j=0;j<4;j++){
+    const brace=set(.523,11.1*k)
+    box(brace,0x47393b,0,2+5*j,1.67,2.4,1.4,3.6)
+    lamp(brace,-k*.65,3.1+5*j,3.54,.48,0xff641e)
+   }
+   ranks(c,k)
+  }
+  trail(c,.282,-10.5);passage(.773,.89,0x504747,14)
+ }
+ if(id===25)refuge(c)
+ if(id===26)dead(c)
+}
