@@ -28,71 +28,107 @@ export function guide(ctx,u,x=10.2){
 }
 function defence(c){
  const {root,g,person,march,party,set,site,arch,rand,anim,standard,modelsClone,sail}=c
- const seat=set(.241,-16)
- for(let i=0;i<5;i++)box(seat,stone,0,i*.88,0,12-i,1.2,14-i*1.73)
- box(seat,stone,0,8,0,9,6.8,2)
- for(let k of sides)cone(seat,stone,k*3.8,8.3,0,1.36,1.48,13)
- for(let i=0;i<41;i++){
-  const a=rand(0,TAU),r=rand(4,7.6)
-  ball(seat,i%3?0x676951:0x827b69,r*cos(a),rand(-.31,.74),r*sin(a),rand(.4,1.6),rand(.48,1.31),rand(.68,1.37),6)
+ const centre=g.clearing,p=group(root,centre.x,centre.y+.14,centre.z)
+ p.rotation.y=g.angle
+ const bank=group(p),seat=group(bank,-9.3,0,-1)
+ cone(bank,0x7a8145,0,-1.71,0,16.33,14.4,3.36,44)
+ for(let j=0;j<4;j++)box(seat,stone,0,.31+j*.61,0,7.5-j,.65,11-j*1.4)
+ for(let k of sides){
+  cone(seat,stone,-1,5.3,3.1*k,1.22,1.06,7,8)
+  for(const y of [2.71,8.22,8.86])box(seat,marble,-1,y,3.1*k,2.71,.42,2.7)
+  box(seat,stone,-1,9.5,k*2.32,2.7,1.04,4.06)
  }
- ring(seat,gold,0,9.42,1.07,1.57,.12)
- for(let j=0;j<9;j++)cone(seat,0x4b673a,j-4,10.97,1.08,.026,.26,rand(.7,2.67))
- const shield=person('captain',.58,-10,'raise',3.56)
- // Keep the defence on a level turf bank as the ground drops to the water.
- for(let j=0;j<9;j++)ball(set(.561+.014*j,-11.68),0x788149,0,-1.29,0,4.23,1.29,4.8,10)
- const pair=party(.628,-1,2,'crouch',2.6,0)
- for(const u of [.393,.496,.66,.692]){
-  const bank=set(u,-rand(20,24),-2.31)
-  oak(bank,0,0,0,rand(.91,1.28),Math.floor(rand(0,3)))
+ for(let i=0;i<60;i++){
+  const a=rand(0,TAU),r=rand(12.55,14)
+  ball(bank,i%3?0x646b37:0x827b69,r*cos(a),-.12,r*sin(a),rand(.3,.83),rand(.25,.78),rand(.55,1.29),6)
  }
- c.motes(.572,-11,.25,6,22,12,149,0xf7d986,.29,'snow')
- march(.564,1,12)
- // The arrow tips track the shield joint even as the defender kneels.
- // The high arc stays above the open lanes, then the last shot drops
- // beyond the shield. All projectiles are narrative, outside kart physics.
- const volleys=[.401,.442,.479,.516].map((end,i)=>{
-  const arrow=group(root),hit=i===3,from=at(g,.569,13,3.32)
+ bake(bank)
+ const shield=person('captain',.5,0,'idle',4.54,0,.34,group(p,3,0,0))
+ const pair=['keeper','music'].map((name,i)=>person(name,.5,0,'crouch',3.21,0,.67,group(p,-2.2+2.96*i,0,-3.89-i*.26)))
+ const ally=person('aragorn',.51,0,'run',3.8,0,.26,group(p,1,0,-11))
+ // The attackers step in alternately. Their blades and the shield share
+ // a beat so that the two sides never need to cross a racing lane.
+ const guard=[-1,1,0].map((k,i)=>{
+  const a=group(p),chest=group(a,0,2.57,0),hand=group(chest,-.95,1.49,0)
+  for(const j of sides){
+   rod(a,0x403435,[j*.39,2.71,0],[j*.67,1.24,j*.44],.406)
+   rod(a,ebony,[j*.67,1.24,j*.44],[j*.69,.27,j*.38],.32)
+   ball(a,ebony,j*.69,.25,j*.38+.19,.38,.32,.54)
+   ball(chest,0x525159,j*.88,1.55,0,.64,.48,.64)
+   for(let h=1;h<4;h++)cone(chest,0x635f5c,j*(.42+.22*h),2,.22,.103,.003,.73-.086*h,4)
+   ball(chest,0xfe9416,j*.19,2.26,.478,.092,.042,.07)
+  }
+  cone(chest,0x373438,0,.79,0,.663,1.117,1.86,7)
+  cone(chest,0x312626,0,-.11,0,.98,.664,.876,8)
+  ball(chest,0x583e31,0,2.22,0,.52,.62,.543,7)
+  cone(chest,0x37343a,0,2.69,0,.674,.423,.598,8)
+  box(chest,linen,0,2.49,.607,.109,.81,.12)
+  rod(chest,0x514136,[.97,1.61,0],[1.38,.42,.53],.269)
+  rod(hand,0x403335,[0,0,0],[-.27,-1.12,.19],.281)
+  rod(hand,0x564d42,[-.27,-1.12,.19],[0,-1.46,1.08],.226)
+  if(k){
+   rod(hand,bark,[0,-1.61,.82],[0,-1.61,2.18],.111)
+   box(hand,0x87847e,0,-1.61,2.79,.17,.438,2.67)
+   box(hand,0xc2bdb0,0,-1.81,3.94,.18,.622,.33)
+  }else{
+   for(const j of sides){
+    rod(hand,bark,[0,-1.43,1.18],[0,-1.43+j*1.91,.624],.087)
+    rod(hand,linen,[0,-1.43+j*1.91,.624],[0,-1.43,-.568],.016)
+   }
+  }
+  merge(hand)
+  anim.push((v,t)=>{
+   const parry=sin((v-.355)*144+i*PI),retire=ease(.477,.53,v)
+   a.position.set(k?1.16+k*2.71:-.02,0,k?5.49-parry+retire*2.64:10.55)
+   a.rotation.y=PI+(k?.44*k-.23:-.28)
+   chest.rotation.x=k?parry*.21:.18
+   hand.rotation.x=k?-.88+.71*parry:-1.11+.073*sin(t*3)
+  })
+  return hand
+ })
+ const volleys=[.402,.445,.482,.519].map((end,i)=>{
+  const arrow=group(p),hit=i===3
   rod(arrow,0x59351b,[0,0,0],[2.54,0,0],.055)
   cone(arrow,pale,.09,0,0,.128,0,.36).rotation.z=PI/2
   for(const k of sides)box(arrow,0xded0ac,2.35,k*.084,0,.43,.118,.048).rotation.z=k*.24
   bake(arrow)
-  const bone=shield.joint(hit?'Torso':'HandL')
-  const local=hit?V(.12,.134,.119):V((i-1)*.116,i===1?.084:-.067,.18)
-  return {arrow,bone,local,end,from}
+  const bone=hit?shield.joint('Torso'):shield.shield||shield.joint('HandL')
+  const local=hit?V(-.049,.175,.089):V((i-1)*.116,i===1?.114:-.094,.048)
+  return {arrow,bone,local,end}
  })
- const spark=halo(shield.joint('HandL'),0xffd68a,0,0,.19,1.08,0)
+ const spark=halo(shield.joint('HandL'),0xffd68a,0,0,.19,.51,0)
+ const plusX=V(1,0,0),tip=V(),ray=V(),from=V()
  anim.push((v,t)=>{
-  const collapse=ease(.51,.557,v)
-  shield.act=v>.51?'kneel':v>.416?'idle':'raise'
-  shield.pose('Torso',.1+.82*collapse,-.08,.32*collapse)
-  shield.pose('Head',.12+.63*collapse)
-  shield.pose('UpperArmR',-1.6+1.43*collapse)
-  spark.material.opacity=.88*(windowed(v,.401,.403,.006)+windowed(v,.442,.444,.006)+windowed(v,.479,.481,.006))
- })
- const ally=person('aragorn',.664,-9.6,'run',3.61)
- anim.push(v=>{
-  const r=ease(.417,.585,v),f=at(g,.664-.067*r,-10.4,.05)
-  ally.p.position.set(f.x,f.y,f.z)
-  ally.act=r<1?'run':'kneel'
-  shield.pose('UpperArmL',-1.31+.87*ease(.492,.54,v))
-  if(v>.2&&v<.92){
-   plantFeet(shield,-.19);plantFeet(ally,-.09)
-   for(const friend of pair)plantFeet(friend,-.16)
-  }
- })
- const plusX=V(1,0,0),tip=V(),ray=V()
- anim.push(v=>{
-  for(const {arrow,bone,local,end,from} of volleys){
-   const t=clamp((v-end+.036)/.036)
-   arrow.visible=t>0&&v<.68
+  p.visible=v>.17&&v<.791
+  if(!p.visible)return
+  const fall=ease(.518,.573,v),step=ease(.513,.592,v),swing=cos((v-.355)*144)*(1-fall)
+  ally.p.position.set(1+step,0,-11+8.83*step)
+  ally.act=step<1?'run':'kneel'
+  shield.body.rotation.y=.73-.18*swing
+  shield.pose('Torso',.078+.82*fall,.32*swing,.12*fall)
+  shield.pose('Head',-.079+.67*fall,-.19)
+  shield.pose('UpperArmR',-1.31-.61*swing+1.26*fall,.42*swing,-.25)
+  shield.pose('ForearmR',-.37-.33*swing)
+  shield.pose('UpperArmL',-.87+.51*fall,-.44,.29)
+  shield.pose('ForearmL',-.089+.31*fall)
+  shield.pose('ThighR',-1.26*fall);shield.pose('ShinR',1.71*fall)
+  shield.pose('ThighL',.31*fall);shield.pose('ShinL',1.23*fall)
+  if(shield.shield)shield.shield.rotation.set(1.01-.64*fall,-.12,.09)
+  if(shield.sword)shield.sword.rotation.set(1.9+.68*swing,-.3,-.35)
+  plantFeet(shield);plantFeet(ally)
+  for(const friend of pair)plantFeet(friend)
+  spark.material.opacity=0
+  p.worldToLocal(guard[2].localToWorld(from.set(0,-1.43,1.18)))
+  for(const {arrow,bone,local,end} of volleys){
+   const f=clamp((v-end+.028)/.028)
+   arrow.visible=f>0
    if(!arrow.visible)continue
-   bone.localToWorld(tip.copy(local))
-   arrow.position.set(from.x,from.y,from.z).lerp(tip,t)
-   arrow.position.y+=5.12*sin(t*PI)
-   ray.set(from.x,from.y,from.z).sub(tip)
-   ray.y-=5.12*PI*cos(PI*t)
+   p.worldToLocal(bone.localToWorld(tip.copy(local)))
+   arrow.position.copy(from).lerp(tip,f)
+   arrow.position.y+=1.11*sin(f*PI)
+   ray.copy(from).sub(tip);ray.y-=1.11*PI*cos(PI*f)
    arrow.quaternion.setFromUnitVectors(plusX,ray.normalize())
+   if(end<.51)spark.material.opacity+=.82*windowed(v,end,end+.002,.005)
   }
  })
  march(.748,1,7)

@@ -1,6 +1,7 @@
 // All distances use the race station, including on stacked roads.
 // side is the exposed verge (+1 right), 0 is a two-sided aperture.
 import {stages,rocks,clamp,ease,mix,frame} from './route.js'
+import {formations,breakLine,localStone,stoneLine} from './encounters.js'
 import {door,limit} from './opening.js'
 function section(id,key,label,side,from,to,edge,hold,back=0){
  const g=stages[id-1]
@@ -12,7 +13,10 @@ export const hazards=[
  section(2,'rider','Rider on left',-1,.185,.258,4.32,1.1),
  section(3,'root','Willow roots',1,.523,.566,4.12,1.25),
  section(11,'snow','Snowdrift',-1,.609,.658,4.08,.9),
- section(12,'reach','Tentacle',1,.419,.465,3.92,1.05),
+ section(12,'reach','Tentacle',1,.171,.195,-.34,1.02),
+ section(12,'hook','Tentacle',-1,.332,.358,-.34,1.02),
+ section(12,'lash','Tentacle',1,.49,.519,-.34,1.02),
+ section(13,'club','Troll hammer',-1,.63,.651,.32,1.18),
  ...rocks.map(([u,x,r],i)=>{
    const g=stages[15],z=g.start+u*g.len,R=r+1.35
    return {...section(16,'rock'+i,'Boulder',Math.sign(x),u,u,Math.abs(x)-R,.89),
@@ -20,11 +24,11 @@ export const hazards=[
  }),
  section(23,'bog','Broken causeway',-1,.34,.651,5.54,2.1,7),
  section(27,'rubble','Fallen masonry',1,.673,.721,4.13,.81),
- ...[[.214,-1],[.328,1],[.425,-1]].map(([u,k],i)=>({
-   ...section(28,'horse'+i,'Mounted guard',k,u-.006,u+.006,6.18,.7),outer:10.84
- })),
+ ...formations,
  section(31,'web','Web',1,.527,.567,4.05,2.23,10),
- section(33,'rim','Crater edge',-1,.606,.654,5.62,4.43,9)
+ section(33,'rim','Crater edge',-1,.594,.774,5.57,4.43,9),
+ section(27,'river','Broken parapet',-1,.282,.374,5.19,1.88,8),
+ section(38,'harbour','Harbour edge',1,.274,.43,5.22,1.9,8)
 ]
 const byStage=Array.from({length:40},(_,i)=>hazards.filter(h=>h.id===i))
 export const stageHazards=id=>byStage[id]
@@ -32,13 +36,17 @@ export const threshold=(h,mode,speed)=>h.edge+(h.R?0:[.15,0,-.1,-.18][mode])-(h.
 export function upcoming(c,id,range){
  for(const h of byStage[id]){
   if(c.s>h.to+2||c.s<h.from-range)continue
-  if(h===c.cleared&&c.s>h.to)continue
+  if(h===c.cleared)continue
   return h
  }
 }
 export function guidance(c,id,mode,target,traffic){
  // Each rival only samples local cues. Sight distance contracts in traffic,
  // in tunnels and on blind bends. Hold a chosen line through the obstacle.
+ const rock=localStone(c,id)
+ if(rock?.show&&c.s<rock.s+2.6&&c.s>rock.s-83){
+  return mix(target,stoneLine(c,rock),ease(83,43,rock.s-c.s))
+ }
  if(!byStage[id].length)return target
  const skill=c.skill??1,obscured=(id===31||id===12?5:0)+(traffic?8:0)
  // Read the same approach paint, with finite reaction time. A kart
@@ -46,24 +54,38 @@ export function guidance(c,id,mode,target,traffic){
  const bend=Math.min(1,Math.abs(frame(c.s).k)*25)
  const reaction=c.id?(.12+.27*(1-skill)+.14*bend+.09*traffic):0
  const range=clamp(7+c.speed*(.18+skill*1.42-reaction)-obscured,4.2,64)
- const h=upcoming(c,id,range)
+ const dodge=id===12||id===28||id===13
+ const sight=id===16?Math.min(57,range):dodge?Math.max(range,33+15*skill-7*traffic):range
+ const h=upcoming(c,id,sight)
  if(!h||h.outer&&c.x*h.side>h.outer+.3)return target
- const d=h.from-c.s,turn=ease(range,range*.31,d)
+ const d=h.from-c.s,turn=ease(sight,sight*.31,d)
+ if(h.horse){
+  const opening=breakLine(c,h)
+  return mix(target,opening,ease(sight,sight*.61,d))
+ }
+ if(dodge)return mix(target,-h.side*3.22,ease(sight,sight*.58,d))
  const margin=1.05+(1-skill)*(.9+.55*traffic+.52*bend)
- const clearance=h.R?3.55:h.side===0?0:margin
+ const clearance=h.R?3.43:h.side===0?0:margin
  const line=h.side===0?0:h.R?-h.side*clearance:h.side*clamp(h.side*target,-3.65,clearance+(1-skill)*1.4)
  return mix(target,line,turn)
 }
 export function exposed(c,h,mode){
+ if(h.horse)return Math.abs(c.x-h.x)<threshold(h,mode,c.speed)
  if(h.outer&&c.x*h.side>h.outer)return false
  if(h.R)return (c.x-h.x)**2+(c.s-h.z)**2<h.R*h.R
  return (h.side?h.side*c.x:Math.abs(c.x))>=threshold(h,mode,c.speed)
 }
 export function detect(c,id,mode){
  if(c.grace>0||c.air>0||c.speed<0||c.incident)return
+ const rock=localStone(c,id)
+ if(rock?.live&&rock.h!==c.cleared&&Math.hypot(c.x-rock.x,c.s-rock.s)<2.44)
+  return capture(c,rock.h,mode,Math.sign(rock.x-c.x)||1)
  for(const h of byStage[id]){
   if(c.s<h.from||c.s>h.to||c.cleared===h||!exposed(c,h,mode))continue
-  const sign=h.side||Math.sign(c.x)
+  return capture(c,h,mode,h.horse?Math.sign(h.x-c.x)||1:h.side||Math.sign(c.x))
+ }
+}
+export function capture(c,h,mode,sign){
   const duration=h.hold*[.97,1,1.045,1.08][mode]
   c.incident={h,sign,duration,time:0,at:c.s,x:c.x,speed:c.speed,effort:0}
   c.cleared=h;c.events++;c.lastEvent=h.key
@@ -72,7 +94,6 @@ export function detect(c,id,mode){
   // Ghost the captured kart so another driver cannot repeatedly ram it.
   c.grace=duration+.65
   return h
- }
 }
 function safeLane(c,s,cars){
  const width=limit(s)-.25
@@ -101,13 +122,13 @@ export function recoverIncident(c,input,mode,cars,dt,start){
   c.x=mix(e.x,-sign*2.75,v)
   if(v<1||part<1)return
  }else if(!h.back){
-  const shove=h.key==='door'?0:sign*Math.min(1.7,Math.abs(e.x)*.3)
+  const shove=h.horse||h.rolling?e.x-sign*2.8:h.label==='Tentacle'||h.key==='club'?-sign*2.5:h.key==='door'?0:sign*Math.min(1.7,Math.abs(e.x)*.3)
   c.x=clamp(mix(e.x,shove,ease(.04,.88,part)),-limit(c.s),limit(c.s))
   if(part<1)return
  }else{
   if(part<1)return
   c.s=Math.max(stages[h.id-1].start,start,e.at-h.back)
-  c.x=safeLane(c,c.s,cars)
+  c.x=h.key==='ferry'?c.retryDock:safeLane(c,c.s,cars)
   c.resets++
  }
  c.speed=Math.min(e.speed*.72,h.key==='door'?8.8:15)

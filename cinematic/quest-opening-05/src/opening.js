@@ -6,7 +6,7 @@ export const hall=s=>ease(door-32,door-4,s)*ease(back+20,back+2,s)
 export const inside=s=>windowed(s,door-3,back+6,14)
 export const mud=s=>windowed(s,pondIn+4,pondOut-5,12)
 export const party=s=>windowed(s,oakIn-4,oakOut+56,14)
-export const deckHalfLength=7.15,deckHalfWidth=5.58
+export const deckHalfLength=7.15,deckHalfWidth=2.04
 export const inn=stages[5].start+tavern.entry-tavern.start
 export const table=stages[5].start+tavern.table-tavern.start
 export const rearGate=stages[5].start+tavern.exit-tavern.start
@@ -16,9 +16,9 @@ export const dining=s=>Math.abs(s-table)<clearanceZ
 export function limit(s){
  const g=stages[1]
  if(s<back+30)return mix(6.04,.49,hall(s))-1.57*mud(s)
- if(s>=g.start&&s<g.end)return 6.04-2.54*windowed((s-g.start)/g.len,.363,.725,.082)
+ if(s>=g.start&&s<g.end)return 6.04+2.14*windowed((s-g.start)/g.len,.313,.766,.08)
  const field=stages[27]
- if(s>=field.start&&s<field.end)return 6.04+7.1*windowed((s-field.start)/field.len,.147,.449,.103)
+ if(s>=field.start&&s<field.end)return 6.04+15.9*windowed((s-field.start)/field.len,.153,.45,.124)
  if(s>=stages[15].start&&s<stages[15].end){
   const u=(s-stages[15].start)/stages[15].len
   if(u>=.255&&u<.736)return 5.62
@@ -64,6 +64,12 @@ export function singleFile(order){
  for(let i=1;i<order.length;i++){
   const lead=order[i-1],car=order[i]
   if(lead.incident||car.incident||lead.done!==null||car.done!==null||lead.s<door-29||car.s>back+11||lead.s-car.s>gap)continue
+  // A tight side-by-side arrival costs both cars momentum once.
+  // A short clutch delay breaks the tie without pinning the second driver.
+  if(!car.squeeze&&!lead.squeeze&&lead.s>door-24&&lead.s<door-13&&Math.abs(lead.s-car.s)<1.1&&Math.abs(lead.x-car.x)>1.75){
+   for(const k of [car,lead]){k.squeeze=true;k.jolt=.245;k.speed*=.34;k.clutch=.29}
+   car.clutch=.48
+  }
   const span=gap*windowed(lead.s,door-12,back+11,17)
   if(car.s>lead.s-span){
    car.s=lead.s-span

@@ -4,6 +4,7 @@ import {frame,raft,clamp} from './route.js'
 import {limit,dining,clearanceX,tableSide,hall} from './opening.js'
 export function overlap(a,b){
  const dz=Math.abs(a.s-b.s)
+ if(a.deck!=null||b.deck!=null)return
  if(dz>5.4||a.grace>0||b.grace>0||a.done!==null||b.done!==null)return
  const A=frame(a.s,a.x,a.air),B=frame(b.s,b.x,b.air)
  if(Math.abs(A.y-B.y)>2.4)return

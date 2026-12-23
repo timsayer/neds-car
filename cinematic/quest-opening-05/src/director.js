@@ -45,11 +45,11 @@ export function direct(f){
 const focus={
  // event station, offset, lift, begin, hold until, feather, lens
  11:[.637,11.2,4.5,.426,.577,.055,59],
- 12:[.559,0,7.8,.272,.457,.058,51],
+ 12:[.559,0,7.8,.517,.551,.019,61],
  13:[.527,18.1,2.35,.399,.511,.056,54],
  15:[.612,-12.1,3.1,.437,.59,.058,43],
  19:[.75,-10.3,3.37,.625,.728,.051,51],
- 20:[.539,11.7,3.83,.39,.53,.05,50],
+ 20:[.546,11.7,3.41,.455,.541,.027,40],
  21:[.46,19.2,2.1,.302,.435,.05,66],
  22:[.295,-17.63,5.75,.169,.263,.042,66],
  26:[.615,-11.71,3.86,.432,.583,.059,48],
@@ -62,7 +62,7 @@ const focus={
  38:[.69,28,7.82,.491,.662,.067,57],
  29:[.905,12.1,4.15,.842,.899,.022,44],
  27:[.54,-9.62,2.81,.384,.516,.061,53],
- 17:[.585,-10.8,2.75,.371,.573,.053,44],
+ 17:[.50,-18.5,3.45,.352,.598,.054,48],
  32:[.28,-14.8,6.92,.101,.258,.042,48],
  7:[.491,15.52,2.69,.337,.482,.058,44],
  8:[.456,-16.8,5.31,.269,.419,.076,65],
@@ -70,10 +70,19 @@ const focus={
  18:[.557,-9.3,3.15,.416,.547,.052,38],
  23:[.571,10.41,2.06,.362,.559,.071,48],
  24:[.304,-11.5,2.22,.177,.273,.05,53],
- 25:[.526,-12.31,2.3,.408,.509,.049,51]
+ 25:[.526,-12.31,3.06,.431,.53,.032,41]
 }
 export function compose(cam,target,f,x,side,forward){
  const id=f.seg.id
+ if(id===17&&f.u<.68){
+  const w=windowed(f.u,.362,.6,.054),centre=f.seg.clearing
+  const origin=side.clone().multiplyScalar(x).add({x:f.x,y:f.y,z:f.z})
+  const aim=origin.clone().set(centre.x,centre.y+3.05,centre.z).addScaledVector(forward,2.5)
+  const dir=aim.clone().sub(origin);dir.y=0;dir.normalize()
+  const back=origin.clone().addScaledVector(dir,-9.9);back.y+=5.16
+  target.lerp(aim,w);cam.position.lerp(back,w);cam.fov=mix(cam.fov,41.5,w)
+  return
+ }
  if(id===33&&f.u<.789){
   const v=f.u,w=windowed(v,.643,.738,.044)
   if(!w)return
@@ -93,6 +102,7 @@ export function compose(cam,target,f,x,side,forward){
   cam.fov=mix(cam.fov,50+3*fall,w)
   return
  }
+ if(id===22&&f.u>.193&&f.u<.439)return
  if(id===22&&f.u<.17){
   // Establish the tower from above the first crossing, then descend
   // before the player has to commit to the tight turn.
@@ -113,6 +123,19 @@ export function compose(cam,target,f,x,side,forward){
  if(id===14){
   // Aim into the same span from the rising balcony, high overlook and
   // falling gallery. Return the sightline to the road inside each tunnel.
+  if(typeof __SCENE_LAB__!=='undefined'&&__SCENE_LAB__){
+   const u=f.u,c=f.seg.centre
+   const w=windowed(u,.118,.216,.036)+windowed(u,.388,.477,.039)+windowed(u,.648,.778,.033)
+   const origin=side.clone().multiplyScalar(x).add({x:f.x,y:f.y,z:f.z})
+   const late=ease(.575,.65,u),fall=ease(.764,.796,u)
+   const aim=origin.clone().set(c.x-7-12*ease(.23,.448,u)-16*ease(.61,.71,u),c.y+18.7-.3*late-15*fall,c.z-10)
+   const dir=aim.clone().sub(origin);dir.y=0;dir.normalize()
+   const back=origin.clone().addScaledVector(dir,-15.5)
+   back.y+=4.24-.68*late
+   cam.position.lerp(back,w);target.lerp(aim,w)
+   cam.fov=mix(cam.fov,42+17*late,w)
+   return
+  }
   const u=f.u,w=bridgeView(u)
   if(!w)return
   const origin=side.clone().multiplyScalar(x).add({x:f.x,y:f.y,z:f.z})
@@ -131,7 +154,7 @@ export function compose(cam,target,f,x,side,forward){
  const key=id===31&&f.u<.27?[.26,2.8,4,.139,.222,.036,63]:id===33&&f.u>.788?[.979,39,28,.846,.89,.047,77]:id===31&&f.u>.65?[.811,-3.86,3.97,.694,.765,.038,52]:id===32&&f.u>.56?[.954,43,61,.648,.748,.081,75]:id===21&&f.u>.8?[.951,19.8,5.34,.847,.93,.029,57]:id===28&&f.u>.636&&f.u<.752?[.73,21,7.12,.653,.723,.016,59]:id===28&&f.u>.744?[.872,11.6,3.12,.784,.865,.03,39]:id===21&&f.u>.49?[.641,-11.3,3.4,.51,.604,.046,57]:
   id===22&&f.u>.53?[.705,14.8,7,.61,.689,.052,66]:
   id===22&&f.u>.316?[.419,-17.63,5.75,.353,.393,.041,66]:
-  id===19&&f.u<.5?[.332,-16.9,7.37,.151,.311,.052,58]:id===25&&f.u>.6?[.745,11.7,2.1,.642,.72,.041,53]:id===13&&f.u>.556?[.627,-17.2,5.1,.573,.621,.017,57]:id===17&&f.u>.658?[.881,-15,1.73,.749,.873,.071,53]:focus[id]
+  id===19&&f.u<.5?[.332,-16.9,7.37,.151,.311,.052,58]:id===25&&f.u>.6?[.745,11.7,2.1,.642,.72,.041,53]:id===13&&f.u>.556?[.64,-7.4,4.8,.56,.619,.018,63]:id===17&&f.u>.658?[.881,-15,1.73,.749,.873,.071,53]:focus[id]
  if(!key)return
  const [station,offset,h,a,b,feather,fov]=key,w=windowed(f.u,a,b,feather)
  if(!w)return

@@ -23,7 +23,7 @@ function samples(mesh){
 }
 export function plantFeet(person,hop=0){
  const {body,p}=person
- const mesh=body.children.find(o=>o.isSkinnedMesh)
+ const mesh=body.children.find(o=>o.isSkinnedMesh&&samples(o).length)
  if(!mesh||body.userData.gandalfMotion?.startsWith('Run'))return
  const feet=samples(mesh)
  if(!feet.length)return

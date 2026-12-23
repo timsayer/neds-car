@@ -94,7 +94,7 @@ export function landscape(ctx){
   for(let j=0;j<2;j++){
    let s=j?s1:s0
    for(let i=0;i<N;i++){
-    const x=lefts[i]*(id===1?(1-.62*hall(s)-1.57/7.6*mud(s)):id===2||id===28?(limit(s)+1.56)/7.6:1),h=coords(x,s),f=frame(s,x,h)
+    const x=lefts[i]*(id===1?(1-.62*hall(s)-1.57/7.6*mud(s)):id===2&&mat!=='ground'?(limit(s)+1.56)/7.6:1),h=coords(x,s),f=frame(s,x,h)
     pos.push(f.x,f.y,f.z);uv.push(x/uvScale,s/uvScale)
     const c=shade(x,s)
     if(id===34){
@@ -113,6 +113,17 @@ export function landscape(ctx){
   const floating=raft(id,u),hole=kind==='jump'&&abs(s+1-g.b)<9
   // Road, shoulder and retaining face share the same vertices at the edge.
   // Only carry the vault over a lower lane, leaving the jump aperture open.
+  if(id===28&&u>.054&&u<.569){
+   // A continuous meadow replaces both shoulders and the painted ribbon.
+   // Final metres taper back to a dusty track between two visible standards.
+   const widths=Array.from({length:49},(_,i)=>(i-24)*3.4)
+   stripe(s,t,widths,(x,a)=>-.04-.58*ease(63,81,abs(x))+.022*sin(.46*x+.36*a),'ground',()=>1,8)
+   if(u<.12||u>.505){
+    const w=7.6*(1-windowed(u,.12,.505,.065))
+    stripe(s,t,[-w,-.62*w,0,.62*w,w],()=>.01,'track',()=>.95,6.5)
+   }
+   continue
+  }
   if(id===33||id===22){
    if(hole)continue
    const lava=id===33,m= lava?'basalt':'stone'
@@ -168,11 +179,11 @@ export function landscape(ctx){
    }
   }
   for(const k of [-1,1]){
-   const a=frame(s,k*(id===2||id===28?limit(s)+1.42:7.46)),b=frame(t,k*(id===2||id===28?limit(t)+1.42:7.46)),d=Math.hypot(b.x-a.x,b.z-a.z)
+   const a=frame(s,k*(id===2?limit(s)+1.42:7.46)),b=frame(t,k*(id===2||id===28?limit(t)+1.42:7.46)),d=Math.hypot(b.x-a.x,b.z-a.z)
    const h=(a.y+b.y)*.5,yaw=Math.atan2(a.x-b.x,a.z-b.z),x=(a.x+b.x)*.5,z=(a.z+b.z)*.5,pitch=Math.atan2(b.y-a.y,d)
    if(!hole&&!floating){
     if(id!==1&&!(id===20&&u>.339&&u<.59)&&!(id===4&&u>.567&&u<.628||id===9&&u>.515&&u<.756))edge.push([x,h+.03,z,.39,.17,d+.05,mat==='wood'?0x79583b:bridge?0x92847a:0xb99e78,yaw,pitch])
-    const breach=id===23&&k<0&&u>.327&&u<.665
+    const breach=id===23&&k<0&&u>.327&&u<.665||id===27&&k<0&&u>.271&&u<.385||id===38&&k>0&&u>.255&&u<.45
     if(!breach&&!(id===20&&u>.339&&u<.59)&&(raised||walkway||trench(s,g)||id===11||id===30||id===33||id===10&&u<.29)){
      rim.push([x,h+.81,z,.32,.25,d+.1,timber.includes(id)?0x865b38:0x90867a,yaw,pitch])
      if((s-start)%4===0)stakes.push([a.x,a.y+.44,a.z,.41,1.28,.41,0x6b6056,yaw])
@@ -220,7 +231,7 @@ export function landscape(ctx){
   if(x>9.3&&clearance(p.x,p.z)<7.9)continue
   if(id===3&&k>0&&u>.454&&u<.607||id===6&&u>.056||id===4&&k===1&&u>.15&&u<.61)continue
   const h=p.y-.21-(id===28?0:Math.max(0,x-9)*.19)
-  if(id===28&&i%3!==0)continue
+  if(id===28&&u>.048&&u<.568)continue
   if(i%5===0||!leafy){
    if(id===28||id===18&&k<0&&u>.419&&u<.76)continue
    const size=rand(.13,leafy?.69:1.36)
@@ -237,6 +248,7 @@ export function landscape(ctx){
  if(leafy&&id!==28&&id!==6&&id!==3&&id!==4){
   for(let j=0;j<len*(forest?.84:.304);j++){
    let s=rand(start,g.end),u=(s-start)/len,k=j%2?1:-1,x=rand(forest?16:17,forest?44:51)
+   if(id===17&&u>.2&&u<.76)continue
    if(id===35&&u>.203&&u<.789||id===28&&u<.855&&x<45)continue
    if(id===19&&k<0&&((u>.092&&u<.42)||(u>.59&&u<.79))&&x<30)continue
    if(id===10&&u<.36||id===2&&u>.28&&u<.792||id===8&&x<24||id===38&&k>0||id===6&&x<31||id===9&&u>.26&&u<.76||water(id,u)&&x<26||id===4&&u>.51&&u<.88||id===1&&u>.59&&x<26||id===28&&x<32)continue

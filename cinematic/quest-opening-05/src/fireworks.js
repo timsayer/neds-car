@@ -1,3 +1,4 @@
+import {cinders} from './cinders.js'
 import {flight} from './flight.js'
 // Original fantasy pyrotechnics: visual-only, time-based GPU point and ribbon effects.
 import * as T from 'three';
@@ -7,6 +8,7 @@ const PALETTES=[[0xffbc55,0xffe8af,0xff9250],[0x7ec8ff,0xe0f9ff,0x54b9f2],[0xff7
 export class FireworkShow {
  constructor(scene,course,party,program={}) {
   this.program=program;
+  if(__SCENE_LAB__)this.plumes=cinders(scene)
   this.scene=scene;this.course=course;this.party=party;this.time=0;this.lastProgress=-1;this.recent=-1;this.firstLit=false;this.lastLit=false;this.nextLaunch=0;this.particles=[];this.shells=[];this.dragon=null;this.dragonDone=false;this.flashes=[];
   const max=12000;this.max=max;
   this.pos=new Float32Array(max*3);this.rgb=new Float32Array(max*3);this.size=new Float32Array(max);
@@ -22,7 +24,7 @@ export class FireworkShow {
   this.soft=new T.CanvasTexture(c);
   for(let i=0;i<16;i++){let m=new T.SpriteMaterial({map:this.soft,color:0xbd8b65,transparent:true,opacity:0,depthWrite:false,blending:T.NormalBlending});const s=new T.Sprite(m);s.visible=false;scene.add(s);this.flashes.push({s,life:-1,p:V(),age:0})}
  }
- reset(){this.time=0;this.lastProgress=-1;this.recent=-1;this.firstLit=false;this.lastLit=false;this.nextLaunch=0;this.particles.length=0;this.shells.length=0;this.dragon=null;this.dragonDone=false;this.flashes.forEach(f=>{f.life=-1;f.s.visible=false})}
+ reset(){if(__SCENE_LAB__)this.plumes(this,null);this.time=0;this.lastProgress=-1;this.recent=-1;this.firstLit=false;this.lastLit=false;this.nextLaunch=0;this.particles.length=0;this.shells.length=0;this.dragon=null;this.dragonDone=false;this.flashes.forEach(f=>{f.life=-1;f.s.visible=false})}
  spark(p,velocity,c,life=2.4,size=.17,drag=.35,trail=.13,gravity=2.3,twinkle=false){if(this.particles.length>=this.max-100)return;this.particles.push({p:p.clone(),v:velocity.clone(),birth:this.time,life,c:c.clone(),size,drag,trail,gravity,twinkle,phase:rnd(0,TAU)})}
  smoke(p,size=2,life=2.5,c=0x8d8177){let f=this.flashes.find(f=>f.life<0)||this.flashes[0];f.p.copy(p);f.life=life;f.age=0;f.size=size;f.s.material.color.setHex(c);f.s.visible=true;f.s.position.copy(p)}
  launch(pos,goal,style=0,delay=0){this.shells.push({start:pos.clone(),end:goal.clone(),born:this.time+delay,duration:rnd(.75,1.22),style,last:pos.clone(),emit:0});}
@@ -138,6 +140,7 @@ export class FireworkShow {
     put(shape.rocket,col(0xfffbc9).multiplyScalar(4.1),1.22);
     put(shape.rocket,col(0xff4811).multiplyScalar(2),2.7);
     this.light.position.copy(shape.rocket);this.light.intensity=89;
+   }else if(__SCENE_LAB__&&shape){this.plumes(this,shape,put)
    }else if(shape){
     // A core of hot coals, each embedded in the same frame as the neck.
     for(let i=0;i<244;i++){
@@ -164,7 +167,7 @@ export class FireworkShow {
      }
     }
     this.light.color.setHex(0xff470d);this.light.position.copy(shape.base);this.light.intensity=Math.max(this.light.intensity,64*end);
-   }else if(!this.dragon.ended){this.light.color.setHex(0xffb46a);const p=this.dragon.previous||this.party;
+   }else if(!this.dragon.ended){if(__SCENE_LAB__)this.plumes(this,null);this.light.color.setHex(0xffb46a);const p=this.dragon.previous||this.party;
     this.shellBurst(p,0);this.shellBurst(p,2);
     for(let n=0;n<11;n++){
      const bank=TAU*n/11;

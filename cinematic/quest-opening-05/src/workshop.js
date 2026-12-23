@@ -4,7 +4,7 @@ import {group,rod,ball,cone,box,merge,ring,glow,halo} from './kit.js'
 import {lock,form} from './sculpt.js'
 import {ease,at,windowed,PI} from './route.js'
 const {sin,cos,abs}=Math
-const parts={strider:[6,7,10,11,17,26,32,35],scout:[18,23,24,25,30,31,33],elderwood:[19,22],darklord:[32],river:[30],court:[35]}
+const parts={strider:[6,7,10,11,17,25,26,27,29,32,35],scout:[18,23,24,25,30,31,33],elderwood:[19,22],darklord:[32],river:[30],court:[35]}
 // Stream each sculpture once, before its first appearance. No extra fetch on
 // the opening grid. The old figures cover an unavailable optional file.
 export function workshops(loader,models){

@@ -80,6 +80,19 @@ for(const [id,slug,title,seconds] of cards){
    if(kind==='jump')y+=1.15*windowed(d,b-10,b+10,17)
    return place(x,y,z)
   }
+ }else if(id===17){
+  // S-bends meet a 135 degree arc. The middle is an unobstructed
+  // grass stage with a fixed centre, not actors travelling with the kart.
+  const a=1.18,r=24,b=36,entry=132-(r+b)*sin(a),cx=b-(r+b)*cos(a)
+  limit=2*(entry+(r+b)*a)
+  seg.clearing=place(cx,5,-132)
+  point=d=>{
+   const t=Math.min(d,limit-d)-entry
+   const p=clamp(t/b,0,a),q=clamp((t-b*a)/r,0,a)
+   const x=b*(1-cos(p))+r*(cos(a-q)-cos(a))
+   const z=entry+Math.min(t,0)+b*sin(p)+r*(sin(a)-sin(a-q))
+   return place(x,5*ease(0,entry+8,d)+5*ease(limit-entry-8,limit,d),d>limit/2?z-264:-z)
+  }
  }else if(id===29){
   // Seven inhabited terraces. Six rising hairpins join level streets.
   const r=17.3,run=39,span=run+PI*r,lead=54,tail=83
@@ -90,6 +103,24 @@ for(const [id,slug,title,seconds] of cards){
    const dir=n%2?-1:1,t=n===6?0:clamp((q-run)/r,0,PI)
    const z=-lead+(n%2?-run:0)-dir*((n===6?q:Math.min(run,q))+r*sin(t))
    return place(side*(2*r*n+r*(1-cos(t))),8.2*(n+ease(0,PI,t)),z)
+  }
+ }else if(id===14&&typeof __SCENE_LAB__!=='undefined'&&__SCENE_LAB__){
+  // Two semicircular adits link three open crossings at different heights.
+  // Integrate the course in metres so each bend joins on a tangent.
+  const q=18,r=17.5,lead=26,a=lead+PI*q/2,b=a+145,c=b+r*PI,d=c+145,e=d+r*PI,f=e+168,h=f+PI*q/2
+  limit=h+95;turn=PI
+  Object.assign(seg,{r,lead,centre:place(-73,0,-126),seconds:31,trial:true})
+  point=s=>{
+   const at=(x,z)=>place(x-73,5*ease(0,a,s)+4*ease(b-22,c+30,s)-6*ease(d-22,e+12,s)-15*ease(f,limit,s),z-126)
+   if(s<lead)return at(73,126-s)
+   if(s<a){const t=(s-lead)/q;return at(55+q*cos(t),100-q*sin(t))}
+   if(s<b)return at(55-(s-a),82)
+   if(s<c){const t=(s-b)/r;return at(-90-r*sin(t),64.5+r*cos(t))}
+   if(s<d)return at(-90+s-c,47)
+   if(s<e){const t=(s-d)/r;return at(55+r*sin(t),29.5+r*cos(t))}
+   if(s<f)return at(55-(s-e),12)
+   if(s<h){const t=(s-f)/q;return at(-113-q*sin(t),30-q*cos(t))}
+   return at(-131,30+s-h)
   }
  }else if(id===14){
   // Three galleries on a horseshoe overlooking a single freestanding bridge.

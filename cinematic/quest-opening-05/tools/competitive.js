@@ -60,8 +60,9 @@ function fleet(mode,seed){
  return {rank,incidents}
 }
 function obstacle(h,mode){
- const c=spawn(0,h.from+.05,h.R?h.x:h.side?h.side*(h.edge+.19):2.7)
+ const c=spawn(0,h.from+.05,h.R||h.horse?h.x:h.side?h.side*(h.edge+.19):2.7)
  if(h.R)c.s=h.z-h.R+.1
+ if(h.horse)c.s=(h.from+h.to)*.5
  c.speed=16
  const entry=c.s,group=[c],start=stages[h.id-1].start
  let min=entry

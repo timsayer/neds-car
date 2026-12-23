@@ -1,4 +1,5 @@
 import {courseURL} from './scenery.js'
+import {actionTime} from './action-time.js'
 import {duel} from './duel.js'
 import {clamp} from './route.js'
 
@@ -23,10 +24,10 @@ export function combatSound(ctx,bus){
  function update(f,speed){
   const id=f.seg.id
   if(id>=12&&id<=14&&!buffer)preload()
-  const shot=id===14&&duel(f.u)
+  const shot=id===14&&duel(__SCENE_LAB__?actionTime(f.u):f.u)
   if(!shot||!buffer||speed<2||ctx.state!=='running'){stop();return}
   const {name,duration,span,from,fraction}=shot,pos=duration*fraction,now=ctx.currentTime
-  const rate=clamp(speed*duration/(span*f.seg.len),.46,1.8)
+  const rate=clamp((__SCENE_LAB__?(actionTime(f.u+.001)-actionTime(f.u))*1000:1)*speed*duration/(span*f.seg.len),.46,1.8)
   if(voice&&voice.name===name){
    voice.pos+=(now-voice.time)*voice.rate;voice.time=now
    if(Math.abs(voice.pos-pos)<.1){

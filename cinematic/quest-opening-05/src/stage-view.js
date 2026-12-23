@@ -5,7 +5,7 @@ import {quake} from './route.js'
 import {rig} from './approved.js'
 import {loadScenery} from './scenery.js'
 import {workshops} from './workshop.js'
-import {inside,deckHalfLength,table} from './opening.js'
+import {inside,table} from './opening.js'
 import {direct,compose} from './director.js'
 import {makeKart} from '@legacy/kart.js';
 import * as THREE from 'three';
@@ -13,7 +13,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, VignetteEffect, ToneMappingEffect, ToneMappingMode } from 'postprocessing';
-import {berth,swell} from './ferry.js'
+import {swell} from './ferry.js'
 import {frame,stages,at,end,windowed,raft,spray,ease,mix,TAU as circle} from './route.js'
 import {show} from './story.js'
 import {lights} from './light.js'
@@ -189,8 +189,8 @@ function animateFleet({s,f,cars,elapsed,dt,moving,menu=false,reduced,camMode,rea
   nativeGroup.visible=Boolean(!menu&&c&&(i===0||c.done===null)&&Math.abs(s-c.s)<190)
   if(!nativeGroup.visible)continue
   const effect=setback(c,reduced),a=frame(c.s,effect.x,effect.y),aboard=raft(a.seg.id,a.u)
-  const ferry=aboard&&a.seg.id===2&&Math.abs(c.s-a.seg.start-berth(a.seg,(s-a.seg.start)/a.seg.len))<=deckHalfLength+.22
-  const height=ferry?swell(f.u,elapsed):aboard?.086+.068*Math.sin(elapsed*5+i):0
+  const ferry=aboard&&a.seg.id===2
+  const height=ferry?swell(a.u,elapsed):aboard?.086+.068*Math.sin(elapsed*5+i):0
   const jolt=Math.sin(Math.PI*c.jolt/.245)
   kart.root.position.set(a.x,a.y+.036+height+jolt*.169,a.z)
   kart.root.rotation.set(a.pitch,a.yaw-c.heading*.76+effect.spin,a.bank+effect.roll+(aboard&&!ferry?.034*Math.sin(elapsed*4):jolt*c.recoil*.021),'YXZ')

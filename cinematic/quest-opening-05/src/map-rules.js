@@ -2,12 +2,12 @@
 // The course is point to point, with both ends in Hobbiton. Each kart
 // crosses Home independently and carries its speed into the next lap.
 import {grid,step,tick,checkpoint} from './race.js'
-import {frame,end} from './route.js'
+import {frame,end,stages} from './route.js'
 
 // Clear stretches with room to use the entire boost before a story beat,
 // hazard or jump. These are also the coordinates used to draw the arrows.
 export const strips=[1463,2814,3130,3617,3970,4223,4681,5225,5500,5931,7068,7531,8290,8615,8902,9174,9504,11241,11890,13158,13719]
- .map((s,i)=>({type:'boost',s,x:[0,-1.3,1.3][i%3],span:3.15}))
+ .map((s,i)=>({type:'boost',s:s+(s>6250?stages[17].start-6250:0),x:[0,-1.3,1.3][i%3],span:3.15}))
 
 export function prepare(run,boosts,seed){
  const {field,level,type,count}=run,initial=grid(0,field.length-1,seed)
@@ -43,7 +43,7 @@ function crossLine(run,c,events){
   if(player)run.done=true
   return
  }
- c.lap++
+ c.lap++;c.squeeze=false;c.passSide=null;c.orthanc=c.volcanic=null
  c.s=c.prevS=0
  c.done=null
  c.speed=c.entrySpeed

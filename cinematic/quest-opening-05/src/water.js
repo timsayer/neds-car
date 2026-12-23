@@ -49,7 +49,10 @@ export function river(ctx,a,b,width,colour,level=0,offset=0,foam=.62){
   const lip=ease(.94,1,v)*(spill?.57:ford?6.2:brook?1.13:2.4)
   const drop=ease(.13,0,Math.min(i,N-i)/N)*(ford||brook?.61:spill?.29:.77)
   const f=frame(s,x+offset,level-lip-drop)
-  p.push(f.x,f.y,f.z);uv.push(x/6,s/6)
+  // The ruined city crosses its own river on a rising viaduct. The water
+  // table stays below both decks rather than following the upper bridge.
+  const y=g.id===27?frame(g.start).y+level-lip-drop:f.y
+  p.push(f.x,y,f.z);uv.push(x/6,s/6)
   const k=i*(M+1)+j;if(i&&j)ix.push(k-M-2,k-M-1,k,k-M-2,k,k-1)
  }
  if(ford||brook){

@@ -10,11 +10,11 @@ export function raceEntry(){
     if(!html.includes(from))throw Error('Missing race entry marker: '+from)
     html=html.replace(from,to)
    }
-   const back='<a class="menuLink" href="../?track=lord-of-the-rings&amp;v=31">‹ Main menu</a>'
-   replace(' · Preview 13</title>','</title>')
+   const back='<a class="menuLink" href="../?track=lord-of-the-rings&amp;v=33">‹ Main menu</a>'
+   replace(' · Preview 14</title>','</title>')
    replace('<body data-state','<body data-journey data-state')
-   replace('PREVIEW 13  ·','39 STAGES  ·')
-   replace('<div class="brand">NED’S CAR</div>','<div class="brand"><a href="../?track=lord-of-the-rings&amp;v=31" aria-label="Back to the main menu">‹ NED’S CAR</a></div>')
+   replace('PREVIEW 14  ·','39 STAGES  ·')
+   replace('<div class="brand">NED’S CAR</div>','<div class="brand"><a href="../?track=lord-of-the-rings&amp;v=33" aria-label="Back to the main menu">‹ NED’S CAR</a></div>')
    replace('<option value="2" selected>2 rivals','<option value="2">2 rivals')
    replace('<option value="8">8 rivals','<option value="8" selected>8 rivals')
    for(const id of ['homeButton','finish-home']){

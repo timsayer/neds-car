@@ -89,6 +89,18 @@ if(params.get('scene')==='dragon'){
  starts.add(new Option('Party · Dragon firework','dragon'),0)
  starts.value='dragon';dest.value='0'
 }
+if(__SCENE_LAB__){
+ const fire=params.get('scene')==='dragon'
+ document.title='Ned’s Car · '+(fire?'Firework flight':'Three crossings')
+ document.querySelector('.chapter').textContent='PROTOTYPE  ·  '+(fire?'DRAGON FIREWORK':'THREE CROSSINGS')
+ if(!testing){
+  starts.value=fire?'dragon':'14';dest.value='0'
+  for(const o of [...starts.options])if(!o.selected)o.remove()
+  $('rivals').value='0'
+  document.querySelector('.selectors').style.display='none'
+  $('watch').textContent='Watch scene'
+ }
+}
 starts.onchange=dest.onchange=()=>{select();if(ready)update(0)}
 function setState(s){
  state=s;document.body.dataset.state=s;river.run(s==='drive');ambience.run(s==='drive'&&!motion.portrait())
@@ -152,7 +164,7 @@ function clock(t){return Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0')}
 function finish(){
  const rank=order(cars).indexOf(q)+1
  $('place').textContent=(watch?'AI · ':'')+(rivals?rank+(['','st','nd','rd'][rank]||'th')+' of '+cars.length+' · ':'')+frame(last-.1).seg.title
- let key='ned-race-13-'+[mode,first,last,rivals].join('-'),best=Infinity
+ let key=(__SCENE_LAB__?'ned-trial-14-':'ned-race-13-')+[mode,first,last,rivals].join('-'),best=Infinity
  try{if(!watch){best=Math.min(+localStorage.getItem(key)||Infinity,q.done);localStorage.setItem(key,best)}}catch{}
  $('finish-time').textContent=clock(q.done)+(Number.isFinite(best)?'   •   Best '+clock(best):'')
  if(garage&&!testing&&!watch&&first===0&&last===end){
