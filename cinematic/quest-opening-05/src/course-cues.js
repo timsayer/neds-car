@@ -1,0 +1,178 @@
+import {slides,localStone,pier} from './encounters.js'
+import * as T from 'three'
+import {stageHazards,upcoming} from './hazards.js'
+import {frame,clamp,ease,mix,windowed} from './route.js'
+import {group,box,ball,rod,bake,anchor,glow,ring,model} from './kit.js'
+
+// Reflective chevrons point towards the open line. Keep all new verge
+// markers below hub height, or beyond the swept width of the vehicles.
+export function dressCourse({id,root,stat,anim}){
+ const zones=stageHazards(id)
+ for(const h of slides)if(h.id===id)rollingStone(root,anim,h)
+ if(!zones.length)return
+ const marks=group(root),amber=glow(0xffb536,1.4),ivory=glow(0xffefb0,1.13)
+ for(const h of zones){
+  const k=h.side
+  if(h.horse||h.key==='club'||h.key==='door')continue
+  if(h.label==='Tentacle'){
+   tendril(h,root,anim)
+   continue
+  }
+  if(h.R){
+   const foam=anchor(root,h.z,h.x,.064)
+   for(let j=0;j<2;j++){
+    const ringlet=ring(foam,0xe0f4ef,0,.08,0,h.R-1.04+j*.37,.058,23)
+    ringlet.rotation.x=Math.PI/2
+    anim.push((v,t)=>{ringlet.scale.setScalar(1+.071*Math.sin(3*t+j));ringlet.position.y=.035+.032*Math.sin(5*t+j)})
+   }
+  }
+  for(const sign of k?[k]:[-1,1]){
+   const side=h.R||!k?3.87:h.key==='pond'?3.67:5.26
+   for(const gap of [23,16,9]){
+    const f=frame(h.from-gap,side*sign)
+    const p=anchor(marks,h.from-gap,side*sign,.083)
+    p.rotation.set(f.pitch,f.yaw,f.bank,'YXZ')
+    for(const j of [-1,1]){
+     const strip=box(p,gap===23?ivory:amber,0,0,j*.33,1.05,.028,.184)
+     strip.rotation.y=-sign*j*.73
+    }
+   }
+  }
+  if(h.key==='bog'||h.key==='rim'||h.key==='pond'||h.key==='river'||h.key==='harbour'){
+   for(let s=h.from;s<h.to;s+=4.5){
+    const x=h.key==='pond'?4.74:h.key==='rim'?6.99:7.14
+    const a=anchor(marks,s,k*x,.045)
+    a.rotation.z=frame(s,k*x).bank
+    box(a,h.key==='rim'?amber:ivory,0,0,0,.137,.068,1.31)
+   }
+  }
+  if(h.key==='snow'||h.key==='rubble'){
+   const snow=h.key==='snow'
+   for(let i=0;i<14;i++){
+    const p=anchor(marks,mix(h.from+1,h.to-1,i/13),k*(6.3+.27*Math.cos(i*3)),0)
+    if(snow)ball(p,i%2?0xabc6db:0xd4e6f6,0,.14,0,1.2,.79+.37*Math.sin(i),1.76,7)
+    else box(p,[0x86786b,0x686660,0xafa794][i%3],0,.26,0,1.41,.84,1.03).rotation.set(.21*i,.69*i,.26*i)
+   }
+  }
+  if(h.key==='root'||h.key==='reach'){
+   const rootHit=h.key==='root',s=(h.from+h.to)*.5
+   for(let i=0;i<3;i++){
+    const limb=anchor(root,s+(i-1)*3.41,8.4,.04)
+    const pts=[[1.2,-.37,0],[.1,.4,.14],[-1.24,.85,.21],[-2.32,.48,-.28],[-3.13,.22,.1]]
+    const tube=new T.CatmullRomCurve3(pts.map(v=>new T.Vector3(...v)))
+    model(limb,new T.TubeGeometry(tube,14,.238,7),new T.MeshStandardMaterial({color:rootHit?0x6d4528:0x317a71,roughness:rootHit?.94:.39}))
+    if(!rootHit)for(let n=2;n<10;n++){
+     const a=tube.getPoint(n*.1)
+     ball(limb,0xdeb487,a.x,a.y+.154,a.z+.115,.139,.105,.136,6)
+    }
+    bake(limb)
+    anim.push((u,t,dt,camera,station)=>{
+     const amount=windowed(station,h.from-6,h.to+3,18)
+     limb.scale.x=.31+amount*.69
+     limb.rotation.z=-amount*(.12+.081*Math.sin(t*4+i))
+    })
+   }
+  }
+  if(h.key==='web'){
+   const net=anchor(marks,h.from+3,7.2,.05)
+   for(let i=0;i<7;i++)rod(net,0xc2c6db,[1,i*.83,0],[-2.1,.18+.18*i,-1+i*.37],.036)
+   for(let j=0;j<3;j++)rod(net,0xefe8cf,[-1.56+j*.65,.05,1.5],[-1.39+j*.63,2.1+j,-1],.04)
+  }
+ }
+ bake(marks)
+}
+
+// Visual offsets are transient. Rank, station and collision checks never
+// consume the animation path, even when a kart goes over the edge.
+export function setback(c,reduced){
+ const e=c.incident
+ if(!e)return {x:c.x,y:0,spin:0,roll:0}
+ const t=e.time,k=e.sign,amount=ease(0,.69,t),fall=e.h.key
+ let x=c.x,y=0,spin=0,roll=0
+ if(fall==='ferry'){y=-2.28*ease(.04,.69,t);roll=.41*amount}
+ else if(['pond','bog','rim','river','harbour'].includes(fall)){
+  x=mix(e.x,k*(fall==='rim'?24.5:fall==='pond'?11.7:10.5),amount)
+  y=fall==='pond'?-2.12*amount:fall==='bog'||fall==='harbour'?-3.19*ease(.34,1.14,t):-9*ease(.61,1.61,t)
+  roll=-k*amount*(reduced?.12:.54)
+ }else if(!e.h.R&&!reduced){
+  spin=k*Math.sin(Math.PI*clamp(t/e.duration))*(e.h.label==='Tentacle'?1.24:fall==='door'?.27:.56)
+ }
+ return {x,y,spin,roll}
+}
+
+const cueText={ferry:'Missed the ferry · Try again',hook:'Tentacle strike',lash:'Tentacle strike',club:'Hammer strike',river:'Into the river',harbour:'Over the quay',orthanc:'Crushed by a boulder',volcanic:'Volcanic rock',pond:'Into the pond',door:'Clipped the doorway',rider:'Rider strike',root:'Caught by roots',reach:'Tentacle strike',bog:'Sinking into the marsh',web:'Caught in the web',rim:'Over the rim',snow:'Snowdrift',rubble:'Hit rubble'}
+export function feedback(){
+ const tag=document.createElement('div')
+ tag.id='race-alert';tag.setAttribute('role','status');document.body.append(tag)
+ let seen,previous
+ return (c,id,mode,audio,driving)=>{
+  const e=c.incident,h=upcoming(c,id,clamp(c.speed*1.85,32,76))
+  let msg=''
+  if(driving){
+   const rock=localStone(c,id)
+   if(c.wedged)msg=c.wedged>0?'← Steer left to rejoin':'Steer right to rejoin →'
+   else if(e)msg=e.h.R?(mode<2?'Grounded on a boulder':e.sign>0?'← Steer left or reverse':'Steer right or reverse →'):e.h.horse?'Blocked by a rider':cueText[e.h.key]
+   else if(c.clutch>0)msg='Doorway jam!'
+   else if(id===2&&c.s>=pier-39&&c.s<pier)msg=c.waiting?'Next ferry arriving':'Aim for a raft'
+   else if(rock?.show&&rock.s>c.s-1&&rock.s-c.s<72)msg=rock.h.label+' · '+(rock.lane>1?'← Keep left':rock.lane< -1?'Keep right →':'Pass either side')
+   else if(h&&c.cleared!==h){
+    const move=h.side===0?'Centre':h.side>0?'← Keep left':'Keep right →'
+    msg=h.horse?(Math.abs(c.x-h.x)<4?'Riders · Find a gap':''):h.label+'  ·  '+move
+   }
+   if(audio&&seen!==e&&e)audio.fx(['pond','bog','river','harbour','ferry'].includes(e.h.key)?'air':e.h.key==='reach'?'snarl':'skid',e.sign*.4,.38,1.13)
+   if(audio&&previous===c&&c.jolt>.15&&!e&&!c.played)audio.fx('skid',0,.22,1.39)
+   c.played=c.jolt>.15
+  }
+  previous=c;seen=e
+  tag.hidden=!msg
+  if(tag.textContent!==msg)tag.textContent=msg
+  tag.classList.toggle('impact',!!(c.wedged||e))
+ }
+}
+
+function tendril(h,root,anim){
+ const k=h.side
+ for(let i=-1;i<=1;i++){
+  const s=(h.to+h.from)*.5+i*2.05,p=anchor(root,s,k*8.45)
+  const pts=[[2,-1,0],[.3,.53,.3],[-1.41,1.7,.76],[-3.82,1.32,0],[-6.42,.38,-.31],[-7.68,.4,0],[-8.04,1.06,.56]]
+  const path=new T.CatmullRomCurve3(pts.map(a=>new T.Vector3(...a)))
+  model(p,new T.TubeGeometry(path,23,.36,9),new T.MeshStandardMaterial({color:0x326961,roughness:.27}))
+  for(let n=2;n<=16;n++){
+   const a=path.getPoint(n/17)
+   ball(p,0xe6ba8e,a.x,a.y+.15,a.z+.29,.165,.169,.108,7)
+   ball(p,0x723124,a.x,a.y+.16,a.z+.378,.088,.089,.033,6)
+  }
+  bake(p)
+  anim.push((u,t,dt,cam,s,cars)=>{
+   const w=Math.max(0,...cars.map(c=>windowed(c.s,h.from-14,h.to+1,22)))
+   p.scale.set(k*(.38+.62*w),1+.18*Math.sin(4*t+i),1)
+   p.rotation.z=-k*(1-w)*.47
+  })
+ }
+}
+
+function rollingStone(root,anim,h){
+ const obj=group(root),rock=new T.Mesh(new T.DodecahedronGeometry(1.45,1),new T.MeshStandardMaterial({
+  color:h.id===33?0x472b26:0x665346,flatShading:true,roughness:.93}))
+ obj.add(rock)
+ for(let i=0;i<9;i++)ball(rock,h.id===33?glow(0xff5608,2.1):0x9c8666,
+  1.39*Math.sin(i*2.55),.29*Math.cos(i*1.71),1.35*Math.cos(i*2.55),.12,.28,.131,5)
+ const shade=group(root)
+ const disc=new T.Mesh(new T.CircleGeometry(1.54,24),new T.MeshBasicMaterial({transparent:true,color:0x26170c,depthWrite:false}))
+ disc.rotation.x=-Math.PI/2;shade.add(disc)
+ const dust=group(root)
+ for(let i=0;i<22;i++)ball(dust,i%3?0xb39773:0x675341,Math.sin(i*2.41)*2,.7*Math.sin(i)**2,Math.cos(i*2.41)*2,.23,.21,.23,5)
+ bake(dust)
+ anim.push((v,t,dt,cam,s,cars)=>{
+  const z=localStone(cars[0]||{},h.id)
+  obj.visible=shade.visible=!!z?.show;dust.visible=false
+  if(!obj.visible)return
+  const f=frame(z.s,z.x,z.y-.13),a=frame(z.s,z.lane,.095)
+  obj.position.set(f.x,f.y,f.z);obj.scale.setScalar(z.fade)
+  obj.rotation.set(z.roll*27+z.t,a.yaw,.44*z.t,'YXZ')
+  shade.position.set(a.x,a.y,a.z);shade.rotation.set(a.pitch,a.yaw,a.bank,'YXZ')
+  disc.material.opacity=(.36+.41*ease(0,1.25,z.t))*z.fade
+  const blast=windowed(z.t,1.27,1.34,.22)
+  dust.visible=blast>0;dust.position.copy(shade.position);dust.scale.setScalar(blast)
+ })
+}
