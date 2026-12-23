@@ -1,0 +1,144 @@
+/* Keep the original Ned's Car HUD typography, positions, speed and input buttons. */
+#game canvas{width:100%;height:100%;display:block}
+body{background:#15231e}
+#preview-name{position:fixed;top:calc(max(env(safe-area-inset-top),var(--safe)) + 3.65em);left:var(--left);font-size:clamp(10px,1.9vmin,17px);text-shadow:0 2px 3px #061830;background:#10244bcc;padding:.45em .72em;border-radius:.4em;pointer-events:none}
+#preview-name b{color:#ffdf5a}
+#home{position:fixed;inset:0;display:grid;place-items:center;background:#051a397d;z-index:3;pointer-events:auto}
+#home .panel{width:min(540px,90vw);max-height:90vh;overflow:auto;gap:2.4vmin}
+#home h2{font-size:clamp(25px,6vmin,47px);color:#fff}
+#home .modes{font-size:clamp(12px,2.4vmin,20px)}
+#home p{margin:0;font-size:clamp(12px,2.3vmin,17px);line-height:1.4;color:#e6ebff}
+#home .primary{font-size:clamp(23px,6vmin,37px)}
+#tilt-status{font-size:clamp(10px,1.6vmin,14px)}
+#quality{background:#22467b;border-radius:1.5vmin;font-size:clamp(14px,3vmin,19px);min-height:44px}
+#loading{display:grid;place-content:center;text-align:center;gap:.55em}
+#loading #loadmsg{font-size:.58em;opacity:.8}
+#loading.done{display:none}
+#rear{position:fixed;left:50%;top:var(--safe);transform:translateX(-50%);pointer-events:auto}
+#rear.down{transform:translate(-50%,3px)}
+#home #error{display:grid;gap:1.5vmin;text-align:center}
+#home #reason{color:#fff1c9;font-size:clamp(11px,2.1vmin,16px)}
+#home #retry{border-radius:.65em;color:#152637;background:#ffcf50;min-height:43px;font:inherit}
+#home .panel{touch-action:pan-y}
+#home #play[hidden],#home #error[hidden]{display:none!important}
+#rotate{z-index:8}
+#minimap{position:fixed;right:var(--right);top:calc(max(env(safe-area-inset-top),var(--safe)) + 4.4em);width:clamp(84px,19vmin,145px);aspect-ratio:1;background:#0d2857b5;border:2px solid #ffffffaa;border-radius:.65em;pointer-events:none}
+[data-state=home] #minimap{display:none}
+@media(max-height:370px){#home .panel{gap:1.1vmin}#home h2{margin:0}#home p{font-size:11px}}
+#reverse{display:none}
+.mobile[data-mode="2"] #reverse{display:block;right:calc(var(--right) + clamp(150px,40vmin,284px));height:clamp(43px,10vmin,70px);width:clamp(43px,10vmin,70px);font-size:clamp(11px,2.1vmin,15px);background:#27426a}
+[data-state="home"] nav{display:none}
+#notice{position:fixed;left:50%;top:20%;transform:translateX(-50%);z-index:8;background:#173661;padding:.8em 1em;border-radius:.8em;color:white}
+#home .modes{display:flex;justify-content:center;gap:.4em}
+#home .modes button{flex:1;min-width:0;font-size:inherit;background:#24487d;border-radius:.55em;padding:.72em .3em}
+#home .modes button[aria-pressed="true"]{background:#0d9e79;box-shadow:0 0 0 2px #fff inset}
+#finish{position:fixed;inset:0;z-index:5;background:#061a42ba;display:grid;place-items:center;text-align:center}
+#finish h2{font-family:Lilita,sans-serif;font-size:clamp(26px,6vmin,46px);color:#ffe14d;margin:0}
+#finish p{font-size:clamp(16px,3vmin,24px);margin:.2em}
+[data-state="finished"] #inputs,[data-state="finished"] #pedals{display:none!important}
+#notice{top:auto;bottom:3%;left:50%;font-size:clamp(11px,2.35vmin,15px);line-height:1.2;white-space:nowrap;padding:.5em .8em;border-radius:.5em}
+#preview-name{display:block}
+#countdown{position:fixed;left:50%;top:40%;z-index:6;pointer-events:none;transform:translate(-50%,-50%);color:white;font:bold italic clamp(64px,23vmin,154px)/1 system-ui,sans-serif;font-weight:1000;-webkit-text-stroke:clamp(3px,1.4vmin,9px) #132d68;paint-order:stroke fill;text-shadow:0 .08em 0 #061b4e,0 .12em .18em #0d193c91}
+#countdown.go{color:#ffdd46}
+#countdown[hidden]{display:none}
+/* A small location title stays over the trees, away from the cottage and road. */
+#stage-cue{
+ position:fixed;left:var(--left);top:calc(max(env(safe-area-inset-top),var(--safe)) + clamp(43px,8.5vmin,85px));
+ font:700 clamp(17px,min(5.95vmin,4.6vw),39px)/1.08 Georgia,serif;
+ text-align:center;color:#fff4d4;pointer-events:none;white-space:nowrap;
+ text-shadow:0 2px 3px #071810,0 0 6px #071810;
+ padding:.36em .63em .44em;
+ background:radial-gradient(ellipse at center, #09251beb 12%,#0a241cb3 48%,#071d1500 74%);
+}
+#stage-cue span{
+ display:flex;align-items:center;gap:.7em;justify-content:center;
+ font:600 .48em/1.5 Georgia,serif;text-transform:uppercase;letter-spacing:.16em;
+ color:#ffe6a2;
+}
+#stage-cue span::before,#stage-cue span::after{
+ content:"";flex:1;height:1px;background:linear-gradient(to right,transparent,#edc668);
+}
+#stage-cue span::after{transform:scaleX(-1)}
+#stage-cue strong{display:block}
+body:not([data-state=drive]) #stage-cue{display:none}
+
+/* On short landscape screens the map otherwise sits over the cottage sill. */
+@media (orientation:landscape) and (max-height:340px){
+ #minimap{
+  top:calc(max(env(safe-area-inset-top),var(--safe)) + var(--size) + 7px);
+  width:clamp(42px,calc(49vh - 64px),84px);
+ }
+}
+/* Full journey. Keep the original controls and speedometer while driving. */
+#home{display:flex;align-items:center;justify-content:space-around;padding:5vw;gap:4vw;background:linear-gradient(90deg,#04191ce3,#03142729 57%,#07153641)}
+#home .bill{width:42%;text-align:center;color:#fff0c4;text-shadow:0 3px 13px #030d1a}
+#home .brand{font:400 clamp(19px,4.35vmin,37px) Lilita,sans-serif;letter-spacing:.08em;color:#ffda66;transform:skew(-7deg)}
+#home h1{margin:.21em auto .32em;position:static;width:auto;transform:none;line-height:.94;color:#ffefbc;font:normal clamp(32px,6.55vw,124px)/.92 Georgia,serif;letter-spacing:-.05em;text-transform:none;text-shadow:0 3px 16px #0f1828;filter:none;-webkit-text-stroke:0}
+.chapter{display:flex;align-items:center;justify-content:center;gap:.85em;font:400 clamp(9px,1.02vw,18px) Russo,Arial;letter-spacing:.12em;color:#ffe5a5}
+.chapter span{height:1px;width:9%;background:currentColor}
+#home .panel{width:min(46vw,515px);min-width:0;gap:2vmin;padding:3.2vmin;border-radius:3vmin;background:#0a2035ed;border:1px solid #ffde964d;box-shadow:0 14px 52px #0007}
+#home .selectors,#home .rows{display:flex;align-items:center;gap:1.3vmin}
+#home .selectors label{display:block;flex:1;min-width:0;font-size:clamp(10px,1.98vmin,15px);color:#fae4ae;text-align:left}
+#home .selectors label:first-of-type{flex:1.27}
+select{display:block;width:100%;padding:.76em .48em;background:#16334c;color:#fff;border:1px solid #ffffff40;border-radius:1vmin;font:400 clamp(11px,2.15vmin,16px) Russo,sans-serif;margin-top:.4em;text-overflow:ellipsis}
+#home .modes{display:flex;font-size:clamp(10px,2.29vmin,17px)}
+#home .modes button{flex:1;padding:.65em .25em}
+#home #hint{font-size:clamp(10px,2vmin,15px);text-align:center}
+#home .rows>*{flex:1;min-height:clamp(28px,7vmin,51px);font-size:clamp(12px,2.43vmin,18px);border-radius:1.4vmin;background:#1e405d}
+#home #drive{flex:1.2;min-height:clamp(36px,9.8vmin,64px);font-size:clamp(20px,5vmin,36px);margin:0;background:linear-gradient(#ffde64,#f6b432);color:#251c0a;text-shadow:none}
+#home #watch{min-height:clamp(36px,9.8vmin,64px);background:#166060}
+#home .rows button:hover{filter:brightness(1.17)}
+#preview-name{max-width:43vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;pointer-events:none}
+#droplets{position:fixed;inset:0;pointer-events:none;opacity:0;}
+#droplets i{display:block;position:absolute;border-radius:55% 44% 56% 45%;box-shadow:inset 2px 3px 4px #acdbff77,inset -1px -3px 2px #fff9,1px 1px 3px #052d5144;backdrop-filter:blur(1.5px)}
+body[data-state=finished] :is(#hud,#pedals,nav,#minimap),body[data-state=home] #pedals,.watch :is(#inputs,#pedals){display:none!important}
+#finish:not([hidden]){display:grid;position:fixed;inset:0;place-items:center;z-index:7;background:#061a4299}
+#overlay .panel{max-height:95vh;overflow-y:auto}
+#loading{background:#0e2031;color:#ffe8b4}
+@media(orientation:portrait){
+ #home{flex-direction:column;justify-content:center;gap:8vh}
+ #home .panel,#home .bill{width:min(92vw,460px)}
+ #home .panel{gap:3.2vmin;padding:4vmin}
+ #home h1{font-size:14vw}
+ #home .rows>*{min-height:43px}
+ #home .modes{font-size:13px}
+}
+#timepiece{position:fixed;left:var(--left);top:calc(max(env(safe-area-inset-top),var(--safe)) + 6.4em);font-size:clamp(10px,1.9vmin,17px);text-shadow:0 2px 3px #061830;letter-spacing:.025em;pointer-events:none}
+body.reduced #droplets{display:none}
+@media(max-height:380px){#home .modes button{font-size:clamp(9px,1.45vw,12px)}}
+#overlay .panel{gap:1.26vmin}
+#overlay .panel .sub{min-height:clamp(29px,8.24vmin,53px)}
+#film-title{
+ position:fixed;z-index:4;left:50%;top:31%;width:82vw;padding:2vmin 0 2.6vmin;
+ font-family:Georgia,'Times New Roman',serif;text-align:center;white-space:nowrap;
+ pointer-events:none;background:radial-gradient(ellipse at center,#130d09c9 8%,#16100c85 42%,transparent 71%);
+}
+#film-title.prologue{top:68%}
+#film-title div{
+ display:flex;align-items:center;justify-content:center;gap:1.25em;
+ color:#fff6d1;font-size:clamp(10px,2.74vmin,24px);letter-spacing:.32em;
+ text-transform:uppercase;text-shadow:0 1px 3px black;
+}
+#film-title div:before,#film-title div:after{
+ content:'';height:1px;width:14%;background:linear-gradient(90deg,transparent,#ffd78a)
+}
+#film-title div:after{transform:rotate(180deg)}
+#film-title strong{
+ display:block;font-weight:700;font-variant:small-caps;
+ font-size:min(5.1vw,9.6vmin);letter-spacing:.033em;line-height:1.24;
+ color:#ffda81;background:linear-gradient(#f8cd74 9%,#fff8d2 39%,#f9cf79 54%,#cf8e37 71%,#ffe89f 84%);
+ -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+ filter:drop-shadow(0 .045em .01em #352106) drop-shadow(0 .03em .13em #170c02)
+}
+#film-title[hidden],body:not([data-state="drive"]) #film-title{display:none}
+
+#home #rivals{margin:0;min-width:0;padding:.2em .55em;text-align:center;cursor:pointer}
+
+#race-alert{
+ position:fixed;left:50%;top:calc(var(--safe) + clamp(46px,13vmin,88px));transform:translateX(-50%);
+ max-width:42vw;text-align:center;pointer-events:none;z-index:3;background:#0b2035ed;
+ border-bottom:2px solid #ffcf53;border-radius:.46em;color:#ffe18a;
+ font:400 clamp(11px,2.85vmin,20px)/1.15 Russo,Arial;padding:.45em .85em
+}
+#race-alert.impact{background:#5e261d;color:#fff0d6;border-color:#ffa768}
+body:not([data-state=drive]) #race-alert,#race-alert[hidden]{display:none}
