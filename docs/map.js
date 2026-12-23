@@ -18,10 +18,12 @@ function path(s){
  const f=frame(s),a=current===RING?northOffset:twoWay(current)||expeditions[current]?Math.PI/2:0;
  return {x:f.pos.x*Math.cos(a)-f.pos.z*Math.sin(a),y:f.pos.x*Math.sin(a)+f.pos.z*Math.cos(a),angle:Math.atan2(f.dir.x,-f.dir.z)+a}
 }
-function geometry(){
+function geometry(course){
+ const plot=course?.path??path,distance=course?.length??length;
+ const flagAt=course?distance:(openRoad?length:0)+LINE;
  const coast=twoWay(current)||!!expeditions[current],H=coast?128:174;
  const count=northern[current]||current===RING?1500:360;
- const points=Array.from({length:count},(_,i)=>path(i*length/count));
+ const points=Array.from({length:count},(_,i)=>plot(i*distance/count));
  const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
  const left=Math.min(...xs),top=Math.min(...ys);
  const w=Math.max(...xs)-left,h=Math.max(...ys)-top;
@@ -41,17 +43,17 @@ function geometry(){
  }
  c.beginPath();c.lineJoin='round';
  for(let p of points){const {x,y}=project(p);c.lineTo(x,y)}
- if(!openRoad)c.closePath();
+ if(!openRoad&&!course)c.closePath();
  for(let [width,col] of northern[current]?[[5,"#071732"],[2.6,"#89fff3"]]:water?[[8,'#061329'],[5,'#f7f5dc'],[2.3,'#647383']]:current===RING?[[6,'#050921'],[4,'#dce6ff'],[1.8,'#545680']]:[[16,'#050921'],[12,'#dce6ff'],[7,'#545680']]){
   c.lineWidth=width;c.strokeStyle=col;c.stroke()
  }
- const flag=project(path((openRoad?length:0)+LINE));
+ const flag=project(plot(flagAt));
  c.save();c.translate(flag.x,flag.y);c.rotate(flag.angle);
  for(let i=-3;i<3;i++)for(let j=-1;j<=0;j++){
   c.fillStyle=(i+j)%2?'white':'#050921';c.fillRect(i*3,j*4,3.2,4.1)
  }
  c.restore();
- return {canvas,project,coast,H};
+ return {canvas,project,coast,H,plot,flagAt};
 }
 export function relativeGap(car,player){
  if(car.finish!=null)return 'Finished';
@@ -84,7 +86,7 @@ function coastalBadges(dots,field,H){
 }
 function drawCars(c,track,field){
  const {H,coast}=track;
- const positions=field.map(car=>track.project(path(car.finish!=null?LINE+(openRoad?length:0):car.s)));
+ const positions=field.map(car=>track.project(track.plot(car.finish!=null?track.flagAt:car.s)));
  const dots=positions.map(({x,y})=>({x,y}));
  if(coast)coastalBadges(dots,field,H);
  else for(let n=0;n<12;n++)for(let i=0;i<dots.length;i++)for(let j=i+1;j<dots.length;j++){
@@ -121,7 +123,7 @@ export function circuitMap(){
  function setup(run){
   box.hidden=run?.type!=='race';
   if(box.hidden)return;
-  track=geometry();last=-1;gaps.replaceChildren();
+  track=geometry(run.course);last=-1;gaps.replaceChildren();
   canvas.height=track.H*2;
   box.classList.toggle('coastal',track.coast);
   rows=run.field.slice(1).map(({bot})=>{
