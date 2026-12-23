@@ -1,0 +1,176 @@
+import {ease,windowed,clamp,frame,PI,mix} from './route.js'
+// Camera accents. Each has an approach and release, with neutral framing
+// restored before the next driving decision. Degrees are not station units.
+// [reveal, release, look across the road, lift, extra vertical FOV, fade]
+const cues={
+ 1:[[.024,.058,-.24,1.19,-6,.021],
+    [.153,.211,.246,.33,-1,.034],[.266,.345,.56,.41,-6,.043],
+    [.388,.439,0,1.01,-7,.018],[.551,.581,.62,2.15,-4,.017],
+    [.605,.742,-.24,4.78,7,.022],[.764,.808,-.714,2.02,-12,.019]],
+ 2:[[.076,.134,.35,.45,-4,.04],[.207,.31,-.16,1,-4,.03],[.419,.607,.2,-1,4,.068]],
+ 3:[[.42,.536,.86,.38,-12,.042]],
+ 4:[[.294,.465,.727,.62,-8,.057]],5:[[.549,.725,.081,1.32,-7,.051]],
+ 6:[[.425,.584,0,2.41,-7,.062],[.655,.773,0,1.43,-4,.062]],7:[[.107,.219,.15,2,3,.07]],
+ 8:[[.668,.786,.183,1.04,-5,.078]],
+ 9:[[.262,.511,0,.51,-12,.075],[.47,.512,.25,.15,0,.046]],
+ 10:[[.108,.216,.09,3.6,4,.066],[.759,.821,-.18,1.5,-4,.053],[.87,.903,.221,1.53,-5,.036]],11:[[.406,.567,.19,2.06,4,.084]],
+ 12:[[.165,.25,.315,1.32,0,.059]],13:[[.369,.499,.375,.86,3,.072],[.562,.596,-.22,1.6,7,.047]],
+ // The four bridge views use the span-relative framing in compose().
+ 15:[[.428,.608,-.39,.48,1,.089]],16:[[.211,.46,0,3.36,11,.09]],
+ 17:[[.356,.559,-.364,.81,0,.098]],18:[[.354,.521,-.281,0,2,.069]],
+ 19:[[.158,.304,-.302,2.7,7,.066],[.343,.446,.364,3,7,.051],[.542,.612,-.317,2.45,4,.058]],
+ 20:[[.353,.527,.48,1.64,6,.106]],21:[[.046,.125,.397,1.82,7,.049],[.323,.533,.291,1,6,.075],[.596,.641,-.365,.7,7,.038]],
+ 22:[[.147,.424,-.26,1.35,8,.069],[.513,.711,.59,2.32,10,.073]],
+ 23:[[.351,.534,.24,.42,1,.079]],24:[[.31,.455,-.22,2.35,7,.081]],
+ 25:[[.438,.517,-.245,.1,1,.064],[.629,.761,.248,.1,1,.068]],
+ 26:[[.516,.64,-.25,.52,3,.09]],29:[[.011,.051,0,2.14,7,.024],[.46,.546,.21,3.2,8,.042]],
+ 27:[[.331,.49,-.41,1.2,3,.1]],28:[[.255,.411,0,.98,7,.129],[.501,.61,.167,2.2,9,.09],[.737,.843,.251,.65,2,.07]],
+ 30:[[.16,.436,.527,2.33,6,.138]],31:[[.406,.543,.459,1,3,.118]],32:[[.04,.226,-.41,3.76,12,.072],[.466,.55,.29,0,2,.061],[.724,.869,.335,2.88,8,.1]],
+ 33:[[.197,.38,-.29,2.45,4,.103]],
+ 34:[[.36,.612,.19,1.82,6,.106]],35:[[.517,.674,.31,1.24,3,.082]],
+ 36:[[.425,.542,-.183,1,1,.065]],37:[[.371,.476,.29,.51,3,.047]],
+ 38:[[.46,.719,.41,1.37,4,.086]],39:[[.555,.663,.28,.48,2,.06]]
+}
+export function direct(f){
+ let angle=0,aim=0,zoom=0
+ for(let [a,b,y,h,x,fade] of cues[f.seg.id]??[]){
+  const w=windowed(f.u,a,b,fade)
+  angle+=y*w;aim+=h*w;zoom+=x*w
+ }
+ return {angle,aim,zoom}
+}
+
+// Keep the driver's kart in the lower centre. Aim from the actual lane at
+// the action, then release the look before the car pulls alongside it.
+const focus={
+ // event station, offset, lift, begin, hold until, feather, lens
+ 11:[.637,11.2,4.5,.426,.577,.055,59],
+ 12:[.559,0,7.8,.517,.551,.019,61],
+ 13:[.527,18.1,2.35,.399,.511,.056,54],
+ 15:[.612,-12.1,3.1,.437,.59,.058,43],
+ 19:[.75,-10.3,3.37,.625,.728,.051,51],
+ 20:[.546,11.7,3.41,.455,.541,.027,40],
+ 21:[.46,19.2,2.1,.302,.435,.05,66],
+ 22:[.295,-17.63,5.75,.169,.263,.042,66],
+ 26:[.615,-11.71,3.86,.432,.583,.059,48],
+ 28:[.613,10.79,3.13,.526,.606,.034,48],
+ 30:[.642,-11.2,4.5,.486,.619,.052,49],
+ 31:[.602,0,3.8,.492,.555,.032,61],
+
+
+ 35:[.774,12.1,4.68,.69,.769,.047,51],
+ 38:[.69,28,7.82,.491,.662,.067,57],
+ 29:[.905,12.1,4.15,.842,.899,.022,44],
+ 27:[.54,-9.62,2.81,.384,.516,.061,53],
+ 17:[.50,-18.5,3.45,.352,.598,.054,48],
+ 32:[.28,-14.8,6.92,.101,.258,.042,48],
+ 7:[.491,15.52,2.69,.337,.482,.058,44],
+ 8:[.456,-16.8,5.31,.269,.419,.076,65],
+ 10:[.514,-18.8,3.21,.368,.513,.071,45],
+ 18:[.557,-9.3,3.15,.416,.547,.052,38],
+ 23:[.571,10.41,2.06,.362,.559,.071,48],
+ 24:[.304,-11.5,2.22,.177,.273,.05,53],
+ 25:[.526,-12.31,3.06,.431,.53,.032,41]
+}
+export function compose(cam,target,f,x,side,forward){
+ const id=f.seg.id
+ if(id===17&&f.u<.68){
+  const w=windowed(f.u,.362,.6,.054),centre=f.seg.clearing
+  const origin=side.clone().multiplyScalar(x).add({x:f.x,y:f.y,z:f.z})
+  const aim=origin.clone().set(centre.x,centre.y+3.05,centre.z).addScaledVector(forward,2.5)
+  const dir=aim.clone().sub(origin);dir.y=0;dir.normalize()
+  const back=origin.clone().addScaledVector(dir,-9.9);back.y+=5.16
+  target.lerp(aim,w);cam.position.lerp(back,w);cam.fov=mix(cam.fov,41.5,w)
+  return
+ }
+ if(id===33&&f.u<.789){
+  const v=f.u,w=windowed(v,.643,.738,.044)
+  if(!w)return
+  const fall=ease(.683,.718,v),rise=windowed(v,.681,.689,.012)
+  const origin=side.clone().multiplyScalar(x).add({x:f.x,y:f.y,z:f.z})
+  const ledge=frame(f.seg.start+.724*f.seg.len,-11.7-9*fall)
+  const aim=origin.clone().set(ledge.x,ledge.y+3.32+rise*1.96-9.6*fall,ledge.z)
+  const ray=aim.clone().sub(origin);ray.y=0;ray.normalize()
+  const back=origin.clone().addScaledVector(ray,-13.4+1.1*fall)
+  // Keep the rear-view button above and to the right of the Ring.
+  const right=ray.clone().set(-ray.z,0,ray.x)
+  aim.addScaledVector(right,3.35-1.8*fall)
+  back.addScaledVector(right,1.34)
+  back.y+=6.73+10.46*ease(.68,.716,v)
+  cam.position.lerp(back,w)
+  target.lerp(aim,w)
+  cam.fov=mix(cam.fov,50+3*fall,w)
+  return
+ }
+ if(id===22&&f.u>.193&&f.u<.439)return
+ if(id===22&&f.u<.17){
+  // Establish the tower from above the first crossing, then descend
+  // before the player has to commit to the tight turn.
+  const w=windowed(f.u,.008,.085,.082),centre=f.seg.centre
+  const origin=side.clone().set(f.x,f.y,f.z).addScaledVector(side,x)
+  const view=origin.clone().addScaledVector(forward,-42).addScaledVector(side,-12*f.seg.side)
+  view.y+=27
+  const aim=origin.clone().set(centre.x,centre.y+38,centre.z)
+  cam.position.lerp(view,w);target.lerp(aim,w)
+  cam.fov=mix(cam.fov,90,w)
+  return
+ }
+ if(id===16&&f.u<.352){
+  const w=windowed(f.u,.209,.303,.048)
+  target.y+=w*4.9
+  cam.fov+=w*5
+ }
+ if(id===14){
+  // Aim into the same span from the rising balcony, high overlook and
+  // falling gallery. Return the sightline to the road inside each tunnel.
+  if(typeof __SCENE_LAB__!=='undefined'&&__SCENE_LAB__){
+   const u=f.u,c=f.seg.centre
+   const w=windowed(u,.118,.216,.036)+windowed(u,.388,.477,.039)+windowed(u,.648,.778,.033)
+   const origin=side.clone().multiplyScalar(x).add({x:f.x,y:f.y,z:f.z})
+   const late=ease(.575,.65,u),fall=ease(.764,.796,u)
+   const aim=origin.clone().set(c.x-7-12*ease(.23,.448,u)-16*ease(.61,.71,u),c.y+18.7-.3*late-15*fall,c.z-10)
+   const dir=aim.clone().sub(origin);dir.y=0;dir.normalize()
+   const back=origin.clone().addScaledVector(dir,-15.5)
+   back.y+=4.24-.68*late
+   cam.position.lerp(back,w);target.lerp(aim,w)
+   cam.fov=mix(cam.fov,42+17*late,w)
+   return
+  }
+  const u=f.u,w=bridgeView(u)
+  if(!w)return
+  const origin=side.clone().multiplyScalar(x).add({x:f.x,y:f.y,z:f.z})
+  const centre=f.seg.centre
+  const line=side.clone().set(centre.x-6-26*ease(.31,.63,u),centre.y+17-23*ease(.68,.746,u),centre.z-10).sub(origin)
+  const bearing=clamp(Math.atan2(line.dot(side),line.dot(forward)),-1.79,1.79)
+  const ray=forward.clone().multiplyScalar(Math.cos(bearing)).addScaledVector(side,Math.sin(bearing))
+  const back=origin.clone().addScaledVector(ray,-12.8)
+  back.y+=5.4+1.1*windowed(u,.58,.74,.07)
+  const aim=origin.clone().addScaledVector(ray,18)
+  aim.y+=2.27+line.y*.277-1.8*(1-ease(.23,.339,u))
+  cam.position.lerp(back,w);target.lerp(aim,w)
+  cam.fov=mix(cam.fov,49+9*ease(.28,.396,u)+11*ease(.594,.69,u),w)
+  return
+ }
+ const key=id===31&&f.u<.27?[.26,2.8,4,.139,.222,.036,63]:id===33&&f.u>.788?[.979,39,28,.846,.89,.047,77]:id===31&&f.u>.65?[.811,-3.86,3.97,.694,.765,.038,52]:id===32&&f.u>.56?[.954,43,61,.648,.748,.081,75]:id===21&&f.u>.8?[.951,19.8,5.34,.847,.93,.029,57]:id===28&&f.u>.636&&f.u<.752?[.73,21,7.12,.653,.723,.016,59]:id===28&&f.u>.744?[.872,11.6,3.12,.784,.865,.03,39]:id===21&&f.u>.49?[.641,-11.3,3.4,.51,.604,.046,57]:
+  id===22&&f.u>.53?[.705,14.8,7,.61,.689,.052,66]:
+  id===22&&f.u>.316?[.419,-17.63,5.75,.353,.393,.041,66]:
+  id===19&&f.u<.5?[.332,-16.9,7.37,.151,.311,.052,58]:id===25&&f.u>.6?[.745,11.7,2.1,.642,.72,.041,53]:id===13&&f.u>.556?[.64,-7.4,4.8,.56,.619,.018,63]:id===17&&f.u>.658?[.881,-15,1.73,.749,.873,.071,53]:focus[id]
+ if(!key)return
+ const [station,offset,h,a,b,feather,fov]=key,w=windowed(f.u,a,b,feather)
+ if(!w)return
+ const goal=frame(f.seg.start+station*f.seg.len,offset,h)
+ const origin=side.clone().multiplyScalar(x).add({x:f.x,y:f.y,z:f.z})
+ const line=origin.clone().set(goal.x,goal.y,goal.z).sub(origin)
+ const bearing=clamp(Math.atan2(line.dot(side),line.dot(forward)),-1.33,1.33)
+ const ray=forward.clone().multiplyScalar(Math.cos(bearing)).addScaledVector(side,Math.sin(bearing))
+ const lookout=id===32&&f.u>.56||id===33&&f.u>.788
+ const behind=origin.clone().addScaledVector(ray,lookout?-12.67:id===18?-7.76:id===35?-11.8:-10.15)
+ behind.y+=lookout?4.12:id===21&&f.u<.48?12.38:id===18?3.43:id===35?4.3:f.seg.id===7?6.25:id===10?4.22:5.18
+ const ahead=origin.clone().addScaledVector(ray,13)
+ ahead.y+=lookout?10.44:mix(2.34,goal.y-f.y-.48,clamp(13/line.length()))
+ cam.position.lerp(behind,w);target.lerp(ahead,w);cam.fov=mix(cam.fov,fov,w)
+}
+
+export function bridgeView(u){
+ return windowed(u,.144,.257,.03)+windowed(u,.347,.462,.029)+windowed(u,.532,.576,.026)+windowed(u,.648,.75,.03)
+}
