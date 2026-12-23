@@ -85,7 +85,7 @@ export function showFinish(run,dt){
  // After the first finishers arrive, run the remaining computer drivers
  // on a faster clock. Their real crossing times and the player's flag stand.
  if(!run.online){
-  const sprint=run.track===EIGHT||run.track===PAMPLONA||capitals[run.track];
+  const sprint=run.course||run.track===EIGHT||run.track===PAMPLONA||capitals[run.track];
   const speed=sprint&&run.sceneTime>4?1+19*smooth((run.sceneTime-4)/2):1;
   stepFinish(run,dt*speed)
  }

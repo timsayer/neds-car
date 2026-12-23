@@ -1,6 +1,10 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#162923"><title>Ned's Car — Shire prototype</title>  <script type="module" crossorigin src="./assets/index-xFukgWke.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BfXXDTd3.css">
-</head><body><div id="game"></div><div class="loading" id="loading"><div class="ring"></div><span>Entering the Shire…</span><small id="loadmsg">Loading models and scenery</small></div>
-<header><div class="brand"><span class="brand-mark">NC</span><div><strong>NED'S CAR</strong><small>Cinematic prototype · 01</small></div></div><div class="top-actions"><button id="quality" title="Toggle graphics quality">Graphics: High</button><button id="tilt" title="Enable tilt steering">Tilt</button><button id="restart" title="Restart lap">↻</button></div></header>
-<div class="chapter"><div class="chapter-line"></div><span id="chapter-number">CHAPTER 01</span><h1 id="chapter-title">The Shire</h1><p id="chapter-desc">A long-expected celebration</p></div>
-<footer><div class="speed"><span id="speed">0</span><small>KM/H</small><div class="lap"><span id="lap">LAP 01</span><div class="progress"><i id="progress"></i></div></div></div><div class="controls"><button id="left" aria-label="Steer left">‹</button><button id="right" aria-label="Steer right">›</button><button id="brake" aria-label="Brake">BRAKE</button><button id="go" aria-label="Accelerate">GO</button></div><div class="hint"><button id="camera">Camera</button><button id="cruise">Cruise: On</button><small>Arrows / WASD · Space to brake</small></div></footer><div id="credit">Original prototype · Blender, Three.js, EZ-Tree · CC0 surfaces</div><div id="error" hidden></div></body></html>
+<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ned’s Car · The journey</title>
+<script>
+const to=new URL("../quest-opening-05/",location.href)
+to.search=location.search
+to.hash=location.hash
+if(!to.searchParams.has("stage"))to.searchParams.set("stage","1")
+if(!to.searchParams.has("finish"))to.searchParams.set("finish","0")
+location.replace(to)
+</script>
+<a href="../quest-opening-05/">Open the current race</a> · <a href="archive.html">Original preview</a></html>
