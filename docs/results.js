@@ -74,7 +74,7 @@ export function results({prizeLabel,prizeOpen,getRun,config,retry,home,share}){
    $('saved').textContent=!run.final?'Waiting for the other drivers…':run.key?'Race saved · Share results with your friends':run.key===null?'Race complete · Copy the times to share':'Saving your race…';
    if(run.final&&run.key){
     const pts=run.final.rows.find(row=>row.name===entry.name)?.points||0;
-    $('saved').textContent=pts?'Saved   ·   +'+pts+' points   ·   +'+(pts+run.count)+' coins   ·   +'+run.count*10+' XP':'Saved   ·   Two human finishers needed for points'
+    $('saved').textContent=pts||run.final.ranked?'Saved   ·   +'+pts+' points   ·   +'+(pts+run.count)+' coins   ·   +'+run.count*10+' XP':'Saved   ·   Two human finishers needed for points'
    }
    $('compare').disabled=!run.final;$('compare').textContent='Copy results';
   }

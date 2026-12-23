@@ -31,9 +31,21 @@ City race, 3.337 km. Race the uphill Casino Square, Fairmont hairpin, Portier, t
 **Version 28 — Theatrical quest.** See the [39-chapter scene storyboard](storyboard/lord-of-the-rings.md). At night, drive the enlarged 0.57 km Shire with two sweeping village circuits, through the birthday party and beneath lanterns and original dragon-shaped fireworks. Helm’s Deep has rain, staged defenders, an animated wall-side burst and dawn; Isengard has a broad driveable arc around Orthanc, attacking Ents and water surges. Additional infantry, charging cavalry and diving winged riders turn Amon Hen, Moria, Osgiliath and the Pelennor into lived-in scenes. The seven-gate route at Minas Tirith now rises approximately 30 m through winding city streets. A blue/amber/green cinematic colour grade, sound cues triggered by progress, and four optional marked lane-clearance challenges accompany the 18 quest marks. Clearance scoring does **not** cause physical collisions or affect race times, rank or multiplayer authority. This is original stylised 3D stagecraft, not film footage or photoreal film-quality recreation; the dramatic Citadel crisis is implied non-graphically. The one-way race is now approximately 7.88 km (5:17 no-boost Beginner simulation) and the full loop 10.04 km (6:33); the race server uses version 22/layout 4. Refresh both racers' browsers before joining the updated LOTR tracks. Physical phone tilt and frame-rate testing still need Tim’s handset.
 
 
+## Race TV
+
+Open [Race TV](https://timsayer.github.io/neds-car/tv/) in a TV or laptop browser. On each device, choose the TV icon on the home screen, in Race Friends, or while paused. Enter the six digits on the TV, choose a nickname and tap **Pair with TV**. Allow the request on the big screen. Only pair with a trusted display. This code is separate from the race invitation.
+
+Start a solo, story, practice or friends race as usual. Each paired device supplies its own game camera, including computer opponents in the scene. Keep the game in the foreground on the controller. For larger buttons, tick the option in the TV panel. Audio stays on the playing device. Race TV never takes a driver slot.
+
+- The display follows each new race in the same session for up to four hours. It returns to the pairing screen between races. A short interruption allows up to a minute for the screen to reconnect. A server restart can end the session.
+- Use the arrow keys and OK, or a mouse, to open **Drivers**, select any subset or **Show all**, and change the two-view split. Select a picture to focus on one racer and select it again to return. **Fit picture** keeps the full transmitted picture visible.
+- End the session on the TV, remove a single driver under **Drivers**, or use **Pause → TV → Disconnect TV** on the playing device.
+- The TV receives a silent game canvas and limited race information. It does not capture your phone screen, camera or microphone. Direct WebRTC connections may expose a network address to the other device. If a direct connection cannot be established, **Lite** sends smaller, less frequent pictures via the race service. Use Lite for watching. Always check steering delay before relying on a TV.
+- Test with the local worker and static server described below. Run `node tests/race-tv.cjs` for two clients and a TV or `node tests/tv-grid.cjs` for ten clients. Set `LITE=1` for the fallback. Local direct tests use the local network only. Use `LOCAL_STUN=1` only with a test STUN responder on 127.0.0.1 port 3478.
+
 ## Race friends
 
-The host chooses a circuit, difficulty, 1, 3, 5 or 10 laps and whether boost pads appear. Share the room link or six digits privately. Up to eight drivers can enter before the start. Guests tap Ready, then the host starts. A free starting grid has no computer entries. If the host leaves the lobby another connected player can start.
+The host chooses a circuit, difficulty, 1, 3, 5 or 10 laps and whether boost pads appear. Share the room link or six digits privately. Up to ten drivers can enter before the start. Rooms with an older eight-seat client keep the eight-driver limit. Guests tap Ready, then the host starts. A free starting grid has no computer entries. If the host leaves the lobby another connected player can start.
 
 Opening the menu while racing puts the kart on autopilot. A stranded kart also gets a brief recovery assist online. Leaving retires it immediately. A lost connection gets 15 seconds to reconnect. After the flag, finishers park and watch the rest of the field, with no winner-based time limit. Once everyone has finished or retired, the game fades into results. Copy results shares the final times by link when the server has saved them.
 
@@ -49,7 +61,7 @@ A visible named driver sends a heartbeat about every 40 seconds: green Online or
 
 ## Rankings, teams and recovery
 
-Two or more distinct human profiles must finish. Places 1–8 score 12, 9, 7, 5, 4, 3, 2 and 1 points respectively. Ties in points favour more wins and then fewer races. Local races, practice, story, time trials and retired entries earn no ranking points or ranked laps. Each ranked lap gives 10 XP and one coin. Each point also gives one coin. Special paint costs 25 coins and leaves points intact. All kart designs have the same performance. Average lap time is total race time divided by laps, across all ranked tracks.
+Two or more distinct human profiles must finish. Places 1–8 score 12, 9, 7, 5, 4, 3, 2 and 1 points respectively. Ninth and tenth earn ranked lap rewards and no position points. Ties in points favour more wins and then fewer races. Local races, practice, story, time trials and retired entries earn no ranking points or ranked laps. Each ranked lap gives 10 XP and one coin. Each point also gives one coin. Special paint costs 25 coins and leaves points intact. All kart designs have the same performance. Average lap time is total race time divided by laps, across all ranked tracks.
 
 All time and This week show everyone, or the current members of a group or team. The week starts on Monday at midnight UTC. Each driver can belong to one named group and one named team. Group and team invite numbers are separate from race numbers.
 
@@ -124,7 +136,7 @@ The street bends, riverbanks and monuments share a local projection of latitude 
 
 These are compressed, hand-built scenic drives. The towns are in driving order, with invented road alignments and short distances between them. The descent into Kimberley’s Big Hole and the Rottnest Island causeway are fictional racing sections. Old solo times for longer layouts stay separate. Times below are rounded from simulated Beginner runs with boosts. Traffic, bumps and missed pads will change them.
 
-Choose **Solo** for a time trial, practice or a race against up to nine computer drivers. Choose **Race Friends** for two to eight players.
+Choose **Solo** for a time trial, practice or a race against up to nine computer drivers. Choose **Race Friends** for two to ten players.
 
 | Route | What to look for | Approximate time |
 | --- | --- | --- |

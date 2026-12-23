@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Race TV · Ned’s Car</title>
+<meta name="theme-color" content="#071630">
+<link rel="stylesheet" href="./screen.css?v=1">
+</head>
+<body>
+<header id="bar">
+ <strong class="brand"><i></i>NED’S <b>CAR</b><small>RACE TV</small></strong>
+ <span id="event"></span>
+ <button id="choose" hidden>Drivers</button>
+ <button id="split" hidden>Stack views</button>
+ <button id="fit" hidden>Fit picture</button>
+ <button id="full">Full screen</button>
+ <button id="end">End session</button>
+</header>
+<main id="lobby">
+ <div class="hero"></div>
+ <section>
+  <h1 id="headline">TV code</h1>
+  <div id="code" aria-live="polite">··· ···</div>
+  <p id="instructions">Connecting to the race server…</p>
+  <button class="gold" id="retry" hidden>Try again</button>
+  <div id="chips"></div>
+ </section>
+ <a href="../" id="back">‹ Back to the game</a>
+</main>
+<main id="grid" hidden></main>
+<aside id="picker" hidden aria-label="Choose drivers">
+ <header><h2>Drivers</h2><button id="done" class="gold">Done</button></header>
+ <div class="quick"><button id="all">Show all</button><button id="four">First four</button><button id="clear">Clear</button></div>
+ <p>Pick the views you want. Select a picture to focus on one driver. Lite views are for watching and may lag behind.</p>
+ <div id="roster"></div>
+ <p id="pairMore"></p>
+</aside>
+<div id="prompt" role="dialog" aria-modal="true" hidden>
+ <strong id="question"></strong>
+ <button id="yes" class="gold">Allow</button><button id="no">Decline</button>
+</div>
+<div id="feedback" role="status" hidden></div>
+<template id="tile">
+ <button class="tile">
+  <video autoplay muted playsinline disablepictureinpicture></video><img hidden alt="">
+  <span class="name"><b></b><strong></strong></span>
+  <span class="timing"></span>
+  <span class="centre"></span>
+  <span class="footer"><span class="track"></span><span class="speed"></span></span>
+  <span class="progress"></span>
+ </button>
+</template>
+<noscript>Race TV needs JavaScript. Open this page in a recent browser.</noscript>
+<script type="module" src="./screen.js?v=1"></script>
+</body>
+</html>

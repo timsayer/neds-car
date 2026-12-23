@@ -57,7 +57,7 @@ export const menuIds=[...tourIds.filter(i=>!expeditions[i]?.journey&&i!==RINGS_J
 export const isClassic=id=>id===5||id===6;
 export const trackId=(track,night)=>Number.isInteger(track)&&courses[track]?track:night?6:5;
 export const lapsAllowed=[1,3,5,10];
-export const points=[12,9,7,5,4,3,2,1];
+export const points=[12,9,7,5,4,3,2,1,0,0];
 export const nick=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,12);
 export const features=[
  ['Driver','Leo','Pip','Gigi','Mochi','Koa','Blaze','Luna','Sky','Rocket','Otto','Bramble','Poppy','Tusk','Dune','Ava','Remy','Kai','Nova','Arlo','Zoe','Aiko','Kofi','Freya','Ravi','Sofia','Sami','Nia','Luca','Santa','Spidey'],

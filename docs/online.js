@@ -9,7 +9,7 @@ import {driver,setName} from './season.js';
 import {difficulty} from './net.js';
 import {socialRequest} from './social.js';
 // Preserve lobby colours independently of the changing solo grid.
-const seatsPalette=[0x00cfaa,0xff3847,0x2288ff,0xffad12,...paint.slice(4,8)];
+const seatsPalette=[0x00cfaa,0xff3847,0x2288ff,0xffad12,0xc99bff,0xff82b9,0xe8f8ff,0x91b8ff,0xffcd58,0x41ffea];
 const eventTitle=g=>courses[trackId(g.track,g.night)].name+'  ·  '+difficulty[g.level]+'  ·  '+(journeys[g.track]?'One way':(g.count||3)+' lap'+(g.count===1?'':'s'));
 const $=id=>document.getElementById(id);
 const local=['127.0.0.1','localhost'].includes(location.hostname);
@@ -44,7 +44,7 @@ export function friends(api){
  function open(){
   api.host();panel('connect');
   const {night,level}=api.settings();
-  show('socialTrack','2–8 drivers  /  All circuits open');
+  show('socialTrack','2–10 drivers  /  All circuits open');
   $('lastRace').hidden=!read('result');
   $('tag').value=driver.name||nick(read('tag'));
   $('joinCode').value=code;
@@ -96,7 +96,7 @@ export function friends(api){
    slot:i,bot:i===me?null:{name:tag,id:i,paint:paint[m.designs?.[i]?.[2]??i]}}));
   const player=field.splice(me,1)[0];field.unshift(player);
   api.select(m.track,m.level,m.boosts);
-  run={online:true,publicMatch,count:m.count,track:m.track,name:m.names[me],type:'race',night:m.night,level:m.level,field,elapsed:0,
+  run={online:true,publicMatch,displayId:m.displayId,count:m.count,track:m.track,name:m.names[me],type:'race',night:m.night,level:m.level,field,elapsed:0,
    place:me+1,laps:[],lineTime:0,lastSplit:0,finishLine:LINE+length*m.count,waitingUntil:performance.now()+m.wait};
   api.start(run);
  }
@@ -123,7 +123,7 @@ export function friends(api){
   const ws=socket=new WebSocket(service.replace(/^http/,'ws')+'/'+code);
   clearTimeout(timer);
   timer=setTimeout(()=>{if(socket===ws&&starting)ws.close()},10000);
-  ws.onopen=()=>{opened=true;if(socket===ws)send({t:'join',name,ticket,...api.settings()})};
+  ws.onopen=()=>{opened=true;if(socket===ws)send({t:'join',seats:10,name,ticket,...api.settings()})};
   ws.onmessage=e=>{
    if(socket!==ws)return;
    clearTimeout(timer);busy(false);got(JSON.parse(e.data));
@@ -267,6 +267,8 @@ export function friends(api){
   if(match.startsWith('race=')&&validCode(match.slice(5))){code=match.slice(5);open();notice('Choose your racing tag and tap Join race.')}
   if(/^result=[a-f0-9]{32}$/.test(match))results(match.slice(7));
  }
- return {invite,stop,open,step,apply,get rolling(){return !!latest},
+ return {invite,stop,open,step,apply,
+  standings:()=>run?.displayId&&latest?{race:run.displayId,slot:me,at:latest.time,order:latest.cars.map(c=>c.pos)}:null,
+  get rolling(){return !!latest},
   share:r=>copy(r.key?url('result='+r.key):resultText(r.final),$('compare'),'Copy results')};
 }

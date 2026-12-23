@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="catalogue.css?v=32">
 <link rel="stylesheet" href="atlas.css?v=23">
 <link rel="stylesheet" href="garage.css?v=23">
+<link rel="stylesheet" href="tv/share.css?v=1">
 </head>
 <body data-state="home" class="night" data-mode="0">
 <canvas id="sky" aria-hidden="true"></canvas>
@@ -41,6 +42,7 @@
 <symbol id="muteIcon" viewBox="0 0 32 32"><path d="M4 12h5l7-6v20l-7-6H4z" fill="currentColor"/><path d="m21 12 8 8m0-8-8 8"/></symbol>
 <symbol id="fullIcon" viewBox="0 0 32 32"><path d="M5 12V5h7m8 0h7v7m0 8v7h-7m-8 0H5v-7"/></symbol>
 <symbol id="exitIcon" viewBox="0 0 32 32"><path d="M12 5v7H5m22 0h-7V5M5 20h7v7m8 0v-7h7"/></symbol>
+<symbol id="tvIcon" viewBox="0 0 32 32"><rect x="3" y="5" width="26" height="18" rx="3"/><path d="M10 28h12M16 24v4"/></symbol>
 <symbol id="pauseIcon" viewBox="0 0 32 32"><path stroke-width="6" d="M11 8v16M21 8v16"/></symbol>
 <symbol id="camIcon" viewBox="0 0 32 32"><path d="M6 10h4l2-4h8l2 4h4q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V13q0-3 3-3Z"/><circle cx="16" cy="17" r="5"/></symbol>
 <symbol id="phoneIcon" viewBox="0 0 32 32"><rect x="3" y="8" width="26" height="16" rx="3"/><path d="M24 15v2"/></symbol>
@@ -132,6 +134,7 @@
 </div>
 </main>
 <nav>
+<button type="button" id="tvButton" class="round" data-tv-open aria-label="Play on TV" hidden><svg><use href="#tvIcon"/></svg></button>
 <button class="round" id="trophy" title="Solo leaderboard" aria-label="Solo leaderboard"><svg><use href="#cupIcon"/></svg></button>
 <button id="camera" class="round" title="Change camera (C)" aria-label="Change camera"><svg><use href="#camIcon"/></svg></button>
 <button id="sound" class="round" title="Toggle sound" aria-label="Toggle sound"><svg><use href="#soundIcon"/></svg></button>
@@ -168,6 +171,21 @@
 <span></span><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 13c4 0 11 7 10 12-1 4-6 3-10 2s-9 2-10-2c-1-5 6-12 10-12Z"/><ellipse cx="11" cy="7" rx="3" ry="5"/><ellipse cx="21" cy="7" rx="3" ry="5"/><ellipse cx="4" cy="14" rx="3" ry="4"/><ellipse cx="28" cy="14" rx="3" ry="4"/></svg>
 </div>
 <div id="notice" role="status" hidden></div>
+<button type="button" id="tvManage" class="round" data-tv-open aria-label="Play on TV" hidden><svg><use href="#tvIcon"/></svg></button>
+<dialog id="tvPair" aria-labelledby="tvTitle">
+<header><h2 id="tvTitle">PLAY ON TV</h2><button class="round" id="tvClose" aria-label="Close TV settings"><svg><use href="#closeIcon"/></svg></button></header>
+<form id="tvForm">
+<p>On the big screen, open Ned’s Car and choose <b>TV → Use this screen as a TV</b>.</p>
+<div id="tvFields"><label>TV code<input id="tvPin" maxlength="6" inputmode="numeric" autocomplete="off" placeholder="6 digits" required></label>
+<label>TV nickname<input id="tvName" maxlength="12" placeholder="RACER" autocomplete="off" autocapitalize="characters" spellcheck="false"></label></div>
+<small>Pair only with a trusted TV. It can see your game picture and race stats until you disconnect. No camera or microphone. Direct connections can reveal your network address to that TV.</small>
+<button class="primary" type="submit" id="tvConnect">Pair with TV</button>
+</form>
+<p id="tvStatus" role="status"></p>
+<label class="controlsChoice"><input type="checkbox" id="tvLarge">Larger driving buttons while on TV</label>
+<footer><button class="sub" id="tvLeave" hidden>Disconnect TV</button><button class="primary" id="tvDone" hidden>Done</button></footer>
+<a href="./tv/" id="tvAsScreen">Use this screen as a TV</a>
+</dialog>
 <div id="overlay" hidden><div class="panel">
 <h2>PAUSED</h2>
 <button class="primary" id="resume"><svg><use href="#playIcon"/></svg> RESUME</button>
@@ -243,7 +261,7 @@
 <div id="social" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="socialTitle">
 <div class="paper online">
 <header><div><small id="socialTrack"></small><h2 id="socialTitle">RACE FRIENDS</h2></div>
-<button class="round" id="backOnline" aria-label="Close friends"><svg><use href="#closeIcon"/></svg></button></header>
+<button type="button" id="tvLobby" class="round" data-tv-open aria-label="Play on TV" hidden><svg><use href="#tvIcon"/></svg></button><button class="round" id="backOnline" aria-label="Close friends"><svg><use href="#closeIcon"/></svg></button></header>
 <div id="connect">
 <label for="tag">Nickname <small>Public in rankings • no real names</small></label>
 <input id="tag" placeholder="RACER" maxlength="12" spellcheck="false" autocapitalize="characters" autocomplete="off">
@@ -275,7 +293,7 @@
 <div id="rotate"><svg><use href="#phoneIcon"/></svg>Turn your screen sideways</div>
 <div id="loading">Starting the engine…</div>
 <script type="importmap">
-{"imports":{"./season.js":"./season.js?v=32","./catalogue.js":"./catalogue.js?v=32","./render.js":"./render.js?v=ldn3","./cityworld.js":"./cityworld.js?v=ldn3","./streets.js":"./streets.js?v=ldn3","./londonriver.js":"./londonriver.js?v=ldn3","./visitors.js":"./visitors.js?v=ldn3","./london-worldbuilder.js":"./london-worldbuilder.js?v=ldn3","./london-footprints.js":"./london-footprints.js?v=ldn3","./capitals.js":"./capitals.js?v=ldn3","./drive.js":"./drive.js?v=ldn3","./track.js":"./track.js?v=ldn3","./london-sights.js":"./london-sights.js?v=ldn3","./london-courtyards.js":"./london-courtyards.js?v=ldn3","./london.js":"./london.js?v=ldn3","./roadbook.js":"./roadbook.js?v=ldn3","./net.js":"./net.js?v=ldn3","./records.js":"./records.js?v=32","./online.js":"./online.js?v=ldn3","./race.js":"./race.js?v=32","./map.js":"./map.js?v=32","./finish.js":"./finish.js?v=32","./sound.js":"./sound.js?v=32"}}
+{"imports":{"./results.js":"./results.js?v=tv1","./courses.js":"./courses.js?v=tv1","./season.js":"./season.js?v=32","./catalogue.js":"./catalogue.js?v=32","./render.js":"./render.js?v=ldn3","./cityworld.js":"./cityworld.js?v=ldn3","./streets.js":"./streets.js?v=ldn3","./londonriver.js":"./londonriver.js?v=ldn3","./visitors.js":"./visitors.js?v=ldn3","./london-worldbuilder.js":"./london-worldbuilder.js?v=ldn3","./london-footprints.js":"./london-footprints.js?v=ldn3","./capitals.js":"./capitals.js?v=ldn3","./drive.js":"./drive.js?v=ldn3","./track.js":"./track.js?v=ldn3","./london-sights.js":"./london-sights.js?v=ldn3","./london-courtyards.js":"./london-courtyards.js?v=ldn3","./london.js":"./london.js?v=ldn3","./roadbook.js":"./roadbook.js?v=ldn3","./net.js":"./net.js?v=ldn3","./records.js":"./records.js?v=32","./online.js":"./online.js?v=ldn3-tv1","./race.js":"./race.js?v=32","./map.js":"./map.js?v=32","./finish.js":"./finish.js?v=32","./sound.js":"./sound.js?v=32"}}
 </script>
-<script type="module" src="game.js?v=33"></script>
+<script type="module" src="game.js?v=33-tv1"></script>
 </body></html>

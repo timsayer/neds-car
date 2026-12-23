@@ -21,7 +21,7 @@ import {pose,nearestRamp,wrap} from './track.js';
 import {moonWorld} from './lunar.js';
 import {ringWorld} from './eifel.js';
 import {ukWorld} from './ukworld.js';
-import {SUMMIT,MOON,RING,isClassic,family,NED,POLLY,JESSE} from './courses.js';
+import {courses,SUMMIT,MOON,RING,isClassic,family,NED,POLLY,JESSE} from './courses.js';
 import {nedWorld} from './ned.js';
 import {pollyWorld} from './polly.js';
 import {jesseWorld} from './jesse.js';
@@ -64,7 +64,7 @@ const available=mobile&&!!(window.DeviceMotionEvent||window.DeviceOrientationEve
 let useTilt=available,first=false,enabled=true;
 document.body.classList.toggle('mobile',mobile);
 document.body.classList.toggle('noSensor',!useTilt);
-let r;
+let r,display;
 try {r=renderer($('game'))} catch {
  const freshCanvas=$('game').cloneNode();
  $('game').replaceWith(freshCanvas);
@@ -210,7 +210,8 @@ function render(dt){
  if(journey&&run?.course){
   dirty=false;
   try{journey.draw(run,dt,{state,view,rear:lookBack,reduced:reduce.matches,count:state==='ready'?count:0})}
-  catch(error){mapError(error)}
+  catch(error){mapError(error);return}
+  display?.frame($('journeyScene'),false);
   return
  }
  let home=state==='home',ceremony=state==='coast'||state==='finish',
@@ -424,6 +425,7 @@ function render(dt){
  r.draw(scene,camera,{track,backdrop:world.sky?.(q.s)||world.backdrop||world.citySky||(track===LAVA?lavaSky(q.s):gpCourses[track]?journeySky(12,0):expeditions[track]?{trip:true,sunset:clamp((outward(q.s)-6850)/1100),red:expeditions[track].region==='red',sky:[[26,97,194],[63,166,231],[194,231,250],[250,237,203]]}:track===NORTH||journeys[track]||track===GREAT_OCEAN?journeySky(track,q.s):backdrop(track,q.s)),time:nowTime,night,flash,beam:[kart.root.position.x,kart.root.position.z,forward.x,forward.z]});
  labels();
  if(night)paint(camera,world.lights,nowTime,flash,home,q.boost,q.hit,!home&&q.s>430&&q.s<494);
+ if(!home)display?.frame($('game'),night);
  dirty=false;
 }
 function release(){
@@ -725,3 +727,22 @@ const hub=socialHub({driver,setName:(s)=>menu.setName(s),state:()=>state,
  rankings:()=>menu.rankings()});
 $('league').onclick=()=>hub.open();
 size();render(0);net.invite();hub.invite();$('drive').disabled=false;$('loading').hidden=true;requestAnimationFrame(tick);
+
+// Sharing is independent of the simulation. Only this small public snapshot
+// is exposed to the TV; never send driver profiles, tickets or room codes.
+function tvState(){
+ if(!run||state==='home')return {phase:'home'};
+ const finished=state==='finish'||state==='coast';
+ return {
+  phase:state,track:courses[track]?.name||'',kind:run.online?'Friends':run.story?'Story':eventType==='practice'?'Practice':eventType==='race'?'Solo':'Time trial',
+  place:run.type==='race'?run.place:0,total:run.field.length,standings:run.online?net.standings():null,
+  lap:$('lap').textContent,unit:$('lapUnit').textContent,
+  mph:Math.round(Math.abs(q.speed)*2.237),count:state==='ready'?count:0,
+  time:timeString(finished&&run.laps.length?run.laps.reduce((a,b)=>a+b,0):run.elapsed*1000),
+  progress:eventType==='practice'?null:Math.max(0,Math.min(1,q.dist/(run.finishLine||1))),
+  cue:!alertBadge.hidden?alertBadge.textContent:!$('notice').hidden?$('notice').textContent:''
+ }
+}
+import('./tv/share.js?v=1').then(({setup})=>{
+ display=setup(tvState,()=>{dirty=true},()=>driver.name);
+}).catch(()=>console.warn('TV controls unavailable'));
