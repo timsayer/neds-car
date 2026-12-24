@@ -65,7 +65,7 @@ export function courtOfRohan(c){
  const beard=group(king.joint('Head')),age=group(king.joint('Head'))
  for(let i=-6;i<=6;i++){
   const x=.018*i
-  lock(beard,hair,[[x,.017,.143,.022],[x,-.11,.216,.021],[x*.68,-.271+.011*Math.abs(i),.177,.017],[x*.32,-.399+.02*Math.abs(i),.146,.003]])
+  lock(beard,hair,[[x,.017,.143,.022],[x,-.11,.216,.021],[x*.68,-.271+.011*Math.abs(i),.177,.017],[x*.32,-.54+.02*Math.abs(i),.146,.003]])
  }
  for(const k of [-1,1]){
   for(let i=0;i<4;i++)rod(age,0x805547,[.015*k,.162+.013*i,.146],[.087*k,.159+.013*i,.119],.004,5)
@@ -73,31 +73,45 @@ export function courtOfRohan(c){
  }
  const flashLamp=new T.PointLight(0xffe4a2,0,15,1.42);king.p.add(flashLamp);flashLamp.position.set(-3,4,2)
  const spell=group(c.root)
- const rodTip=group(wiz.p,0,4.68,0)
- const dest=group(king.p,0,4.22,0)
+ const rodTip=wiz.joint('StaffTip'),foot=wiz.p.position.clone(),towards=king.p.position.clone().sub(foot).normalize()
+ const dest=group(king.joint('Torso'),0,.14,.13)
  const beam=cone(spell,glow(0xfff1b7,2.2),0,0,0,.087,.021,1)
  const lightUp=new T.Vector3(0,1,0),A=new T.Vector3(),B=new T.Vector3()
+ const hand=wiz.joint('HandL'),arm=wiz.joint('ForearmL')
+ const wrist=hand.quaternion.clone(),elbow=arm.quaternion.clone(),point=new T.Quaternion()
+ const shaft=rodTip.position.clone().normalize()
+ const tipLight=halo(rodTip,0xfff4bf,0,0,0,1.24,0)
  
  anim.push((v,t)=>{
-  const change=ease(.505,.531,v),expel=ease(.502,.536,v)
-  const hit=windowed(v,.497,.506,.004)
+  const change=ease(.514,.541,v),expel=ease(.51,.544,v)
+  const hit=windowed(v,.509,.52,.004),thrust=ease(.498,.51,v)*(1-ease(.521,.544,v))
   beard.scale.y=1-.79*change;beard.scale.x=1-.37*change;age.visible=change<.39
   flashLamp.intensity=hit*112+change*27
-  wiz.body.rotation.y=.52
-  wiz.body.rotation.x=.34*ease(.478,.501,v)-.34*ease(.509,.534,v)
+  // Restore the sampled pose first, including when the car stops for a
+  // moment and the mixer reuses its previous animation sample.
+  hand.quaternion.copy(wrist);arm.quaternion.copy(elbow)
+  wiz.sample('StaffRaise',.82*ease(.455,.493,v)+.17*ease(.493,.512,v),true)
+  wrist.copy(hand.quaternion);elbow.copy(arm.quaternion)
+  wiz.body.rotation.set(.24*thrust,.61+.18*thrust,0,'YXZ')
+  wiz.p.position.copy(foot).addScaledVector(towards,1.36*thrust)
+  // Bend from the elbow and rotate the wrist about the staff grip.
+  arm.rotation.x-=.27*thrust
+  king.pose('Torso',.72*(1-change)-.08*change-.22*hit)
+  king.pose('Head',.33-.53*change,.14*sin(t))
+  king.body.scale.y=3.7+.66*change
+  dest.getWorldPosition(B)
+  hand.parent.worldToLocal(B).sub(hand.position).normalize()
+  hand.quaternion.slerp(point.setFromUnitVectors(shaft,B),thrust)
+  tipLight.material.opacity=.91*thrust
   spell.visible=hit>0
   if(spell.visible){
    rodTip.getWorldPosition(A);dest.getWorldPosition(B)
    beam.position.lerpVectors(A,B,.5);beam.scale.y=A.distanceTo(B)
    beam.quaternion.setFromUnitVectors(lightUp,B.sub(A).normalize())
   }
-  wiz.sample('StaffRaise',ease(.455,.503,v),true)
-  light.material.opacity=.34*windowed(v,.497,.509,.009)
+  light.material.opacity=.34*windowed(v,.506,.522,.009)
   // Sweep the existing haze away from the king rather than over his face.
-  king.pose('Torso',.87*(1-change)-.05*change)
-  king.pose('Head',.4-.61*change,.19*sin(t))
   king.pose('UpperArmR',-1.89*change,0,.41*change)
-  king.body.scale.y=3.18+.98*change
   hair.color.lerpColors(old,young,change)
   niece.pose('UpperArmL',-.36-.85*change,0,-.34)
   nephew.pose('ForearmR',-.3-.96*change)
@@ -105,8 +119,8 @@ export function courtOfRohan(c){
   whisper.pose('UpperArmR',-1.22*expel)
   const f=at(g,.53-.054*expel,13.97-.9*expel,.28)
   whisper.p.position.set(f.x,f.y,f.z)
-  vapour.visible=v>.491&&v<.54
-  vapour.position.set(3*expel,8.16*expel,4.61*expel)
+  vapour.visible=v>.51&&v<.544
+  vapour.position.set(3*expel,10.44*expel,5.21*expel)
   vapour.rotation.z=expel*1.74;vapour.scale.setScalar(.81*sin(expel*PI))
   for(let a of [king,nephew,whisper])if(a.p.visible)plantFeet(a)
  })

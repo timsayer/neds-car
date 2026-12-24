@@ -33,7 +33,30 @@ function chamber(ctx){
   column(p,0,0,95,0x47383c);cone(p,obsidian,0,15,0,13,9,96,6)
   rod(p,iron,[-5,36,0],[11,49,10],4.21)
  }
+ // Recessed galleries on the far wall. No supports between the driver and the fight.
+ for(const z of [-99,-132]){
+  for(let i=-4;i<=4;i++){
+   const bay=group(stage,i*33,-14,z)
+   box(bay,obsidian,0,18,0,5.45,69,7)
+   box(bay,iron,0,48,0,34,5,8)
+   for(const k of [-1,1]){
+    rod(bay,obsidian,[k*1.9,25,0],[k*6.7,39,0],2.56,6)
+    rod(bay,obsidian,[k*6.7,39,0],[k*16.55,46,0],2.52,6)
+    rod(bay,0x8a5535,[k*2,12,3.65],[k*2,27,3.65],.22)
+    for(const h of [12,13,25,26,49])box(bay,0x634745,0,h,0,6.83,.68,8.21)
+    box(bay,glow(0xfe691e,1.5),k*1.18,19,3.53,.35,8,.41)
+   }
+  }
+ }
  const falling=[],fixed=group(span)
+ for(const x of [-79,-45,19,50]){
+  const pier=group(fixed,x,-2.18,0)
+  box(pier,obsidian,0,-17,0,5.9,34,8.69)
+  for(const k of [-1,1]){
+   rod(pier,obsidian,[k*1.4,-18,0],[k*5.9,-6,0],2.34,6)
+   rod(pier,obsidian,[k*5.9,-6,0],[k*14,-1.8,0],1.81,6)
+  }
+ }
  for(let i=-18;i<=13;i++){
   const loose=i>=-6&&i<=1,plank=group(loose?span:fixed,i*4.64,0,0)
   box(plank,obsidian,0,-1.06,0,4.73,2.11,9.19)

@@ -17,9 +17,10 @@ export const ferryAim=(c,cars)=>{
 }
 // A boat carries its own passenger to the far slip, even after a pedal
 // release. A driver may pick a different empty berth while waiting.
-export function board(c,mode,cars,capture){
+export function board(c,mode,cars,capture,t=0){
  if(c.deck!=null){
   if(c.s>=far){
+   if(c.trip)c.trip.landed=t
    c.deck=null;c.retryDock=null;c.waiting=false
    return
   }
@@ -37,9 +38,23 @@ export function board(c,mode,cars,capture){
  }else if(!vacant(cars,d,c)){
   c.s=pier-.14;c.speed=0;c.waiting=true
  }else{
+  // Count actual departures, including boats already on the other side.
+  // Each lap has its own seats. An empty slip, miss or wait cannot take one.
+  const lap=c.lap??1,rank=cars.filter(o=>o.trip?.lap===lap).length
+  c.trip={lap,rank,dock:d,boarded:t,landed:null}
   c.deck=d;c.deckEntry=c.x;c.waiting=false;c.retryDock=null
   c.s=pier;c.speed=Math.min(Math.max(c.speed,8),13.4)
  }
+}
+// Drive the physical strike and the painted arm from the same race clock.
+// A short splash and high coil always precede a fast downward sweep.
+export function lash(h,t,seed=1){
+ const i={reach:0,hook:1,lash:2}[h.key],period=2.76+i*.29
+ const phase=(t+.11+i*.15+(seed%17)*.019)%period
+ const ready=period-phase
+ const lift=ease(.91,.24,ready)*(1-ease(.19,.012,ready))
+ const hide=ease(.72,1.22,phase)*(1-ease(1.14,.78,ready))
+ return {live:phase<.86,phase,lift,hide,slam:Math.max(0,1-phase/.47)}
 }
 export const formations=[
  [.165,0],[.245,-5.8],[.245,-1.45],[.315,3.7],[.315,8.1],

@@ -1,8 +1,8 @@
 // Fast deterministic checks of the live collision and gate code.
 import assert from 'node:assert/strict'
 import {spawn,step,tick,grid} from '../src/race.js'
-import {board,pier,docks,far,nextBoat,slides,rockAt,throwAt,formations} from '../src/encounters.js'
-import {door,singleFile,limit} from '../src/opening.js'
+import {board,pier,docks,far,nextBoat,lash,slides,rockAt,throwAt,formations} from '../src/encounters.js'
+import {door,mergeAt,singleFile,limit} from '../src/opening.js'
 import {hazards,capture,detect,threshold} from '../src/hazards.js'
 import {resolve} from '../src/contacts.js'
 import {stages} from '../src/route.js'
@@ -10,13 +10,15 @@ for(let mode=0;mode<=3;mode++){
  const boats=docks.map((d,i)=>spawn(i,pier,d))
  for(const c of boats)board(c,mode,boats,capture)
  assert.deepEqual(boats.map(c=>c.deck),docks)
+ assert.deepEqual(boats.map(c=>c.trip.rank),[0,1,2,3])
+ assert.deepEqual(boats.map(c=>c.trip.dock),docks)
  const next=spawn(4,pier,docks[0]);board(next,mode,boats,capture)
- assert.ok(next.waiting&&!next.deck)
+ assert.ok(next.waiting&&!next.deck&&!next.trip)
  boats[0].s=pier+nextBoat+.1;next.s=pier;board(next,mode,boats,capture)
  assert.equal(next.deck,docks[0])
  const miss=spawn(0,pier,0);miss.speed=17
  board(miss,mode,[miss],capture)
- assert.equal(miss.lastEvent,'ferry')
+ assert.equal(miss.lastEvent,'ferry');assert.ok(!miss.trip)
  for(let i=0;miss.incident&&i<300;i++)tick([miss],{},mode,i*step)
  assert.equal(miss.resets,1);assert.equal(miss.s,pier-10)
  for(let i=0;miss.s<far&&i<1550;i++)tick([miss],null,mode,i*step)
@@ -26,12 +28,40 @@ for(let mode=0;mode<=3;mode++){
   tick(ten,null,mode,i*step)
   for(const c of ten)if(c.s>pier+.01&&c.s<far-.01)assert.ok(c.deck!=null||c.incident?.h.key==='ferry')
  }
- assert.ok(ten.every(c=>c.s>=far))
+ assert.ok(ten.every(c=>c.s>=far&&c.trip.landed>c.trip.boarded))
+ const departures=[...ten].sort((a,b)=>a.trip.rank-b.trip.rank)
+ assert.deepEqual(departures.map(c=>c.trip.rank),Array.from({length:10},(_,i)=>i))
+ for(let i=1;i<10;i++)assert.ok(departures[i].trip.boarded>=departures[i-1].trip.boarded)
+ for(const hazard of hazards.filter(h=>h.label==='Tentacle')){
+  const phases=new Set()
+  for(let n=0;n<160;n++){
+   const t=n/32,seed=17+mode,move=lash(hazard,t,seed)
+   const c=spawn(0,hazard.from+.13,hazard.side*4)
+   assert.equal(!!detect(c,12,mode,t,seed),move.live)
+   if(move.hide>.98){assert.ok(!move.live);phases.add('underwater')}
+   if(move.lift>.82){assert.ok(!move.live);phases.add('raised')}
+   if(move.slam>.75){assert.ok(move.live);phases.add('slamming')}
+  }
+  assert.equal(phases.size,3)
+ }
  const tie=[spawn(1,door-20,1.23),spawn(0,door-20,-1.23)]
- tie.forEach(c=>c.speed=13);singleFile(tie)
+ tie.forEach(c=>c.speed=13)
+ for(const remaining of [20,10,4,1.01]){
+  tie.forEach(c=>c.s=mergeAt+1-remaining)
+  singleFile(tie)
+  assert.ok(tie.every(c=>c.speed===13&&!c.clutch&&c.s===mergeAt+1-remaining&&limit(c.s)===6.04))
+ }
+ tie.forEach(c=>c.s=mergeAt)
+ singleFile(tie)
  assert.ok(tie.every(c=>c.clutch>0&&c.speed<6))
  for(let i=0;i<1200;i++)tick(tie,null,mode,i*step)
  assert.ok(tie.every(c=>c.s>door+30))
+ for(const lane of [-5.5,5.5]){
+  const kart=spawn(0,mergeAt-.3,lane)
+  kart.speed=15
+  for(let i=0;i<360&&kart.s<door;i++)tick([kart],{gas:true,steer:0},mode,i*step)
+  assert.ok(kart.s>=door&&Math.abs(kart.x)<.5&&!kart.events)
+ }
  for(const h of hazards.filter(h=>['club','reach','hook','lash'].includes(h.key)||h.horse)){
   const q=spawn(0,(h.from+h.to)/2,h.x||-h.side*2.81)
   if(!h.horse)assert.ok(!detect(q,h.id,mode))

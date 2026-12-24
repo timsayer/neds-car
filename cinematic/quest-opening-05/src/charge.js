@@ -24,13 +24,13 @@ function defender(c,u,x,i){
   box(shield,0x3f3742,k*.592,0,.137,.105,2.32,.18)
   box(shield,0xd39666,k*.196,0,.22,.112,.839,.121).rotation.z=k*.592
  }
- bake(p)
+ p.remove(shield);a.add(shield);bake(shield);bake(p)
  const hand=group(a,.826,1.68,.427)
  rod(hand,0x5b3f2e,[0,-1.37,0],[0,2.97,0],.065)
  cone(hand,0x979599,0,3.05,0,.171,.014,.833,6)
  if(i%2===0)box(hand,0x8b8b92,-.281,2.711,0,.535,.663,.117).rotation.z=.226
  bake(hand)
- return {a,hand}
+ return {a,hand,shield}
 }
 export function charge(c){
  const {g,anim,horse,standard,march,rand}=c
@@ -56,7 +56,7 @@ export function charge(c){
  const count=slots.length*2*10
  const pos=new Float32Array(count*3),dust=new T.BufferGeometry()
  dust.setAttribute('position',new T.BufferAttribute(pos,3))
- const plume=new T.Points(dust,new T.PointsMaterial({color:0xffda97,size:.37,transparent:true,opacity:.54,depthWrite:false}))
+ const plume=new T.Points(dust,new T.PointsMaterial({color:0xffda97,size:.57,transparent:true,opacity:.66,depthWrite:false}))
  plume.frustumCulled=false;c.root.add(plume)
  for(const k of [-1,1]){
   for(let i=0;i<5;i++)standard(.029+i*.098,25*k,0x1c5135)
@@ -67,14 +67,14 @@ export function charge(c){
    footprint.scale.set(1.316,1,2.791);c.root.add(footprint)
    const hit=.602+.014*(i%3)+.009*k+.077*(i===0||i===1)+.093*(i===2||i===4)
    const down=i===3||i===8||i===0&&k>0||i===(k>0?4:6)
-   const {a,hand}=defender(c,hit,k*lane,i),spark=halo(a,0xffcd71,0,2.58,1,5.81,0)
-   const clash=group(a,0,2.59,1)
+   const {a,hand,shield}=defender(c,hit,k*lane,i),spark=halo(a,0xffcd71,0,2.58,1,5.81,0)
+   const clash=c.site(hit,k*lane,2.41)
    for(let j=0;j<10;j++){
     const f=j*2.4
     rod(clash,glow(0xffc55d,2.4),[.48*cos(f),.42*sin(f),0],[1.98*cos(f),2.27*sin(f),sin(3*f)],.036,4)
    }
    bake(clash)
-   const y=at(g,hit).y-.132,yaw=at(g,hit).yaw
+   const ground=at(g,hit,k*lane),y=ground.y-.132,yaw=ground.yaw
    const offset=(i+(k===1?slots.length:0))*10
    anim.push((u,t)=>{
     const pace=u*g.len,metres=pace+lead+2.71*sin(phase+u*12)+5.32*ease(.314,.556,u)
@@ -100,13 +100,22 @@ export function charge(c){
     }
     a.visible=d> -106&&d<lead+18
     hand.rotation.x=.32+.24*sin(t*4+phase)+1.25*ease(-17,-4,d)-1.82*fall
-    a.rotation.set(-1.316*fall,yaw-.23*k,k*.62*fall,'YXZ')
-    a.position.y=y+.721*sin(PI*fall)+.38*fall
+    const launch=ease(-1,16,d),flight=sin(PI*launch)
+    const thrown=at(g,hit+launch*.012,k*(lane+(down?1.2:3.44)*launch))
+    a.position.set(thrown.x,y+(down?1.21:2.54)*flight+.41*launch,thrown.z)
+    a.rotation.set(-1.45*launch,yaw-.23*k+k*launch*1.42,k*.81*launch,'YXZ')
+    // Let some shields spin loose and land outside the racing line.
+    const toss=i%3===2?0:ease(-.8,25,d)
+    if(toss>0){
+     const point=at(g,hit+.016*toss,k*(lane+5.67*toss),1.3*(1-toss)+6.23*sin(PI*toss)+.16)
+     shield.position.copy(a.worldToLocal(new T.Vector3(point.x,point.y,point.z)))
+     shield.rotation.set(toss*7.8,k*toss*4,toss*6)
+    }else{shield.position.set(-.556,1.36,.67);shield.rotation.set(0,0,0)}
     const burst=ease(-3,3,d)*(1-ease(3,10,d))
-    spark.material.opacity=burst;clash.visible=burst>.02;clash.scale.setScalar(burst)
+    spark.material.opacity=burst;clash.visible=burst>.02;clash.scale.setScalar(1.53*burst);clash.rotation.z=3*burst
     for(let j=0;j<10;j++){
      const q=(t*1.8+phase+.1*j)%1
-     dust.attributes.position.setXYZ(offset+j,p.visible?f.x+sin(j+phase)*q*2.05+sin(f.yaw)*q*6:0,p.visible?f.y+.18+q*(1.77+2.21*tumble): -10000,f.z+q*cos(f.yaw)*6)
+     dust.attributes.position.setXYZ(offset+j,p.visible?f.x+sin(j+phase)*q*(2.05+3.81*flight)+sin(f.yaw)*q*6:0,p.visible?f.y+.18+q*(1.77+2.21*tumble+4.49*flight): -10000,f.z+q*cos(f.yaw)*6)
     }
    })
   }

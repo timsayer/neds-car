@@ -13,6 +13,7 @@ import {decorate} from './garden/garden.js'
 import {duet} from './garden/duet.js'
 const {sin,cos}=Math
 import {woodland} from './woodland.js'
+import {leaving} from './leaving.js'
 import {ferry} from './ferry.js'
 import {birthday,bree} from './celebration.js'
 function garden(ctx){
@@ -43,7 +44,7 @@ export function first(c){
  if(id===3||id===4)woodland(c)
  if(id===2){
   ferry(c)
-  const partyGroup=party(.194,1,4,'crouch',2.81)
+  leaving(c)
   // Sheltered by the upturned roots on the near bank.
   const snag=set(.202,14.86)
   for(let i=0;i<9;i++){
@@ -52,7 +53,6 @@ export function first(c){
    rod(snag,0x523324,[0,3.86,a*.74],[-5.96,3.36+.28*cos(i),a*1.23],.57)
    ball(snag,0x43612c,-3.93,4.51,a*.94,3.72,1.31,1.97)
   }
-  anim.push((u,t)=>partyGroup.forEach((h,i)=>{h.pose('Head',-.44,-.68+.52*ease(.109,.168,u)+.12*sin(2*t+i));h.pose('ForearmR',-1.69)}))
   // The first two riders sweep across the sightline in opposite directions.
   // Each clears the lane ahead of the driver even if the kart stops or reverses.
   for(const [i,from,to,k] of [[0,-.082,.054,-1],[1,.088,.214,1]]){

@@ -48,7 +48,8 @@ function defence(c){
  const ally=person('aragorn',.51,0,'run',3.8,0,.26,group(p,1,0,-11))
  // The attackers step in alternately. Their blades and the shield share
  // a beat so that the two sides never need to cross a racing lane.
- const guard=[-1,1,0].map((k,i)=>{
+ const strikes=[.384,.434,.484]
+ const guard=[-1,1,-.24,0].map((k,i)=>{
   const a=group(p),chest=group(a,0,2.57,0),hand=group(chest,-.95,1.49,0)
   for(const j of sides){
    rod(a,0x403435,[j*.39,2.71,0],[j*.67,1.24,j*.44],.406)
@@ -77,58 +78,62 @@ function defence(c){
    }
   }
   merge(hand)
+  const arc=halo(a,0xffe695,0,3.62,-.68,4,0)
   anim.push((v,t)=>{
-   const parry=sin((v-.355)*144+i*PI),retire=ease(.477,.53,v)
-   a.position.set(k?1.16+k*2.71:-.02,0,k?5.49-parry+retire*2.64:10.55)
-   a.rotation.y=PI+(k?.44*k-.23:-.28)
-   chest.rotation.x=k?parry*.21:.18
-   hand.rotation.x=k?-.88+.71*parry:-1.11+.073*sin(t*3)
+   if(!k){
+    a.position.set(-5.82,0,9.64);a.rotation.y=PI-.67
+    chest.rotation.x=.14;hand.rotation.x=-.94-.23*ease(.482,.515,v)+.19*ease(.515,.527,v)
+    return
+   }
+   const contact=strikes[i],close=ease(contact-.045,contact-.003,v)
+   const fall=ease(contact,contact+.039,v),recoil=sin(fall*PI)
+   const flank=i===2?1:k
+   a.position.set(3+(i===2?-8:k*6.62)*(1-close)+k*2.19*close+flank*2.19*fall,.43*fall+1.14*recoil,6.57+i*1.54-(3.35+i*1.54)*close+4.23*fall)
+   a.rotation.set(-1.51*fall,PI+.47*k-.21+.47*fall,k*.48*fall,'YXZ')
+   chest.rotation.x=.28*close-.24*fall
+   hand.rotation.x=-1.78+1.59*close-1.57*fall
+   arc.material.opacity=windowed(v,contact-.002,contact+.002,.006)
   })
   return hand
  })
- const volleys=[.402,.445,.482,.519].map((end,i)=>{
-  const arrow=group(p),hit=i===3
-  rod(arrow,0x59351b,[0,0,0],[2.54,0,0],.055)
-  cone(arrow,pale,.09,0,0,.128,0,.36).rotation.z=PI/2
-  for(const k of sides)box(arrow,0xded0ac,2.35,k*.084,0,.43,.118,.048).rotation.z=k*.24
-  bake(arrow)
-  const bone=hit?shield.joint('Torso'):shield.shield||shield.joint('HandL')
-  const local=hit?V(-.049,.175,.089):V((i-1)*.116,i===1?.114:-.094,.048)
-  return {arrow,bone,local,end}
- })
+ // The last attacker releases only after the third swordsman falls.
+ const arrow=group(p)
+ rod(arrow,0x59351b,[0,0,0],[2.89,0,0],.078)
+ cone(arrow,pale,.09,0,0,.139,0,.39).rotation.z=PI/2
+ for(const k of sides)box(arrow,0xe9d8ab,2.67,k*.093,0,.51,.136,.06).rotation.z=k*.24
+ bake(arrow)
  const spark=halo(shield.joint('HandL'),0xffd68a,0,0,.19,.51,0)
  const plusX=V(1,0,0),tip=V(),ray=V(),from=V()
  anim.push((v,t)=>{
   p.visible=v>.17&&v<.791
   if(!p.visible)return
-  const fall=ease(.518,.573,v),step=ease(.513,.592,v),swing=cos((v-.355)*144)*(1-fall)
-  ally.p.position.set(1+step,0,-11+8.83*step)
-  ally.act=step<1?'run':'kneel'
-  shield.body.rotation.y=.73-.18*swing
+  const fall=ease(.542,.594,v),step=ease(.535,.599,v)
+  const swing=strikes.reduce((sum,hit)=>sum+windowed(v,hit-.003,hit+.003,.019),0)
+  ally.p.position.set(1+5.17*step,0,-11+9.67*step)
+  ally.act=step<1?'run':'kneel';ally.body.rotation.y=.26-1.36*step
+  shield.body.rotation.y=.47+.49*swing+1.48*fall
   shield.pose('Torso',.078+.82*fall,.32*swing,.12*fall)
-  shield.pose('Head',-.079+.67*fall,-.19)
-  shield.pose('UpperArmR',-1.31-.61*swing+1.26*fall,.42*swing,-.25)
+  shield.pose('Head',-.079+.57*fall,-.31+.55*fall)
+  shield.pose('UpperArmR',-2.17+.97*swing+1.79*fall,.96*swing,-.38)
   shield.pose('ForearmR',-.37-.33*swing)
-  shield.pose('UpperArmL',-.87+.51*fall,-.44,.29)
+  shield.pose('UpperArmL',-.49+.42*fall,-.26,.13)
   shield.pose('ForearmL',-.089+.31*fall)
   shield.pose('ThighR',-1.26*fall);shield.pose('ShinR',1.71*fall)
-  shield.pose('ThighL',.31*fall);shield.pose('ShinL',1.23*fall)
+  shield.pose('ThighL',-.65*fall);shield.pose('ShinL',1.53*fall)
   if(shield.shield)shield.shield.rotation.set(1.01-.64*fall,-.12,.09)
-  if(shield.sword)shield.sword.rotation.set(1.9+.68*swing,-.3,-.35)
+  if(shield.sword)shield.sword.rotation.set(2.39-.88*swing,-.26,-.44)
   plantFeet(shield);plantFeet(ally)
   for(const friend of pair)plantFeet(friend)
-  spark.material.opacity=0
-  p.worldToLocal(guard[2].localToWorld(from.set(0,-1.43,1.18)))
-  for(const {arrow,bone,local,end} of volleys){
-   const f=clamp((v-end+.028)/.028)
-   arrow.visible=f>0
-   if(!arrow.visible)continue
-   p.worldToLocal(bone.localToWorld(tip.copy(local)))
+  spark.material.opacity=.5*swing
+  const f=clamp((v-.514)/.028)
+  arrow.visible=f>0
+  if(arrow.visible){
+   p.worldToLocal(guard[3].localToWorld(from.set(0,-1.43,1.18)))
+   p.worldToLocal(shield.joint('Torso').localToWorld(tip.set(-.049,.175,.089)))
    arrow.position.copy(from).lerp(tip,f)
-   arrow.position.y+=1.11*sin(f*PI)
-   ray.copy(from).sub(tip);ray.y-=1.11*PI*cos(PI*f)
+   arrow.position.y+=.72*sin(f*PI)
+   ray.copy(from).sub(tip);ray.y-=.72*PI*cos(PI*f)
    arrow.quaternion.setFromUnitVectors(plusX,ray.normalize())
-   if(end<.51)spark.material.opacity+=.82*windowed(v,end,end+.002,.005)
   }
  })
  march(.748,1,7)
@@ -184,17 +189,38 @@ function fortress(c){
 function flood(c){
  const {g,stat,root,set,site,center,arch,tower,ent,anim,person,lamp,forge,motes,rand,beacon,flames,debris}=c
  const q=center(0,root),obsidian=solid(0x343343,{map:c.maps.stone,normalMap:c.maps.sn}),slab=group(q)
- box(slab,obsidian,0,35,0,15,89,15)
+ // Four faceted buttresses climb past the upper platform. The inside
+ // notches read against the sky from the opening Isengard flyover.
+ const iron=solid(0x191c27,{map:c.maps.stone,normalMap:c.maps.sn})
+ const rim=0x424352
+ cone(slab,iron,0,40,0,11,7.3,78,8).rotation.y=PI/8
  for(let a=0;a<4;a++){
-  const p=group(slab,0,0,0);p.rotation.y=PI*.5*a
-  box(p,ebony,0,38,8,4,84,3)
-  for(let k of sides){
-   cone(p,0x151b27,6.94*k,37,7,3.91,1.98,95,5)
-   cone(p,0x191822,6.92*k,89,7,2.12,0,12.6,5)
-   for(let j=0;j<10;j++)box(p,glow(0xff9737,1.71),3.91*k,6+j*6.51,7.64,.47,3,.53)
+  const p=group(slab);p.rotation.y=PI*.5*a
+  for(const k of sides){
+   for(let j=0;j<4;j++){
+    const z=10.26-j*.55
+    box(p,j===3?rim:iron,k*(2.11+j*1.28),44-j*2,z,1.07,62-j*3,2.12)
+    cone(p,iron,k*(2.11+j*1.28),77-j*3.5,z,.83,.024,5,4)
+   }
+   for(let j=0;j<8;j++)box(p,glow(0xff982e,1.38),k*.96,28+j*5.62,10.01,.28,2.62,.38)
+   rod(p,rim,[k*6.2,69,8.6],[k*2.16,75,10.66],.48,4)
+   rod(p,iron,[k*7,68,8],[k*2.16,73,10.16],1.1,4)
   }
-  box(p,stone,0,49,9.75,12,1.46,4.13)
+  box(p,ebony,0,46,9.28,2.62,57,1.4)
+  const spire=group(p);spire.rotation.y=PI/4
+  for(let k of sides){
+   rod(spire,iron,[k*2.21,12,12.7],[k*1.1,78,10.47],2.43,5)
+   rod(spire,rim,[k*2.45,19,14.1],[k*1.39,82,11.85],.38,4)
+  }
+  box(spire,iron,0,79,10.6,4.64,11,5.19)
+  const crown=group(spire,0,83.44,10.66)
+  crown.rotation.x=.142
+  cone(crown,iron,0,6.46,.79,3.46,.047,17.52,4).rotation.y=PI/4
+  cone(crown,rim,0,4.78,-1.08,1.34,.027,13,4)
+  box(p,rim,0,73.6,8.8,13.46,.77,4.2)
+  for(let j=-3;j<=3;j++)cone(p,iron,j*1.58,75,9.94,.64,.02,3.3,4)
  }
+ cone(slab,rim,0,77,0,11.09,11.3,1.12,8).rotation.y=PI/8
  // A continuous bastion carries the rising inner edge of the ramp.
  // Leave a viewing bay at the balcony and space for the mill and flood.
  cone(slab,obsidian,0,2,0,18.25,17.64,36,48)

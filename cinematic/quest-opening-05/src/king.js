@@ -1,3 +1,4 @@
+import {lastStand} from './last-stand.js'
 import {lair} from './lair.js'
 import {lock,form} from './sculpt.js'
 import {doom} from './crater.js'
@@ -54,6 +55,29 @@ function mammoth(c,u,k){
    bake(leg);legs.push(leg)
   }
  }
+ // Heavy harness, linked cheek guards and a stepped fighting platform.
+ const ears=[]
+ for(const d of sides){
+  const ear=group(head,d*3.5,1.4,-.54)
+  ball(ear,0x614b41,1.6*d,-.93,0,2.32,4.41,.91,15)
+  for(let i=0;i<6;i++)lock(ear,0x896252,[[d*.04,1,.23,.12],[1.37*d,.71-i*.45,.91,.074],[3.24*d,.86-i*.69,.6,.008]])
+  bake(ear);ears.push(ear);head.remove(ear)
+  for(let n=0;n<9;n++){
+   const a=1.35+n*.47
+   ring(head,n%2?gold:0x8c5732,d*(2.43+n*.186),-.19-a*.54,3.41+a*.62,.41,.074,12).rotation.y=n%2?1.37:.13
+  }
+  for(const z of [-3,2.7]){
+   rod(back,bark,[d*4.28,15,z],[d*2.87,20.93,z],.26)
+   box(back,bark,d*3.69,19.91,z,1.75,.23,3.87)
+   box(back,0x94271e,d*4.61,18.42,z,.16,2.94,2.36)
+   box(back,gold,d*4.72,18.45,z,.14,1.13,1.13).rotation.x=.79
+  }
+  for(let i=0;i<4;i++)rod(back,0xac8859,[d*4.15,15.5,i*2-3.52],[d*5.17,7.4,i*2-3.52],.109)
+ }
+ for(let j=0;j<5;j++){
+  const y=3.13-.55*j
+  box(head,j%2?gold:0x95351d,0,y,Math.sqrt(17-y*y),1.27-j*.105,.72,.25).rotation.x=-.2*y
+ }
  const trunk=group(head,0,-.67,3)
  lock(trunk,hide,[[0,1,.01,1.71],[0,-1,1.37,1.32],[0,-2.8,1.94,1.11],[0,-5.12,2.34,.91],[0,-7.17,2.64,.72],[.64,-8.49,3.57,.57],[1.54,-8.52,4.61,.51],[1.81,-7.89,4.79,.391]],13)
  for(let j=0;j<14;j++){
@@ -73,7 +97,7 @@ function mammoth(c,u,k){
    cone(sentry,pale,.61,3.63,1,.15,0,.79)
   }
  }
- back.remove(head);bake(back);back.add(head);bake(head);head.add(trunk)
+ back.remove(head);bake(back);back.add(head);bake(head);head.add(trunk,...ears)
  const shadow=group(creature)
  const shade=new T.MeshBasicMaterial({color:0x30231f,transparent:true,opacity:.31,depthWrite:false})
  const oval=new T.CircleGeometry(1,21).rotateX(-PI/2)
@@ -92,6 +116,7 @@ function mammoth(c,u,k){
   trunk.rotation.z=.32*sin(t*2.8);trunk.rotation.x=-.65*windowed(v,u-.135,u-.053,.053)
   head.rotation.y=sin(t*1.6)*.29-k*.51*ease(u-.21,u,v)
   head.rotation.x=-.35*windowed(v,u-.14,u-.06,.09)+.26*kneel
+  ears.forEach((ear,i)=>{ear.rotation.y=(i?1:-1)*(.31+.38*sin(3.61*t+.27*i)+.34*kneel)})
   legs.forEach((p,i)=>{
    const stride=near*PI*5+i*2.14
    p.rotation.x=.217*sin(stride)*(1-kneel)+(i%2?.81*kneel:-.69*down)
@@ -107,9 +132,10 @@ function field(c){
  skyline(c);battlefield(c);charge(c)
  c.motes(.73,23,.31,8,13,4,78,0xdfbd90,.29,'snow')
  mammoth(c,.668,-1);mammoth(c,.729,1);mammoth(c,.803,-1)
- bird(.739,-1)
+
  // Reuse the Edoras portrait and joints so the same rider is recognisable.
- const champion=person('eowyn',.872,10.03,'idle',4.1,.016,.99)
+ const arena=site(.859,14.2,.01)
+ const champion=person('eowyn',.859,0,'idle',4.12,0,PI,group(arena,0,0,4.62))
  const mail=group(champion.joint('Torso'))
  form(mail,0x465d63,[[-.116,.19,.166],[-.031,.16,.136],[.134,.196,.156],[.22,.22,.145],[.265,.136,.114]],18,.02)
  for(const k of sides){
@@ -121,7 +147,7 @@ function field(c){
  const blade=champion.grip
  rod(blade,bark,[0,-.16,0],[0,.12,0],.027)
  rod(blade,gold,[-.144,.06,0],[.144,.06,0],.023)
- cone(blade,0xe6eff4,0,.526,0,.061,.006,.91,5)
+ cone(blade,glow(0xcde5ef,1.14),0,.55,0,.077,.009,.97,5)
  const shield=group(champion.joint('HandL'),0,0,.081)
  cone(shield,0x26493b,0,0,0,.248,.249,.069,16).rotation.x=PI/2
  ring(shield,gold,0,0,.038,.232,.013,18)
@@ -131,18 +157,7 @@ function field(c){
  for(let i=-3;i<=3;i++)ball(helm,0xdfb957,i*.036,.072,-.126,.038,.173,.046).rotation.x=.21
  ring(helm,gold,0,.219,0,.158,.012,18).rotation.x=PI/2
 
- const king=horse(.874,14.12,2.35,'shadow',-1.38)
- const flash=halo(site(.872,11.8,4),0xffe48a,0,0,0,6)
- anim.push(u=>{
-  const strike=ease(.809,.842,u),repel=ease(.829,.873,u)
-  flash.material.opacity=windowed(u,.832,.837,.009)
-  king.p.rotation.z=-1.41*repel
-  king.p.position.y=at(g,.874).y-1.25*repel
-  champion.pose('Torso',.12+.39*strike,-.56+.78*strike)
-  champion.pose('UpperArmL',-1.17+.79*strike,0,.31)
-  champion.pose('UpperArmR',-2.7+1.42*strike)
-  champion.pose('ForearmR',-.36)
- })
+ lastStand(c,arena,champion)
 }
 export function late(c){
  const {g,id,stat,root,set,site,center,arch,tower,column,passage,person,party,anim,horse,march,bird,lamp,rubble,standard,beacon,motes,rand,debris,forge,flames}=c

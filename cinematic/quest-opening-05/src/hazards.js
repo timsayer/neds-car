@@ -1,15 +1,15 @@
 // All distances use the race station, including on stacked roads.
 // side is the exposed verge (+1 right), 0 is a two-sided aperture.
 import {stages,rocks,clamp,ease,mix,frame} from './route.js'
-import {formations,breakLine,localStone,stoneLine} from './encounters.js'
-import {door,limit} from './opening.js'
+import {lash,formations,breakLine,localStone,stoneLine} from './encounters.js'
+import {mergeAt,limit} from './opening.js'
 function section(id,key,label,side,from,to,edge,hold,back=0){
  const g=stages[id-1]
  return {id,key,label,side,from:g.start+from*g.len,to:g.start+to*g.len,edge,hold,back}
 }
 export const hazards=[
  section(1,'pond','Duck pond',1,268/979,342/979,4.12,1.93,6),
- {...section(1,'door','Doorway',0,0,0,2.08,.80),from:door-17,to:door-13},
+ {...section(1,'door','Doorway',0,0,0,2.08,.80),from:mergeAt,to:mergeAt+.32},
  section(2,'rider','Rider on left',-1,.185,.258,4.32,1.1),
  section(3,'root','Willow roots',1,.523,.566,4.12,1.25),
  section(11,'snow','Snowdrift',-1,.609,.658,4.08,.9),
@@ -57,7 +57,7 @@ export function guidance(c,id,mode,target,traffic){
  const dodge=id===12||id===28||id===13
  const sight=id===16?Math.min(57,range):dodge?Math.max(range,33+15*skill-7*traffic):range
  const h=upcoming(c,id,sight)
- if(!h||h.outer&&c.x*h.side>h.outer+.3)return target
+ if(!h||h.key==='door'||h.outer&&c.x*h.side>h.outer+.3)return target
  const d=h.from-c.s,turn=ease(sight,sight*.31,d)
  if(h.horse){
   const opening=breakLine(c,h)
@@ -75,13 +75,16 @@ export function exposed(c,h,mode){
  if(h.R)return (c.x-h.x)**2+(c.s-h.z)**2<h.R*h.R
  return (h.side?h.side*c.x:Math.abs(c.x))>=threshold(h,mode,c.speed)
 }
-export function detect(c,id,mode){
+export function detect(c,id,mode,t=0,seed=1){
  if(c.grace>0||c.air>0||c.speed<0||c.incident)return
  const rock=localStone(c,id)
  if(rock?.live&&rock.h!==c.cleared&&Math.hypot(c.x-rock.x,c.s-rock.s)<2.44)
   return capture(c,rock.h,mode,Math.sign(rock.x-c.x)||1)
  for(const h of byStage[id]){
   if(c.s<h.from||c.s>h.to||c.cleared===h||!exposed(c,h,mode))continue
+  // A kart already captured by the alignment guide cannot also hit the jamb.
+  if(h.key==='door'&&c.entryX!=null)continue
+  if(h.label==='Tentacle'&&!lash(h,t,seed).live)continue
   return capture(c,h,mode,h.horse?Math.sign(h.x-c.x)||1:h.side||Math.sign(c.x))
  }
 }
@@ -131,6 +134,7 @@ export function recoverIncident(c,input,mode,cars,dt,start){
   c.x=h.key==='ferry'?c.retryDock:safeLane(c,c.s,cars)
   c.resets++
  }
+ if(h.key==='door')c.entryX=0
  c.speed=Math.min(e.speed*.72,h.key==='door'?8.8:15)
  c.prevS=c.s;c.prevX=c.x;c.side=c.steer=c.heading=c.recoil=0
  c.grace=1.1;c.edgeCooldown=.55;c.bump=.35;c.incident=null

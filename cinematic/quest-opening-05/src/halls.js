@@ -32,6 +32,43 @@ export function halls(c){
   }
   box(set(u),ash,0,39,0,65,4.3,21)
  }
+ // Loaded skips rattle across the open shafts overhead. Animate only
+ // the trucks and the short showers of sparks under their wheels.
+ for(const [u,side] of [[.174,1],[.35,-1],[.855,1]]){
+  const deck=set(u),train=site(u),hot=glow(0xffb02d,2.1)
+  for(const k of [-1,1]){
+   box(deck,ash,0,8.1,k*1.21,49,.66,.51)
+   box(deck,brass,0,8.48,k*1.21,49,.14,.31)
+   rod(deck,carving,[k*15,-1,0],[k*9,8,0],.64)
+   rod(deck,carving,[k*15,0,0],[k*15,19,0],.96)
+   box(deck,ash,k*15,8.09,0,1.22,1.21,5)
+  }
+  for(let i=-10;i<=10;i++)box(deck,0x614636,i*2.23,7.86,0,.46,.47,3.8)
+  const load=group(train)
+  for(let i=-1;i<=1;i++){
+   const cart=group(load,i*5,0,0)
+   box(cart,0x513727,0,1.91,0,4.26,1.98,2.97)
+   for(let k of [-1,1]){
+    box(cart,brass,0,1.84,k*1.46,4.45,.26,.2)
+    for(let d of [-1,1])cone(cart,0x262231,1.28*k,.59,1.24*d,.63,.63,.38,12).rotation.x=PI/2
+   }
+   for(let j=0;j<10;j++)ball(cart,j%3?0x372932:hot,1.52*sin(j*4),2.86,.78*cos(j*4),.68,.61,.6,6)
+  }
+  bake(load)
+  const sparks=Array.from({length:22},()=>box(train,hot,0,0,0,.052,.33,.056))
+  anim.push((v,t)=>{
+   train.visible=v>u-.2&&v<u+.04
+   if(!train.visible)return
+   train.position.y=at(g,u).y+8.56
+   const travel=side*(((t*.35+u*3)%1)*56-28)
+   load.position.x=travel
+   for(const [i,m] of sparks.entries()){
+    const f=(t*1.91+i*.731)%1
+    m.position.set(travel-side*(f*7-i%3*5+5),.32-6*f*f,1.4+f*cos(i))
+    m.rotation.z=side*(1.2-f)
+   }
+  })
+ }
  // A raised island inside the climbing curve. The stonework, actors and
  // inscription use the same level surface, independent of the road gradient.
  const u=.527,island=site(u,19.2,-.16),floor=group(island)

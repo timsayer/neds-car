@@ -46,7 +46,8 @@ function loadBalrog(){
  return monster??=rig(gltf,'balrog-v2',14).then(asset=>models.balrog=asset).catch(e=>{monster=null;throw e})
 }
 async function loadWorld(startId=1,needBridge=false){
- const loadedCast=castFiles(testing?1:startId,testing?39:startId+1)
+ const all=testing&&new URLSearchParams(location.search).get('test')!=='stage'
+ const loadedCast=castFiles(all?1:startId,all?39:startId+1)
  const cast=Promise.all([rig(gltf,'grey-v2',11),rig(gltf,'white-v1',9),needBridge?loadBalrog():null])
  const names=['rowan','iris','hill-home','cart','birthday-host','young-traveller','gardener','lantern-keeper','fiddler','pavilion','banquet']
  const [[grey,white],[grass,gn,dirt,dn,wood,wn,stone,sn,hdr,...figures]]=await Promise.all([cast,Promise.all([

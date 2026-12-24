@@ -164,11 +164,12 @@ export function west(c){
    bake(r);arms.push(r)
   }
   anim.push((u,t)=>{
-   const h=windowed(u,.229+j*.029,.318+j*.027,.088)
+   const cycle=(t*.4+j*.31)%1
+   const h=windowed(u,.216+j*.029,.328+j*.027,.091)*windowed(cycle,.22,.69,.21)
    let x=0,y=-1.61
    p.visible=h>.005;foam.scale.setScalar(1+3*h+.31*sin(t*5))
    for(let [i,r] of arms.entries()){
-    const a=.157*i-.65+.43*sin(t*2.46+i*.44+j)
+    const a=.146*i-.68+.57*sin(t*4.8+i*.61+j)+1.17*ease(.53,.7,cycle)
     r.position.set(x,y,0);r.rotation.z=a;r.scale.y=h
     x-=sin(a)*h*1.61;y+=cos(a)*h*1.61
    }

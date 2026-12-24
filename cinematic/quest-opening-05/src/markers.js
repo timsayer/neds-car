@@ -1,9 +1,9 @@
 import {actionTime} from './action-time.js'
-// A single line of context during the shot. The track position is the clock,
+// A short title and an optional supporting line during the shot. The track position is the clock,
 // so a standing start, camera change, pause or restart cannot queue text.
 export const beats={
- 1:[[.016,.085,'Concerning Hobbits'],[.222,.31,'The Duck Pond'],[.413,.48,'Bag End'],[.551,.636,'Bilbo’s 111th Birthday'],[.674,.74,'Dragon Firework']],
- 2:[[.034,.225,'Black Riders'],[.314,.575,'Bucklebury Ferry']],
+ 1:[[.016,.085,'Concerning Hobbits'],[.222,.31,'The Duck Pond'],[.413,.48,'Bag End'],[.551,.636,'Bilbo’s 111th Birthday'],[.674,.74,'Dragon Firework'],[.759,.814,'Bilbo slips away','Frodo inherits Bag End'],[.819,.867,'17 years later'],[.87,.961,'Frodo sets out','Sam and Pippin follow']],
+ 2:[[.006,.135,'Merry joins them'],[.14,.247,'Black Riders','Run for the ferry!'],[.314,.587,'Bucklebury Ferry','Four friends cross the Brandywine']],
  3:[[.21,.399,'The Old Forest'],[.424,.568,'Old Man Willow']],
  4:[[.221,.485,'Meeting Tom Bombadil'],[.561,.73,'Crossing the Withywindle']],
  5:[[.42,.713,'The Barrow-wights']],
@@ -15,22 +15,22 @@ export const beats={
  11:[[.267,.546,'Crossing Caradhras']],
  12:[[.06,.467,'The Watcher'],[.49,.644,'Doors of Durin']],
  13:[[.141,.321,'Mines of Moria'],[.374,.487,'Balin’s Tomb'],[.519,.647,'The Cave Troll'],[.649,.817,'Goblins swarm']],
- 14:[[.11,.235,'Durin’s Bane'],[.341,.453,'Bridge of Khazad-dûm'],[.615,.741,'Gandalf Falls']],
+ 14:[[.11,.235,'Durin’s Bane'],[.341,.453,'Bridge of Khazad-dûm'],[.516,.602,'Gandalf strikes','The bridge splits'],[.653,.752,'Gandalf falls']],
  15:[[.31,.605,'Galadriel’s Mirror']],
  16:[[.217,.421,'The Argonath'],[.516,.696,'Down the Anduin']],
- 17:[[.317,.506,'Boromir protects hobbits'],[.51,.65,'Boromir’s death']],
+ 17:[[.317,.503,'Boromir protects them','Three orcs charge the hobbits'],[.505,.549,'One archer remains'],[.551,.65,'Boromir falls','Aragorn reaches his side']],
  18:[[.343,.55,'Meeting Gollum']],
  19:[[.119,.334,'Meeting Treebeard'],[.542,.771,'Gandalf Returns']],
- 20:[[.117,.286,'Edoras · Golden Hall'],[.349,.493,'Saruman’s spell'],[.494,.557,'Gandalf frees Théoden'],[.559,.598,'Éowyn and Éomer']],
+ 20:[[.117,.286,'Edoras · Golden Hall'],[.399,.50,'King Théoden','Saruman’s spell has aged him'],[.501,.562,'Gandalf frees Théoden','The spell breaks'],[.568,.628,'Éowyn and Éomer']],
  21:[[.083,.232,'Helm’s Deep'],[.288,.462,'Uruk-hai Assault'],[.503,.628,'The Breach'],[.823,.97,'The White Rider']],
  22:[[.008,.159,'Orthanc · Isengard'],[.16,.357,'The Ents attack'],[.562,.689,'Saruman Falls'],[.723,.89,'Isengard Floods']],
  23:[[.314,.597,'The Dead Marshes']],
  24:[[.267,.549,'The Black Gate']],
- 25:[[.303,.385,'Ithilien'],[.388,.612,'Faramir helps Frodo']],
+ 25:[[.303,.385,'Ithilien'],[.388,.612,'Faramir’s choice','He lets Frodo and Sam go free']],
  26:[[.36,.569,'The Dead Kings'],[.648,.893,'The Dead Follow']],
  27:[[.042,.309,'Osgiliath · Ruined city'],[.31,.643,'Faramir retreats']],
- 28:[[.044,.189,'Ride of Rohan'],[.255,.399,'Pelennor Fields'],[.488,.604,'Shield Wall'],[.637,.746,'War Mûmakil'],[.766,.889,'Éowyn slays Witch-king']],
- 29:[[.019,.134,'Minas Tirith'],[.203,.326,'Seven Gates'],[.462,.588,'Gandalf Repels Nazgûl'],[.78,.855,'Faramir is rescued'],[.858,.917,'Denethor’s death'],[.92,.997,'Faramir survives']],
+ 28:[[.044,.189,'Ride of Rohan'],[.255,.399,'Pelennor Fields'],[.488,.604,'Shield Wall'],[.637,.746,'War Mûmakil'],[.77,.834,'The Witch-king lands','Éowyn stands her ground'],[.835,.851,'Éowyn strikes','The winged beast falls'],[.852,.868,'The Witch-king attacks'],[.869,.918,'Éowyn prevails','The Witch-king falls']],
+ 29:[[.019,.134,'Minas Tirith'],[.203,.326,'Seven Gates'],[.462,.588,'Gandalf Repels Nazgûl'],[.793,.878,'Denethor’s pyre','He thinks Faramir is dead'],[.879,.901,'Faramir lives','Gandalf and Pippin pull him clear'],[.902,.96,'Denethor’s death','The steward falls on the pyre']],
  30:[[.117,.347,'Minas Morgul'],[.468,.682,'The Secret Stair']],
  31:[[.093,.265,'Shelob’s Lair'],[.422,.554,'Shelob Strikes'],[.668,.815,'Sam’s Light']],
  32:[[.074,.259,'Black Gate Battle'],[.365,.548,'Sam Helps Frodo'],[.605,.782,'Eye of Sauron']],
@@ -44,6 +44,9 @@ export const beats={
 }
 export function markers(){
  const tag=document.createElement('div')
+ const title=document.createElement('span'),sub=document.createElement('small')
+ sub.style.cssText='display:block;font-size:.86em;line-height:1.18;font-weight:500;margin-top:.23em;color:#fff5d4;text-shadow:0 1px 3px black,0 0 5px #000'
+ tag.append(title,sub)
  tag.id='story-beat';tag.hidden=true
  document.body.append(tag)
  return (id,v,visible)=>{
@@ -51,7 +54,9 @@ export function markers(){
   const beat=visible&&beats[id]?.find(([a,b])=>a<=v&&v<=b)
   tag.hidden=!beat
   if(!beat)return
-  if(tag.textContent!==beat[2])tag.textContent=beat[2]
-  tag.style.opacity=Math.min(1,(v-beat[0])*47,(beat[1]-v)*47)
+  if(title.textContent!==beat[2])title.textContent=beat[2]
+  if(sub.textContent!==(beat[3]||''))sub.textContent=beat[3]||''
+  const fade=Math.min(.021,(beat[1]-beat[0])*.17)
+  tag.style.opacity=Math.min(1,(v-beat[0])/fade,(beat[1]-v)/fade)
  }
 }

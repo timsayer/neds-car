@@ -98,7 +98,7 @@ const shadows=[]
 for(const [x,z] of [[-1.42,1.56],[1.49,-.44]]){
  let shadow=mesh(new T.PlaneGeometry(2.34,2.46),new T.ShaderMaterial({vertexShader:baseVS,fragmentShader:'varying vec2 st;void main(){gl_FragColor=vec4(.025,.006,.001,.98*(1.-smoothstep(.11,.5,length(st-.5))));}',transparent:true,depthWrite:false}));shadow.rotation.x=-PI/2;shadow.position.set(x,.009,z);shadow.renderOrder=1;shadows.push(shadow);
 }
-const breath=(__SCENE_LAB__?[6,8,12,14,17,21,26,33,39,46]:[6,8,12,14]).map(s=>fire(s,1.4,1.7,.38));
+const breath=[6,8,12,14,17,21,26,33,39,46].map(s=>fire(s,1.4,1.7,.38));
 let burstName='',burstAge=0;
 const burst=new T.Points(sparks,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{age:{value:0}},vertexShader:`
 uniform float age;varying float f;
@@ -150,7 +150,7 @@ const ring=mesh(new T.RingGeometry(.966,1,120),new T.MeshBasicMaterial({color:0x
  model.traverse(o=>{if(o.isMesh){let m=o.material;if(m.name==='Fire')o.visible=fireOn;if(m.name!=='Plate')m.emissiveIntensity=({Body:3.6,Sword:2.2,Wings:2.1,Fire:.26,LashCore:3.5}[m.name]||1)*heat.value}});
  updateWhip(e,blade,tip,charge);
  const storm=charge*(.82+.18*sin(21*time));
- breath.forEach((f,i)=>{const d=(i+.5)*(__SCENE_LAB__?.341:.21);face(f,jaw.clone().addScaledVector(forward,d*storm).add(vec(.08*sin(31*time+i),-.33-d*.18,.02)));f.visible=fireOn&&storm>.03;f.scale.setScalar(storm*(__SCENE_LAB__?.61+.037*i:.54-.052*i))});
+ breath.forEach((f,i)=>{const d=(i+.5)*.341;face(f,jaw.clone().addScaledVector(forward,d*storm).add(vec(.08*sin(31*time+i),-.33-d*.18,.02)));f.visible=fireOn&&storm>.03;f.scale.setScalar(storm*(.61+.037*i))});
  const stamp=clip==='Stomp',walkHit=clip==='Walk',ground=clip==='Groundbreak';
  let age=stamp?(e-.592)*2.36:walkHit?(e-(e>.94?.944:.445))*2.72:ground?(e-.569)*2.70:lash?(e-.593)*duration:-1;
  if(age>=0&&age<.67){

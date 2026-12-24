@@ -8,7 +8,7 @@ const PALETTES=[[0xffbc55,0xffe8af,0xff9250],[0x7ec8ff,0xe0f9ff,0x54b9f2],[0xff7
 export class FireworkShow {
  constructor(scene,course,party,program={}) {
   this.program=program;
-  if(__SCENE_LAB__)this.plumes=cinders(scene)
+  this.plumes=cinders(scene)
   this.scene=scene;this.course=course;this.party=party;this.time=0;this.lastProgress=-1;this.recent=-1;this.firstLit=false;this.lastLit=false;this.nextLaunch=0;this.particles=[];this.shells=[];this.dragon=null;this.dragonDone=false;this.flashes=[];
   const max=12000;this.max=max;
   this.pos=new Float32Array(max*3);this.rgb=new Float32Array(max*3);this.size=new Float32Array(max);
@@ -24,7 +24,7 @@ export class FireworkShow {
   this.soft=new T.CanvasTexture(c);
   for(let i=0;i<16;i++){let m=new T.SpriteMaterial({map:this.soft,color:0xbd8b65,transparent:true,opacity:0,depthWrite:false,blending:T.NormalBlending});const s=new T.Sprite(m);s.visible=false;scene.add(s);this.flashes.push({s,life:-1,p:V(),age:0})}
  }
- reset(){if(__SCENE_LAB__)this.plumes(this,null);this.time=0;this.lastProgress=-1;this.recent=-1;this.firstLit=false;this.lastLit=false;this.nextLaunch=0;this.particles.length=0;this.shells.length=0;this.dragon=null;this.dragonDone=false;this.flashes.forEach(f=>{f.life=-1;f.s.visible=false})}
+ reset(){this.plumes(this,null);this.time=0;this.lastProgress=-1;this.recent=-1;this.firstLit=false;this.lastLit=false;this.nextLaunch=0;this.particles.length=0;this.shells.length=0;this.dragon=null;this.dragonDone=false;this.flashes.forEach(f=>{f.life=-1;f.s.visible=false})}
  spark(p,velocity,c,life=2.4,size=.17,drag=.35,trail=.13,gravity=2.3,twinkle=false){if(this.particles.length>=this.max-100)return;this.particles.push({p:p.clone(),v:velocity.clone(),birth:this.time,life,c:c.clone(),size,drag,trail,gravity,twinkle,phase:rnd(0,TAU)})}
  smoke(p,size=2,life=2.5,c=0x8d8177){let f=this.flashes.find(f=>f.life<0)||this.flashes[0];f.p.copy(p);f.life=life;f.age=0;f.size=size;f.s.material.color.setHex(c);f.s.visible=true;f.s.position.copy(p)}
  launch(pos,goal,style=0,delay=0){this.shells.push({start:pos.clone(),end:goal.clone(),born:this.time+delay,duration:rnd(.75,1.22),style,last:pos.clone(),emit:0});}
@@ -140,34 +140,8 @@ export class FireworkShow {
     put(shape.rocket,col(0xfffbc9).multiplyScalar(4.1),1.22);
     put(shape.rocket,col(0xff4811).multiplyScalar(2),2.7);
     this.light.position.copy(shape.rocket);this.light.intensity=89;
-   }else if(__SCENE_LAB__&&shape){this.plumes(this,shape,put)
-   }else if(shape){
-    // A core of hot coals, each embedded in the same frame as the neck.
-    for(let i=0;i<244;i++){
-     const j=i/244,a=j*11*TAU,thickness=.12+.55*Math.sin(j*Math.PI);
-     const b=shape.put([Math.cos(a)*thickness,.87*Math.sin(j*2.6)-.14+Math.sin(a)*thickness*.66,5.63*j-2.46]);
-     put(b,col(i%5?0xf53004:0xff9a31).multiplyScalar(.86),.77+.18*Math.sin(t*11+i));
-     if(i%14===1)this.spark(b,V(rnd(-.26,.26),rnd(-.42,.63),rnd(-.31,.32)),col(0xff5215),.56,.28,.34,.08,1.18)
-    }
-    for(const eye of shape.eyes)put(eye,col(0xfffee1).multiplyScalar(4),.52);
-    const end=.92+.08*Math.cos(14*t);for(const path of shape.paths){const curve=new T.CatmullRomCurve3(path);const points=curve.getPoints(36);for(let i=1;i<points.length;i++){let a=points[i-1],b=points[i],warm=col(0xff2505).multiplyScalar(1.24*end),white=col(0xff7614).multiplyScalar(1.52*end);
-     line(a,b,warm,white);put(b,white,.64);if(i%2===0)put(b,warm,1.41);if(i%7===0&&dt>0)this.spark(b,V(rnd(-.55,.55),rnd(-.85,.25),rnd(-.7,.7)),warm,.35+rnd(0,.46),.18,.4,.21,1.4,true)}}
-    // Ember membranes follow the deforming wing bones. Thin red edges and an
-    // incandescent spine read clearly even without the desktop bloom pass.
-    for(let k of [0,4]){
-     const wing=shape.paths[k],hot=col(0xff2704).multiplyScalar(1.16*end);
-     for(let j=0;j<31;j++){
-      const u=j/31,top=wing[1].clone().lerp(wing[3],u),low=wing[6].clone().lerp(wing[4],u);
-      line(top,low,hot,hot.clone().multiplyScalar(.06));
-      for(let n=0;n<7;n++){
-       const b=top.clone().lerp(low,rnd(.1,.99));
-       put(b,col(n%2?0xed2106:0xff7813).multiplyScalar(.57),rnd(.18,.87))
-      }
-      if(j%2===0)this.spark(top,V(rnd(-.2,.2),-.73,-.06),hot,.45,.27,.4,.09,1.4)
-     }
-    }
-    this.light.color.setHex(0xff470d);this.light.position.copy(shape.base);this.light.intensity=Math.max(this.light.intensity,64*end);
-   }else if(!this.dragon.ended){if(__SCENE_LAB__)this.plumes(this,null);this.light.color.setHex(0xffb46a);const p=this.dragon.previous||this.party;
+   }else if(shape){this.plumes(this,shape,put)
+   }else if(!this.dragon.ended){this.plumes(this,null);this.light.color.setHex(0xffb46a);const p=this.dragon.previous||this.party;
     this.shellBurst(p,0);this.shellBurst(p,2);
     for(let n=0;n<11;n++){
      const bank=TAU*n/11;

@@ -1,8 +1,8 @@
 import * as T from 'three'
 // Fire follows the flying rig, using one instanced plume mesh. Keep the
 // inner tongue opaque amber and the rising edges thin, smoky and broken.
-export function cinders(scene){
- const material=new T.ShaderMaterial({
+export function fireMaterial(){
+ return new T.ShaderMaterial({
   transparent:true,depthWrite:false,toneMapped:false,uniforms:{clock:{value:0}},
   vertexShader:`varying vec2 st;varying float seed;
    void main(){
@@ -28,6 +28,9 @@ export function cinders(scene){
     gl_FragColor=vec4(flame,a*.86);
    }`
  })
+}
+export function cinders(scene){
+ const material=fireMaterial()
  const mesh=new T.InstancedMesh(new T.PlaneGeometry(1,1),material,255)
  mesh.renderOrder=7;mesh.visible=false;mesh.frustumCulled=false;scene.add(mesh)
  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)

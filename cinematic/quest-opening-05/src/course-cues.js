@@ -1,4 +1,4 @@
-import {slides,localStone,pier} from './encounters.js'
+import {lash,slides,localStone,pier} from './encounters.js'
 import * as T from 'three'
 import {stageHazards,upcoming} from './hazards.js'
 import {frame,clamp,ease,mix,windowed} from './route.js'
@@ -115,7 +115,7 @@ export function feedback(){
    else if(c.clutch>0)msg='Doorway jam!'
    else if(id===2&&c.s>=pier-39&&c.s<pier)msg=c.waiting?'Next ferry arriving':'Aim for a raft'
    else if(rock?.show&&rock.s>c.s-1&&rock.s-c.s<72)msg=rock.h.label+' · '+(rock.lane>1?'← Keep left':rock.lane< -1?'Keep right →':'Pass either side')
-   else if(h&&c.cleared!==h){
+   else if(h&&h.key!=='door'&&c.cleared!==h){
     const move=h.side===0?'Centre':h.side>0?'← Keep left':'Keep right →'
     msg=h.horse?(Math.abs(c.x-h.x)<4?'Riders · Find a gap':''):h.label+'  ·  '+move
    }
@@ -143,10 +143,21 @@ function tendril(h,root,anim){
    ball(p,0x723124,a.x,a.y+.16,a.z+.378,.088,.089,.033,6)
   }
   bake(p)
+  const spray=group(anchor(root,s,0,.03))
+  ring(spray,0x9de6ee,0,0,0,.84,.045,17).rotation.x=Math.PI/2
+  for(let j=0;j<10;j++)ball(spray,0xd1faff,Math.sin(j*2.4),.29+.37*Math.sin(j)**2,Math.cos(j*2.4),.06,.18,.06,5)
+  bake(spray)
   anim.push((u,t,dt,cam,s,cars)=>{
-   const w=Math.max(0,...cars.map(c=>windowed(c.s,h.from-14,h.to+1,22)))
-   p.scale.set(k*(.38+.62*w),1+.18*Math.sin(4*t+i),1)
-   p.rotation.z=-k*(1-w)*.47
+   const {hide,lift,slam,phase}=lash(h,t,cars[0]?.seed)
+   p.visible=hide<.98
+   p.scale.set(k*(1-.78*hide),1+.36*lift,1)
+   p.position.y=frame(h.from+((h.to-h.from)*.5+i*2.05),k*8.45).y-4.25*hide
+   p.rotation.z=-k*(lift*(1.04+.24*Math.sin(t*11+i))+.14*slam*Math.sin(phase*21))
+   p.rotation.y=frame((h.to+h.from)*.5+i*2.05,k*8.45).yaw+k*lift*.36*Math.sin(t*8+i)
+   spray.visible=slam>0||lift>.1
+   spray.scale.setScalar(.1+2.56*slam+lift)
+   spray.position.y=slam?Math.sin(Math.PI*slam)*1.24:.03
+   spray.position.x=k*(lift?7.72:3.5)
   })
  }
 }

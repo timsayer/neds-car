@@ -1,7 +1,7 @@
 import {board,pier,far,stepStones,ferryAim} from './encounters.js'
 import {detect,guidance,capture,recoverIncident} from './hazards.js'
 import {overlap,resolve} from './contacts.js'
-import {door,back,oakIn,oakOut,mud,party,hall,table,tableSide,dining,clearanceX,limit,singleFile,avoidTable,inn,rearGate} from './opening.js'
+import {mergeAt,door,back,oakIn,oakOut,mud,party,hall,table,tableSide,dining,clearanceX,limit,singleFile,avoidTable,inn,rearGate} from './opening.js'
 // Evolved from docs/phase1/race.js. Simulation never uses wall clock or camera.
 import {clamp,frame,stages,end,rocks,raft,spray,windowed,ease,mix} from './route.js'
 export const step=1/120
@@ -40,7 +40,7 @@ export function order(cars){
 // No timed holds. Tapping, braking, passing and taking the inside line all work.
 const terrain={
  11:[.35,.6,.78],12:[.254,.504,.59],13:[.397,.624,.58],14:[.163,.758,.59],
- 15:[.393,.62,.57],16:[.26,.73,.79],17:[.352,.601,.61],18:[.402,.572,.38],19:[.128,.706,.73],20:[.36,.565,.393],21:[.31,.614,.671],
+ 15:[.393,.62,.57],16:[.26,.73,.79],17:[.352,.601,.61],18:[.402,.572,.38],19:[.128,.706,.73],21:[.31,.614,.671],
  22:[.22,.78,.71],23:[.344,.608,.71],24:[.41,.59,.73],25:[.33,.57,.69],26:[.44,.65,.78],29:[.78,.935,.523],28:[.536,.865,.65],30:[.505,.644,.74],32:[.093,.279,.63],
  31:[.343,.718,.71],33:[.607,.73,.337],34:[.38,.59,.8],35:[.49,.7,.62],37:[.44,.66,.8],38:[.46,.73,.68],39:[.52,.82,.73]}
 const pace=(s,mode)=>{
@@ -48,9 +48,9 @@ const pace=(s,mode)=>{
  if(id===1){
   // Hold the loaded cart in sight, break onto softer mud and queue for the hall.
   const lane=27.3-7.1*windowed(s,24,77,23)-3.8*windowed(s,143,188,21)-11.35*mud(s)
-  const entry=mix(lane,11.48,windowed(s,door-19,back+2,18))
+  const entry=mix(lane,11.48,windowed(s,door-2,back+2,16))
   // Accelerate as the last arc opens up. No second braking zone.
-  return mix(entry,15.9,party(s)*(1-ease(oakOut-16,oakOut+24,s)))
+  return mix(entry,15.9,Math.max(party(s),ease(oakOut-5,oakOut,s))*(1-ease(885,924,s)))
  }
  if(id===7)return 32-24.9*windowed(f.u,.326,.495,.052)
  if(id===8)return 27-12.8*windowed(f.u,.259,.47,.063)
@@ -73,15 +73,16 @@ const pace=(s,mode)=>{
  let speed=clamp(base*resistance,12,42)
  const u=f.u
  if(f.seg.trial)return 28-6*windowed(u,.265,.34,.03)-6*windowed(u,.53,.608,.03)-15*windowed(u,.641,.807,.028)
- if(id===17)speed=mix(speed,10.6,windowed(u,.374,.603,.061))
+ if(id===17)speed=mix(speed,8.45,windowed(u,.37,.609,.045))
  if(id===12)speed=mix(speed,18.7,windowed(u,.07,.52,.045))
- if(id===20)speed=mix(speed,7.9,windowed(u,.468,.548,.027))
+ if(id===20)speed=mix(28.6,4.65,windowed(u,.456,.547,.034))
+ if(id===14)speed=mix(speed,14.9,windowed(u,.523,.608,.019))
  if(id===22)speed=mix(speed,18.5,windowed(u,.023,.129,.052))
  if(id===28){
   speed=mix(speed,14.4,windowed(u,.645,.73,.028))
-  speed=mix(speed,10.1,windowed(u,.792,.858,.037))
+  speed=mix(speed,3.59,windowed(u,.822,.882,.023))
  }
- if(id===29)speed=mix(speed,9.8,windowed(u,.854,.906,.019))
+ if(id===29)speed=mix(speed,4.07,windowed(u,.87,.917,.027))
  return speed
 }
 // Pace variation changes the accelerator command on open road only.
@@ -116,7 +117,7 @@ export function robot(c,mode,cars=[]){
  if(c.id){
   target+=.62*Math.sin(c.s*.027+c.id*2.3+(c.seed||1)*.713)
   target+=dir*(c.id%4<2?1.1:-1.15)
-  if(!hall(c.s+14)&&!raft(f.seg.id,f.u)&&Math.abs(c.s-table)>65){
+  if(!hall(c.s)&&!raft(f.seg.id,f.u)&&Math.abs(c.s-table)>65){
    let ahead=15
    for(const other of cars){
     const gap=other.s-c.s
@@ -127,7 +128,7 @@ export function robot(c,mode,cars=[]){
   }
  }
  if(c.id&&c.s<door-34)target=dir*Math.max(Math.abs(target),4.25*windowed(c.s,54,door-70,35))
- if(c.s<back+26)target*=1-hall(c.s+11)
+ if(c.s>=mergeAt&&c.s<back+26)target*=1-hall(c.s)
  if(f.seg.id===2){
   target=clamp(target,-2.54,2.54)
   if(c.s>pier-44&&c.s<=pier)target=ferryAim(c,cars)
@@ -207,7 +208,7 @@ function advance(c,input,mode,t,start,finish,cars){
  const rolling=Math.max(10,Math.abs(c.speed))
  c.heading+=(Math.asin(clamp(lateral/rolling,-.94,.94))-c.heading)*dt*(wet?10:17)
  const desired=Math.sin(c.heading)*Math.abs(c.speed)
- const target=c.kick>0?tableSide(c)*5.9:mix(desired,-c.x*5+1.14*c.steer,ease(door-17,door-5,s)*hall(s+4))
+ const target=c.kick>0?tableSide(c)*5.9:mix(desired,-c.x*5+1.14*c.steer,hall(s))
  c.side+=(target*(1-.67*clamp(c.jolt/.245))+c.recoil-c.side)*dt*((id<=6?8.7:10)-wet*4)
  c.x+=dt*c.side
  const rail=limit(s)
@@ -223,7 +224,15 @@ function advance(c,input,mode,t,start,finish,cars){
   c.edgeTime+=dt
   c.contact=.4;c.x=clamp(c.x,-rail,rail);c.side=-Math.sign(c.x)*1.2
  }
- const ds=c.speed*dt*Math.cos(c.heading)/(1-f.k*c.x)
+ let ds=c.speed*dt*Math.cos(c.heading)/(1-f.k*c.x)
+ // Ease a late steering correction over the final metre. Drivers already
+ // lined up carry their momentum through, including at full throttle.
+ if(s<mergeAt&&s+ds>=mergeAt)c.entryX=c.x
+ if(s>=mergeAt&&s<mergeAt+1&&ds>0){
+  const startX=c.entryX??c.x
+  ds=Math.min(ds,dt*10/Math.max(.1,Math.abs(startX)))
+  c.x=mix(startX,clamp(startX,-.32,.32),hall(s+ds))
+ }
  c.s=clamp(avoidTable(c,c.s+ds),start-10,finish)
  if(s>=far&&c.s<far){c.s=far;c.speed=0}
  c.x=clamp(c.x,-limit(c.s),limit(c.s))
@@ -236,14 +245,29 @@ function advance(c,input,mode,t,start,finish,cars){
  while(c.gate>=0&&c.s<gates[c.gate])c.gate--
  if(c.s>=finish){c.done=t+dt*clamp((finish-s)/(ds||1));c.speed=0}
 }
+const crossed=(c,line)=>clamp((line-c.prevS)/(c.s-c.prevS||1))
 export function tick(cars,input,mode,t,start=0,finish=end){
- const queue=cars.some(c=>c.s>door-35&&c.s<back+28)?order(cars):null
+ const queuing=cars.some(c=>c.s>=mergeAt-.6&&c.s<back+28)
  const player=cars[0]
  stepStones(cars,t)
  advance(player,input||robot(player,mode,cars),mode,t,start,finish,cars)
  for(let i=1;i<cars.length;i++)advance(cars[i],robot(cars[i],mode,cars),mode,t,start,finish,cars)
- if(queue)singleFile(queue)
- for(const c of cars)if(c.s>pier-2&&c.s<=far||c.deck!=null)board(c,mode,cars,capture)
+ if(queuing){
+  const queue=cars.filter(c=>c.done===null&&c.s>mergeAt-1.2&&c.s<back+29)
+  // The first nose across the line wins. Preserve that order if the
+  // leader pauses to straighten, even when several cars reach it together.
+  for(const c of queue){
+   if(c.s>=mergeAt)c.arrived??=t+step*crossed(c,mergeAt)
+   else if(c.s<mergeAt-.03)c.arrived=null
+  }
+  queue.sort((a,b)=>(a.arrived??Infinity)-(b.arrived??Infinity)||b.s-a.s||a.id-b.id)
+  singleFile(queue)
+ }
+ if(cars.some(c=>c.s>pier-2&&c.s<=far||c.deck!=null)){
+  const boats=cars.filter(c=>c.s>pier-2&&c.s<=far||c.deck!=null)
+  boats.sort((a,b)=>crossed(a,pier)-crossed(b,pier)||a.id-b.id)
+  for(const c of boats)board(c,mode,cars,capture,t+step)
+ }
  // Iterate for three-wide contact and walls. Recheck the physical limits
  // after a longitudinal correction on a taper.
  for(let pass=0;cars.length>1&&pass<18;pass++){
@@ -263,6 +287,6 @@ export function tick(cars,input,mode,t,start=0,finish=end){
  // Contact may be the last push over a lip, so resolve hazards last.
  for(const c of cars)if(c.done===null){
   c.gate=checkpoint(c.s)
-  if(!c.wedged)detect(c,frame(c.s).seg.id,mode)
+  if(!c.wedged)detect(c,frame(c.s).seg.id,mode,t+step,cars[0].seed)
  }
 }

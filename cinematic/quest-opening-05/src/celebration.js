@@ -292,7 +292,7 @@ export function birthday(c){
  bake(strands);lanterns(c,root,lamps)
  const pyros=group(root);pyros.scale.setScalar(2)
  const course=(u,x=0)=>{const f=at(g,u,x*2);return {p:V(f.x,f.y,f.z).multiplyScalar(.5),d:V(-sin(f.yaw),0,-cos(f.yaw))}}
- const show=new FireworkShow(pyros,course,course(.606,5.41).p,{partyStart:.552,partyEnd:.923,wizardAt:.594,secondWizard:.91,dragonAt:.571,routeLength:g.len/2})
+ const show=new FireworkShow(pyros,course,course(.606,5.41).p,{partyStart:.552,partyEnd:.802,wizardAt:.594,secondWizard:.795,dragonAt:.571,routeLength:g.len/2})
  anim.push((u,t,dt,cam)=>{
   if(dt<=0||u<.453)return
   show.program.dragonAt=document.body.dataset.state==='home'?2:.571

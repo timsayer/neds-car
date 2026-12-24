@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {fireMaterial} from './cinders.js'
 import {group,box,ball,rod,cone,ring,bake,halo,glow,solid} from './kit.js'
 import {at,PI,TAU,ease,windowed} from './route.js'
 import {marble,ebony,pale,gold} from './built.js'
@@ -55,7 +56,7 @@ function street(c,u,k,n,j){
  }
 }
 function chamber(c){
- const {person,set,site,anim,flames}=c
+ const {person,set,site,anim}=c
  const u=.905,stone=0x747577
  for(let j=-5;j<=5;j++){
   const p=set(u+j*7/c.g.len)
@@ -75,36 +76,71 @@ function chamber(c){
   log.rotation.y=n%2?PI/2:0
   rod(log,n%2?0x6b402c:0x4a3124,[-2.41,0,i*.89],[2.41,0,i*.89],.29)
  }
- const steward=person('grima',u,12,'idle',3.92,2.04,-1.11)
+ const platform=site(u,12.54)
+ const steward=person('grima',u,12,'idle',3.92,2.04,-1.11,group(platform,1.45,2.06,-.41))
  steward.grip.clear();steward.joint('HandL').children.filter(o=>o.isGroup).forEach(o=>o.clear())
  const cape=group(steward.joint('Torso'),0,.03,-.12)
  cone(cape,0x201d25,0,-.236,-.035,.355,.197,.89,12).scale.z=.157
  ball(cape,0x463934,0,.18,0,.398,.12,.182)
- const fire=site(u,12.7,1.4),jets=[]
- for(let j=-1;j<=1;j++)jets.push(flames(fire,0,0,j*1.86,1))
+ // Reuse the firework's animated flame material. A low row along the
+ // front of the pyre leaves the fallen steward visible against the fire.
+ const fire=site(u,12.51,1.89),tongues=fireMaterial()
+ const jets=new T.InstancedMesh(new T.PlaneGeometry(1,1),tongues,29)
+ jets.frustumCulled=false;jets.renderOrder=7;fire.add(jets)
+ const face=new T.Object3D(),toward=new T.Quaternion()
+ halo(fire,0xff8416,0,1.62,0,7.3,.46)
  const glowLight=new T.PointLight(0xff8325,0,17,1.5);fire.add(glowLight);glowLight.position.y=4
- const rescuer=person('wizard',.894,-10,'defend',3.36,0,1.278)
- const wounded=person('captain',.901,-11,'kneel',3.17,.03,1.3)
- const helper=person('music',.89,-9,'idle',2.63,0,PI)
- anim.push((v,t)=>{
-  const flare=ease(.835,.883,v),escape=ease(.84,.942,v)
-  steward.pose('Head',.18-.25*flare)
-  const sink=ease(.88,.9,v)
-  steward.p.visible=v<.904&&v>.739
-  steward.body.position.y=-2.13*sink
-  steward.pose('UpperArmR',-1.06*flare+.9*sink)
-  steward.pose('UpperArmL',-.93*flare+.83*sink)
-  steward.pose('Torso',.17+.35*flare+.84*sink,0,-.39*sink)
-  fire.visible=v>.83
-  jets.forEach((j,i)=>j.scale.setScalar(.08+flare*(2.26+.213*cos(t*6+i))))
-  glowLight.intensity=flare*344
-  rescuer.sample('StaffRaise',ease(.814,.916,v),true)
-  for(let [i,h] of [wounded,helper].entries()){
-   const a=at(c.g,.907+.009*i+.055*escape,8.39+1.96*i)
-   if(!i){h.pose('ThighL',-1.27*(1-escape));h.pose('ShinL',1.64*(1-escape));h.body.position.y-=.9*(1-escape)}
-   h.p.position.set(a.x,a.y,a.z);h.body.rotation.y=PI
-   h.act=escape>.06?'run':i?'idle':'kneel'
+ const rescuer=person('wizard',u,0,'defend',3.73,0,1.94,group(platform,-3.13,0,2.93))
+ const wounded=person('captain',u,0,'idle',3.51,0,0,group(platform))
+ const helper=person('keeper',u,0,'idle',2.49,0,1.28,group(platform))
+ // Use the same green captain as in Ithilien. His feet pivot at the end
+ // of the logs as he sits up, and his helpers move with his shoulders.
+ const key=new T.PointLight(0xffe2bd,75,16,1.36)
+ key.position.set(-4,7.4,2);platform.add(key)
+ anim.push((v,t,dt,camera)=>{
+  const lift=ease(.873,.887,v),clear=ease(.88,.9,v),safe=ease(.893,.911,v)
+  const flare=ease(.898,.905,v),fall=ease(.905,.92,v)
+  const a=1-clear
+  wounded.p.rotation.set(-PI*.5*(1-lift)-.44*lift*(1-safe),-.38*lift-.79*safe,0,'YXZ')
+  wounded.p.position.set(-.82-2.54*clear,2.81*a+.36*sin(PI*clear),2.32-1.85*lift-5.89*clear)
+  wounded.pose('Head',.13+.31*lift,0,.066*sin(t*2))
+  wounded.pose('Torso',.21*lift+.23*safe)
+  for(const k of [-1,1]){
+   const side=k>0?'L':'R'
+   wounded.pose('Thigh'+side,-1.05*lift*(1-safe))
+   wounded.pose('Shin'+side,1.28*lift*(1-safe))
+   wounded.pose('UpperArm'+side,-.39-.87*lift+.91*safe,0,-k*.26)
+   wounded.pose('Forearm'+side,-.54)
   }
+  rescuer.p.position.set(-1.65-1.29*clear,0,-4.38-4.24*clear)
+  rescuer.body.rotation.set( .39*lift-.34*safe,.12-.28*clear,0,'YXZ')
+  rescuer.sample('StaffRaise',.31+.29*lift+.38*safe,true)
+  helper.p.position.set(-2.47-1.47*clear,0,3.9-6.35*clear)
+  helper.body.rotation.y=2.57+.64*clear
+  helper.pose('UpperArmL',-1.96+.9*safe,0,.15);helper.pose('UpperArmR',-1.79+.87*safe)
+  helper.pose('Torso',.39*lift-.64*clear)
+  // Leave the fallen steward on the logs until the hall is behind us.
+  steward.p.position.set(1.43-1.8*flare,2.06+.63*fall,-.6+3.17*fall)
+  steward.p.rotation.set(-1.48*fall,0,.13*fall,'YXZ')
+  steward.body.rotation.y=-1.11*(1-fall)
+  steward.pose('Head',.28-.57*flare+.31*fall)
+  steward.pose('UpperArmR',-.42-1.63*flare+1.73*fall)
+  steward.pose('UpperArmL',-.51-1.28*flare+1.52*fall)
+  steward.pose('Torso',.22+.22*flare-.39*fall,0,-.19*fall)
+  fire.visible=flare>0
+  if(fire.visible){
+   tongues.uniforms.clock.value=t
+   fire.getWorldQuaternion(toward).invert().multiply(camera.quaternion)
+   for(let j=0;j<jets.count;j++){
+    const row=j%3,height=(row===0?1.54:row===1?3.71:5.51)*(1-.29*fall)*flare*(1+.19*sin(j*3+t*6))
+    face.position.set((row-1)*1.37,.32*height,(Math.floor(j/3)-4.5)*.53+.18*cos(j))
+    face.quaternion.copy(toward);face.rotateZ(.22*sin(3*t+j*2))
+    face.scale.set(1.27+.38*sin(j),height,1)
+    face.updateMatrix();jets.setMatrixAt(j,face.matrix)
+   }
+   jets.instanceMatrix.needsUpdate=true
+  }
+  glowLight.intensity=flare*(356-182*fall)
  })
 }
 export function city(c){

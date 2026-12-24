@@ -6,7 +6,7 @@ const cues={
  1:[[.024,.058,-.24,1.19,-6,.021],
     [.153,.211,.246,.33,-1,.034],[.266,.345,.56,.41,-6,.043],
     [.388,.439,0,1.01,-7,.018],[.551,.581,.62,2.15,-4,.017],
-    [.605,.742,-.24,4.78,7,.022],[.764,.808,-.714,2.02,-12,.019]],
+    [.605,.742,-.24,4.78,7,.022],[.764,.808,-.714,2.02,-12,.019],[.871,.901,.49,.5,-13,.021]],
  2:[[.076,.134,.35,.45,-4,.04],[.207,.31,-.16,1,-4,.03],[.419,.607,.2,-1,4,.068]],
  3:[[.42,.536,.86,.38,-12,.042]],
  4:[[.294,.465,.727,.62,-8,.057]],5:[[.549,.725,.081,1.32,-7,.051]],
@@ -19,7 +19,7 @@ const cues={
  15:[[.428,.608,-.39,.48,1,.089]],16:[[.211,.46,0,3.36,11,.09]],
  17:[[.356,.559,-.364,.81,0,.098]],18:[[.354,.521,-.281,0,2,.069]],
  19:[[.158,.304,-.302,2.7,7,.066],[.343,.446,.364,3,7,.051],[.542,.612,-.317,2.45,4,.058]],
- 20:[[.353,.527,.48,1.64,6,.106]],21:[[.046,.125,.397,1.82,7,.049],[.323,.533,.291,1,6,.075],[.596,.641,-.365,.7,7,.038]],
+ 20:[[.409,.53,.38,1.1,1,.035]],21:[[.046,.125,.397,1.82,7,.049],[.323,.533,.291,1,6,.075],[.596,.641,-.365,.7,7,.038]],
  22:[[.147,.424,-.26,1.35,8,.069],[.513,.711,.59,2.32,10,.073]],
  23:[[.351,.534,.24,.42,1,.079]],24:[[.31,.455,-.22,2.35,7,.081]],
  25:[[.438,.517,-.245,.1,1,.064],[.629,.761,.248,.1,1,.068]],
@@ -49,7 +49,6 @@ const focus={
  13:[.527,18.1,2.35,.399,.511,.056,54],
  15:[.612,-12.1,3.1,.437,.59,.058,43],
  19:[.75,-10.3,3.37,.625,.728,.051,51],
- 20:[.546,11.7,3.41,.455,.541,.027,40],
  21:[.46,19.2,2.1,.302,.435,.05,66],
  22:[.295,-17.63,5.75,.169,.263,.042,66],
  26:[.615,-11.71,3.86,.432,.583,.059,48],
@@ -60,7 +59,7 @@ const focus={
 
  35:[.774,12.1,4.68,.69,.769,.047,51],
  38:[.69,28,7.82,.491,.662,.067,57],
- 29:[.905,12.1,4.15,.842,.899,.022,44],
+
  27:[.54,-9.62,2.81,.384,.516,.061,53],
  17:[.50,-18.5,3.45,.352,.598,.054,48],
  32:[.28,-14.8,6.92,.101,.258,.042,48],
@@ -74,13 +73,47 @@ const focus={
 }
 export function compose(cam,target,f,x,side,forward){
  const id=f.seg.id
+ // Use the clear shoulder as a miniature stage. Arc round the car as it
+ // passes, keeping the road, hero and opponent in the same composition.
+ if((id===28&&f.u>.76&&f.u<.943)||(id===29&&f.u>.79&&f.u<.983)){
+  const field=id===28,v=f.u
+  const w=field?windowed(v,.815,.883,.044):windowed(v,.863,.921,.038)
+  if(!w)return
+  const early=field?1-ease(.823,.845,v):0
+  const place=frame(f.seg.start+f.seg.len*(field?.859:.905),field?14.2:11.99,field?3.54+4.1*early:3.21)
+  const car=side.clone().set(f.x,f.y,f.z).addScaledVector(side,x)
+  const look=side.clone().set(place.x,place.y,place.z)
+  const line=look.clone().sub(car)
+  const turn=clamp(Math.atan2(line.dot(side),line.dot(forward)),0,2.03)*w
+  const ray=forward.clone().multiplyScalar(Math.cos(turn)).addScaledVector(side,Math.sin(turn))
+  const back=car.clone().addScaledVector(ray,field?-12.65:-13.45)
+  back.y+=field?4.59+2.37*early:5.71
+  const aim=car.clone().addScaledVector(ray,Math.min(16,line.length()))
+  aim.y+=field?2.37+2.73*early:2.93
+  cam.position.lerp(back,w);target.lerp(aim,w)
+  cam.fov=mix(cam.fov,field?38+14*early:38.5,w)
+  return
+ }
+ if(id===20&&f.u>.36&&f.u<.66){
+  const w=windowed(f.u,.465,.55,.034)
+  if(!w)return
+  const car=side.clone().set(f.x,f.y,f.z).addScaledVector(side,x)
+  const seat=frame(f.seg.start+.544*f.seg.len,11.9,3.42)
+  const aim=car.clone().set(seat.x,seat.y,seat.z)
+  const ray=aim.clone().sub(car);ray.y=0;ray.normalize()
+  const back=car.clone().addScaledVector(ray,-13.2)
+  back.y+=3.82
+  cam.position.lerp(back,w);target.lerp(aim,w)
+  cam.fov=mix(cam.fov,40.5,w)
+  return
+ }
  if(id===17&&f.u<.68){
   const w=windowed(f.u,.362,.6,.054),centre=f.seg.clearing
   const origin=side.clone().multiplyScalar(x).add({x:f.x,y:f.y,z:f.z})
   const aim=origin.clone().set(centre.x,centre.y+3.05,centre.z).addScaledVector(forward,2.5)
   const dir=aim.clone().sub(origin);dir.y=0;dir.normalize()
-  const back=origin.clone().addScaledVector(dir,-9.9);back.y+=5.16
-  target.lerp(aim,w);cam.position.lerp(back,w);cam.fov=mix(cam.fov,41.5,w)
+  const back=origin.clone().addScaledVector(dir,-11.78);back.y+=5.13
+  target.lerp(aim,w);cam.position.lerp(back,w);cam.fov=mix(cam.fov,38.5,w)
   return
  }
  if(id===33&&f.u<.789){
@@ -100,6 +133,18 @@ export function compose(cam,target,f,x,side,forward){
   cam.position.lerp(back,w)
   target.lerp(aim,w)
   cam.fov=mix(cam.fov,50+3*fall,w)
+  return
+ }
+ if((id===28&&f.u<.23)||(id===29&&f.u<.182)){
+  // Start wide above the cavalry, then pick out the upper city in the
+  // distance. Both moves finish before the next braking point.
+  const plains=id===28,w=windowed(f.u,.026,plains?.116:.08,plains?.076:.049)
+  const origin=side.clone().set(f.x,f.y,f.z).addScaledVector(side,x)
+  const back=origin.clone().addScaledVector(forward,plains?-31:-24).addScaledVector(side,plains?-14:9)
+  back.y+=plains?21.8:16.3
+  const aim=origin.clone().addScaledVector(forward,plains?49:68)
+  aim.y+=plains?2:22
+  cam.position.lerp(back,w);target.lerp(aim,w);cam.fov=mix(cam.fov,plains?69:76,w)
   return
  }
  if(id===22&&f.u>.193&&f.u<.439)return
@@ -148,10 +193,10 @@ export function compose(cam,target,f,x,side,forward){
   const aim=origin.clone().addScaledVector(ray,18)
   aim.y+=2.27+line.y*.277-1.8*(1-ease(.23,.339,u))
   cam.position.lerp(back,w);target.lerp(aim,w)
-  cam.fov=mix(cam.fov,49+9*ease(.28,.396,u)+11*ease(.594,.69,u),w)
+  cam.fov=mix(cam.fov,44+3*ease(.28,.396,u)+14*ease(.594,.69,u),w)
   return
  }
- const key=id===31&&f.u<.27?[.26,2.8,4,.139,.222,.036,63]:id===33&&f.u>.788?[.979,39,28,.846,.89,.047,77]:id===31&&f.u>.65?[.811,-3.86,3.97,.694,.765,.038,52]:id===32&&f.u>.56?[.954,43,61,.648,.748,.081,75]:id===21&&f.u>.8?[.951,19.8,5.34,.847,.93,.029,57]:id===28&&f.u>.636&&f.u<.752?[.73,21,7.12,.653,.723,.016,59]:id===28&&f.u>.744?[.872,11.6,3.12,.784,.865,.03,39]:id===21&&f.u>.49?[.641,-11.3,3.4,.51,.604,.046,57]:
+ const key=id===31&&f.u<.27?[.26,2.8,4,.139,.222,.036,63]:id===33&&f.u>.788?[.979,39,28,.846,.89,.047,77]:id===31&&f.u>.65?[.811,-3.86,3.97,.694,.765,.038,52]:id===32&&f.u>.56?[.954,43,61,.648,.748,.081,75]:id===21&&f.u>.8?[.951,19.8,5.34,.847,.93,.029,57]:id===28&&f.u>.636&&f.u<.752?[.73,21,7.12,.653,.723,.016,59]:id===21&&f.u>.49?[.641,-11.3,3.4,.51,.604,.046,57]:
   id===22&&f.u>.53?[.705,14.8,7,.61,.689,.052,66]:
   id===22&&f.u>.316?[.419,-17.63,5.75,.353,.393,.041,66]:
   id===19&&f.u<.5?[.332,-16.9,7.37,.151,.311,.052,58]:id===25&&f.u>.6?[.745,11.7,2.1,.642,.72,.041,53]:id===13&&f.u>.556?[.64,-7.4,4.8,.56,.619,.018,63]:id===17&&f.u>.658?[.881,-15,1.73,.749,.873,.071,53]:focus[id]
@@ -172,5 +217,5 @@ export function compose(cam,target,f,x,side,forward){
 }
 
 export function bridgeView(u){
- return windowed(u,.144,.257,.03)+windowed(u,.347,.462,.029)+windowed(u,.532,.576,.026)+windowed(u,.648,.75,.03)
+ return windowed(u,.144,.257,.03)+windowed(u,.347,.462,.029)+windowed(u,.529,.598,.024)+windowed(u,.648,.75,.03)
 }

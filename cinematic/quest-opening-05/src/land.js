@@ -1,7 +1,7 @@
 import {spill} from './vents.js'
 import {terraces} from './terraces.js'
 import {pondLane} from './loam.js'
-import {door,back,hall,party,mud,limit} from './opening.js'
+import {door,back,hall,party,mud,limit,halfKart} from './opening.js'
 import * as T from 'three'
 import {Tree} from './vendor/ez-tree/tree.js'
 import {PI,TAU,ease,frame,path,at,end,mix,clamp,windowed,raft} from './route.js'
@@ -94,7 +94,7 @@ export function landscape(ctx){
   for(let j=0;j<2;j++){
    let s=j?s1:s0
    for(let i=0;i<N;i++){
-    const x=lefts[i]*(id===1?(1-.62*hall(s)-1.57/7.6*mud(s)):id===2&&mat!=='ground'?(limit(s)+1.56)/7.6:1),h=coords(x,s),f=frame(s,x,h)
+    const x=lefts[i]*(id===1?(1-.62*hall(s-halfKart)-1.57/7.6*mud(s)):id===2&&mat!=='ground'?(limit(s)+1.56)/7.6:1),h=coords(x,s),f=frame(s,x,h)
     pos.push(f.x,f.y,f.z);uv.push(x/uvScale,s/uvScale)
     const c=shade(x,s)
     if(id===34){

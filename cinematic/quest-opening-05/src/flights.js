@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {group,ball,cone,rod,model,solid,geometry,bake,glow} from './kit.js'
 import {lock,form} from './sculpt.js'
-import {iron} from './mount.js'
+import {iron,cowl} from './mount.js'
 import {at,ease,PI} from './route.js'
 const {sin,cos}=Math
 // Each membrane is stretched between two fingers. The inner edge is
@@ -55,10 +55,16 @@ function wing(p,sign,light){
   lock(joint,0xc6ad82,[[.2,0,0,.14],[.29,.49,-.41,.106],[.11,.68,-.79,.01]])
  }
  bake(joint);arm.remove(joint);bake(arm);arm.add(joint)
- return a=>{arm.rotation.z=.03+.46*sin(a);joint.rotation.z=-.091+.39*sin(a-.99);joint.rotation.x=.13*cos(a)}
+ return (a,fold=0)=>{
+  arm.rotation.z=(.03+.46*sin(a))*(1-fold)-.24*fold
+  arm.rotation.y=-sign*1.19*fold
+  joint.rotation.z=(-.091+.39*sin(a-.99))*(1-fold)-.32*fold
+  joint.rotation.x=.13*cos(a)*(1-fold)
+  joint.rotation.y=-.94*fold
+ }
 }
-export function winged(c,u,k,light=false){
- let stalk
+export function winged(c,u,k,light=false,landing=false){
+ let stalk,face,mounted
  const p=c.site(u,k*8),body=group(p),skin=light?0x62412d:0x322f38
  ball(body,skin,0,0,0,1.23,1.09,2.48,16)
  if(light){
@@ -109,6 +115,7 @@ export function winged(c,u,k,light=false){
     lock(body,0x665152,[[s*(.68-.27*l),.53+.87*l,-1.78-3.4*l,.087],[s*(.77-.29*l),.68+1.17*l,-1.62-3.4*l,.057],[s*(.86-.29*l),.71+1.35*l,-1.26-3.4*l,.004]])
    }
   }
+  face=head
   head.remove(jaw);bake(head);bake(jaw);head.add(jaw)
   stalk=(t,v)=>{
    const snarl=sin(PI*v)**6
@@ -117,9 +124,10 @@ export function winged(c,u,k,light=false){
    tail.forEach((q,j)=>q.rotation.set(.17*sin(t*4-.79*j),.33*cos(t*3.8-j*.64)+k*(v-.5)*.19,0))
   }
   for(let i=0;i<11;i++)cone(body,0x201c27,0,i<6?2.03+.263*sin(i*.67):1.35-(i-6)*.112,-5+.61*i,.193,.012,.884,6).rotation.x=.67
-  const rider=group(body,0,1.17,.17);rider.rotation.y=PI;rider.scale.setScalar(1.87)
-  cone(rider,0x151521,0,.397,0,.48,.298,.837,11);iron(rider)
+  const rider=mounted=group(landing?p:body,0,1.17,.17);rider.rotation.y=PI;rider.scale.setScalar(1.87)
+  cone(rider,0x151521,0,.397,0,.48,.298,.837,11);if(landing)cowl(rider);else iron(rider)
   for(let a of [-1,1]){
+   if(landing&&a<0)continue
    rod(rider,0x26222e,[.281*a,.77,0],[.278*a,.438,.389],.121)
    rod(rider,0x1a1821,[.367*a,.17,0],[.723*a,-.619,.223],.162)
    rod(body,0x947761,[a*.518,1.98,-.54],[a*.51,1.31,-5.35],.038)
@@ -133,6 +141,10 @@ export function winged(c,u,k,light=false){
  }
  bake(body)
  const wings=[-1,1].map(s=>wing(p,s,light));p.scale.setScalar(light?1.43:1.79)
+ if(landing)return {p,head:face,rider:mounted,pose(t,v,fold){
+  stalk(t,v)
+  for(const flap of wings)flap(t*5.46+u*7,fold)
+ }}
  c.anim.push((progress,t)=>{
   const v=ease(u-.23,u+.09,progress),f=at(c.g,u,k*(30-v*55),12.6+69*(v-.56)**2)
   p.visible=v>0&&v<1

@@ -66,7 +66,7 @@ $('reduce').onclick=()=>{reduced=!reduced;reduce()};reduce()
 const audio=sound(),motion=fitScreen(newMotion(),mobile,screenChanged),river=brookAmbience(),keys={},pressed={}
 async function loadWorld(){
  const startId=+starts.value||1
- const needBridge=testing||(last>stages[13].start&&+starts.value>=11&&+starts.value<=14)
+ const needBridge=(testing&&params.get('test')!=='stage')||(last>stages[13].start&&+starts.value>=11&&+starts.value<=14)
  await stage.loadWorld(startId,needBridge)
  world=stage.world
  for(let i=0;i<3;i++)fleet.push(vehicle(i))
@@ -74,7 +74,7 @@ async function loadWorld(){
 const starts=$('start'),dest=$('dest')
 for(const g of stages)starts.add(new Option(String(g.id).padStart(2,'0')+' · '+g.title,g.id))
 starts.value=String(clamp(Math.floor(+params.get('stage')||1),1,39))
-if(['0','6','10','14','17','20','21','22','25','28','29','31','32','33','34','39'].includes(params.get('finish')))dest.value=params.get('finish')
+if(['0','2','6','10','14','17','20','21','22','25','28','29','31','32','33','34','39'].includes(params.get('finish')))dest.value=params.get('finish')
 function select(){
  if(starts.value==='dragon'){
   for(const o of dest.options)o.disabled=o.value!=='0'
@@ -263,7 +263,7 @@ loadWorld().then(()=>{
   walk(increment=.2){
    const stats={},times=[],lateral=[],passed=[]
    let secs=0,highWater=0,stagePrev=-1,frames=0
-   while(state==='drive'&&elapsed<650){
+   while(state==='drive'&&elapsed<675){
     simulate(increment)
     update(increment)
     const f=frame(Math.min(q.s,last-.001)),id=f.seg.id
@@ -285,6 +285,7 @@ loadWorld().then(()=>{
    return q.lastEvent
   },
   stats:()=>({event:q.lastEvent,active:q.incident?.h.key,held:q.lost,stops:q.stops,resets:q.resets,wedged:q.wedged,events:q.events,position:q.s}),
+  trips:()=>cars.map(c=>c.trip),
   standings:()=>order(cars).map(({id,x,s,speed,done})=>({id,x,s,speed,done})),forceMode:setMode,
   init:restart,
   raw(k,v){keys[k]=v},

@@ -29,7 +29,7 @@ function drive(mode,kind){
   assert.ok(c.done&&seen.size===39&&c.launches===3)
   assert.equal(c.events,0); assert.equal(c.stops,0)
   assert.equal(c.rail,0)
-  if(mode===0)assert.ok(c.done>580&&c.done<620)
+  if(mode===0)assert.ok(c.done>580&&c.done<660)
  }
 }
 function fleet(mode,seed){

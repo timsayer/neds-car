@@ -43,7 +43,7 @@ function crossLine(run,c,events){
   if(player)run.done=true
   return
  }
- c.lap++;c.squeeze=false;c.passSide=null;c.orthanc=c.volcanic=null
+ c.lap++;c.squeeze=false;c.arrived=c.entryX=c.trip=null;c.clutch=0;c.passSide=null;c.orthanc=c.volcanic=null
  c.s=c.prevS=0
  c.done=null
  c.speed=c.entrySpeed

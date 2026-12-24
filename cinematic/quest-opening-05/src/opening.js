@@ -2,8 +2,11 @@
 import {shire,tavern} from './heritage/route.js'
 import {frame,stages,ease,windowed,clamp,mix} from './route.js'
 export const {door,back,oakIn,oakOut,pondIn,pondOut}=shire
-export const hall=s=>ease(door-32,door-4,s)*ease(back+20,back+2,s)
-export const inside=s=>windowed(s,door-3,back+6,14)
+// Road coordinates locate the centre of the 3.12 m kart. Decide the
+// order when the nose has one metre left, and finish by the door plane.
+export const halfKart=1.56,mergeAt=door-halfKart-1
+export const hall=s=>ease(mergeAt,mergeAt+1,s)*ease(back+20,back+2,s)
+export const inside=s=>ease(door-9,door-.5,s)*ease(back+20,back+6,s)
 export const mud=s=>windowed(s,pondIn+4,pondOut-5,12)
 export const party=s=>windowed(s,oakIn-4,oakOut+56,14)
 export const deckHalfLength=7.15,deckHalfWidth=2.04
@@ -58,22 +61,22 @@ export function avoidTable(c,next){
  return next
 }
 export const gap=5.05
-// Take the order *before* integrating. Follow the leader through the throat,
-// including if the leader brakes. Queue length grows progressively on approach.
+// Hold only at the sill. A follower can keep racing up to the line even
+// while the preceding kart is in the hall. Never move a waiting row back
+// by a full car length to make room for a queue.
 export function singleFile(order){
  for(let i=1;i<order.length;i++){
   const lead=order[i-1],car=order[i]
-  if(lead.incident||car.incident||lead.done!==null||car.done!==null||lead.s<door-29||car.s>back+11||lead.s-car.s>gap)continue
-  // A tight side-by-side arrival costs both cars momentum once.
-  // A short clutch delay breaks the tie without pinning the second driver.
-  if(!car.squeeze&&!lead.squeeze&&lead.s>door-24&&lead.s<door-13&&Math.abs(lead.s-car.s)<1.1&&Math.abs(lead.x-car.x)>1.75){
+  if(lead.done!==null||car.done!==null||lead.s<mergeAt&&lead.arrived==null||car.s>back+11||lead.s-car.s>gap)continue
+  if(!car.squeeze&&!lead.squeeze&&lead.s<mergeAt+1&&Math.abs(lead.s-car.s)<1.1&&Math.abs(lead.x-car.x)>1.75){
    for(const k of [car,lead]){k.squeeze=true;k.jolt=.245;k.speed*=.34;k.clutch=.29}
    car.clutch=.48
   }
-  const span=gap*windowed(lead.s,door-12,back+11,17)
-  if(car.s>lead.s-span){
-   car.s=lead.s-span
-   car.speed=Math.min(car.speed,lead.speed)
+  const stop=Math.max(mergeAt-.005*i,lead.s-gap*ease(back+28,back+11,lead.s))
+  if(car.s>stop){
+   car.s=stop
+   car.speed=stop<=mergeAt?0:Math.min(car.speed,lead.speed)
+   if(stop<=mergeAt)car.x=car.prevX
   }
  }
 }

@@ -52,12 +52,12 @@ export function bagEnd(c){
    lamp(wall,k*4.37,3.31,.75,.32)
    cone(wall,iron,k*4.37,2.85,.75,.31,.31,.091)
    for(let j=0;j<74;j++){
-    const x=k*rand(5.04,15.1),z=rand(.7,4.39),h=rand(.19,.72)
+    const x=k*rand(end?5.04:8.36,15.1),z=rand(.7,4.39),h=rand(.19,.72)
     ball(wall,j%3?0x547826:0x669c3f,x,-.03,z,.58,h,.69,6)
     ball(wall,[0xe22b23,0xffcc54,0xd4b6e5,white][j%4],x,h-.039,z,.15,.17,.14,6)
    }
-   for(let j=0;j<8;j++)box(wall,0x815437,k*(5.1+j*1.44),.53,4.46,.17,1.35,.19)
-   for(let h of [.43,.94])box(wall,0xbc8a5a,k*10.3,h,4.43,10.42,.18,.17)
+   for(let j=0;j<8;j++)box(wall,0x815437,k*((end?5.1:8.14)+j*1.44),.53,4.46,.17,1.35,.19)
+   for(let h of [.43,.94])box(wall,0xbc8a5a,k*(end?10.3:13.34),h,4.43,10.42,.18,.17)
   }
   for(let i=0;i<59;i++){
    let a=i*PI/59,b=(i+1)*PI/59
@@ -185,7 +185,7 @@ export function bagEnd(c){
   const phase=ease(door-29,door-9,first)
   pivot.rotation.y=phase*PI*.504
   const clear=ease(door-45,door-13,first),wave=sin(PI*clear)
-  const a=frame(door-1.76-.81*wave,1.09+3.46*clear,.046+.074*Math.abs(sin(clear*8*PI)))
+  const a=frame(door-1.76-.81*wave,1.09+7.19*clear,.046+.074*Math.abs(sin(clear*8*PI)))
   fp.position.set(a.x,a.y,a.z)
   fp.visible=s>door-98&&s<door+11
   frodo.body.rotation.y=-1.37+clear*.83
