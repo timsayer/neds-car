@@ -13,7 +13,7 @@ export function dressCourse({id,root,stat,anim}){
  const marks=group(root),amber=glow(0xffb536,1.4),ivory=glow(0xffefb0,1.13)
  for(const h of zones){
   const k=h.side
-  if(h.horse||h.key==='club'||h.key==='door')continue
+  if(h.horse||h.key==='giant'||h.key==='club'||h.key==='door')continue
   if(h.label==='Tentacle'){
    tendril(h,root,anim)
    continue
@@ -111,13 +111,13 @@ export function feedback(){
   if(driving){
    const rock=localStone(c,id)
    if(c.wedged)msg=c.wedged>0?'← Steer left to rejoin':'Steer right to rejoin →'
-   else if(e)msg=e.h.R?(mode<2?'Grounded on a boulder':e.sign>0?'← Steer left or reverse':'Steer right or reverse →'):e.h.horse?'Blocked by a rider':cueText[e.h.key]
+   else if(e)msg=e.h.R?(mode<2?'Grounded on a boulder':e.sign>0?'← Steer left or reverse':'Steer right or reverse →'):e.h.key==='giant'?'Caught by the oliphaunt':e.h.horse?'Blocked by a rider':cueText[e.h.key]
    else if(c.clutch>0)msg='Doorway jam!'
    else if(id===2&&c.s>=pier-39&&c.s<pier)msg=c.waiting?'Next ferry arriving':'Aim for a raft'
    else if(rock?.show&&rock.s>c.s-1&&rock.s-c.s<72)msg=rock.h.label+' · '+(rock.lane>1?'← Keep left':rock.lane< -1?'Keep right →':'Pass either side')
    else if(h&&h.key!=='door'&&c.cleared!==h){
     const move=h.side===0?'Centre':h.side>0?'← Keep left':'Keep right →'
-    msg=h.horse?(Math.abs(c.x-h.x)<4?'Riders · Find a gap':''):h.label+'  ·  '+move
+    msg=h.key==='giant'?(c.battle?.fell!=null?'Falling oliphaunt · Go left':'Through the legs or round the sides'):h.horse?(Math.abs(c.x-h.x)<4?'Riders · Find a gap':''):h.label+'  ·  '+move
    }
    if(audio&&seen!==e&&e)audio.fx(['pond','bog','river','harbour','ferry'].includes(e.h.key)?'air':e.h.key==='reach'?'snarl':'skid',e.sign*.4,.38,1.13)
    if(audio&&previous===c&&c.jolt>.15&&!e&&!c.played)audio.fx('skid',0,.22,1.39)

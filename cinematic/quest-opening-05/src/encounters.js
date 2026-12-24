@@ -56,19 +56,6 @@ export function lash(h,t,seed=1){
  const hide=ease(.72,1.22,phase)*(1-ease(1.14,.78,ready))
  return {live:phase<.86,phase,lift,hide,slam:Math.max(0,1-phase/.47)}
 }
-export const formations=[
- [.165,0],[.245,-5.8],[.245,-1.45],[.315,3.7],[.315,8.1],
- [.387,0],[.387,-4.4],[.459,5],[.459,-6.5]
-].map(([u,x],i)=>({id:28,key:'horse'+i,horse:true,x,side:Math.sign(x),u,
- from:stages[27].start+u*stages[27].len-3.1,to:stages[27].start+u*stages[27].len+3.1,
- edge:2.34,hold:.75,back:0,label:'Riders'}))
-export function breakLine(c,h){
- const row=formations.filter(e=>e.u===h.u)
- const l=Math.min(...row.map(e=>e.x))-3.9,r=Math.max(...row.map(e=>e.x))+3.9
- const dir=c.passSide??((c.x<0||c.x===0&&c.id%2)?-1:1)
- if(h.u===.459)return Math.abs(c.x)<3?0:dir*12
- return dir<0?Math.min(-7,l):Math.max(7,r)
-}
 export const slides=[{id:22,u:.356,sign:1,key:'orthanc',label:'Falling stone'},
  {id:33,u:.277,sign:-1,key:'volcanic',label:'Volcanic rock'}]
 for(const h of slides)Object.assign(h,{centre:stages[h.id-1].start+h.u*stages[h.id-1].len,hold:1.07,back:0,side:0,rolling:true})

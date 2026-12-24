@@ -1,3 +1,4 @@
+import {relay,ladders,contact} from './parapet.js'
 import {adult} from './rohan.js'
 import {group,box,rod,ball,cone,ring,merge,glow} from './kit.js'
 import {ease,at,PI} from './route.js'
@@ -9,13 +10,14 @@ const sides=[-1,1],{sin,cos}=Math
 // swing through the driving surface, even when the race is rewound.
 export function siege(c){
  const {site,set,anim,person,horse,g}=c
- for(const [j,u] of [.31,.394,.46,.542].entries()){
+ relay(c)
+ for(const [j,u] of ladders.entries()){
   const pivot=site(u,13.6,-4.5),wood=group(pivot)
   for(const k of sides){
-   box(wood,oak,0,6.7,k*1.17,.31,13.51,.31)
-   for(let i=0;i<5;i++)box(wood,iron,0,1.1+3*i,k*1.17,.34,.37,.34)
+   box(wood,oak,0,5.08,k*1.17,.31,10.22,.31)
+   for(let i=0;i<4;i++)box(wood,iron,0,1.1+3*i,k*1.17,.34,.37,.34)
   }
-  for(let r=0;r<14;r++)box(wood,0xc19056,0,1+r*.91,0,.25,.22,2.42)
+  for(let r=0;r<11;r++)box(wood,0xc19056,0,1+r*.91,0,.25,.22,2.42)
   merge(wood)
   const soldier=group(pivot,.61,0,0)
   form(soldier,iron,[[0,.47,.71],[.49,.43,.53],[1.33,.61,.85],[1.76,.49,.71],[1.8,.26,.28]])
@@ -27,20 +29,33 @@ export function siege(c){
    ball(soldier,0xb79764,-.56,2.25+.34*k,k*1.12,.22,.27,.24)
    rod(soldier,iron,[0,.34,k*.33],[.3,-.76,k*.55],.24)
   }
+  for(const k of sides){
+   ball(soldier,0xffc15e,-.45,2.16,k*.174,.094,.068,.109)
+   rod(soldier,steel,[-.37,2.51,k*.378],[-.436,1.86,k*.34],.091)
+   cone(soldier,steel,-.04,1.89,k*.679,.22,.023,.62,6)
+  }
   merge(soldier)
-  const guard=person('guard',u-.009,9.12,'idle',3.51,1.18,1.69);adult(c,guard)
-  const torch=set(u+.017,8.99)
+  const sparks=group(pivot,-.94,9.5,1.08)
+  for(let i=0;i<11;i++){
+   const s=group(sparks)
+   s.rotation.x=i*2.8;s.rotation.z=.28+.15*i
+   rod(s,glow(i%2?0xfdb74b:0xffefa5,2),[0,.23+.05*i,0],[0,.58+.09*i,0],.037,4)
+  }
+  const torch=set(u+.017,11.89)
   cone(torch,iron,0,2.21,0,.14,.19,4.51)
   c.lamp(torch,0,4.48,0,.36,0xff8314)
   anim.push((v,t)=>{
-   const a=v-u,lift=ease(-.192,-.091,a),push=ease(-.064,-.033,a),fall=ease(-.046,.014,a)
-   pivot.visible=a>-.225&&a<.018
+   const a=v-u,lift=ease(-.192,-.091,a),fall=ease(-contact,.033,a)
+   pivot.visible=a>-.225&&a<.036
    pivot.rotation.z=-1.36+1.58*lift-1.89*fall
-   soldier.position.y=4.5+5.34*ease(-.153,-.047,a)+.15*sin(t*10+j)-2*fall
-   guard.pose('Torso',.47*push)
-   guard.pose('UpperArmL',-.85-.91*push,0,.36)
-   guard.pose('ForearmL',-.98+.84*push)
-   guard.pose('UpperArmR',-2.1+1.21*push,0,-.43)
+   // Step round the stile and onto the parapet, in sight of the car.
+   const crest=ease(-.068,-.029,a)*(1-ease(-contact,.011,a))
+   soldier.position.y=3.41+4.73*ease(-.137,-contact,a)+.15*sin(t*10+j)-2*fall
+   soldier.position.x=.75-1.66*crest
+   soldier.position.z=1.94*ease(-.092,-.053,a)-.58*crest
+   sparks.visible=a>=-contact&&a<-.008
+   sparks.scale.setScalar(1-ease(-.018,-.008,a))
+   soldier.rotation.x=(j%2?-1:1)*.67*fall
   })
  }
  const flank=site(.641,-12.35)

@@ -4,7 +4,7 @@ import * as T from 'three'
 import {winged} from './flights.js'
 import {group,rod,ball,cone,halo,ring,bake,V,glow} from './kit.js'
 import {PI,TAU,ease,mix,windowed} from './route.js'
-import {form} from './sculpt.js'
+import {form,lock} from './sculpt.js'
 import {plantFeet} from './feet.js'
 const {sin,cos}=Math
 export function lastStand(c,arena,hero){
@@ -23,6 +23,19 @@ export function lastStand(c,arena,hero){
   }
  }
  bake(armour)
+ // Overlapping lames, a ragged hem and a dark eye slit on the same rig.
+ const gorget=group(rider),crest=group(head)
+ for(const k of [-1,1]){
+  for(let j=0;j<4;j++){
+   const d=.17+j*.039
+   lock(gorget,j%2?0x626170:0x484554,[[k*.074,.39+.096*j,.352,.028],[k*.268,.44+.096*j,.269,.054],[k*(d+.267),.52+.08*j,.104,.023]],7)
+   lock(crest,0x655562,[[k*.18,.25,-1.19+j*.215,.029],[k*.42,.32,-.79+j*.225,.073],[k*.635,.38,-.43+j*.23,.018]])
+  }
+  lock(gorget,0x949092,[[k*.38,.88,.17,.053],[k*.24,1.11,.306,.048],[k*.04,1.19,.365,.016]])
+  for(let j=0;j<5;j++)lock(gorget,j%2?0x171822:0x252532,[[.11*k,.59,-.17,.136],[k*(.24+.067*j),-.16,-.3+j*.06,.126],[k*(.28+.089*j),-.77+.14*cos(j),-.459+j*.132,.017]])
+ }
+ for(let j=0;j<6;j++)cone(crest,0x655258,0,.64+.092*j,-.67+.256*j,.127,.012,.38+j*.061,6).rotation.x=.71
+ bake(gorget);bake(crest)
  const pivot=group(rider,-.32,.71,.092),weapon=group(pivot,0,-.23,.61)
  rod(pivot,0x4e4e59,[0,0,0],[-.07,-.32,.25],.117)
  rod(pivot,0x3b3a49,[-.07,-.32,.25],[0,-.23,.61],.091)
@@ -50,8 +63,11 @@ export function lastStand(c,arena,hero){
  for(let j=0;j<18;j++)halo(plume,0xc39962,5*sin(j*2.4),.55,4*cos(j*2.4),4.17,.24,2.36)
  bake(plume)
  const seat=V(),sword=hero.grip,up=V(0,1,0),target=V(),dir=V(),q=sword.quaternion.clone(),aimQ=q.clone()
- c.anim.push((u,t)=>{
-  arena.visible=u>.737&&u<.956
+ c.anim.push((v,t)=>{
+  // Open the wings in the distance. Leave the close camera time for
+  // the sidestep and the counterstrike without a walking-speed cap.
+  const u=v<.794?.776+(v-.729)*.048/.065:.824+(v-.794)*.057/.081
+  arena.visible=v>.712&&v<.948
   if(!arena.visible)return
   const land=ease(.776,.824,u),cut=ease(.83,.837,u),drop=ease(.835,.848,u)
   const dismount=ease(.832,.85,u),walk=ease(.848,.858,u)
@@ -74,7 +90,7 @@ export function lastStand(c,arena,hero){
   rider.rotation.set(.19*walk-.37*thrust-1.31*fold,-.22-.48*swing+.35*thrust,.13*sin(PI*walk)+.41*fold,'YXZ')
   pivot.rotation.set(-.21-.54*windowed(u,.849,.854,.005)+.22*swing,1.19-2.93*swing,.21-.72*fold,'YXZ')
   weapon.rotation.x=-.24+.23*swing+.96*thrust-.29*fold
-  hero.p.scale.y=1-.36*duck
+  hero.p.scale.y=1-.14*duck
   hero.p.position.z=4.63-1.06*cut-.96*thrust
   hero.body.rotation.y=PI+.34-.26*cut+.23*thrust
   hero.pose('Torso',.1+1.17*duck+.31*thrust,-.51+.81*cut-.53*thrust)

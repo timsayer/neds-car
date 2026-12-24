@@ -1,4 +1,5 @@
-import {stageHazards} from './hazards.js'
+import {cavalryWing} from './hosts.js'
+import {riders,fieldState,sampleField} from './field.js'
 import {limit} from './opening.js'
 import * as T from 'three'
 import {group,box,ball,rod,cone,bake,glow,halo} from './kit.js'
@@ -37,18 +38,21 @@ export function charge(c){
  // Distances along the road keep all nine horses on each flank in step
  // with the kart, even on the tight inside line. Each rank hits separately.
  const slots=[[9.32,10],[13.25,4],[17.48,13],[10.21,23],[14.59,30],[18.9,35],[11.73,43],[21.71,49],[16.56,55]]
- for(const h of stageHazards(28)){
-  const u=((h.from+h.to)*.5-g.start)/g.len
-  const {p,r}=horse(u,h.x,1.78,'rider',PI+h.side*.09)
-  anim.push((v,t)=>{
-   p.visible=Math.abs(v-u)<.22
-   if(!p.visible)return
-   for(const {hip,knee} of r.legs){hip.rotation.x*=.05;knee.rotation.x*=.06}
-   r.head.rotation.z=.11*sin(2.9*t)
-   r.body.position.y*=.97
-  })
- }
- for(const k of [-1,1])standard(.568,k*9.2,0x77372a)
+ // Replay seeking uses a sampled formation. Live karts and the rider
+ // instances read the exact same race-clock snapshot, even after contact.
+ const preview=fieldState()
+ anim.push((v,t,dt,cam,s,cars)=>{
+  if(!cars[0]?.battle)sampleField(preview,v*g.len/31.2,0)
+ })
+ cavalryWing(c,riders.length,(i,v,t,cars)=>{
+  const h=(cars[0]?.battle||preview).riders[i],d=h.s-g.start-v*g.len
+  if(!h.live||d< -35||d>143)return
+  const f=at(g,(h.s-g.start)/g.len,h.x,-.05)
+  f.yaw+=PI+h.turn;f.pitch*=-1
+  f.roll=.12*h.turn+.036*sin(t*4+i);f.size=.99+.042*sin(i)
+  return f
+ })
+ for(const k of [-1,1])standard(.67,k*10.3,0x77372a)
  volley(c)
  for(let i=0;i<6;i++)duel(c,.681+i*.024,i%2?1:-1,i)
  const floor=new T.CircleGeometry(1,14).rotateX(-PI/2)
@@ -60,7 +64,7 @@ export function charge(c){
  plume.frustumCulled=false;c.root.add(plume)
  for(const k of [-1,1]){
   for(let i=0;i<5;i++)standard(.029+i*.098,25*k,0x1c5135)
-  for(let i=0;i<4;i++)march(.601+.053*i,k,14,i%2?0x3e3441:0x493a32).position.y-=.15
+  for(let i=0;i<3;i++)march(.674+.046*i,k,14,i%2?0x3e3441:0x493a32).position.y-=.15
   for(const [i,[lane,lead]] of slots.entries()){
    const scale=1.87+rand(-.09,.147),{p,r}=horse(.18,k*lane,scale,'rider',PI),phase=rand(0,6)
    const footprint=new T.Mesh(floor,umbra)
@@ -81,7 +85,7 @@ export function charge(c){
     const d=metres-hit*g.len,blow=ease(-5,1,d),fall=ease(-1,21,d),settle=ease(8,24,d)
     const drift=sin(phase+t*1.8)*.39
     const s=down?Math.min(metres,hit*g.len+12):Math.min(metres-8.4*ease(0,19,d),hit*g.len+13)
-    const f=at(g,s/g.len,k*(lane+drift+(limit(g.start+s)-6.04)+(down?1.83*fall:3.52*fall)), -.14)
+    const f=at(g,s/g.len,k*(lane+drift+(limit(g.start+s)-6.04)*(1-ease(.47,.586,s/g.len))+(down?1.83*fall:3.52*fall)), -.14)
     p.visible=metres>0&&s<.806*g.len&&s-pace> -15&&lane+lead*.08<26
     footprint.visible=p.visible
     footprint.rotation.set(f.pitch,f.yaw,0,'YXZ')

@@ -1,5 +1,4 @@
 import * as T from 'three'
-import {fireMaterial} from './cinders.js'
 import {group,box,ball,rod,cone,ring,bake,halo,glow,solid} from './kit.js'
 import {at,PI,TAU,ease,windowed} from './route.js'
 import {marble,ebony,pale,gold} from './built.js'
@@ -82,13 +81,11 @@ function chamber(c){
  const cape=group(steward.joint('Torso'),0,.03,-.12)
  cone(cape,0x201d25,0,-.236,-.035,.355,.197,.89,12).scale.z=.157
  ball(cape,0x463934,0,.18,0,.398,.12,.182)
- // Reuse the firework's animated flame material. A low row along the
- // front of the pyre leaves the fallen steward visible against the fire.
- const fire=site(u,12.51,1.89),tongues=fireMaterial()
- const jets=new T.InstancedMesh(new T.PlaneGeometry(1,1),tongues,29)
- jets.frustumCulled=false;jets.renderOrder=7;fire.add(jets)
- const face=new T.Object3D(),toward=new T.Quaternion()
- halo(fire,0xff8416,0,1.62,0,7.3,.46)
+ // Keep the steeper flames behind the steward. This uses the same
+ // volumetric fire and drifting smoke as the road out of Mordor.
+ const fire=site(u,12.51,1.89)
+ for(let j=-1;j<=1;j++)c.flames(fire,1.1,.11,j*1.81,1.19+.12*j)
+ c.flames(fire,-1.18,.05,1.94,.55)
  const glowLight=new T.PointLight(0xff8325,0,17,1.5);fire.add(glowLight);glowLight.position.y=4
  const rescuer=person('wizard',u,0,'defend',3.73,0,1.94,group(platform,-3.13,0,2.93))
  const wounded=person('captain',u,0,'idle',3.51,0,0,group(platform))
@@ -98,8 +95,8 @@ function chamber(c){
  const key=new T.PointLight(0xffe2bd,75,16,1.36)
  key.position.set(-4,7.4,2);platform.add(key)
  anim.push((v,t,dt,camera)=>{
-  const lift=ease(.873,.887,v),clear=ease(.88,.9,v),safe=ease(.893,.911,v)
-  const flare=ease(.898,.905,v),fall=ease(.905,.92,v)
+  const lift=ease(.848,.869,v),clear=ease(.861,.892,v),safe=ease(.883,.902,v)
+  const flare=ease(.889,.901,v),fall=ease(.899,.919,v)
   const a=1-clear
   wounded.p.rotation.set(-PI*.5*(1-lift)-.44*lift*(1-safe),-.38*lift-.79*safe,0,'YXZ')
   wounded.p.position.set(-.82-2.54*clear,2.81*a+.36*sin(PI*clear),2.32-1.85*lift-5.89*clear)
@@ -128,18 +125,7 @@ function chamber(c){
   steward.pose('UpperArmL',-.51-1.28*flare+1.52*fall)
   steward.pose('Torso',.22+.22*flare-.39*fall,0,-.19*fall)
   fire.visible=flare>0
-  if(fire.visible){
-   tongues.uniforms.clock.value=t
-   fire.getWorldQuaternion(toward).invert().multiply(camera.quaternion)
-   for(let j=0;j<jets.count;j++){
-    const row=j%3,height=(row===0?1.54:row===1?3.71:5.51)*(1-.29*fall)*flare*(1+.19*sin(j*3+t*6))
-    face.position.set((row-1)*1.37,.32*height,(Math.floor(j/3)-4.5)*.53+.18*cos(j))
-    face.quaternion.copy(toward);face.rotateZ(.22*sin(3*t+j*2))
-    face.scale.set(1.27+.38*sin(j),height,1)
-    face.updateMatrix();jets.setMatrixAt(j,face.matrix)
-   }
-   jets.instanceMatrix.needsUpdate=true
-  }
+  if(fire.visible)fire.scale.setScalar((.1+.9*flare)*(1-.17*fall))
   glowLight.intensity=flare*(356-182*fall)
  })
 }

@@ -94,7 +94,7 @@ export function landscape(ctx){
   for(let j=0;j<2;j++){
    let s=j?s1:s0
    for(let i=0;i<N;i++){
-    const x=lefts[i]*(id===1?(1-.62*hall(s-halfKart)-1.57/7.6*mud(s)):id===2&&mat!=='ground'?(limit(s)+1.56)/7.6:1),h=coords(x,s),f=frame(s,x,h)
+    const x=lefts[i]*(id===1?(1-.62*hall(s-halfKart)-1.57/7.6*mud(s)):(id===2||id===13||id===14)&&mat!=='ground'?(limit(s)+1.56)/7.6:1),h=coords(x,s),f=frame(s,x,h)
     pos.push(f.x,f.y,f.z);uv.push(x/uvScale,s/uvScale)
     const c=shade(x,s)
     if(id===34){
@@ -113,13 +113,13 @@ export function landscape(ctx){
   const floating=raft(id,u),hole=kind==='jump'&&abs(s+1-g.b)<9
   // Road, shoulder and retaining face share the same vertices at the edge.
   // Only carry the vault over a lower lane, leaving the jump aperture open.
-  if(id===28&&u>.054&&u<.569){
+  if(id===28&&u>.054&&u<.685){
    // A continuous meadow replaces both shoulders and the painted ribbon.
    // Final metres taper back to a dusty track between two visible standards.
    const widths=Array.from({length:49},(_,i)=>(i-24)*3.4)
    stripe(s,t,widths,(x,a)=>-.04-.58*ease(63,81,abs(x))+.022*sin(.46*x+.36*a),'ground',()=>1,8)
-   if(u<.12||u>.505){
-    const w=7.6*(1-windowed(u,.12,.505,.065))
+   if(u<.12||u>.62){
+    const w=7.6*(1-windowed(u,.12,.62,.065))
     stripe(s,t,[-w,-.62*w,0,.62*w,w],()=>.01,'track',()=>.95,6.5)
    }
    continue
@@ -166,11 +166,15 @@ export function landscape(ctx){
   }else if(!hole&&!floating){
    stripe(s,t,[-7.6,-6.8,-4.5,-3,-1.6,0,1.6,3,4.5,6.8,7.6],(x,s)=>id===1&&(Math.abs(s-419)<10||Math.abs(s-841)<10)?.018:0,mat,(x,s)=>abs(x)>7?.59:abs(x)===3?.84:.99+.04*sin(s*.63+x),mat==='wood'?3.2:6.5)
   }
+  if((id===13||id===14)&&!raised){
+   // Run the floor out to the bedrock, with an inset water channel.
+   for(const k of [-1,1])stripe(s,t,[7.35,7.6,8.27,10,14,19].map(x=>x*k),x=>-.115-.3*ease(10,18,abs(x)),'stone',()=>.55,5)
+  }
   if(id===20&&u>.348&&u<.599){
    stripe(s,t,[-3.79,-3.36,0,3.36,3.79],()=>.048,'runner',x=>abs(x)>3.35?.65:1)
    for(const k of [-1,1])stripe(s,t,[3.47*k,3.62*k],()=>.057,'welt',()=>1)
   }
-  if(id!==1&&id!==29&&!raised&&!walkway&&!trench(s,g)&&!water(id,u)){
+  if(id!==1&&id!==13&&id!==14&&id!==29&&!raised&&!walkway&&!trench(s,g)&&!water(id,u)){
    for(const k of [-1,1]){
     if(id===17&&k<0&&u>.69){stripe(s,t,[-7,-8,-9,-11],x=>-.12-.41*(abs(x)-7),"ground",()=>1,8);continue}
     if(id===21&&u>.154&&u<.715&&k===1)continue
@@ -179,7 +183,7 @@ export function landscape(ctx){
    }
   }
   for(const k of [-1,1]){
-   const a=frame(s,k*(id===2?limit(s)+1.42:7.46)),b=frame(t,k*(id===2||id===28?limit(t)+1.42:7.46)),d=Math.hypot(b.x-a.x,b.z-a.z)
+   const a=frame(s,k*(id===2||id===13||id===14||id===28?limit(s)+1.42:7.46)),b=frame(t,k*(id===2||id===13||id===14||id===28?limit(t)+1.42:7.46)),d=Math.hypot(b.x-a.x,b.z-a.z)
    const h=(a.y+b.y)*.5,yaw=Math.atan2(a.x-b.x,a.z-b.z),x=(a.x+b.x)*.5,z=(a.z+b.z)*.5,pitch=Math.atan2(b.y-a.y,d)
    if(!hole&&!floating){
     if(id!==1&&!(id===20&&u>.339&&u<.59)&&!(id===4&&u>.567&&u<.628||id===9&&u>.515&&u<.756))edge.push([x,h+.03,z,.39,.17,d+.05,mat==='wood'?0x79583b:bridge?0x92847a:0xb99e78,yaw,pitch])
@@ -189,12 +193,12 @@ export function landscape(ctx){
      if((s-start)%4===0)stakes.push([a.x,a.y+.44,a.z,.41,1.28,.41,0x6b6056,yaw])
     }
     if(raised||walkway||deck(s,g)){
-     const w=id===2?(limit(s+1)+1.56):7.6,c=frame(s+1,k*w/2)
+     const w=id===2||id===13||id===14?(limit(s+1)+1.56):7.6,c=frame(s+1,k*w/2)
      const masonry=id===7||id===10
      edge.push([c.x,h-(masonry?.94:id===31?1.06:.83),c.z,w+.01,1.31,d+.53,0x76665f,yaw,pitch])
     }
     if(raised&&(s-start)%14===0){
-     const p=frame(s,k*6.31),other=abs(s-(g.dy<0?g.a:g.b))
+     const p=frame(s,k*(id===13?limit(s)+.39:6.31)),other=abs(s-(g.dy<0?g.a:g.b))
      if(id!==31&&other>14&&(![22,31,33].includes(id)||s<g.start+g.lead+g.r*5.6))stakes.push([p.x,p.y-26,p.z,1.35,51,1.67,0x786558,yaw])
     }
     if((s-start)%8===0&&id!==1&&id!==4)lamps.push([a.x,a.y+.143,a.z,.14,.074,.32,leafy?0xe6c79b:0xffbb60,yaw])
@@ -231,7 +235,7 @@ export function landscape(ctx){
   if(x>9.3&&clearance(p.x,p.z)<7.9)continue
   if(id===3&&k>0&&u>.454&&u<.607||id===6&&u>.056||id===4&&k===1&&u>.15&&u<.61)continue
   const h=p.y-.21-(id===28?0:Math.max(0,x-9)*.19)
-  if(id===28&&u>.048&&u<.568)continue
+  if(id===28&&u>.048&&u<.685)continue
   if(i%5===0||!leafy){
    if(id===28||id===18&&k<0&&u>.419&&u<.76)continue
    const size=rand(.13,leafy?.69:1.36)

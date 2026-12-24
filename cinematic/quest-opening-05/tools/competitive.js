@@ -65,9 +65,10 @@ function obstacle(h,mode){
  if(h.horse)c.s=(h.from+h.to)*.5
  c.speed=16
  const entry=c.s,group=[c],start=stages[h.id-1].start
- let min=entry
+ let min=entry,elapsed=0
  for(let i=0;i<120*10;i++){
   tick(group,{gas:true,steer:c.incident?-c.incident.sign:0,reverse:h.R&&mode>=2&&i>1&&i<50},mode,i*step,start)
+  elapsed=(i+1)*step
   if(!i)assert.equal(c.lastEvent,h.key,h.key+' strike')
   min=Math.min(min,c.s)
   assert.ok(c.s>=start&&c.gate===checkpoint(c.s))
@@ -79,7 +80,7 @@ function obstacle(h,mode){
  if(h.R&&mode>=2)assert.ok(min<entry-1)
  if(h.back){assert.equal(c.resets,1);assert.ok(Math.abs(c.s-entry+h.back)<.3)}
  assert.ok(c.grace>0)
- for(let j=0;j<240;j++)tick(group,robot(c,mode,group),mode,10+j*step,start)
+ for(let j=0;j<240;j++)tick(group,robot(c,mode,group),mode,elapsed+j*step,start)
  assert.equal(c.events,1,h.key+' chain')
  assert.ok(c.s>entry+1,h.key+' recovery')
 }

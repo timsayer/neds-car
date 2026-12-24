@@ -1,3 +1,4 @@
+import {bore,wrecks} from './shafts.js'
 import {swarm} from './hosts.js'
 import {quarry} from './quarry.js'
 import {stride} from './stride.js'
@@ -32,43 +33,7 @@ export function halls(c){
   }
   box(set(u),ash,0,39,0,65,4.3,21)
  }
- // Loaded skips rattle across the open shafts overhead. Animate only
- // the trucks and the short showers of sparks under their wheels.
- for(const [u,side] of [[.174,1],[.35,-1],[.855,1]]){
-  const deck=set(u),train=site(u),hot=glow(0xffb02d,2.1)
-  for(const k of [-1,1]){
-   box(deck,ash,0,8.1,k*1.21,49,.66,.51)
-   box(deck,brass,0,8.48,k*1.21,49,.14,.31)
-   rod(deck,carving,[k*15,-1,0],[k*9,8,0],.64)
-   rod(deck,carving,[k*15,0,0],[k*15,19,0],.96)
-   box(deck,ash,k*15,8.09,0,1.22,1.21,5)
-  }
-  for(let i=-10;i<=10;i++)box(deck,0x614636,i*2.23,7.86,0,.46,.47,3.8)
-  const load=group(train)
-  for(let i=-1;i<=1;i++){
-   const cart=group(load,i*5,0,0)
-   box(cart,0x513727,0,1.91,0,4.26,1.98,2.97)
-   for(let k of [-1,1]){
-    box(cart,brass,0,1.84,k*1.46,4.45,.26,.2)
-    for(let d of [-1,1])cone(cart,0x262231,1.28*k,.59,1.24*d,.63,.63,.38,12).rotation.x=PI/2
-   }
-   for(let j=0;j<10;j++)ball(cart,j%3?0x372932:hot,1.52*sin(j*4),2.86,.78*cos(j*4),.68,.61,.6,6)
-  }
-  bake(load)
-  const sparks=Array.from({length:22},()=>box(train,hot,0,0,0,.052,.33,.056))
-  anim.push((v,t)=>{
-   train.visible=v>u-.2&&v<u+.04
-   if(!train.visible)return
-   train.position.y=at(g,u).y+8.56
-   const travel=side*(((t*.35+u*3)%1)*56-28)
-   load.position.x=travel
-   for(const [i,m] of sparks.entries()){
-    const f=(t*1.91+i*.731)%1
-    m.position.set(travel-side*(f*7-i%3*5+5),.32-6*f*f,1.4+f*cos(i))
-    m.rotation.z=side*(1.2-f)
-   }
-  })
- }
+ wrecks(c)
  // A raised island inside the climbing curve. The stonework, actors and
  // inscription use the same level surface, independent of the road gradient.
  const u=.527,island=site(u,19.2,-.16),floor=group(island)
@@ -124,27 +89,7 @@ export function halls(c){
   if(escort.p.visible)stride(escort,t,true)
  })
  for(let j=0;j<14;j++)box(set(.753+j*.008,-10.06),ash,0,-1.22,0,5.1,2.44,4.42)
- // A low working adit gives way to shafts, landings and a vaulted hall.
- passage(.009,.112,granite,8.92,false,0xfca04e)
- for(let j=0;j<12;j++){
-  const frame=set(.012+j*.0088),timber=0x5e3928
-  for(const k of [-1,1]){
-   box(frame,timber,k*8.61,3.85,0,.59,8.56,.66)
-   rod(frame,timber,[k*8.58,4.81,0],[k*5.12,7.94,0],.381,5)
-   for(const y of [2,5,7.36])box(frame,0x373035,k*8.61,y,0,.66,.27,.72)
-  }
-  box(frame,timber,0,7.824,0,17.8,.661,.67)
-  if(j%3===2){
-   const cart=group(frame,(j%2?1:-1)*7.94,.09,0)
-   box(cart,0x644331,0,1,0,1.64,1.12,2.57)
-   for(const k of [-1,1]){
-    box(cart,brass,0,1.06,k*.96,1.77,1.32,.096)
-    for(const l of [-1,1])cone(cart,0x312725,k*.82,.339,l*.89,.421,.421,.157).rotation.z=PI/2
-   }
-   for(let i=0;i<8;i++)ball(cart,i%3?0x343339:0xb58854,.37*sin(i*4),1.5,.821*cos(i*5),.53,.48,.45,5)
-  }
- }
- passage(.212,.252,ash,15)
+ for(const [a,b] of [[.018,.174],[.225,.345],[.716,.803],[.876,.987]])bore(c,a,b)
  const shaft=set(.33)
  for(const k of [-1,1]){
   for(const j of [0,1,2,3]){
@@ -158,5 +103,5 @@ export function halls(c){
  }
  box(shaft,granite,0,16.91,15.56,49,1.77,4.51)
  for(let j=-5;j<=5;j++)lamp(shaft,j*3.5,18.22,13.6,.27,0x8fcfff)
- arch(.834,carving,18);passage(.866,.998,0x362c38,13,false,0xff662c)
+ arch(.834,carving,18)
 }

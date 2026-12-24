@@ -146,7 +146,7 @@ export function defence(c){
  }
  foot(c,59,i=>{
   const u=.184+i*.0082
-  if([.301,.385,.451,.533].some(j=>Math.abs(u-j)<.006))return
+  if(u>.218&&u<.592)return
   const f=at(g,u,9.56,1.18)
   f.yaw+=1.55;f.fight=true;f.size=1.24;return f
  },false)

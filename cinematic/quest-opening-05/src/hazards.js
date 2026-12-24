@@ -1,7 +1,8 @@
 // All distances use the race station, including on stacked roads.
 // side is the exposed verge (+1 right), 0 is a two-sided aperture.
 import {stages,rocks,clamp,ease,mix,frame} from './route.js'
-import {lash,formations,breakLine,localStone,stoneLine} from './encounters.js'
+import {riders,giant,nearby,fieldLine,giantHit} from './field.js'
+import {lash,localStone,stoneLine} from './encounters.js'
 import {mergeAt,limit} from './opening.js'
 function section(id,key,label,side,from,to,edge,hold,back=0){
  const g=stages[id-1]
@@ -24,7 +25,7 @@ export const hazards=[
  }),
  section(23,'bog','Broken causeway',-1,.34,.651,5.54,2.1,7),
  section(27,'rubble','Fallen masonry',1,.673,.721,4.13,.81),
- ...formations,
+ ...riders,giant,
  section(31,'web','Web',1,.527,.567,4.05,2.23,10),
  section(33,'rim','Crater edge',-1,.594,.774,5.57,4.43,9),
  section(27,'river','Broken parapet',-1,.282,.374,5.19,1.88,8),
@@ -34,6 +35,10 @@ const byStage=Array.from({length:40},(_,i)=>hazards.filter(h=>h.id===i))
 export const stageHazards=id=>byStage[id]
 export const threshold=(h,mode,speed)=>h.edge+(h.R?0:[.15,0,-.1,-.18][mode])-(h.key==='root'&&speed<8?.72:0)
 export function upcoming(c,id,range){
+ if(id===28){
+  if(c.s>=giant.from-45&&c.s<=giant.to)return giant
+  return nearby(c,range)
+ }
  for(const h of byStage[id]){
   if(c.s>h.to+2||c.s<h.from-range)continue
   if(h===c.cleared)continue
@@ -43,6 +48,7 @@ export function upcoming(c,id,range){
 export function guidance(c,id,mode,target,traffic){
  // Each rival only samples local cues. Sight distance contracts in traffic,
  // in tunnels and on blind bends. Hold a chosen line through the obstacle.
+ if(id===28)return fieldLine(c,target)
  const rock=localStone(c,id)
  if(rock?.show&&c.s<rock.s+2.6&&c.s>rock.s-83){
   return mix(target,stoneLine(c,rock),ease(83,43,rock.s-c.s))
@@ -54,15 +60,11 @@ export function guidance(c,id,mode,target,traffic){
  const bend=Math.min(1,Math.abs(frame(c.s).k)*25)
  const reaction=c.id?(.12+.27*(1-skill)+.14*bend+.09*traffic):0
  const range=clamp(7+c.speed*(.18+skill*1.42-reaction)-obscured,4.2,64)
- const dodge=id===12||id===28||id===13
+ const dodge=id===12||id===13
  const sight=id===16?Math.min(57,range):dodge?Math.max(range,33+15*skill-7*traffic):range
  const h=upcoming(c,id,sight)
  if(!h||h.key==='door'||h.outer&&c.x*h.side>h.outer+.3)return target
  const d=h.from-c.s,turn=ease(sight,sight*.31,d)
- if(h.horse){
-  const opening=breakLine(c,h)
-  return mix(target,opening,ease(sight,sight*.61,d))
- }
  if(dodge)return mix(target,-h.side*3.22,ease(sight,sight*.58,d))
  const margin=1.05+(1-skill)*(.9+.55*traffic+.52*bend)
  const clearance=h.R?3.43:h.side===0?0:margin
@@ -70,6 +72,7 @@ export function guidance(c,id,mode,target,traffic){
  return mix(target,line,turn)
 }
 export function exposed(c,h,mode){
+ if(h===giant)return giantHit(c.x,c.battle?.down||0)
  if(h.horse)return Math.abs(c.x-h.x)<threshold(h,mode,c.speed)
  if(h.outer&&c.x*h.side>h.outer)return false
  if(h.R)return (c.x-h.x)**2+(c.s-h.z)**2<h.R*h.R
@@ -80,6 +83,16 @@ export function detect(c,id,mode,t=0,seed=1){
  const rock=localStone(c,id)
  if(rock?.live&&rock.h!==c.cleared&&Math.hypot(c.x-rock.x,c.s-rock.s)<2.44)
   return capture(c,rock.h,mode,Math.sign(rock.x-c.x)||1)
+ if(id===28){
+  if(c.s>=giant.from&&c.s<=giant.to&&c.cleared!==giant&&exposed(c,giant,mode)){
+   return capture(c,giant,mode,c.battle?.down>.15?1:Math.sign(c.x))
+  }
+  for(const h of c.battle?.riders||riders){
+   if(h.live!==false&&c.s>=h.from&&c.s<=h.to&&c.cleared?.key!==h.key&&exposed(c,h,mode))
+    return capture(c,h,mode,Math.sign(h.x-c.x)||1)
+  }
+  return
+ }
  for(const h of byStage[id]){
   if(c.s<h.from||c.s>h.to||c.cleared===h||!exposed(c,h,mode))continue
   // A kart already captured by the alignment guide cannot also hit the jamb.
@@ -125,7 +138,7 @@ export function recoverIncident(c,input,mode,cars,dt,start){
   c.x=mix(e.x,-sign*2.75,v)
   if(v<1||part<1)return
  }else if(!h.back){
-  const shove=h.horse||h.rolling?e.x-sign*2.8:h.label==='Tentacle'||h.key==='club'?-sign*2.5:h.key==='door'?0:sign*Math.min(1.7,Math.abs(e.x)*.3)
+  const shove=h===giant?(c.battle?.down>.15?-9.1:Math.abs(e.x)>4.25?sign*8.7:0):h.horse||h.rolling?e.x-sign*2.8:h.label==='Tentacle'||h.key==='club'?-sign*2.5:h.key==='door'?0:sign*Math.min(1.7,Math.abs(e.x)*.3)
   c.x=clamp(mix(e.x,shove,ease(.04,.88,part)),-limit(c.s),limit(c.s))
   if(part<1)return
  }else{
@@ -137,5 +150,6 @@ export function recoverIncident(c,input,mode,cars,dt,start){
  if(h.key==='door')c.entryX=0
  c.speed=Math.min(e.speed*.72,h.key==='door'?8.8:15)
  c.prevS=c.s;c.prevX=c.x;c.side=c.steer=c.heading=c.recoil=0
- c.grace=1.1;c.edgeCooldown=.55;c.bump=.35;c.incident=null
+ // Give an overtaking rank time to clear the rear bumper.
+ c.grace=h.horse?2.05:1.1;c.edgeCooldown=.55;c.bump=.35;c.incident=null
 }

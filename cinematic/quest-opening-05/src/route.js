@@ -104,14 +104,14 @@ for(const [id,slug,title,seconds] of cards){
    const z=-lead+(n%2?-run:0)-dir*((n===6?q:Math.min(run,q))+r*sin(t))
    return place(side*(2*r*n+r*(1-cos(t))),8.2*(n+ease(0,PI,t)),z)
   }
- }else if(id===14&&typeof __SCENE_LAB__!=='undefined'&&__SCENE_LAB__){
+ }else if(id===14){
   // Two semicircular adits link three open crossings at different heights.
   // Integrate the course in metres so each bend joins on a tangent.
   const q=18,r=17.5,lead=26,a=lead+PI*q/2,b=a+145,c=b+r*PI,d=c+145,e=d+r*PI,f=e+168,h=f+PI*q/2
   limit=h+95;turn=PI
-  Object.assign(seg,{r,lead,centre:place(-73,0,-126),seconds:31,trial:true})
+  Object.assign(seg,{r,lead,centre:place(-73,0,-126),threePasses:true})
   point=s=>{
-   const at=(x,z)=>place(x-73,5*ease(0,a,s)+4*ease(b-22,c+30,s)-6*ease(d-22,e+12,s)-15*ease(f,limit,s),z-126)
+   const at=(x,z)=>place(x-73,9*ease(0,a,s)-3*ease(b-22,c+30,s)-3*ease(d-22,e+12,s)-15*ease(f,limit,s),z-126)
    if(s<lead)return at(73,126-s)
    if(s<a){const t=(s-lead)/q;return at(55+q*cos(t),100-q*sin(t))}
    if(s<b)return at(55-(s-a),82)
@@ -122,13 +122,6 @@ for(const [id,slug,title,seconds] of cards){
    if(s<h){const t=(s-f)/q;return at(-113-q*sin(t),30-q*cos(t))}
    return at(-131,30+s-h)
   }
- }else if(id===14){
-  // Three galleries on a horseshoe overlooking a single freestanding bridge.
-  const r=83,lead=100,arc=PI,tail=124
-  Object.assign(seg,{r,lead,centre:place(side*r,0,-lead)})
-  limit=lead+r*arc+tail;turn=-side*arc
-  point=d=>{const t=clamp((d-lead)/r,0,arc)
-   return place(side*r*(1-cos(t)),13*ease(24,165,d)-25*ease(225,402,d),-Math.min(d,lead)-r*sin(t)+Math.max(0,d-lead-r*arc))}
  }else{
   const [reach,amp,h,k,dy]=lines[id];limit=reach
   point=d=>{let t=d/reach,u=sin(PI*t),x=amp*(k===1?u*u:sin(TAU*t)*u),y=dy*ease(0,1,t)+h*u*u

@@ -1,5 +1,4 @@
 import {form,lock} from './sculpt.js'
-import {furnace} from './furnace.js'
 import {pass,west} from './pass.js'
 import {halls} from './halls.js'
 import * as T from 'three'
@@ -12,23 +11,22 @@ import {stone,base,marble,pale,gold,ebony,bark,linen} from './built.js'
 const {sin,cos}=Math
 import {threeCrossings} from './crossings.js'
 function chamber(ctx){
- if(__SCENE_LAB__)return threeCrossings(ctx)
+
  const {root,center,stat,maps,g,rand,anim,arch,passage,column,lamp,person,forge,motes,flames,site,set}=ctx
  // The bridge under the duel and the road never share a transform.
- const pit=center(0,root),stage=group(pit),span=group(pit,-11,8,-10)
- span.rotation.y=.07
+ const pit=center(0,root),stage=group(pit)
  const obsidian=solid(0x423947,{map:maps.stone,normalMap:maps.sn}),iron=0x342d33
  forge(pit,0,-22,-9,281,64)
  box(stage,iron,0,86,0,445,14,445)
  for(let j=0;j<44;j++){
   const a=TAU*j/44,r=185+5*sin(j*4)
-  if(sin(a)>0&&Math.abs(r*cos(a))<119)continue
+  if(sin(a)>0&&Math.abs(r*cos(a))<158)continue
   cone(stage,iron,r*cos(a),32,r*sin(a),19,24,135,7)
   if(j%2)cone(stage,obsidian,110*cos(a),64,110*sin(a),1,11,rand(37,74),6)
  }
  for(let j=0;j<22;j++){
   const a=j*TAU/22
-  if(sin(a)>0&&Math.abs(169*cos(a))<119)continue
+  if(sin(a)>0&&Math.abs(169*cos(a))<158)continue
   const p=group(stage,169*cos(a),-12,169*sin(a))
   column(p,0,0,95,0x47383c);cone(p,obsidian,0,15,0,13,9,96,6)
   rod(p,iron,[-5,36,0],[11,49,10],4.21)
@@ -48,38 +46,10 @@ function chamber(ctx){
    }
   }
  }
- const falling=[],fixed=group(span)
- for(const x of [-79,-45,19,50]){
-  const pier=group(fixed,x,-2.18,0)
-  box(pier,obsidian,0,-17,0,5.9,34,8.69)
-  for(const k of [-1,1]){
-   rod(pier,obsidian,[k*1.4,-18,0],[k*5.9,-6,0],2.34,6)
-   rod(pier,obsidian,[k*5.9,-6,0],[k*14,-1.8,0],1.81,6)
-  }
- }
- for(let i=-18;i<=13;i++){
-  const loose=i>=-6&&i<=1,plank=group(loose?span:fixed,i*4.64,0,0)
-  box(plank,obsidian,0,-1.06,0,4.73,2.11,9.19)
-  box(plank,0xa17655,0,-.23,0,4.75,.48,9.41)
-  if(i===11||i===5||i===-18)cone(plank,obsidian,0,-21,0,4.8,2.64,40,7)
-  for(let k of [-1,1]){
-   box(plank,0x4e3838,0,-.76,k*4.61,4.61,.58,.41)
-   box(plank,0xb48154,0,-1.43,k*4.68,2.19,.56,.43).rotation.z=PI/4
-  }
-  if(loose){bake(plank);falling.push([plank,i])}
- }
- bake(fixed);bake(stage)
- furnace(ctx,span,falling)
- for(let i=0;i<4;i++)motes(.186+i*.182,25*g.side,-21,18,25,36,190,0xff7c22,.51)
- passage(.016,.119,0x342d39,13,false,0xff673a)
- passage(.284,.314,0x40343a,12);passage(.488,.503,0x322b33,12)
- // Clear the view through the staff impact and first falling stones.
- passage(.797,.901,0x463535,14);arch(.947,pale,15)
- for(let j=0;j<19;j++){
-  const p=set(.105+j*.04,-g.side*27)
-  column(p,0,0,34,0x5a4443)
-  if(j%3===0)lamp(p,0,6,1,1,0xff6520)
- }
+ bake(stage)
+ threeCrossings(ctx,pit,obsidian)
+ for(const u of [.152,.42,.725])motes(u,24*(u===.42?-1:1),-12,22,23,38,152,0xff8932,.48)
+ arch(.965,pale,12,false,5.8)
 }
 export function moria(c){
  const {id,stat,root,g,site,set,center,anim,person,party,arch,passage,gate,lamp,ent,rand,tower,column,rubble,models,maps,motes,beacon,march,flames,sail,standard}=c

@@ -36,7 +36,7 @@ function garden({root,stat,lamp,writing}){
  const light=halo(porch,0xffc248,0,2.3,.42,9,.39)
  bake(leaf)
  return s=>{
-  const open=ease(841,855,s)*(1-ease(878,895,s))
+  const open=ease(833,849,s)*(1-ease(885,899,s))
   leaf.rotation.y=-1.69*open
   light.visible=open>.1
  }
@@ -51,11 +51,12 @@ export function leaving(c){
   const count=Math.min(4,field.length||1)
   for(const [i,h] of party.entries()){
    const owner=field.find(car=>car.trip?.lap===lap&&car.trip.rank===i%count)
-   const trip=owner?.trip,join=i===3,start=join?974:848+i*9
+   const trip=owner?.trip,join=i===3,start=join?974:841+i*6
    const elapsed=trip?.landed==null?0:t-trip.landed
    h.p.visible=s>start&&s<far+39&&elapsed<1.55
    if(!h.p.visible)continue
-   const out=ease(start,start+15,s),run=ease(start+12,start+43,s)
+   const out=ease(start,start+(join?15:34),s)
+   const run=join?ease(start+12,start+43,s):ease(start+27,start+56,s)
    const side=join?-1:1,queue=(i%2?1:-1)*(5.67+1.5*Math.floor(i/2))
    const fret=ease(pier-53,pier-24,s),dash=Math.max(s,...field.map(a=>Math.min(pier,a.s)))
    let station=mix((join?1004:891)-4*out,Math.min(pier-2,dash+20-i*3.8),run)
@@ -83,6 +84,16 @@ export function leaving(c){
    const crouch=1-run
    h.pose('Torso',.14+.45*crouch+.25*leap,.08*sin(t*6+i))
    h.pose('Head',-.11-.26*crouch,.33*sin(3*t+i))
+   if(!join&&!trip&&run<1){
+    const step=sin(4.6*t+i*1.71+2.2*run)*(.24+.42*run)
+    for(const k of [-1,1]){
+     const side=k>0?'L':'R'
+     h.pose('Thigh'+side,-step*k-.22*crouch)
+     h.pose('Shin'+side,.26*crouch+Math.max(0,step*k))
+     h.pose('UpperArm'+side,.85*step*k-.22,0,.18*k)
+     h.pose('Forearm'+side,-.57-.43*run)
+    }
+   }
    if(leap>.1){
     h.pose('ThighR',-leap);h.pose('ShinR',.83*leap)
     h.pose('UpperArmL',-.84,0,1.22*leap);h.pose('UpperArmR',-.84,0,-1.22*leap)

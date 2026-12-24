@@ -1,4 +1,5 @@
 import {group,ball,box,cone,ring,rod,bake,halo,glow} from './kit.js'
+import {form,lock} from './sculpt.js'
 import {plantFeet} from './feet.js'
 import {ease,PI,windowed} from './route.js'
 const {sin,cos}=Math
@@ -26,20 +27,18 @@ export function innGuests(c,u){
  }
  // A weathered traveller keeps to the unlit corner beside the stable gate.
  const watcher=person('aragorn',u+.077,-10.75,'idle',4.46,.08,.63)
- if(!watcher.hero){
- const hood=group(watcher.joint('Head'))
- ball(hood,0x1d2723,0,.19,-.046,.255,.305,.238)
+ // Same rig as the later ranger. Keep the opening of the hood clear of
+ // the eyes and attach the heavy folds to the shoulders, not the ground.
+ const hood=group(watcher.joint('Head')),mantle=group(watcher.joint('Torso'))
+ form(hood,0x26332e,[[-.074,.126,.088,-.075],[.071,.101,.086,-.061],[.142,.098,.089,-.016],[.178,.069,.079,-.02],[.189,.018,.021,-.037]],22,.044)
+ form(mantle,0x24332d,[[-.449,.261,.081,-.151],[-.32,.231,.08,-.136],[.14,.188,.066,-.092],[.264,.194,.107,-.035],[.318,.134,.108,-.012]],28,.098)
  for(const k of [-1,1]){
-  ball(hood,0x243329,.166*k,.138,.035,.098,.247,.154)
-  rod(hood,0x243329,[0,.408,.151],[.216*k,.267,.148],.069)
+  lock(hood,0x304137,[[k*.007,.164,.079,.023],[k*.079,.123,.062,.025],[k*.093,.049,.032,.027],[k*.111,-.054,.042,.039]],10)
+  lock(mantle,0x314137,[[k*.084,.33,.041,.054],[k*.138,.275,.051,.072],[k*.157,.161,.021,.047],[k*.191,-.25,-.062,.029],[k*.194,-.389,-.118,.007]],10)
+  rod(mantle,0xa58956,[k*.132,.258,.096],[0,.212,.095],.006)
  }
- bake(hood)
- const mantle=group(watcher.body)
- cone(mantle,0x22372e,0,.656,-.133,.354,.212,.79,14).scale.z=.206
- ball(mantle,0x263c30,0,.989,-.039,.349,.119,.247)
- ball(mantle,0xbd9854,.113,.974,.188,.044,.044,.032)
- bake(mantle)
- }
+ ball(mantle,0xbb905b,.001,.215,.099,.021,.019,.009)
+ bake(hood);bake(mantle)
  const glowSpot=set(u+.089,-12.77)
  lamp(glowSpot,0,4.65,0,.24)
  const pip=group(watcher.grip)
@@ -74,7 +73,7 @@ export function innGuests(c,u){
    mug.rotation.x=1.58+.88*sip
    plantFeet(r)
   }
-  watcher.pose('Head',.23,.46*sin((v-u)*14))
+  watcher.pose('Head',.31-.38*ease(u-.035,u+.032,v),.35*sin((v-u)*14))
   watcher.pose('UpperArmR',-.81,0,-.2);watcher.pose('ForearmR',-1.97,0,.41)
   plantFeet(watcher)
   const a=windowed(v,u+.014,u+.122,.06),r=pony.r

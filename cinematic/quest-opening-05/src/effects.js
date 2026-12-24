@@ -1,3 +1,4 @@
+import {fireMaterial} from './vents.js'
 import {shipwright} from './ship.js'
 import * as T from 'three'
 import {anchor,glow,box,ball,rod,cone,halo,V,model,group,solid,bake,ring} from './kit.js'
@@ -26,16 +27,20 @@ export function effects(ctx){
    }mesh.instanceMatrix.needsUpdate=true
   });return parent
  }
+ // A single noise field for the whole stage. The volume is kept local
+ // to each fire, including moving torches, so the smoke follows the source.
+ let material,air
  function flames(parent,x,y,z,scale=1){
-  const fire=group(parent,x,y,z),jets=[]
-  for(let j=0;j<9;j++){
-   const jet=group(fire,rand(-.66,.66),0,rand(-.53,.53))
-   cone(jet,glow(j%2?0xff3b08:0xffa218,j%2?2.12:3),0,1.15,0,.46,0,2.56,7)
-   jets.push(jet)
+  if(!material){
+   material=fireMaterial()
+   air=new T.BoxGeometry(9,12,9).translate(0,6,0)
+   anim.push((u,t)=>{material.uniforms.clock.value=t})
   }
-  halo(fire,0xff4a07,0,1.56,0,8.71,.59)
+  const fire=group(parent,x,y,z),volume=model(fire,air,material,0,-.09,0,false)
+  volume.scale.setScalar(.48);volume.renderOrder=3
+  const light=halo(fire,0xff6719,0,.66,0,6.7,.29,4.4)
   fire.scale.setScalar(scale)
-  anim.push((u,t)=>jets.forEach((m,i)=>{m.scale.y=.83+.28*sin(i*7+t*13);m.rotation.z=.18*cos(t*9.87+i)}))
+  anim.push((v,t)=>{light.material.opacity=.29+.057*sin(10*t+x)+.034*cos(7*t+z)})
   return fire
  }
  function debris(u,x,h=5,w=9,c=0x837472,trigger=u-.098){

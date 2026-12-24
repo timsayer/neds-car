@@ -311,16 +311,11 @@ function siteForFire(c){
   rod(pile,0x4f250e,[1.47*cos(a),.17,1.47*sin(a)],[-.56*cos(a),1.37,-.56*sin(a)],.19)
  }
  bake(pile)
- const flame=[],spark=halo(fire,0xff7218,0,1.68,0,8.43,.55)
- for(let j=0;j<12;j++){
-  const p=cone(fire,glow(j%3?0xff5206:0xffdb65,2.9),cos(j*2.4)*.81,1.27,sin(j*2.4)*.81,.49,.012,2.35,7)
-  flame.push(p)
- }
+ c.flames(fire,0,.27,0,1.42)
  c.motes(.709,14.61,1,.8,.72,5.61,75,0xffb648,1)
  c.anim.push((u,t)=>{
   const a=.85+.13*sin(t*11)+.14*cos(t*13)
-  hot.intensity=61*a;spark.material.opacity=.64*a
-  flame.forEach((p,i)=>{p.rotation.z=.23*sin(i+t*6);p.scale.y=2.44+.71*cos(t*10+i)+.42*sin(9*t-i)})
+  hot.intensity=61*a
  })
 }
 export function bree(c){

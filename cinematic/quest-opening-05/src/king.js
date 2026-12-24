@@ -1,3 +1,4 @@
+import {giantU} from './field.js'
 import {lastStand} from './last-stand.js'
 import {lair} from './lair.js'
 import {lock,form} from './sculpt.js'
@@ -19,6 +20,7 @@ import {guide} from './towers.js'
 
 const {sin,cos}=Math
 function mammoth(c,u,k){
+ const crossing=k===0
  const {site,anim,rand,g}=c
  const creature=site(u,21*k),back=group(creature),head=group(back,0,11.36,5.11),legs=[]
  const hide=0x68564b
@@ -49,7 +51,7 @@ function mammoth(c,u,k){
    cone(back,0x784a32,4*d,19.43,z,.31,0,2.9,6)
   }
   for(let k of sides){
-   const leg=group(creature,3.21*d,9,k*4.51)
+   const leg=group(creature,(crossing?4.27:3.21)*d,9,k*4.51)
    form(leg,hide,[[-9.06,1.83,2.07],[-8.41,1.78,1.96],[-7.63,1.46,1.52],[-5.16,1.57,1.48],[-4.37,1.77,1.67],[-3.1,1.66,1.77],[.11,1.96,1.87],[2.6,1.49,1.31]],14,.04)
    for(let j=-2;j<3;j++)ball(leg,0xa88a70,j*.55,-8.72,1.91-.11*j*j,.314,.354,.217,7)
    bake(leg);legs.push(leg)
@@ -106,11 +108,17 @@ function mammoth(c,u,k){
   const foot=model(shadow,oval,shade,leg.position.x,.021,leg.position.z,false)
   foot.scale.set(1.98,1,2.25);return foot
  })
- anim.push((v,t)=>{
+ const dust=group(creature)
+ if(crossing){
+  for(let i=0;i<16;i++)halo(dust,0xc5965c,6+6*sin(i*2.4),.91+cos(i),6*cos(i*1.21),6.8,.23,3.5)
+ }
+ anim.push((v,t,dt,cam,s,cars)=>{
   const near=ease(u-.29,u-.046,v)
   // One animal folds at its front knees before settling outwards in dust.
-  const kneel=k>0?ease(.655,.689,v):0,down=k>0?ease(.675,.717,v):0
-  const f=at(g,u+.046*(1-near),k*(24.5-near*3.5+2.65*down))
+  const live=cars[0]?.battle
+  const kneel=crossing?(live?.kneel??ease(.627,.65,v)):k>0?ease(.655,.689,v):0
+  const down=crossing?(live?.down??ease(.637,.674,v)):k>0?ease(.675,.717,v):0
+  const f=at(g,crossing?u:u+.046*(1-near),k*(24.5-near*3.5+2.65*down))
   creature.position.set(f.x,f.y-.08,f.z)
   creature.rotation.set(f.pitch,f.yaw-k*.46,-k*.39*down,'YXZ')
   trunk.rotation.z=.32*sin(t*2.8);trunk.rotation.x=-.65*windowed(v,u-.135,u-.053,.053)
@@ -125,13 +133,36 @@ function mammoth(c,u,k){
   })
   back.position.y=.18*sin(t*4)*(1-down)-2.79*down-1.23*kneel
   back.rotation.x=.244*kneel-.175*down
+  if(crossing){
+   // Plant all four feet before the charge, keep the trunk out of the
+   // opening. The first tail through releases a single fall for the field.
+   creature.visible=v>.349&&v<.711
+   trunk.rotation.x=-.97+.82*kneel
+   trunk.rotation.z=.85+.17*sin(t*3.2)
+   head.rotation.x=-.17+.24*kneel
+   head.rotation.y=.17*sin(t*2.1)
+   back.rotation.z=-1.24*down
+   back.position.x=-1.9*down
+   back.position.y=-1.63*kneel+4.33*down
+   legs.forEach((leg,i)=>{
+    const d=i<2?-1:1
+    leg.position.x=d*4.27*(1-.52*down)+4.19*down
+    leg.position.y=9-1.71*kneel-2.43*down
+    leg.rotation.z=-1.29*down
+    leg.rotation.x=.058*sin(t*3+i)*(.5-.5*down)+(i%2?.67*kneel:-.41*down)
+    toes[i].visible=down<.38
+   })
+   shadow.position.x=5.3*down
+   dust.visible=down>.01&&down<1
+   dust.scale.setScalar(.31+1.21*Math.sin(down*PI))
+  }
  })
 }
 function field(c){
  const {g,anim,person,horse,site,set,standard,march,bird,rand}=c
  skyline(c);battlefield(c);charge(c)
  c.motes(.73,23,.31,8,13,4,78,0xdfbd90,.29,'snow')
- mammoth(c,.668,-1);mammoth(c,.729,1);mammoth(c,.803,-1)
+ mammoth(c,giantU,0);mammoth(c,.668,-1);mammoth(c,.729,1);mammoth(c,.803,-1)
 
  // Reuse the Edoras portrait and joints so the same rider is recognisable.
  const arena=site(.859,14.2,.01)
@@ -143,6 +174,13 @@ function field(c){
   rod(mail,gold,[0,.017,.152],[k*.175,.18,.106],.009)
  }
  for(let i=0;i<5;i++)rod(mail,0xbfad7f,[0,.012+i*.034,.158],[0,.031+i*.034,.158],.008)
+ for(const d of sides){
+  for(let i=0;i<4;i++){
+   const y=.21-.028*i
+   lock(mail,i%2?0x9b945c:0x657879,[[.145*d,y+.057,.066,.022],[.228*d,y+.018,.063,.034],[.292*d,y,.015,.016]])
+  }
+  lock(mail,0x234132,[[.13*d,.234,-.04,.086],[.184*d,-.02,-.15,.082],[.223*d,-.393,-.29,.036]])
+ }
  bake(mail)
  const blade=champion.grip
  rod(blade,bark,[0,-.16,0],[0,.12,0],.027)
@@ -152,6 +190,11 @@ function field(c){
  cone(shield,0x26493b,0,0,0,.248,.249,.069,16).rotation.x=PI/2
  ring(shield,gold,0,0,.038,.232,.013,18)
  ball(shield,0xcfac62,0,0,.047,.074,.074,.04)
+ for(let i=0;i<12;i++){
+  const a=i*PI/6
+  ball(shield,gold,.211*sin(a),.211*cos(a),.046,.009,.009,.01,6)
+  rod(shield,0xbcaa73,[.089*sin(a),.089*cos(a),.043],[.19*sin(a+.16),.19*cos(a+.16),.043],.007)
+ }
  bake(shield)
  const helm=champion.joint('Head')
  for(let i=-3;i<=3;i++)ball(helm,0xdfb957,i*.036,.072,-.126,.038,.173,.046).rotation.x=.21

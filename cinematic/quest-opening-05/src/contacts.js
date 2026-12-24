@@ -1,7 +1,7 @@
 // Resolve contact along the least-penetrating axis of the two kart bodies.
 // Use road coordinates to keep both vehicles on the correct branch.
 import {frame,raft,clamp} from './route.js'
-import {limit,dining,clearanceX,tableSide,hall} from './opening.js'
+import {limit,dining,clearanceX,tableSide,hall,mergeAt} from './opening.js'
 export function overlap(a,b){
  const dz=Math.abs(a.s-b.s)
  if(a.deck!=null||b.deck!=null)return
@@ -23,6 +23,7 @@ export function resolve(a,b,forceLongitudinal=false){
  if(!hit)return false
  const sign=Math.sign(b.x-a.x)||Math.sign(b.prevX-a.prevX)||Math.sign(b.id-a.id)
  const left=room(a,-sign),right=room(b,sign)
+ const merging=Math.abs(Math.max(a.s,b.s)-mergeAt)<6.8
  const fresh=a.bump<=0&&b.bump<=0
  const side=hit.side+.002
  if(!forceLongitudinal&&hit.side<hit.nose&&left+right>=side&&hall(a.s)<.95&&hall(b.s)<.95){
@@ -33,7 +34,7 @@ export function resolve(a,b,forceLongitudinal=false){
   // Longitudinally offset, glancing blows transfer less lateral momentum.
   const angle=clamp(hit.nose/(hit.nose+Math.abs(a.s-b.s)),.16,1)
   const invA=1/a.mass,invB=1/b.mass
-  const impulse=fresh?Math.min(1.22*closing*angle/(invA+invB),6.2/Math.max(invA,invB)):0
+  const impulse=fresh?Math.min((merging?.37:1.22)*closing*angle/(invA+invB),6.2/Math.max(invA,invB)):0
   if(fresh){
    a.recoil=-sign*impulse*invA*.74;b.recoil=sign*impulse*invB*.74
   }
@@ -53,7 +54,7 @@ export function resolve(a,b,forceLongitudinal=false){
    if(front.speed>2)front.speed=Math.min(54,front.speed+.21*closing)
   }
  }
- if(fresh){a.touches++;b.touches++;a.jolt=b.jolt=.245}
+ if(fresh){a.touches++;b.touches++;a.jolt=b.jolt=merging?.058:.245}
  a.bump=b.bump=.28
  return true
 }

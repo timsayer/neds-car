@@ -1,3 +1,4 @@
+import {narrows} from './opening.js'
 // Shared scene and camera for Ned's Car and the standalone stage viewer.
 // No page navigation, game clock, input handlers or menu inside this renderer.
 import {setback} from './course-cues.js'
@@ -140,6 +141,12 @@ function film(s,x,f,air,{rear,camMode,reduced,state,elapsed,menuT=0,q}){
   target.lerp(position(s+10*Math.cos(a)-glance*4,-2*glance,2.32),ease(0,.29,glance))
  }
  // Take the camera through the aperture before changing back to a chase view.
+ const squeeze=narrows(f.seg.id,f.u)
+ if(squeeze&&!rear&&!cockpit){
+  camera.position.lerp(position(s-6.87,x*.73,3.53),squeeze)
+  target.lerp(position(s+9,x*.41,1.61),squeeze)
+  camera.fov=mix(camera.fov,71,squeeze)
+ }
  const tunnel=inside(s)
  if(tunnel&&!rear&&!cockpit){
   camera.position.lerp(position(s-4.19,x*.68,2.39),tunnel)

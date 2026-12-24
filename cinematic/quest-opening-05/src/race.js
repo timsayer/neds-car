@@ -1,7 +1,8 @@
+import {stepField} from './field.js'
 import {board,pier,far,stepStones,ferryAim} from './encounters.js'
 import {detect,guidance,capture,recoverIncident} from './hazards.js'
 import {overlap,resolve} from './contacts.js'
-import {mergeAt,door,back,oakIn,oakOut,mud,party,hall,table,tableSide,dining,clearanceX,limit,singleFile,avoidTable,inn,rearGate} from './opening.js'
+import {approach,narrows,mergeAt,door,back,oakIn,oakOut,mud,party,hall,table,tableSide,dining,clearanceX,limit,singleFile,avoidTable,inn,rearGate} from './opening.js'
 // Evolved from docs/phase1/race.js. Simulation never uses wall clock or camera.
 import {clamp,frame,stages,end,rocks,raft,spray,windowed,ease,mix} from './route.js'
 export const step=1/120
@@ -72,21 +73,38 @@ const pace=(s,mode)=>{
  }
  let speed=clamp(base*resistance,12,42)
  const u=f.u
- if(f.seg.trial)return 28-6*windowed(u,.265,.34,.03)-6*windowed(u,.53,.608,.03)-15*windowed(u,.641,.807,.028)
+ if(id===13)return 40-18.7*windowed(u,.419,.639,.063)-2*narrows(13,u)
+ if(id===14)return 41-10*narrows(14,u)-10*windowed(u,.118,.221,.038)-12*windowed(u,.386,.475,.033)-24.6*windowed(u,.649,.811,.027)
  if(id===17)speed=mix(speed,8.45,windowed(u,.37,.609,.045))
  if(id===12)speed=mix(speed,18.7,windowed(u,.07,.52,.045))
  if(id===20)speed=mix(28.6,4.65,windowed(u,.456,.547,.034))
- if(id===14)speed=mix(speed,14.9,windowed(u,.523,.608,.019))
+ if(id===21)speed=mix(speed,15.6,windowed(u,.208,.524,.043))
  if(id===22)speed=mix(speed,18.5,windowed(u,.023,.129,.052))
  if(id===28){
   speed=mix(speed,14.4,windowed(u,.645,.73,.028))
-  speed=mix(speed,3.59,windowed(u,.822,.882,.023))
+  speed=mix(speed,11.12,windowed(u,.803,.875,.026))
  }
- if(id===29)speed=mix(speed,4.07,windowed(u,.87,.917,.027))
+ if(id===29)speed=mix(speed,11.12,windowed(u,.851,.92,.025))
  return speed
 }
 // Pace variation changes the accelerator command on open road only.
 const speeds=[1,1.014,1.007,1.012,.998,1.009,.991,.996,.985,1.002]
+// A fallible driver lifts too soon, runs a little wide and recovers.
+// Each opportunity is decided once per seed and lap. The same inputs
+// reproduce it, independent of order and distance from the player.
+const slips={8:.33,11:.76,16:.56,19:.81,23:.44,26:.74,27:.59,30:.49,31:.43,32:.71,33:.135,37:.49}
+export function hesitation(c,f,mode){
+ const where=slips[f.seg.id]
+ if(!c.id||!where)return 0
+ let key=Math.imul(c.seed??1,11731)+Math.imul(c.id,7949)+Math.imul(c.lap??1,7823)+Math.imul(f.seg.id,33739)
+ key=Math.imul(key^(key>>>16),0x45d9f3b)
+ const chance=((key^(key>>>16))>>>0)/4294967296
+ const late=f.seg.id>=30&&f.seg.id<=33
+ const rate=(.115+(1-(c.skill??.65))*.18+(late?.14:0))*[1,.83,.69,.54][mode]
+ if(chance>=rate)return 0
+ const d=(f.u-where)*f.seg.len+(chance-.09)*44
+ return windowed(d,-11,12,17)
+}
 function effort(c){
  if(!c.id)return 1
  const wave=.065*Math.sin(c.s*.015+c.id*1.84)+.03*Math.cos(c.s*.044+c.id)
@@ -102,7 +120,10 @@ export function cornerLoad(c,mode){
  // The highest edge is on the right when bank is positive.
  const factor=f.seg.id===1?1.5:f.seg.id>=36?1.38:1
  const load=k*c.speed*c.speed*[.22,.30,.34,.38][mode]*factor
- return -clamp(load+Math.sin(f.bank)*4.5,-[6.6,7.5,8.4,9.1][mode],[6.6,7.5,8.4,9.1][mode])
+ // Lower grip loads on the narrow, cut-stone bends. Ease this in
+ // before the walls converge so there is room for two steering lines.
+ const grip=mix([6.6,7.5,8.4,9.1][mode],1.92,Math.max(narrows(f.seg.id,f.u),narrows(f.seg.id,f.u+.024)))
+ return -clamp(load+Math.sin(f.bank)*4.5,-grip,grip)
 }
 function steeringGain(f){
  return f.seg.id===28?14:f.seg.id===2&&raft(f.seg.id,f.u)?5.2:raft(f.seg.id,f.u)?9.3:f.seg.id<=6?9.18:10.5
@@ -128,23 +149,32 @@ export function robot(c,mode,cars=[]){
   }
  }
  if(c.id&&c.s<door-34)target=dir*Math.max(Math.abs(target),4.25*windowed(c.s,54,door-70,35))
+ if(c.s>mergeAt-14&&c.s<mergeAt)target=mix(target,dir*(c.id?1.45:.33),ease(mergeAt-14,mergeAt,c.s))
  if(c.s>=mergeAt&&c.s<back+26)target*=1-hall(c.s)
  if(f.seg.id===2){
   target=clamp(target,-2.54,2.54)
   if(c.s>pier-44&&c.s<=pier)target=ferryAim(c,cars)
  }
- if(f.seg.id===28&&f.u>.065&&f.u<.487){
-  c.passSide??=Math.abs(c.x)>.8?Math.sign(c.x):(c.id%2?-1:1)
-  target=c.passSide*(c.id?8+3.8*(c.id%3):10)
+ if(f.seg.id===28&&f.u>.074&&f.u<.536&&c.id){
+  target=dir*(c.id%4<2?12:5)
  }
  if(Math.abs(c.s-table)<65){
   const around=c.rounding||(c.id?Math.sign(c.x)||dir:1)
   target=mix(target,around*4.38,windowed(c.s,table-24,table+13,27))
  }
  target=guidance(c,f.seg.id,mode,target,traffic)
+ if(f.seg.id===13||f.seg.id===14){
+  const pinch=Math.max(narrows(f.seg.id,f.u),narrows(f.seg.id,f.u+Math.min(.06,c.speed*.83/f.seg.len)))
+  target=mix(target,(Math.abs(c.x)>.6?Math.sign(c.x):dir)*(c.id?1.19:0),pinch)
+ }
+ const lapse=hesitation(c,f,mode)
+ if(lapse){
+  const wide=Math.sign(f.k||dir)*-1
+  target=clamp(target+wide*1.64*lapse,-5.05,5.05)
+ }
  const skill=c.skill??1
  const aim=target+(.65+.72*traffic)*(1-skill)*Math.sin(c.s*.105+c.id+3*(c.seed??1))
- const steer=(aim-c.x)*(.21+.16*skill)-c.side*.039-cornerLoad(c,mode)/steeringGain(f)*(.66+.34*skill)
+ const steer=(aim-c.x)*(.21+.16*skill)-c.side*(f.seg.id===28?.066:.039)-cornerLoad(c,mode)/steeringGain(f)*(.66+.34*skill)
  return {steer:clamp(steer,-1,1),gas:true,throttle:effort(c)}
 }
 export const contact=(a,b)=>!!overlap(a,b)
@@ -176,7 +206,6 @@ function advance(c,input,mode,t,start,finish,cars){
   c.gate=checkpoint(c.s)
   return
  }
- if(c.clutch>0){c.clutch-=dt;c.speed*=.97;return}
  if(c.cleared?.rolling&&Math.abs(s-c.cleared.centre)>30)c.cleared=null
  if(c.cleared&&(s>c.cleared.to+6||s<c.cleared.from-14))c.cleared=null
  const axis=clamp(input.steer||0,-1,1)
@@ -192,7 +221,8 @@ function advance(c,input,mode,t,start,finish,cars){
  const roadSpeed=pace(s+8,mode)*(1+.083*open)
  const power=c.boost>0&&!wet?1+.23*(1-storyWeight(s)):1
  const cruise=power*roadSpeed*(id===14?mix([.999,1.15,1.32,1.47][mode],1+.045*mode,windowed(f.u,.156,.755,.084)):[.999,1.15,1.32,1.47][mode])*mix(clamp(input.throttle??1),1,storyWeight(s))
- const pull=input.brake?-25:input.reverse?(c.speed>0?-24:-12):input.gas||(!c.manual&&mode<2)?clamp((cruise-c.speed)*2,-17,16):-5.2
+ const corrected=cruise*(1-.38*hesitation(c,f,mode))
+ const pull=input.brake?-25:input.reverse?(c.speed>0?-24:-12):input.gas||(!c.manual&&mode<2)?clamp((corrected-c.speed)*2,-17,16):-5.2
  const jump=kind==='jump'&&s>b-39&&s<=b+11
  const floor=jump?clamp((s-b+39)/28)*25:wet&&id!==2?16:input.reverse?-8:0
  const drag=spray(id,f.u)?3:0
@@ -200,7 +230,7 @@ function advance(c,input,mode,t,start,finish,cars){
  const current=(wet&&id!==2?1:0)*1.46*Math.sin((s-stages[15].start)*.046)
  const drift=cornerLoad(c,mode)
  const steerAround=mode<2?tableSide(c)*4.72*windowed(s,table-21,table+12,29):0
- const auto=(id===28&&f.u>.09&&f.u<.48?0:steerAround-c.x)*([.52,.34,.18,.08][mode])*(1-Math.abs(c.steer))
+ const auto=(id===28&&f.u>.06&&f.u<.65?0:steerAround-c.x)*([.52,.34,.18,.08][mode])*(1-Math.abs(c.steer))
  // Slip angle persists between steps. Travel projected along the road
  // falls as the kart points across it. Limit yaw at walking speed.
  const slope=id===1?3.65*windowed(s,268,342,14)*ease(2.7,4.18,c.x):0
@@ -225,13 +255,13 @@ function advance(c,input,mode,t,start,finish,cars){
   c.contact=.4;c.x=clamp(c.x,-rail,rail);c.side=-Math.sign(c.x)*1.2
  }
  let ds=c.speed*dt*Math.cos(c.heading)/(1-f.k*c.x)
- // Ease a late steering correction over the final metre. Drivers already
- // lined up carry their momentum through, including at full throttle.
+ // Reserve the line at the nose. Use a continuous guide instead of a
+ // sudden lateral snap or double braking when two karts arrive together.
  if(s<mergeAt&&s+ds>=mergeAt)c.entryX=c.x
- if(s>=mergeAt&&s<mergeAt+1&&ds>0){
+ if(s+ds>=mergeAt&&s<mergeAt+approach&&ds>0){
   const startX=c.entryX??c.x
-  ds=Math.min(ds,dt*10/Math.max(.1,Math.abs(startX)))
   c.x=mix(startX,clamp(startX,-.32,.32),hall(s+ds))
+  c.recoil*=.35;c.side*=.65
  }
  c.s=clamp(avoidTable(c,c.s+ds),start-10,finish)
  if(s>=far&&c.s<far){c.s=far;c.speed=0}
@@ -247,9 +277,10 @@ function advance(c,input,mode,t,start,finish,cars){
 }
 const crossed=(c,line)=>clamp((line-c.prevS)/(c.s-c.prevS||1))
 export function tick(cars,input,mode,t,start=0,finish=end){
- const queuing=cars.some(c=>c.s>=mergeAt-.6&&c.s<back+28)
+ const queuing=cars.some(c=>c.s>=mergeAt-2&&c.s<back+28)
  const player=cars[0]
  stepStones(cars,t)
+ stepField(cars,t,mode)
  advance(player,input||robot(player,mode,cars),mode,t,start,finish,cars)
  for(let i=1;i<cars.length;i++)advance(cars[i],robot(cars[i],mode,cars),mode,t,start,finish,cars)
  if(queuing){

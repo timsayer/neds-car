@@ -31,7 +31,7 @@ function turbulence(){
  return tex
 }
 
-function fireMaterial(){
+export function fireMaterial(){
  const field=turbulence()
  const m=new T.ShaderMaterial({
   transparent:true,side:T.FrontSide,depthWrite:false,

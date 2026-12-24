@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {group,box,ball,rod,cone,merge,ring} from './kit.js'
 import {form,lock} from './sculpt.js'
+import {limit} from './opening.js'
 import {ease,at,PI,clamp} from './route.js'
 const {sin,cos}=Math
 // One draw for each moving part across the entire unit. The leading
@@ -57,10 +58,10 @@ export function foot(c,count,position,foe=true){
   if(foe)box(p,plate,-.024,1.51,.629,.583,.389,.09)
  })
  const o=new T.Object3D(),a=new T.Object3D(),q=new T.Matrix4()
- c.anim.push((v,t)=>{
+ c.anim.push((v,t,dt,camera,s,cars)=>{
   let n=0
   for(let i=0;i<count;i++){
-   const f=position(i,v,t)
+   const f=position(i,v,t,cars)
    if(!f)continue
    const swing=sin(t*4.24+i*2.412),size=f.size||1
    o.position.set(f.x,f.y,f.z);o.rotation.set(f.bow||0,f.yaw,f.roll||0,'YXZ');o.scale.setScalar(size);put(figure,o,n)
@@ -105,10 +106,10 @@ export function cavalryWing(c,count,position){
   ball(p,0x261c1c,0,-1.987,.105,.156,.143,.233,5)
  }))
  const o=new T.Object3D(),joint=new T.Object3D(),mx=new T.Matrix4(),ink=new T.Color()
- c.anim.push((v,t)=>{
+ c.anim.push((v,t,dt,camera,s,cars)=>{
   let n=0
   for(let i=0;i<count;i++){
-   const f=position(i,v,t)
+   const f=position(i,v,t,cars)
    if(!f)continue
    const phase=t*10.19+i*1.637
    o.position.set(f.x,f.y+.107*Math.abs(sin(phase)),f.z)
@@ -152,11 +153,24 @@ export function battlefield(c){
 // Ten silhouettes. The bodies are batched by costume, the jointed limbs
 // by segment, so a hundred climbers still cost fourteen draws.
 export function swarm(c,small=false){
- const count=small?70:160,skins=[0x938664,0x8e916a,0x8e7756,0x918275,0x808965,0xab896a,0x788c80,0x7f7458,0x95805f,0x817a73]
+ const count=small?70:180,skins=[0x938664,0x8e916a,0x8e7756,0x918275,0x808965,0xab896a,0x788c80,0x7f7458,0x95805f,0x817a73]
  const bodies=skins.map((skin,i)=>batch(c,Math.ceil(count/10),p=>{
   const cloth=[0x53413a,0x634039,0x352e2d,0x675d44,0x39413c][i%5]
   const iron=i%2?0x655a4d:0x49494e,w=.295+.038*(i%4)
-  cone(p,cloth,0,.355,0,.24,w,.686,7)
+  form(p,cloth,[[.032,.245,.2],[.273,w*.94,.226],[.54,w+.057,.26],[.671,w,.211],[.735,.178,.157]],8)
+  if(!small){
+   // Salvaged, mismatched armour. Each type is still one instanced draw.
+   for(let j=0;j<3;j++)form(p,j===1?0x65534a:iron,[[.152+j*.15,w-.062+j*.026,.255],[.24+j*.15,w-.039+j*.026,.22]],8)
+   for(let k of [-1,1]){
+    rod(p,0xb8a073,[k*.265,.21,.155],[k*.29,.56,.173],.022,5)
+    ball(p,0x473631,k*w,.561,0,.155,.131,.165,6)
+    if((i+k)%3===0)cone(p,0xb09a75,k*(w+.055),.752,0,.099,.012,.32,5).rotation.z=-.54*k
+   }
+   if(i%2===0){
+    rod(p,0x523525,[-.27,.029,-.228],[.491,1.417,-.32],.046)
+    cone(p,0x979ca3,.521,1.554,-.321,.114,.006,.31,5).rotation.z=-.45
+   }
+  }
   cone(p,cloth,0,-.064,0,.332,.216,.323,7)
   cone(p,0x382823,0,.09,0,.256,.26,.128,9)
   rod(p,iron,[-w,.667,0],[.219,.134,.163],.072)
@@ -166,7 +180,11 @@ export function swarm(c,small=false){
   cone(p,skin,0,.835,.515,.081,.052,.164,5)
   for(const k of [-1,1]){
    cone(p,skin,k*.361,.947,.082,.117,.002,.314+.061*(i%3),5).rotation.z=-k*1.01
-   ball(p,0xffdb68,k*.125,.903,.456,.055,.041,.034,6)
+   ball(p,0x34241c,k*.126,.907,.459,.091,.061,.043,6)
+   ball(p,0xffaf31,k*.124,.905,.488,.057,.037,.034,6)
+   ball(p,0x17131a,k*.124,.902,.52,.014,.033,.008,5)
+   rod(p,skin,[k*.247,.851,.368],[k*.139,.798,.468],.056,5)
+   rod(p,0x4a3531,[k*.118,.919,.496],[k*.222,.969,.397],.041,5)
    rod(p,0x463b34,[k*.036,.925,.502],[k*.219,1,.366],.039,6)
    cone(p,0xe6d595,k*.1,.76,.562,.026,.001,.101,4)
    if(i%3===1||i>=6&&k===1)ball(p,iron,k*w,.64,0,.191,.187,.18,7)
@@ -194,33 +212,60 @@ export function swarm(c,small=false){
   joint.updateMatrix();parts[index].setMatrixAt(id,mx.multiplyMatrices(o.matrix,joint.matrix))
  }
  const loc=[]
- for(const k of [-1,1])for(const j of small?[1,2,3,4]:[7,8,9,10,11,25,26,27]){
-  const u=small?.133+j*.097:.016+j*.033
+ for(const k of [-1,1])for(const j of small?[1,2,3,4]:[.06,.135,.214,.28,.346,.379,.709,.765,.841,.927]){
+  const u=small?.133+j*.097:j
   loc.push({u,k,f:at(c.g,u,0,0)})
  }
  c.anim.push((v,t)=>{
   ns.fill(0)
   let n=0
   for(let i=0;i<count;i++){
-   const {u,k,f}=loc[Math.floor(i*loc.length/count)]
-   if(Math.abs(u-v)*c.g.len>95)continue
-   const phase=i*2.413,wall=i%5!==0,scale=1.03+.136*sin(i*3.86)
-   const cycle=(t*(.66+.08*cos(phase))+i*.432)
-   const high=small?8.1:19.2,climb=cycle*1.25*scale%high
-   const y=wall?.87+climb:1.024*scale
-   const offset=wall?(small?.25:.697)*sin(phase):3.2*sin(phase+t)
-   const r=wall?(small?9.38+.053*y:13.3)-.56*scale:8.99+.34*cos(phase+t)
+   const mark=loc[Math.floor(i*loc.length/count)],{u,k}=mark
+   if(Math.abs(u-v)*c.g.len>88)continue
+   const phase=i*2.413,index=i%9
+   const tunnel=!small&&(u<.175||u===.28||u===.765||u>.89)
+   const wall=small?i%5!==0:!tunnel&&index<4
+   const scale=(small?1.03:wall?1.24:1.13)+.136*sin(i*3.86)
+   const cycle=t*(wall?.96:2.4+.42*cos(phase))+i*.432
+   let f=mark.f,y,r,offset,yaw,pitch
+   if(wall||small){
+    const high=small?8.1:17.9,climb=(cycle*(small?1.25:2.4)*scale)%high
+    y=wall?.87+(small?climb:high-climb):1.024*scale
+    offset=wall?(small?.25:1.2)*sin(phase+.48*y):3.2*sin(phase+t)
+    r=wall?(small?9.38+.053*y:13.19)-.56*scale:8.99+.34*cos(phase+t)
+    yaw=wall?k*PI/2:cos(phase+t)>0?0:PI
+    pitch=wall?.065:.36
+   }else{
+    // Staggered sorties. A pair races across the light before the
+    // leading car reaches the spot. Others dart along the verge, pivot
+    // at the buttresses, then disappear into side cracks.
+    const cross=(index===6||index===8)&&!small
+    const wave=phase+t*(1.16+.49*(.5+.5*cos(phase)))
+    const q=u+(cross?3*(index-7):9.3*sin(wave)+3.28*cos(phase))/c.g.len
+    f=at(c.g,q)
+    const edge=limit(c.g.start+c.g.len*q)
+    const pass=ease(58+3*(index-7)+5*k,15+3*(index-7)+5*k,(q-v)*c.g.len)
+    const across=cross?1-2*pass:1
+    const leap=cross?Math.max(0,sin(PI*pass))**5:0
+    const step=Math.abs(sin(2*PI*cycle))
+    // Finish the dash at the recess, clear of both outside wheels.
+    r=across*(edge+(tunnel?(cross?1.65:1.32):1.86)+.14*sin(wave*3))
+    offset=0
+    yaw=cross?-k*PI/2+(pass-.5)*.28+1.4*k*ease(.86,1,pass):PI*.5*(1+Math.tanh(6*cos(wave)))+.18*cos(phase)
+    y=scale*(.914+.143*step)+leap*1.43-(tunnel?0:.1)
+    pitch=.46+.08*step+.21*leap
+   }
    o.position.set(f.x+k*r*cos(f.yaw)+offset*sin(f.yaw),f.y+y,f.z-k*r*sin(f.yaw)+offset*cos(f.yaw))
-   o.rotation.set(wall?.065:.36,f.yaw+(wall?k*PI/2:cos(phase+t)>0?0:PI),.077*sin(cycle*6.28),'YXZ')
+   o.rotation.set(pitch,f.yaw+yaw,.113*sin(cycle*6.28),'YXZ')
    o.scale.setScalar(scale)
    const type=i%10;put(bodies[type],o,ns[type]++)
    for(const sign of [-1,1]){
     const slot=2*n+(sign===1?1:0),s=(cycle+(sign>0?.5:0))%1
     const arc=sin(s*2*PI),grip=s<.53?.33-1.25*s:-.3325+.6625*ease(.53,1,s)
-    const reach=wall?.917+grip:.256+.43*arc
+    const reach=wall?.917+grip:.213+.55*arc
     const foot=wall?-.498-grip:-1+.28*Math.max(0,arc)
     const palm=wall?.561-.176*Math.max(0,-arc):.32-.48*arc
-    const toe=wall?.568-.18*Math.max(0,arc):.139+.464*arc
+    const toe=wall?.568-.18*Math.max(0,arc):.23+.651*arc
     link(0,slot,sign*.319,.615,0,sign*.691,reach-.337,.113)
     link(1,slot,sign*.691,reach-.337,.113,sign*.455,reach,palm)
     link(2,slot,sign*.143,0,0,sign*.395,foot+.41,wall?.339:.248+arc*.213)

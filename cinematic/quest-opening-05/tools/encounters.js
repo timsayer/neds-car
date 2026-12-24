@@ -1,10 +1,12 @@
+import './replay.js'
 // Fast deterministic checks of the live collision and gate code.
 import assert from 'node:assert/strict'
 import {spawn,step,tick,grid} from '../src/race.js'
-import {board,pier,docks,far,nextBoat,lash,slides,rockAt,throwAt,formations} from '../src/encounters.js'
+import {board,pier,docks,far,nextBoat,lash,slides,rockAt,throwAt} from '../src/encounters.js'
 import {door,mergeAt,singleFile,limit} from '../src/opening.js'
 import {hazards,capture,detect,threshold} from '../src/hazards.js'
 import {resolve} from '../src/contacts.js'
+import {riders} from '../src/field.js'
 import {stages} from '../src/route.js'
 for(let mode=0;mode<=3;mode++){
  const boats=docks.map((d,i)=>spawn(i,pier,d))
@@ -46,14 +48,14 @@ for(let mode=0;mode<=3;mode++){
  }
  const tie=[spawn(1,door-20,1.23),spawn(0,door-20,-1.23)]
  tie.forEach(c=>c.speed=13)
- for(const remaining of [20,10,4,1.01]){
-  tie.forEach(c=>c.s=mergeAt+1-remaining)
+ for(const remaining of [20,10,7,5.01]){
+  tie.forEach(c=>c.s=mergeAt+5-remaining)
   singleFile(tie)
-  assert.ok(tie.every(c=>c.speed===13&&!c.clutch&&c.s===mergeAt+1-remaining&&limit(c.s)===6.04))
+  assert.ok(tie.every(c=>c.speed===13&&!c.clutch&&c.s===mergeAt+5-remaining&&limit(c.s)===6.04))
  }
  tie.forEach(c=>c.s=mergeAt)
  singleFile(tie)
- assert.ok(tie.every(c=>c.clutch>0&&c.speed<6))
+ assert.ok(tie[0].speed===13&&tie[1].speed<7&&!tie[0].clutch)
  for(let i=0;i<1200;i++)tick(tie,null,mode,i*step)
  assert.ok(tie.every(c=>c.s>door+30))
  for(const lane of [-5.5,5.5]){
@@ -93,7 +95,7 @@ for(let mode=0;mode<=3;mode++){
   }
   assert.equal(lanes.size,3)
  }
- assert.equal(formations.length,9)
+ assert.equal(riders.length,42)
  assert.ok(limit(stages[27].start+.37*stages[27].len)>21)
  console.log('level',mode,'10 ferries cleared, misses',ten.map(c=>c.resets).join(''),'3 exposed edges × 3 locations, two rock courses × 32 seeds')
 }

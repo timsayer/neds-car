@@ -6,8 +6,12 @@ import {frame,end,stages} from './route.js'
 
 // Clear stretches with room to use the entire boost before a story beat,
 // hazard or jump. These are also the coordinates used to draw the arrows.
-export const strips=[1463,2814,3130,3617,3970,4223,4681,5225,5500,5931,7068,7531,8290,8615,8902,9174,9504,11241,11890,13158,13719]
- .map((s,i)=>({type:'boost',s:s+(s>6250?stages[17].start-6250:0),x:[0,-1.3,1.3][i%3],span:3.15}))
+// Metres from the start of each stage, so changing a gallery never
+// shifts a pickup into a later scene. Place mine boosts on the exits.
+export const strips=[[3,229],[8,164],[9,254],[10,399],[11,239],[12,199],
+ [13,419],[14,738],[15,224],[16,379],[20,294],[21,389],[23,209],[24,274],
+ [25,219],[26,209],[27,284],[30,284],[32,249],[35,244],[37,259]]
+ .map(([id,d],i)=>({type:'boost',s:stages[id-1].start+d,x:[0,-1.3,1.3][i%3],span:3.15}))
 
 export function prepare(run,boosts,seed){
  const {field,level,type,count}=run,initial=grid(0,field.length-1,seed)
@@ -19,6 +23,7 @@ export function prepare(run,boosts,seed){
  },step:advance}
  for(const [i,c] of field.entries()){
   Object.assign(c,initial[i])
+  c.formations=c.gapAim=c.gapRank=c.archSide=c.battle=null
   if(type==='trial')c.s=-10
   c.prevS=c.dist=c.s
   c.level=level
@@ -43,7 +48,7 @@ function crossLine(run,c,events){
   if(player)run.done=true
   return
  }
- c.lap++;c.squeeze=false;c.arrived=c.entryX=c.trip=null;c.clutch=0;c.passSide=null;c.orthanc=c.volcanic=null
+ c.lap++;c.arrived=c.entryX=c.trip=null;c.gapAim=c.gapRank=c.archSide=c.battle=null;c.orthanc=c.volcanic=null
  c.s=c.prevS=0
  c.done=null
  c.speed=c.entrySpeed
