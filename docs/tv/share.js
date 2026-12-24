@@ -6,7 +6,48 @@ export function setup(getState,redraw,getName){
  const dialog=$('tvPair'),form=$('tvForm'),status=$('tvStatus'),pin=$('tvPin'),tag=$('tvName');
  const openers=document.querySelectorAll('[data-tv-open]');
  let room,channel,video,stream,paired=false,generation,mode='off',last=0,busy=false,stats;
- let canvas,ctx;
+ let canvas,ctx,fast=null,sequence=0;
+ // Stay within the relay's size ceiling and avoid a queue on slow links.
+ const widths=[480,640,768];
+ function resize(){
+  canvas.width=widths[fast.level];canvas.height=canvas.width*9/16;
+ }
+ function ease(){
+  fast.good=0;
+  if(fast.level>0){fast.level--;fast.quality=.6;resize()}
+  else fast.quality=Math.max(.34,fast.quality-.08);
+ }
+ function shown(seq){
+  const i=fast.pending.findIndex(x=>x.seq===seq);
+  if(i===-1)return;
+  const delay=performance.now()-fast.pending[i].at;
+  fast.pending.splice(0,i+1);
+  if(delay>195){
+   if(++fast.slow>=3){fast.slow=0;ease()}
+   fast.good=0;
+  }else{
+   fast.slow=0;
+   if(delay<110&&++fast.good>=65&&fast.level<2&&fast.quality>=.53){
+    fast.level++;fast.good=0;fast.quality=.56;resize();
+   }
+  }
+ }
+ function encoded(source,blob,time){
+  if(source!==canvas)return;
+  busy=false;
+  if(!blob)return;
+  if(!fast){if(blob.size<=49152)channel.send(blob);return}
+  if(blob.size>49152){
+   if(fast.quality>.46)fast.quality-=.09;else ease();
+   return;
+  }
+  if(blob.size>41000)fast.quality=Math.max(.36,fast.quality-.035);
+  else if(blob.size<31000)fast.quality=Math.min(.72,fast.quality+.012);
+  const seq=++sequence,header=new Uint8Array(5);
+  new DataView(header.buffer).setUint32(1,seq);
+  if(channel.send(new Blob([header,blob])))fast.pending.push({seq,at:time});
+  else ease();
+ }
  const info=text=>{status.textContent=text};
  const large=$('tvLarge');
  large.checked=!!read('large');
@@ -49,7 +90,7 @@ export function setup(getState,redraw,getName){
  function stopVideo(){
   generation=null;video?.close();video=null;
   stream?.getTracks().forEach(t=>t.stop());stream=null;
-  canvas=ctx=null;mode='off';last=0;busy=false;controls();
+  fast=null;canvas=ctx=null;mode='off';last=0;busy=false;controls();
  }
  function disconnect(reason){
   stopVideo();clearInterval(stats);channel?.stop({t:'leave'});
@@ -63,7 +104,7 @@ export function setup(getState,redraw,getName){
  }
  function pair(session){
   room=session;update();info('Connecting to TV '+room.code+'…');
-  channel=link(room.code,()=>({t:'pair',name:room.name,key:room.key,resume:!!room.approved}),m=>{
+  channel=link(room.code,()=>({t:'pair',fast:true,name:room.name,key:room.key,resume:!!room.approved}),m=>{
    if(m.t==='pending')info('Choose Allow on the TV for '+room.name+'.');
    if(m.t==='paired'){
     paired=room.approved=true;save('driver',room);update();
@@ -72,6 +113,7 @@ export function setup(getState,redraw,getName){
     if(dialog.open)dialog.close();
    }
    if(m.t==='watch')watch(m);
+   if(m.t==='shown'&&fast&&m.g===generation)shown(m.seq);
    if(m.t==='signal'&&m.g===generation)video?.accept(m.value);
   },(fatal,e)=>{
    if(fatal)return disconnect(e.reason||'Could not connect. Check the TV and try again.');
@@ -84,7 +126,8 @@ export function setup(getState,redraw,getName){
   const g=generation=m.g;
   mode=m.mode;controls();
   const lite=mode==='lite';
-  const width=lite?480:m.small?640:1280;
+  if(lite&&m.fast)fast={pending:[],level:2,quality:.62,good:0,slow:0,next:0};
+  const width=fast?widths[fast.level]:lite?480:m.small?640:1280;
   const signal=value=>{if(generation===g)channel.send({t:'signal',g,value})};
   const fail=()=>{if(g===generation){signal({lite:true});stopVideo()}};
   try{
@@ -105,7 +148,16 @@ export function setup(getState,redraw,getName){
  function frame(scene,night){
   if(!ctx||!scene||!scene.width||!scene.height||busy||document.hidden)return;
   const time=performance.now(),lite=mode==='lite';
-  if(time-last<(lite?150:canvas.width<1000?46:30))return;
+  if(fast){
+   if(time<fast.next)return;
+   // ACKs cover all older frames. Only send fresh draws, never replay
+   // missed ones. One probe after a stall recovers lost acknowledgements.
+   if(fast.pending.length>=3){
+    if(time-fast.pending[0].at<550)return;
+    fast.pending.length=0;ease();
+   }
+   fast.next=Math.max(time+34,fast.next+50);
+  }else if(time-last<(lite?150:canvas.width<1000?46:30))return;
   last=time;
   try{
    const {width:w,height:h}=canvas;
@@ -118,11 +170,7 @@ export function setup(getState,redraw,getName){
    if(night)ctx.drawImage($('mist'),x,0,width,h);
    if(lite){
     const source=canvas;busy=true;
-    canvas.toBlob(blob=>{
-     if(source!==canvas)return;
-     busy=false;
-     if(blob&&blob.size<=49152)channel.send(blob);
-    },'image/jpeg',.58);
+    canvas.toBlob(blob=>encoded(source,blob,time),'image/jpeg',fast?fast.quality:.58);
    }
   }catch{disconnect('This browser cannot share the game picture.')}
  }

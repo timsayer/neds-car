@@ -14,7 +14,7 @@ async function until(fn,ms=10000){const end=Date.now()+ms;while(Date.now()<end){
   await tv.addInitScript(()=>{
    delete Element.prototype.replaceChildren;delete window.TextDecoder;
    delete window.RTCPeerConnection;delete window.RTCPeerConnectionIceEvent;
-   delete window.Map;delete window.Set;
+   // Playwright itself needs Map and Set for its injected selectors.
    delete Uint8Array.prototype.slice;
   });
   tv.on('pageerror',e=>errors.push(e.message));
@@ -45,7 +45,7 @@ async function until(fn,ms=10000){const end=Date.now()+ms;while(Date.now()<end){
   const tim=await driver('TIM',1),ned=await driver('NED',2);
   const pictures=()=>tv.evaluate(()=>Array.from(document.querySelectorAll('.tile img')).map(i=>[i.naturalWidth,i.src]));
   await until(async()=>{let a=await pictures();return a.length===2&&a.every(x=>x[0]===480)});
-  const first=await pictures();assert(first.every(x=>x[1].startsWith('data:image/jpeg')));
+  const first=await pictures();assert(first.every(x=>x[1].startsWith('blob:')||x[1].startsWith('data:image/jpeg')));
   // Check changing actual pixels, not only the app status.
   await until(async()=>{let a=await pictures();return a.some((x,i)=>x[1]!==first[i][1])});
   if(process.env.SHOTS)await tv.screenshot({path:process.env.SHOTS+'/legacy-race.png'});

@@ -7,16 +7,18 @@
  var storageKey='kart.tv.viewer',session={},members=[],pending=[],active=[],request=null;
  var selected=null,focused=null,stacked=false,fit=false,layout='',ws=null,online=false,stopped=false;
  var connectTimer,heartbeat,quietTimer,toastTimer,attempt=0,last=0;
+ var preferFast=true;
  var accents=['#ffda40','#7dedff','#ff957c','#82ffc5','#e3aeff','#ffaacf','#b7f27a','#92aaff','#ffbd7a','#7afadb'];
  var local=location.hostname==='localhost'||location.hostname==='127.0.0.1';
  var base=local?'ws://127.0.0.1:8877':'wss://neds-car-racing.tim-sayer.workers.dev';
  document.body.setAttribute('data-tv-mode','legacy');
  try{session=JSON.parse(sessionStorage.getItem(storageKey))||{};}catch(e){}
  if(!/^\d{6}$/.test(session.code)||!/^[a-f0-9]{32}$/.test(session.key))session={};
+ preferFast=session.fast!==false;
  selected=Array.isArray(session.selection)?session.selection:null;
  stacked=!!session.stacked;fit=!!session.fit;
  function persist(){
-  try{sessionStorage.setItem(storageKey,JSON.stringify({key:session.key,code:session.code,selection:selected,stacked:stacked,fit:fit}));}catch(e){}
+  try{sessionStorage.setItem(storageKey,JSON.stringify({key:session.key,code:session.code,selection:selected,stacked:stacked,fit:fit,fast:preferFast}));}catch(e){}
  }
  function forget(){try{sessionStorage.removeItem(storageKey);}catch(e){}}
  function formatted(){return session.code?session.code.slice(0,3)+' '+session.code.slice(3):'';}
@@ -57,13 +59,17 @@
    if(!send({t:ok?'allow':'remove',id:p.id}))toast('Connection interrupted. Please try again.');
   });
  }
+ function release(p){
+  if(p.url){window.URL.revokeObjectURL(p.url);p.url=null;}
+ }
  function pictureOff(p){
+  release(p);p.pending=p.decoding=null;p.frames=0;p.fps=0;p.isFast=false;p.since=Date.now();
   p.img.removeAttribute('src');hide(p.img,true);p.picture=false;p.lastFrame=0;
  }
- function watch(p,on,small){
-  if(p.mode===on&&(!on||p.small===small))return;
-  pictureOff(p);p.mode=on;p.small=small;p.started=Date.now();
-  send({t:'watch',id:p.id,mode:on?'lite':'off',small:small});
+ function watch(p,on,small,fast){
+  if(p.mode===on&&(!on||p.small===small&&p.fast===fast))return;
+  pictureOff(p);p.mode=on;p.small=small;p.fast=fast;p.started=Date.now();
+  send({t:'watch',id:p.id,mode:on?'lite':'off',small:small,fast:fast});
  }
  function make(a){
   var el=document.createElement('button');el.className='tile';
@@ -71,21 +77,52 @@
   var p={id:a.id,name:a.name,connection:a.connection,el:el,mode:false,state:{phase:'home'},picture:false,lastFrame:0,started:Date.now(),seen:Date.now(),
    img:el.querySelector('img'),place:el.querySelector('.name b'),timing:el.querySelector('.timing'),status:el.querySelector('.centre'),track:el.querySelector('.track'),speed:el.querySelector('.speed'),progress:el.querySelector('.progress')};
   el.querySelector('.name strong').textContent=a.name;el.setAttribute('aria-label','Focus '+a.name);
-  p.img.onload=function(){if(p.mode){p.picture=true;p.lastFrame=Date.now();hide(p.img,false);}};
-  p.img.onerror=function(){p.picture=false;};
+  p.img.onload=function(){complete(p,true);};
+  p.img.onerror=function(){complete(p,false);};
   el.onclick=function(){if(active.length>1||focused){focused=focused?null:p.id;refresh();}wake();};
   return p;
  }
+ // Decode at most one JPEG at a time. Slow sets skip straight to the
+ // newest pending frame. Keep the data URI path for older webOS builds.
+ function decode(p,frame){
+  var bytes=frame.bytes,raw='',i;
+  p.decoding=frame;
+  if(!p.dataOnly&&window.URL&&window.URL.createObjectURL&&window.Blob){
+   try{
+    p.url=window.URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}));
+    p.img.src=p.url;return;
+   }catch(e){release(p);p.dataOnly=true;}
+  }
+  for(i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+  p.img.src='data:image/jpeg;base64,'+window.btoa(raw);
+ }
+ function complete(p,ok){
+  var frame=p.decoding,now=Date.now(),next=p.pending;
+  if(!frame)return;
+  if(!ok&&p.url){release(p);p.dataOnly=true;decode(p,frame);return;}
+  release(p);p.decoding=p.pending=null;
+  if(ok&&p.mode){
+   p.picture=true;p.isFast=!!frame.seq;p.lastFrame=now;hide(p.img,false);
+   if(!p.frames&&now-p.since>1500)p.since=now;
+   p.frames++;
+   if(now-p.since>=1000){p.fps=Math.round(p.frames*1000/(now-p.since));p.since=now;p.frames=0;}
+   if(frame.seq)send({t:'shown',id:p.id,seq:frame.seq});
+  }
+  if(next&&p.mode)decode(p,next);
+ }
  function image(data){
-  if(!(data instanceof ArrayBuffer)||data.byteLength<36||data.byteLength>49184)return;
-  var head=new Uint8Array(data,0,32),id='',i,raw='',bytes,p;
+  if(!(data instanceof ArrayBuffer)||data.byteLength<36||data.byteLength>49189)return;
+  var head=new Uint8Array(data,0,32),id='',i,bytes,p,seq=0,frame;
   for(i=0;i<32;i++)id+=String.fromCharCode(head[i]);
   p=find(id);if(!p||!p.mode||p.state.phase==='home')return;
   bytes=new Uint8Array(data,32);
-  if(bytes[0]!==255||bytes[1]!==216)return;
-  // Data URI avoids WebRTC, video decoder limits and Blob URL differences.
-  for(i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
-  p.img.src='data:image/jpeg;base64,'+window.btoa(raw);
+  if(bytes[0]===0&&bytes.length>=9){
+   if(!p.fast)return;
+   seq=new DataView(data).getUint32(33);bytes=bytes.subarray(5);
+  }
+  if(bytes[0]!==255||bytes[1]!==216||bytes.length>49152)return;
+  frame={bytes:bytes,seq:seq};
+  if(p.decoding)p.pending=frame;else decode(p,frame);
  }
  function places(){
   var boards=Object.create(null),i,p,b,s,place;
@@ -106,7 +143,8 @@
   var stalled=s.phase==='drive'&&now-(p.lastFrame||p.started)>3600,waiting=!p.picture||stalled;
   p.timing.textContent=flag?(s.time||''):(s.unit||'LAP')+' '+(s.lap||'')+(active.length===1&&s.time?'  ·  '+s.time:'');
   p.speed.textContent=flag?'FINISH':(s.mph||0)+' mph';
-  p.track.textContent='Lite · '+(s.track||'');
+  p.track.textContent=(p.isFast?'Fast':'Lite')+' · '+(s.track||'')+
+   (active.length===1&&s.phase==='drive'&&p.fps&&!stalled?' · '+p.fps+' fps':'');
   p.progress.style.width=Math.max(0,Math.min(100,(Number(s.progress)||0)*100))+'%';
   toggle(p.status,'count',!!count);toggle(p.status,'cue',!!s.cue&&!waiting&&!flag&&s.phase==='drive');
   p.status.textContent=now-p.seen>5000?'Signal lost':s.phase==='pause'?(s.kind==='Friends'?'Autopilot':'Paused'):
@@ -116,10 +154,14 @@
   var list=chosen(),i,j,n,widths,key,row,p,idx=0,watchList;
   if(focused&&!list.some(function(p){return p.id===focused&&p.state.phase!=='home';}))focused=null;
   watchList=focused?list.filter(function(p){return p.id===focused;}):list;
-  for(i=0;i<members.length;i++){
-   p=members[i];watch(p,watchList.indexOf(p)!==-1,watchList.length>4);
-  }
   active=watchList.filter(function(p){return p.state.phase!=='home';});n=active.length;
+  // Release an old fast slot before giving it to another driver.
+  for(i=0;i<members.length;i++){
+   p=members[i];
+   if(!(preferFast&&n===1&&p===active[0]))watch(p,watchList.indexOf(p)!==-1,watchList.length>4,false);
+  }
+  if(preferFast&&n===1)watch(active[0],true,false,true);
+  hide($('fast'),n!==1);setText('fast',preferFast?'Use Lite':'Use Fast');
   key=active.map(function(p){return p.id+p.connection;}).join()+':'+stacked+':'+fit;
   if(key!==layout){
    layout=key;empty(grid);
@@ -192,6 +234,7 @@
  $('done').onclick=closePicker;$('all').onclick=function(){select(null);};
  $('four').onclick=function(){select(members.slice(0,4).map(function(p){return p.id;}));};
  $('clear').onclick=function(){select([]);};
+ $('fast').onclick=function(){preferFast=!preferFast;persist();refresh();wake();};
  $('split').onclick=function(){stacked=!stacked;persist();refresh();};
  $('fit').onclick=function(){fit=!fit;persist();refresh();};
  $('yes').onclick=function(){answer(true);};$('no').onclick=function(){answer(false);};

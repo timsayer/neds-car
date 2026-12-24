@@ -743,6 +743,6 @@ function tvState(){
   cue:!alertBadge.hidden?alertBadge.textContent:!$('notice').hidden?$('notice').textContent:''
  }
 }
-import('./tv/share.js?v=1').then(({setup})=>{
+import('./tv/share.js?v=2').then(({setup})=>{
  display=setup(tvState,()=>{dirty=true},()=>driver.name);
 }).catch(()=>console.warn('TV controls unavailable'));

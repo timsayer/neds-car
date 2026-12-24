@@ -14,6 +14,7 @@
  <button id="choose" hidden>Drivers</button>
  <button id="split" hidden>Stack views</button>
  <button id="fit" hidden>Fit picture</button>
+ <button id="fast" hidden>Fast picture</button>
  <button id="full">Full screen</button>
  <button id="end">End session</button>
 </header>
@@ -62,7 +63,7 @@
  if(modern){
   document.getElementById('tvstyle').href='./screen.css?v=1';
   script.type='module';script.src='./screen.js?v=1';
- }else script.src='./legacy.js?v=2';
+ }else script.src='./legacy.js?v=3';
  script.onerror=function(){
   document.getElementById('headline').textContent='Display could not start';
   document.getElementById('instructions').textContent='Reload the page and check your connection.';
