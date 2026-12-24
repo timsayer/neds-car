@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Race TV · Ned’s Car</title>
 <meta name="theme-color" content="#071630">
-<link rel="stylesheet" href="./screen.css?v=1">
+<link id="tvstyle" rel="stylesheet" href="./legacy.css?v=2">
 </head>
 <body>
 <header id="bar">
@@ -52,6 +52,25 @@
  </button>
 </template>
 <noscript>Race TV needs JavaScript. Open this page in a recent browser.</noscript>
-<script type="module" src="./screen.js?v=1"></script>
+<script>
+(function () {
+ var script=document.createElement('script');
+ // replaceChildren is an ES2020-era DOM API required by the modern viewer.
+ // Older engines get real ES5 + JPEG feeds, not a module they cannot parse.
+ var modern='noModule' in script && typeof Element.prototype.replaceChildren==='function' &&
+     typeof window.TextDecoder==='function' && !/(?:[?&])legacy=1(?:&|$)/.test(location.search);
+ if(modern){
+  document.getElementById('tvstyle').href='./screen.css?v=1';
+  script.type='module';script.src='./screen.js?v=1';
+ }else script.src='./legacy.js?v=2';
+ script.onerror=function(){
+  document.getElementById('headline').textContent='Display could not start';
+  document.getElementById('instructions').textContent='Reload the page and check your connection.';
+  var retry=document.getElementById('retry');retry.removeAttribute('hidden');retry.onclick=function(){location.reload();};
+ };
+ document.body.appendChild(script);
+}());
+</script>
 </body>
 </html>
+

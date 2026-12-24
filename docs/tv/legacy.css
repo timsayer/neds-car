@@ -1,0 +1,60 @@
+/* webOS 3.x / Chromium 38: no custom properties, CSS grid, gap or inset. */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;background:#071630;color:#fff}
+body{overflow:hidden;font:20px/1.3 Arial,sans-serif}
+button,a{font:inherit;color:inherit;cursor:pointer}
+button{border:1px solid #607ca2;border-radius:8px;background:#152e54;padding:10px 14px;white-space:nowrap}
+button:hover,button[aria-pressed=true]{background:#265490}
+button:focus,a:focus{outline:3px solid #fff;outline-offset:2px}
+button:disabled{opacity:.45}
+button.gold{background:#ffdb3e;color:#071630;border-color:#ffdb3e;font-weight:bold}
+#bar{position:fixed;z-index:3;top:0;left:0;right:0;height:76px;padding:16px 3vw;background:#10284a}
+.brand{font:bold italic 1.25em Arial,sans-serif;margin-right:14px;white-space:nowrap}
+.brand b{color:#ffdb3e}.brand small{font:normal .52em Arial;border-left:1px solid #ccd9ec;margin-left:9px;padding-left:9px}
+#event{display:inline-block;color:#cbe4ff;margin-right:10px}
+#bar button{margin-right:5px;font-size:17px}
+#lobby,#grid{position:fixed;top:0;right:0;bottom:0;left:0}
+#lobby{background:#0b2852}
+.hero{position:absolute;top:0;bottom:0;left:35%;right:0;background:linear-gradient(to right,#0b2852,rgba(11,40,82,0) 60%),url(./grid.webp) center center/cover no-repeat}
+#lobby section{position:absolute;left:6vw;top:50%;width:48vw;transform:translateY(-50%);text-shadow:0 2px 5px #061025}
+h1,h2,p{margin:0}
+h1{font-size:4.5vw;color:#ffdb3e}
+#code{font:bold 9.5vw/1.1 Arial,sans-serif;white-space:nowrap;letter-spacing:.015em}
+#instructions,#picker p{font-size:1.2em;line-height:1.4;color:#e0ecff;margin:16px 0}
+#chips span{display:inline-block;margin:4px;padding:6px 12px;border:1px solid #659b9e;border-radius:20px;background:#123954;color:#a8ffe4}
+#back{position:absolute;bottom:4vh;left:6vw;color:#d0e1fe}
+#grid{background:#040912}
+.row{position:absolute;left:0;right:0;overflow:hidden}
+.tile{display:block;position:absolute;top:0;bottom:0;margin:0;min-width:0;overflow:hidden;background:#041022;border:2px solid #10284a;border-radius:0;padding:0}
+.tile:focus{outline:0;border:3px solid #ffdb3e}
+.tile img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
+.stacked .tile img,.fit .tile img{object-fit:contain}
+.name,.timing,.centre,.footer,.progress{position:absolute;z-index:1}
+.name,.timing{top:4%;background:#0b1e38;padding:5px 8px;border-radius:4px;font-size:1em;white-space:nowrap}
+.name{left:3%;border-left:4px solid #ffdb3e}.name b{color:#ffdb3e;margin-right:6px}
+.timing{right:3%}
+.centre{top:44%;left:50%;transform:translate(-50%,-50%);background:#071630;padding:7px 12px;border-radius:4px;color:#fff;white-space:normal;text-align:center}
+.centre.count{font:bold 3.8em Arial;color:#ffdb3e;background:transparent;text-shadow:0 2px 5px #071630}
+.centre.cue{top:24%;font-size:1em}
+.centre:empty,.timing:empty,.name b:empty{display:none}
+.footer{bottom:4%;left:3%;right:3%;text-shadow:0 2px 5px #000;background:rgba(7,22,48,.72);padding:4px;text-align:left}
+.track{display:inline-block;max-width:67%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.speed{float:right;font-weight:bold}
+.progress{bottom:0;left:0;height:4px;background:#ffdb3e}
+#grid[data-size="3"] .tile,#grid[data-size="4"] .tile{font-size:15px}
+.playing #grid{top:76px}
+.quiet #bar{display:none}.playing.quiet #grid{top:0}
+#picker{position:fixed;top:0;right:0;bottom:0;z-index:5;width:430px;max-width:94%;background:#071732;padding:18px;overflow:auto;box-shadow:-10px 0 40px #000}
+#picker header h2{display:inline-block;color:#ffdb3e;margin-right:24px}
+#picker p{font-size:16px}
+.quick{margin:15px 0}.quick button{margin-right:5px;font-size:16px}
+.person{margin:6px 0;white-space:nowrap}
+.person button:first-child{width:69%;text-align:left;margin-right:5px;overflow:hidden;text-overflow:ellipsis}
+.person button[aria-pressed=true]:before{content:'✓ ';color:#9cffdb}
+.person button:last-child{font-size:15px}
+#prompt,#feedback{position:fixed;z-index:7;bottom:7vh;left:50%;transform:translateX(-50%);background:#081937;border:1px solid #7799c5;border-radius:10px;padding:16px;text-align:center;max-width:92%;box-shadow:0 10px 40px #000}
+#prompt strong{display:block;margin-bottom:12px}
+#prompt button{margin:0 5px}
+#feedback{bottom:2vh}
+@media(max-width:1000px){body{font-size:16px}#bar{height:62px;padding:10px 2vw}.playing #grid{top:62px}.brand small{display:none}#bar button{font-size:13px;padding:8px}.tile{font-size:14px}#instructions{font-size:19px}}
