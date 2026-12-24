@@ -174,9 +174,10 @@ export function frame(s,x=0,h=0){
  return {bank,x:mix(a.x,b.x,u)+x*cos(yaw)-diff*sin(yaw),y:mix(a.y,b.y,u)+h+(seg.id===1?-2.4*dip:Math.tan(bank)*clamp(x,-8,8)),z:mix(a.z,b.z,u)-x*sin(yaw)-diff*cos(yaw),yaw,pitch:mix(a.pitch,b.pitch,u),k:mix(a.k,b.k,u),seg,u:(s-seg.start)/seg.len,s}
 }
 export const at=(seg,u,x=0,h=0)=>frame(seg.start+u*seg.len,x,h)
-export const raft=(id,u)=>id===2&&u>=.37&&u<.71||id===16&&u>=.255&&u<.736
-export const spray=(n,u)=>n===4&&u>.573&&u<.621||n===9&&u>.53&&u<.735||n===10&&u>.885&&u<.92||n===25&&u>.28&&u<.34||n===22&&u>.883&&u<.95||n===36&&u>.64&&u<.7
-export const rocks=[[.384,-1.75,1.98],[.612,2.05,2.06]]
+export const embark=.191,landfall=.803
+export const raft=(id,u)=>id===2&&u>=.37&&u<.71||id===16&&u>=embark&&u<landfall
+export const spray=(n,u)=>n===4&&u>.573&&u<.621||n===9&&u>.445&&u<.735||n===10&&u>.885&&u<.92||n===25&&u>.28&&u<.34||n===22&&u>.883&&u<.95||n===36&&u>.64&&u<.7
+export const rocks=[[.311,-1.93,2.03],[.469,1.91,1.98],[.579,-2.04,2.1],[.728,1.78,1.91]]
 
 // The second passenger lifts clear at 56% of the rescue stage.
 export function quake({seg:{id},u}){

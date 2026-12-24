@@ -1,3 +1,4 @@
+import {PointLight} from 'three'
 import {group,ball,box,cone,ring,rod,bake,halo,glow} from './kit.js'
 import {form,lock} from './sculpt.js'
 import {plantFeet} from './feet.js'
@@ -25,8 +26,8 @@ export function innGuests(c,u){
   const mug=tankard(guest.grip)
   crowd.push({guest,mug})
  }
- // A weathered traveller keeps to the unlit corner beside the stable gate.
- const watcher=person('aragorn',u+.077,-10.75,'idle',4.46,.08,.63)
+ // A weathered traveller steps into lantern light beside the stable gate.
+ const watcher=person('aragorn',u+.074,-8.95,'idle',4.86,.08,.82)
  // Same rig as the later ranger. Keep the opening of the hood clear of
  // the eyes and attach the heavy folds to the shoulders, not the ground.
  const hood=group(watcher.joint('Head')),mantle=group(watcher.joint('Torso'))
@@ -39,8 +40,10 @@ export function innGuests(c,u){
  }
  ball(mantle,0xbb905b,.001,.215,.099,.021,.019,.009)
  bake(hood);bake(mantle)
- const glowSpot=set(u+.089,-12.77)
- lamp(glowSpot,0,4.65,0,.24)
+ const glowSpot=set(u+.068,-11.45)
+ lamp(glowSpot,0,5.45,0,.37)
+ const light=new PointLight(0xffd19d,47,9,1.7)
+ watcher.p.add(light);light.position.set(1.56,5.79,2.4)
  const pip=group(watcher.grip)
  rod(pip,0x4c2e1a,[0,0,0],[.16,.04,.097],.016)
  cone(pip,0x864822,.16,.052,.097,.037,.052,.089)
@@ -73,7 +76,7 @@ export function innGuests(c,u){
    mug.rotation.x=1.58+.88*sip
    plantFeet(r)
   }
-  watcher.pose('Head',.31-.38*ease(u-.035,u+.032,v),.35*sin((v-u)*14))
+  watcher.pose('Head',.24-.31*ease(u-.057,u+.016,v),-.39+.84*ease(u-.011,u+.086,v))
   watcher.pose('UpperArmR',-.81,0,-.2);watcher.pose('ForearmR',-1.97,0,.41)
   plantFeet(watcher)
   const a=windowed(v,u+.014,u+.122,.06),r=pony.r

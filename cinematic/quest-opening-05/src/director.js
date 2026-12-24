@@ -44,7 +44,7 @@ export function direct(f){
 // the action, then release the look before the car pulls alongside it.
 const focus={
  // event station, offset, lift, begin, hold until, feather, lens
- 6:[.876,-10.75,3.24,.805,.861,.033,55],
+ 6:[.873,-8.95,3.35,.803,.883,.043,46],
  11:[.637,11.2,4.5,.426,.577,.055,59],
  12:[.559,0,7.8,.517,.551,.019,61],
  13:[.527,18.1,2.35,.399,.511,.056,54],
@@ -57,7 +57,7 @@ const focus={
  31:[.602,0,3.8,.492,.555,.032,61],
 
 
- 35:[.774,12.1,4.68,.69,.769,.047,51],
+ 35:[.772,11.56,4.68,.646,.778,.042,45],
  38:[.69,28,7.82,.491,.662,.067,57],
 
  27:[.54,-9.62,2.81,.384,.516,.061,53],
@@ -174,9 +174,9 @@ export function compose(cam,target,f,x,side,forward){
   cam.fov=mix(cam.fov,90,w)
   return
  }
- if(id===16&&f.u<.352){
-  const w=windowed(f.u,.209,.303,.048)
-  target.y+=w*4.9
+ if(id===16&&f.u<.445){
+  const w=windowed(f.u,.17,.388,.071)
+  target.y+=w*(3.12+4.87*ease(.279,.405,f.u))
   cam.fov+=w*5
  }
  if(id===14){

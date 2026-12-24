@@ -69,7 +69,7 @@ for(let mode=0;mode<=3;mode++){
   if(!h.horse)assert.ok(!detect(q,h.id,mode))
   q.x=h.x||h.side*3;assert.equal(detect(q,h.id,mode),h)
  }
- for(const key of ['river','harbour','rim']){
+ for(const key of ['river','harbour','rim','lake','ledge']){
   const h=hazards.find(h=>h.key===key)
   for(const u of [.05,.48,.98]){
    const station=h.from+(h.to-h.from)*u,edge=threshold(h,mode,21)
@@ -95,7 +95,7 @@ for(let mode=0;mode<=3;mode++){
   }
   assert.equal(lanes.size,3)
  }
- assert.equal(riders.length,42)
+ assert.equal(riders.length,126)
  assert.ok(limit(stages[27].start+.37*stages[27].len)>21)
- console.log('level',mode,'10 ferries cleared, misses',ten.map(c=>c.resets).join(''),'3 exposed edges × 3 locations, two rock courses × 32 seeds')
+ console.log('level',mode,'10 ferries cleared, misses',ten.map(c=>c.resets).join(''),'5 exposed edges × 3 locations, two rock courses × 32 seeds')
 }

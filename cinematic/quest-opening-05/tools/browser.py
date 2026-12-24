@@ -44,7 +44,7 @@ with sync_playwright() as p:
             # During the approach, the crest crosses the *future* route.
             # Check the occupied lanes for the entire encounter instead.
             print("Ford at 45% of approach, samples under foam ahead", len(hits))
-            assert hits and all(183 <= h[0] <= 241 for h in hits), hits[:5]
+            assert hits and all(157 <= h[0] <= 229 for h in hits), hits[:5]
             live = page.evaluate("""() => {
                 const issues=[]
                 for(let j=0;j<=100;j++){
@@ -58,9 +58,13 @@ with sync_playwright() as p:
         elif stage in (11,12,27):
             check_verge(stage,hits)
         elif stage == 16:
-            assert {h[1] for h in hits} == {-3, 3}
-            assert all((h[1] == -3 and 163 <= h[0] <= 167) or
-                       (h[1] == 3 and 261 <= h[0] <= 265) for h in hits), hits
+            # Four buoys mark alternate lines. The ray through the centre
+            # can graze a rock that projects just over the racing line.
+            rocks = [(134, -3), (202, 3), (249, -3), (313, 3)]
+            for mark, lane in rocks:
+                assert any(abs(s - mark) <= 3 and x == lane for s,x,*_ in hits), hits
+            assert all(any(abs(s - mark) <= 3 and x in (lane, 0)
+                           for mark, lane in rocks) for s,x,*_ in hits), hits
         else:
             assert not hits, (stage, hits[:10])
     print("39 stage surveys complete", flush=True)

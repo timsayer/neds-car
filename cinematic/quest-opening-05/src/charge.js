@@ -85,7 +85,7 @@ export function charge(c){
     const d=metres-hit*g.len,blow=ease(-5,1,d),fall=ease(-1,21,d),settle=ease(8,24,d)
     const drift=sin(phase+t*1.8)*.39
     const s=down?Math.min(metres,hit*g.len+12):Math.min(metres-8.4*ease(0,19,d),hit*g.len+13)
-    const f=at(g,s/g.len,k*(lane+drift+(limit(g.start+s)-6.04)*(1-ease(.47,.586,s/g.len))+(down?1.83*fall:3.52*fall)), -.14)
+    const f=at(g,s/g.len,k*(lane+drift+(limit(g.start+s)-6.04)*.41*(1-ease(.47,.586,s/g.len))+(down?1.83*fall:3.52*fall)), -.14)
     p.visible=metres>0&&s<.806*g.len&&s-pace> -15&&lane+lead*.08<26
     footprint.visible=p.visible
     footprint.rotation.set(f.pitch,f.yaw,0,'YXZ')

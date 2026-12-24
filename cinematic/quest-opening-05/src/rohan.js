@@ -159,7 +159,7 @@ export function defence(c){
 export function relief(c){
  const {g,set,anim}=c
  const slope=set(.951),ride=c.site(.951,0),pos=[],ix=[]
- const ground=x=>.0142*(x-10)**1.81
+ const ground=x=>.0142*Math.max(0,x-10)**1.81
  for(let i=0;i<=22;i++){
   let x=10+i*3
   pos.push(x,ground(x),-34,x,ground(x),36)
@@ -172,22 +172,55 @@ export function relief(c){
  const rider=c.person('wizard',.951,0,'raise',1.44,0,0,saddle)
  const centre=ride.position,yaw=ride.rotation.y
  function loc(x,z){
-  return {x:centre.x+x*cos(yaw)+z*sin(yaw),z:centre.z-x*sin(yaw)+z*cos(yaw),y:centre.y+ground(x),yaw:yaw-1.57,pitch:Math.atan(.0257*(x-10)**.81)}
+  return {x:centre.x+x*cos(yaw)+z*sin(yaw),z:centre.z-x*sin(yaw)+z*cos(yaw),y:centre.y+ground(x),yaw:yaw-1.57,pitch:Math.atan(.0257*Math.max(0,x-10)**.81)}
  }
- const lead=v=>56-44*ease(.818,.965,v)
- anim.push(v=>{
-  const a=loc(lead(v),0)
-  h.p.position.set(a.x,a.y,a.z);h.p.rotation.set(a.pitch,a.yaw,0,'YXZ');h.p.visible=v>.77
-  sun.visible=v>.779;rider.sample('StaffRaise',ease(.788,.9,v),true)
+ // Keep using the race clock once the first horse reaches the foot
+ // of the slope. Chapter progress is clamped during the tower pullback.
+ let beat=0,began
+ anim.push((v,t,dt,cam,s)=>{
+  const approach=(s-g.start)/g.len
+  if(v<.895){began=undefined;beat=(v-.94)*17}
+  else{
+   began??=t-(approach-.94)*17
+   beat=Math.max(t-began,(approach-.94)*17)
+  }
+ })
+ function charge(i){
+  const captain=i<0,row=captain?0:1+Math.floor(i/9),lane=captain?0:i%9-4
+  const t=beat-row*.276+.066*sin(i*2.61)
+  const dir=lane<0||captain?-1:1
+  const z=lane*4.99+.82*sin(i)
+  // Ease onto a tight curved pursuit. Riders fan out along the shoulder
+  // and come back up the slope. The nearest hoof stays off the road.
+  const arc=Math.max(0,t)*1.67,r=5.42+row*.23
+  const x=t<0?15.91-19.36*t:15.91-r*sin(arc)+.32*sin(2.67*arc)
+  const f=loc(Math.max(9.04,x),z+dir*(r*(1-cos(arc))+3*arc))
+  const turn=Math.atan2(dir*(r*sin(arc)+3),r*cos(arc)-.85*cos(2.67*arc))
+  f.yaw+=turn*ease(-.24,.25,t)
+  f.pitch*=cos(arc)
+  f.roll=dir*(.111*sin(arc)+.052*sin(8*t+i))
+  return f
+ }
+ anim.push((v,t)=>{
+  const a=charge(-1)
+  h.p.position.set(a.x,a.y,a.z);h.p.rotation.set(a.pitch,a.yaw,a.roll,'YXZ');h.p.visible=v>.77&&beat<5
+  sun.visible=v>.779
+  const strike=beat<0?ease(.788,.904,v):.51+.45*sin(beat*5.4+1.1)
+  rider.sample('StaffRaise',strike,true)
+  saddle.rotation.z=.14*sin(t*6)+.18*sin(beat*5.4)
  })
  cavalryWing(c,36,(i,v)=>{
-  if(v<.775)return
-  const row=i%9
-  return loc(lead(v)+6.39+Math.floor(i/9)*5.72+sin(i)*.71,(row-4)*4.96)
+  if(v<.775||beat>5.6)return
+  return charge(i)
  })
- foot(c,48,(i,v)=>{
-  const x=13.01+2.4*Math.floor(i/16),f=loc(x,i%16*2.52-20)
-  f.yaw+=PI;f.fight=true;f.bow=-1.44*ease(0,8,x+4-lead(v))
+ foot(c,48,(i,v,t)=>{
+  const line=Math.floor(i/16),x=12.32+2.23*line,z=i%16*2.53-19.17
+  const d=beat-.25-.29*line-.23*sin(i*2.2)-.37*(i%5===1)
+  const hit=ease(-.08,.44,d),fall=ease(0,.62,d)
+  const f=loc(Math.max(10.15,x-.88*hit+.64*sin(6*t+i)*(1-fall)),z+hit*(z>0?1:-1)*2.77)
+  f.yaw+=PI+.29*sin(i+t*3)*(1-hit)+1.18*hit
+  f.fight=true;f.still=fall;f.bow=-1.58*fall;f.roll=.56*hit*cos(i)
+  f.y+=1.86*sin(PI*fall)+.28*hit
   return f
  })
 }

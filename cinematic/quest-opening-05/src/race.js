@@ -41,7 +41,7 @@ export function order(cars){
 // No timed holds. Tapping, braking, passing and taking the inside line all work.
 const terrain={
  11:[.35,.6,.78],12:[.254,.504,.59],13:[.397,.624,.58],14:[.163,.758,.59],
- 15:[.393,.62,.57],16:[.26,.73,.79],17:[.352,.601,.61],18:[.402,.572,.38],19:[.128,.706,.73],21:[.31,.614,.671],
+ 15:[.393,.62,.57],16:[.191,.803,.79],17:[.352,.601,.61],18:[.402,.572,.38],19:[.128,.706,.73],21:[.31,.614,.671],
  22:[.22,.78,.71],23:[.344,.608,.71],24:[.41,.59,.73],25:[.33,.57,.69],26:[.44,.65,.78],29:[.78,.935,.523],28:[.536,.865,.65],30:[.505,.644,.74],32:[.093,.279,.63],
  31:[.343,.718,.71],33:[.607,.73,.337],34:[.38,.59,.8],35:[.49,.7,.62],37:[.44,.66,.8],38:[.46,.73,.68],39:[.52,.82,.73]}
 const pace=(s,mode)=>{
@@ -81,9 +81,12 @@ const pace=(s,mode)=>{
  if(id===21)speed=mix(speed,15.6,windowed(u,.208,.524,.043))
  if(id===22)speed=mix(speed,18.5,windowed(u,.023,.129,.052))
  if(id===28){
+  // The churned turf under the converging riders costs everybody pace.
+  speed*=1-.169*windowed(u,.316,.457,.058)
   speed=mix(speed,14.4,windowed(u,.645,.73,.028))
   speed=mix(speed,11.12,windowed(u,.803,.875,.026))
  }
+ if(id===35)speed*=1-.157*windowed(u,.645,.769,.035)
  if(id===29)speed=mix(speed,11.12,windowed(u,.851,.92,.025))
  return speed
 }
@@ -92,7 +95,7 @@ const speeds=[1,1.014,1.007,1.012,.998,1.009,.991,.996,.985,1.002]
 // A fallible driver lifts too soon, runs a little wide and recovers.
 // Each opportunity is decided once per seed and lap. The same inputs
 // reproduce it, independent of order and distance from the player.
-const slips={8:.33,11:.76,16:.56,19:.81,23:.44,26:.74,27:.59,30:.49,31:.43,32:.71,33:.135,37:.49}
+const slips={8:.33,11:.76,16:.534,17:.855,19:.81,21:.68,23:.44,26:.74,27:.59,30:.49,31:.43,32:.71,33:.135,37:.49}
 export function hesitation(c,f,mode){
  const where=slips[f.seg.id]
  if(!c.id||!where)return 0
@@ -100,10 +103,10 @@ export function hesitation(c,f,mode){
  key=Math.imul(key^(key>>>16),0x45d9f3b)
  const chance=((key^(key>>>16))>>>0)/4294967296
  const late=f.seg.id>=30&&f.seg.id<=33
- const rate=(.115+(1-(c.skill??.65))*.18+(late?.14:0))*[1,.83,.69,.54][mode]
+ const rate=(.157+(1-(c.skill??.65))*.21+(late?.155:0))*[1,.83,.69,.54][mode]
  if(chance>=rate)return 0
  const d=(f.u-where)*f.seg.len+(chance-.09)*44
- return windowed(d,-11,12,17)
+ return windowed(d,-14,14,19)
 }
 function effort(c){
  if(!c.id)return 1
@@ -221,11 +224,12 @@ function advance(c,input,mode,t,start,finish,cars){
  const roadSpeed=pace(s+8,mode)*(1+.083*open)
  const power=c.boost>0&&!wet?1+.23*(1-storyWeight(s)):1
  const cruise=power*roadSpeed*(id===14?mix([.999,1.15,1.32,1.47][mode],1+.045*mode,windowed(f.u,.156,.755,.084)):[.999,1.15,1.32,1.47][mode])*mix(clamp(input.throttle??1),1,storyWeight(s))
- const corrected=cruise*(1-.38*hesitation(c,f,mode))
+ const corrected=cruise*(1-.44*hesitation(c,f,mode))
  const pull=input.brake?-25:input.reverse?(c.speed>0?-24:-12):input.gas||(!c.manual&&mode<2)?clamp((corrected-c.speed)*2,-17,16):-5.2
  const jump=kind==='jump'&&s>b-39&&s<=b+11
  const floor=jump?clamp((s-b+39)/28)*25:wet&&id!==2?16:input.reverse?-8:0
- const drag=spray(id,f.u)?3:0
+ // The flood can wash across the bonnet without applying resistance.
+ const drag=id!==9&&spray(id,f.u)?3:0
  c.speed=clamp(c.speed+(pull-f.pitch*7-drag)*dt,floor,54)
  const current=(wet&&id!==2?1:0)*1.46*Math.sin((s-stages[15].start)*.046)
  const drift=cornerLoad(c,mode)

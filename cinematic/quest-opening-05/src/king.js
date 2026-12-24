@@ -167,6 +167,7 @@ function field(c){
  // Reuse the Edoras portrait and joints so the same rider is recognisable.
  const arena=site(.859,14.2,.01)
  const champion=person('eowyn',.859,0,'idle',4.12,0,PI,group(arena,0,0,4.62))
+ if(!champion.tailored){
  const mail=group(champion.joint('Torso'))
  form(mail,0x465d63,[[-.116,.19,.166],[-.031,.16,.136],[.134,.196,.156],[.22,.22,.145],[.265,.136,.114]],18,.02)
  for(const k of sides){
@@ -182,6 +183,7 @@ function field(c){
   lock(mail,0x234132,[[.13*d,.234,-.04,.086],[.184*d,-.02,-.15,.082],[.223*d,-.393,-.29,.036]])
  }
  bake(mail)
+ }
  const blade=champion.grip
  rod(blade,bark,[0,-.16,0],[0,.12,0],.027)
  rod(blade,gold,[-.144,.06,0],[.144,.06,0],.023)
@@ -196,10 +198,12 @@ function field(c){
   rod(shield,0xbcaa73,[.089*sin(a),.089*cos(a),.043],[.19*sin(a+.16),.19*cos(a+.16),.043],.007)
  }
  bake(shield)
+ if(!champion.tailored){
  const helm=champion.joint('Head')
  for(let i=-3;i<=3;i++)ball(helm,0xdfb957,i*.036,.072,-.126,.038,.173,.046).rotation.x=.21
  ring(helm,gold,0,.219,0,.158,.012,18).rotation.x=PI/2
 
+ }
  lastStand(c,arena,champion)
 }
 export function late(c){
@@ -238,6 +242,7 @@ export function late(c){
   for(let j=0;j<6;j++)tower(fortress,12*cos(j*1.05),12*sin(j*1.05),17+(j%3)*6,3.1,0x45706c,ebony)
   for(let k of sides){
    for(let j=0;j<6;j++){
+    if(k>0&&j===5)continue
     let p=set(.133+j*.097,k*10.23)
     cone(p,ebony,0,4.51,0,.98,.27,13,6)
     lamp(p,0,8.9,.46,.59,0x58ffcf)

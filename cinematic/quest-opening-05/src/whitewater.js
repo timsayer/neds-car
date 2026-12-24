@@ -1,13 +1,34 @@
 import {group,ball,bake,glow,merge} from './kit.js'
+import {lipAt} from './current.js'
 import {loft} from './mount.js'
 import {lock} from './sculpt.js'
 import {windowed} from './route.js'
 const {sin,cos,PI}=Math
 // The bottom of each neck fans back into the moving lip, with no cut at the waterline.
-export function breakers(wave){
+export function breakers(wave,water){
+ // Share the river's moving normal field. Keep the outline sharp at
+ // the ears and lose the legs and trailing mane in streaks of spray.
+ const surf=water.clone()
+ surf.uniforms=water.uniforms
+ surf.vertexShader=`varying vec2 st;varying vec3 pos;varying float rim;
+ uniform float clock;
+ void main(){
+  pos=(modelMatrix*vec4(position,1.)).xyz;
+  st=(pos.xy+pos.z*vec2(.51,.22))*.149;
+  vec4 view=modelViewMatrix*vec4(position,1.);
+  rim=1.-abs(dot(normalize(normalMatrix*normal),normalize(-view.xyz)));
+  gl_Position=projectionMatrix*view;
+ }`
+ surf.fragmentShader='varying float rim;\n'+water.fragmentShader.replace('gl_FragColor=vec4(c,a);',`
+   float foamLight=smoothstep(-.18,.4,w.x+q.y+rim*.3);
+   float body=smoothstep(.35,4.3,pos.y+3.);
+   c=mix(vec3(.16,.46,.55),vec3(.91,.99,1.),.35+foamLight*.55+.16*body);
+   c+=vec3(.26*rim+.12*surf);
+   gl_FragColor=vec4(c,1.);`)
+
  const foam=0xf7ffff,ice=0xc7f4ff,line=0x174e6b
- const crests=[-16,-5,7,17].map((z,i)=>{
-  const p=group(wave,-z*.63-.6,2.16,z),b=group(p)
+ const crests=[-17,-9,-1,7,15,20].map((z,i)=>{
+  const p=group(wave,lipAt(z)-.56,2.16,z),b=group(p)
   p.rotation.y=PI/2-.23+.15*sin(i*8)
   loft(b,ice,[[-2.9,-.28,.54,2.8],[-1.4,.3,.44,2.51],[-.36,.73,.39,1.36],[.39,1.18,.326,.77],[.76,1.62,.264,.49],[.89,1.96,.211,.33],[1.08,2.18,.153,.26],[1.26,2.21,.11,.13]],true)
   const head=group(p,0,2.11,1.25)
@@ -29,16 +50,17 @@ export function breakers(wave){
    lock(b,j%3===1?0x98e4f7:foam,[[x,y,d,.083],[x*.87,y+.13,d-.23,.115],[x*1.69,y+.24+.09*sin(j),d-.6,.095],[x*2,y+.19*cos(j),d-1.14,.067],[x*2.9,y-.45+.22*sin(j),d-1.47-.49*r,.036],[x*3.5,y-.57-.88*r,d-1.68-.71*r,.002]])
   }
   merge(b);merge(head)
-  b.children[0].material=b.children[0].material.clone()
-  head.children[0].material=b.children[0].material
-  b.children[0].material.emissive.setHex(0x274755)
-  return {p,head}
+  b.children[0].material=surf
+  head.children[0].material=surf
+  return {p,head,z}
  })
- return (v,t)=>crests.forEach(({p,head},i)=>{
+ return (v,t)=>crests.forEach(({p,head,z},i)=>{
   const phase=t*4.5+i*1.76
-  const reveal=windowed(v,.367+i*.01,.498+i*.005,.068)
-  p.scale.setScalar((3.82+.13*i+.65*sin(phase))*reveal+.002)
-  p.position.y=1.72+.6*sin(phase)
+  const reveal=windowed(v,.354+i*.006,.484+i*.007,.058)
+  const run=(2.59+.22*(i%3)+.41*sin(phase))*reveal+.002
+  p.scale.set(run,run*(1+.087*sin(phase+.5)),run*1.06)
+  p.position.x=lipAt(z)-.56+.98*sin(phase-.55)
+  p.position.y=.86+.71*sin(phase)
   p.rotation.x=-.14+.11*sin(phase+.22)
   head.rotation.x=.12+.24*cos(phase+.69)
  })

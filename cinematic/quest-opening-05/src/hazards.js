@@ -23,9 +23,11 @@ export const hazards=[
    return {...section(16,'rock'+i,'Boulder',Math.sign(x),u,u,Math.abs(x)-R,.89),
     x,z,R,from:z-R,to:z+R}
  }),
+ section(17,'lake','Lake edge',-1,.728,.832,5.02,1.66,6),
  section(23,'bog','Broken causeway',-1,.34,.651,5.54,2.1,7),
  section(27,'rubble','Fallen masonry',1,.673,.721,4.13,.81),
- ...riders,giant,
+ ...riders.filter(h=>h.mark-stages[27].start<339),giant,
+ section(30,'ledge','Broken ledge',1,.587,.695,5.24,1.76,7),
  section(31,'web','Web',1,.527,.567,4.05,2.23,10),
  section(33,'rim','Crater edge',-1,.594,.774,5.57,4.43,9),
  section(27,'river','Broken parapet',-1,.282,.374,5.19,1.88,8),
@@ -61,7 +63,10 @@ export function guidance(c,id,mode,target,traffic){
  const reaction=c.id?(.12+.27*(1-skill)+.14*bend+.09*traffic):0
  const range=clamp(7+c.speed*(.18+skill*1.42-reaction)-obscured,4.2,64)
  const dodge=id===12||id===13
- const sight=id===16?Math.min(57,range):dodge?Math.max(range,33+15*skill-7*traffic):range
+ // A raft sees the next outcrop as it clears the previous one. Even
+ // a hesitant rival has a chance to pick a line between the two.
+ const riverSight=c.id?Math.max(range,4+c.speed*(1.19+.23*skill)-(traffic?3:0)):range
+ const sight=id===16?Math.min(57,riverSight):dodge?Math.max(range,33+15*skill-7*traffic):range
  const h=upcoming(c,id,sight)
  if(!h||h.key==='door'||h.outer&&c.x*h.side>h.outer+.3)return target
  const d=h.from-c.s,turn=ease(sight,sight*.31,d)

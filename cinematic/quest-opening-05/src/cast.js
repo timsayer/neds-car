@@ -1,3 +1,4 @@
+import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js'
 import {captain} from './captains.js'
 import {winged} from './flights.js'
 import {guideFace,ancient,ranger} from './workshop.js'
@@ -23,7 +24,9 @@ export function cast(ctx){
  const person=(who,u,x,act='wave',scale=3.2,h=.12,face,base)=>{
   if(who==='captain'&&models.strider)return captain(ctx,u,x,act,scale,h,face,base)
   if(who==='aragorn'&&models.strider)return ranger(ctx,u,x,act,scale,h,face,base)
-  const key=roster[who]||who
+  const suit=({legolas:'bow-v1',gimli:'axe-v2',eowyn:'shield-v1'})[who]
+  const tailored=suit&&models[suit]
+  const key=({legolas:'lantern-keeper',gimli:'fiddler'})[who]||roster[who]||who
   const local=(ctx.id===1||ctx.id===6)&&who!=='bearer'&&who!=='wizard'
   const departing=ctx.id===10&&act==='run'&&!base
   const white=who==='wizard'&&ctx.id>=19?whiteRider(models.white):null
@@ -34,13 +37,20 @@ export function cast(ctx){
   const queen=who==='eowyn'||who==='lady'&&[15,35,36,38].includes(ctx.id)
   const traveller=({theoden:10,eomer:11,grima:12,eowyn:13})[who]??(who==='watcher'?8:who==='elder'?7:queen?(ctx.id===35?9:5):who==='guide'?6:keys.includes(who)||['bearer','friend','music','keeper','host'].includes(who)?keys.indexOf(key):-1)
   const source=wizard?null:departing?runnerModel(models,key):local&&models['festive-'+key]||models[key]
-  const p=base??site(u,x,h),body=wizard?.body??actor(traveller<0?source:portrait(source,traveller,local,!!models.scout))
+  const p=base??site(u,x,h),body=tailored?cloneRig(tailored):wizard?.body??actor(traveller<0?source:portrait(source,traveller,local,!!models.scout))
+  // The new bind poses use metres. Preserve the height and hand reach of
+  // the shot, including the strike points animated in arena coordinates.
+  if(tailored){
+   body.userData.workshop=suit
+   scale*=who==='gimli'?1.15:who==='eowyn'?.83:.882
+   for(const m of body.children)if(m.isSkinnedMesh)m.frustumCulled=false
+  }
   p.add(body);body.scale.setScalar(scale)
   body.rotation.y=face??(-Math.sign(x)*.57)
   const bones={}
   body.traverse(j=>{
    if(j.name)bones[j.name]=[j,j.rotation.clone()]
-   if(j.isMesh&&!wizard){j.castShadow=true;j.frustumCulled=true}
+   if(j.isMesh&&!wizard&&!tailored){j.castShadow=true;j.frustumCulled=true}
   })
   const pose=(name,x,y=0,z=0)=>{
    const b=bones[name];if(b)b[0].rotation.set(b[1].x+x,b[1].y+y,b[1].z+z,'YXZ')
@@ -66,7 +76,7 @@ export function cast(ctx){
     box(grip,0xf1c486,0,.068,0,.33,.048,.043);cone(grip,0xe3f3fa,0,.5,0,.068,.01,.82,5)
    }
   }
-  const role={p,body,pose,joint,grip,act,sample:wizard?.sample}
+  const role={p,body,tailored:!!tailored,pose,joint,grip,act,sample:wizard?.sample}
   if(traveller>=0)body.userData.portrait=traveller
   anim.push((progress,t,dt,cam,s)=>{
    const dist=g.start+u*g.len-s

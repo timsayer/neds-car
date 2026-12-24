@@ -33,5 +33,12 @@ export function lock(p,c,points,n=6){
    if(i)ix.push(k-n,l-n,k,k,l-n,l)
   }
  }
- return model(p,geometry(pos,ix),mat(c))
+ // Mapped stone bands share batches with parametrised surfaces. Supply
+ // one UV per vertex so the next mesh begins at the correct offset.
+ let uv
+ if(c?.map||c?.normalMap){
+  uv=[]
+  for(let i=0;i<points.length;i++)for(let j=0;j<n;j++)uv.push(j/n,i/(points.length-1))
+ }
+ return model(p,geometry(pos,ix,uv),mat(c))
 }

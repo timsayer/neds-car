@@ -125,7 +125,14 @@ export function winged(c,u,k,light=false,landing=false){
   }
   for(let i=0;i<11;i++)cone(body,0x201c27,0,i<6?2.03+.263*sin(i*.67):1.35-(i-6)*.112,-5+.61*i,.193,.012,.884,6).rotation.x=.67
   const rider=mounted=group(landing?p:body,0,1.17,.17);rider.rotation.y=PI;rider.scale.setScalar(1.87)
-  cone(rider,0x151521,0,.397,0,.48,.298,.837,11);if(landing)cowl(rider);else iron(rider)
+  cone(rider,0x151521,0,.397,0,.48,.298,.837,11);if(!landing)iron(rider)
+  else if(c.models['regent-iron']){
+   // Only the original head and metalwork from the study. The cloak,
+   // saddle, articulated weapon and fall remain the race versions.
+   const metal=c.models['regent-iron'].clone(true)
+   metal.position.set(0,-.042,.08);metal.scale.set(1.1,1,1.08)
+   rider.add(metal)
+  }else cowl(rider)
   for(let a of [-1,1]){
    if(landing&&a<0)continue
    rod(rider,0x26222e,[.281*a,.77,0],[.278*a,.438,.389],.121)

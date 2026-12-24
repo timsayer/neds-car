@@ -1,10 +1,11 @@
+import {watchHill} from './ruins.js'
 import {cowl} from './mount.js'
 import * as T from 'three'
 import {group,box,cone,rod,ball,ring,solid,glow,halo,bake,model,V,inst} from './kit.js'
 import {PI,TAU,ease,windowed,at,mix} from './route.js'
 import {plantFeet} from './feet.js'
 const {cos,sin}=Math
-const slab=0x687184,ash=0x474554,trim=0xa1a4ae
+const slab=0x4c4c4e,ash=0x454543,trim=0x838477
 // Landing points are in terrace coordinates, independent of the road bank.
 export function castAt(c,deck,u){
  return (part,x,z,size,angle,act='idle')=>{
@@ -12,39 +13,14 @@ export function castAt(c,deck,u){
   return r
  }
 }
-function wall(c,p,r,start,end,n){
- const {rand}=c
- for(let j=0;j<n;j++){
-  const a=mix(start,end,j/n),b=group(p,r*sin(a),0,r*cos(a)),w=r*(end-start)/n
-  b.rotation.y=a
-  const h=1+Math.floor(4.7*(.5+.5*sin(a*5.8)))+(j%6===1?5:0)
-  for(let k=-2;k<h;k++){
-   const stone=box(b,[slab,ash,0x717789,0x495465][(j+k+6)%4],.17*(k%2),k*1.22,0,w*.98,1.18,1.94)
-   stone.rotation.z=rand(-.052,.052)
-  }
-  box(b,trim,0,h*1.22-.4,0,w*1.1,.44,2.21).rotation.z=rand(-.14,.14)
- }
-}
 export function summit(c){
  const {center,rand,site,set,anim,horse,flames}=c
  const hill=center(13.33)
- cone(hill,ash,0,-14,0,20.4,18.8,27.7,32)
+
  const u=.491,deck=site(u,16.4,.09),stage=group(deck)
  cone(stage,slab,0,-1.24,0,8.16,8.15,2.48,40)
  for(const rad of [4.2,6.4,7.94])ring(stage,trim,0,.018,0,rad,.062,60).rotation.x=-PI/2
- // Keep the road-facing half of the tower open, with deeply recessed arches.
- const remnant=group(stage,13.45,0,-1)
- wall(c,remnant,8.47,-.22,3.39,17)
- for(let j=0;j<3;j++){
-  const pier=group(stage,10.4,0,-8+j*7.4)
-  box(pier,slab,0,5.65,0,2.7,11.3,2.29)
-  for(let k of [1,8.9,11.3])box(pier,trim,0,k,0,3.1,.56,2.81)
-  if(j<2)for(let a=0;a<11;a++){
-   const angle=(a+.5)*PI/11
-   const wedge=box(pier,a%2?slab:trim,0,9+3.7*sin(angle),3.7+3.7*cos(angle),2.57,1.5,1.17)
-   wedge.rotation.x=PI/2-angle
-  }
- }
+ watchHill(c,hill,stage)
  for(let j=0;j<62;j++){
   const a=TAU*j/62,r=rand(6.7,7.88)
   box(stage,j%2?ash:trim,r*sin(a),.02,r*cos(a),rand(.34,1.18),rand(.19,.57),.62).rotation.y=a
@@ -58,7 +34,7 @@ export function summit(c){
  flames(deck,3.4,.3,-3.65,1.09)
  const light=new T.PointLight(0xff8e32,132,19,1.7)
  deck.add(light);light.position.set(3.4,2.51,-3.65)
- const moon=new T.PointLight(0xa7caff,174,24,1.45)
+ const moon=new T.PointLight(0xb0cfff,248,29,1.45)
  deck.add(moon);moon.position.set(2,9,-2.4)
  // Mounted silhouettes flank the dismounted swordsman.
  for(const k of [-1,1]){

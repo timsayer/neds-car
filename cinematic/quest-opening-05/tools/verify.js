@@ -38,19 +38,19 @@ for(let level=0;level<=3;level++){
 }
 
 // Two lines between the Anduin buoys with the player's steering interface.
-// The control run aims down the centre and is expected to touch both rocks.
+// The control run aims down the centre and is expected to touch all four rocks.
 const reach=stages[15]
 for(let mode=0;mode<4;mode++){
  const times=[]
  for(let line of [2.7,4.12,0]){
   const c=spawn(0,reach.start),fleet=[c]
-  for(let t=0;!c.done&&t<26;t+=step){
-   const u=frame(c.s).u,target=u<.202||u>.685?0:u<.474?line:-line
+  for(let t=0;!c.done&&t<46;t+=step){
+   const u=frame(c.s).u,target=u<.195||u>.774?0:u<.337?line:u<.484?-line:u<.598?line:-line
    const steer=Math.min(1,Math.max(-1,.51*(target-c.x)-c.side*.07))
    tick(fleet,{gas:true,steer},mode,t,reach.start,reach.end)
   }
   assert.ok(c.done&&c.gate===checkpoint(reach.end))
-  assert.equal(c.hits,line?0:2)
+  assert.equal(c.hits,line?0:4)
   assert.equal(c.rail,0)
   times.push(c.done)
  }
@@ -192,6 +192,8 @@ for(let level=0;level<4;level++)for(const size of [0,2,4,6,8]){
  assert.ok(cars.every(c=>c.done&&c.s===last))
  if(level===0)assert.ok(moria>49&&moria<61)
  assert.ok(duel>10&&duel<17)
- assert.ok(river>5&&river<10.5)
+ assert.ok(river>7.3&&river<14.8)
+ if(level===0&&size===0)assert.ok(river>11.3&&river<12.5)
 }
 console.log('All 20 fields finished Caradhras to Amon Hen with timed bridge and river sections')
+await import('./ensemble.js')

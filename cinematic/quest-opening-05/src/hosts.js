@@ -63,7 +63,7 @@ export function foot(c,count,position,foe=true){
   for(let i=0;i<count;i++){
    const f=position(i,v,t,cars)
    if(!f)continue
-   const swing=sin(t*4.24+i*2.412),size=f.size||1
+   const swing=sin(t*4.24+i*2.412)*(1-(f.still||0)),size=f.size||1
    o.position.set(f.x,f.y,f.z);o.rotation.set(f.bow||0,f.yaw,f.roll||0,'YXZ');o.scale.setScalar(size);put(figure,o,n)
    a.position.set(.515,2.163,0);a.rotation.x=.17+swing*(f.fight?.912:.15)+(f.fight?.72:0);a.rotation.z=.16
    a.updateMatrix();arm.setMatrixAt(n,q.multiplyMatrices(o.matrix,a.matrix));n++

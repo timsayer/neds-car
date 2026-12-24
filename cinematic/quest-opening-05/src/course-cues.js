@@ -38,7 +38,7 @@ export function dressCourse({id,root,stat,anim}){
     }
    }
   }
-  if(h.key==='bog'||h.key==='rim'||h.key==='pond'||h.key==='river'||h.key==='harbour'){
+  if(h.key==='ledge'||h.key==='lake'||h.key==='bog'||h.key==='rim'||h.key==='pond'||h.key==='river'||h.key==='harbour'){
    for(let s=h.from;s<h.to;s+=4.5){
     const x=h.key==='pond'?4.74:h.key==='rim'?6.99:7.14
     const a=anchor(marks,s,k*x,.045)
@@ -90,9 +90,9 @@ export function setback(c,reduced){
  const t=e.time,k=e.sign,amount=ease(0,.69,t),fall=e.h.key
  let x=c.x,y=0,spin=0,roll=0
  if(fall==='ferry'){y=-2.28*ease(.04,.69,t);roll=.41*amount}
- else if(['pond','bog','rim','river','harbour'].includes(fall)){
+ else if(['pond','bog','rim','river','harbour','lake','ledge'].includes(fall)){
   x=mix(e.x,k*(fall==='rim'?24.5:fall==='pond'?11.7:10.5),amount)
-  y=fall==='pond'?-2.12*amount:fall==='bog'||fall==='harbour'?-3.19*ease(.34,1.14,t):-9*ease(.61,1.61,t)
+  y=fall==='pond'?-2.12*amount:fall==='bog'||fall==='harbour'||fall==='lake'?-3.19*ease(.34,1.14,t):-9*ease(.61,1.61,t)
   roll=-k*amount*(reduced?.12:.54)
  }else if(!e.h.R&&!reduced){
   spin=k*Math.sin(Math.PI*clamp(t/e.duration))*(e.h.label==='Tentacle'?1.24:fall==='door'?.27:.56)
@@ -100,7 +100,7 @@ export function setback(c,reduced){
  return {x,y,spin,roll}
 }
 
-const cueText={ferry:'Missed the ferry · Try again',hook:'Tentacle strike',lash:'Tentacle strike',club:'Hammer strike',river:'Into the river',harbour:'Over the quay',orthanc:'Crushed by a boulder',volcanic:'Volcanic rock',pond:'Into the pond',door:'Clipped the doorway',rider:'Rider strike',root:'Caught by roots',reach:'Tentacle strike',bog:'Sinking into the marsh',web:'Caught in the web',rim:'Over the rim',snow:'Snowdrift',rubble:'Hit rubble'}
+const cueText={lake:'Into the lake',ledge:'Over the ledge',ferry:'Missed the ferry · Try again',hook:'Tentacle strike',lash:'Tentacle strike',club:'Hammer strike',river:'Into the river',harbour:'Over the quay',orthanc:'Crushed by a boulder',volcanic:'Volcanic rock',pond:'Into the pond',door:'Clipped the doorway',rider:'Rider strike',root:'Caught by roots',reach:'Tentacle strike',bog:'Sinking into the marsh',web:'Caught in the web',rim:'Over the rim',snow:'Snowdrift',rubble:'Hit rubble'}
 export function feedback(){
  const tag=document.createElement('div')
  tag.id='race-alert';tag.setAttribute('role','status');document.body.append(tag)
@@ -119,11 +119,13 @@ export function feedback(){
     const move=h.side===0?'Centre':h.side>0?'← Keep left':'Keep right →'
     msg=h.key==='giant'?(c.battle?.fell!=null?'Falling oliphaunt · Go left':'Through the legs or round the sides'):h.horse?(Math.abs(c.x-h.x)<4?'Riders · Find a gap':''):h.label+'  ·  '+move
    }
-   if(audio&&seen!==e&&e)audio.fx(['pond','bog','river','harbour','ferry'].includes(e.h.key)?'air':e.h.key==='reach'?'snarl':'skid',e.sign*.4,.38,1.13)
+   if(audio&&seen!==e&&e)audio.fx(['pond','bog','river','harbour','ferry','lake'].includes(e.h.key)?'air':e.h.key==='reach'?'snarl':'skid',e.sign*.4,.38,1.13)
    if(audio&&previous===c&&c.jolt>.15&&!e&&!c.played)audio.fx('skid',0,.22,1.39)
    c.played=c.jolt>.15
   }
   previous=c;seen=e
+  // Leave the crowns and the central gate clear during the approach.
+  tag.style.left=id===16&&h?.R?(h.side>0?'28%':'72%'):''
   tag.hidden=!msg
   if(tag.textContent!==msg)tag.textContent=msg
   tag.classList.toggle('impact',!!(c.wedged||e))

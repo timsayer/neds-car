@@ -57,9 +57,9 @@ export function lights(scene,skyLight,sun,sky){
   const a=style(frame(s-26)),b=style(frame(s+26)),f=frame(s),id=f.seg.id
   let k=0
   if(a!==b){for(let i=-26;i<=26;i+=2)if(style(frame(s+i))===b)k+=1/27;k=ease(0,1,k)}
-  const far=id===28?992:272
+  const far=id===28?992:id===16?452:272
   if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix()}
-  const fog=scene.fog;fog.color.setHex(a[0]).lerp(haze.setHex(b[0]),k);fog.density=mix(a[4],b[4],k)
+  const fog=scene.fog;fog.color.setHex(a[0]).lerp(haze.setHex(b[0]),k);fog.density=mix(a[4],b[4],k)*(id===16?.52:1)
   const L=fog.color.r*.3+fog.color.g*.5+fog.color.b*.2
   scene.environmentIntensity=.27+Math.min(.45,L)
   uniforms.tint.value.copy(fog.color);uniforms.power.value=L;dome.position.copy(camera.position)

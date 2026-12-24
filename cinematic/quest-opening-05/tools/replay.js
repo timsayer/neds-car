@@ -47,9 +47,31 @@ for(let mode=0;mode<4;mode++){
  const before=state.riders.map(r=>r.s)
  sampleField(state,1.5,mode)
  for(const [i,r] of state.riders.entries()){
-  assert.ok(r.live)
-  assert.ok(Math.abs((r.s-before[i])*2-r.speed)<.001&&r.speed>22)
+  if(r.live&&before[i]>=stages[27].start)assert.ok(r.s-before[i]>8&&r.s-before[i]<23&&r.speed>16)
  }
+ for(let t=0;t<28;t+=.35){
+  sampleField(state,t,mode)
+  const speeds=state.riders.filter(r=>r.live).map(r=>r.speed)
+  assert.ok(Math.max(...speeds)>29&&Math.min(...speeds)<.7*Math.max(...speeds))
+  for(let s=27;s<333;s+=8){
+   const cluster=state.riders.filter(r=>r.live&&Math.abs(r.s-stages[27].start-s)<15)
+   assert.ok(cluster.length>=7&&cluster.some(r=>Math.abs(r.x)<3.75)&&cluster.some(r=>r.x>15)&&cluster.some(r=>r.x< -15))
+  }
+ }
+}
+// Holding the centre now meets a rider in every mode. The charge must
+// leave usable gaps and a safe interval to steer after contact.
+for(let mode=0;mode<4;mode++){
+ const g=stages[27],driver=spawn(0,g.start),cars=[driver]
+ let last=-10,n=0
+ for(let t=0;t<36&&driver.s<g.start+g.len*.53;t+=step){
+  tick(cars,{steer:0,gas:true},mode,t,g.start,g.end)
+  if(driver.events!==n){
+   assert.ok(driver.lastEvent.startsWith('horse')&&t-last>2.45)
+   last=t;n=driver.events
+  }
+ }
+ assert.ok(n>0&&driver.s>=g.start+g.len*.53)
 }
 const start=stages[27].start,gate=station(28,giantU)
 const front=spawn(2,start),back=spawn(0,start),cars=[back,front]

@@ -1,5 +1,6 @@
 // A running relay on the wall, staged for the view from the racing line.
 // Use the supplied articulated company rigs throughout this shot.
+import {PointLight} from 'three'
 import {group,box,ball,rod,cone,bake,V} from './kit.js'
 import {form,lock} from './sculpt.js'
 import {at,PI,ease,windowed,mix} from './route.js'
@@ -12,6 +13,7 @@ function equip(a,bow){
  // Heavy geometric trim and a compact, split axe head against a long
  // flexible bow. Strong silhouettes also distinguish them at a distance.
  if(bow){
+  if(!a.tailored){
   const tube=group(back,-.17,.16,-.213)
   tube.rotation.z=-.55
   for(const y of [-.173,.146])cone(tube,gold,0,y,0,.105,.104,.025,9)
@@ -21,21 +23,24 @@ function equip(a,bow){
    rod(tube,wood,[x,.14,0],[x,y,0],.008)
    ball(tube,0xeae8c9,x,y,0,.018,.056,.013)
   }
+  }
   const stave=group(a.joint('HandL'))
   for(const k of [-1,1]){
    lock(stave,gold,[[0,0,0,.025],[0,.24*k,.04,.02],[0,.48*k,-.054,.014],[0,.588*k,-.146,.008]])
    rod(stave,0xeceaca,[0,.588*k,-.146],[0,0,-.24],.004)
    rod(stave,wood,[0,.04*k,0],[0,.16*k,.03],.027)
-   lock(hood,0xc4a05f,[[k*.192,.167,-.035,.081],[k*.18,.062,-.192,.078],[k*.136,-.219,-.19,.05],[k*.15,-.428,-.254,.003]])
+   if(!a.tailored)lock(hood,0xc4a05f,[[k*.192,.167,-.035,.081],[k*.18,.062,-.192,.078],[k*.136,-.219,-.19,.05],[k*.15,-.428,-.254,.003]])
   }
   bake(stave);a.stave=stave
  }else{
+  if(!a.tailored){
   form(hood,iron,[[.065,.279,.262],[.165,.289,.27],[.277,.219,.19],[.333,.087,.096],[.344,.001,.001]],12)
   for(const y of [.071,.105])cone(hood,gold,0,y,0,.292,.289,.018,12)
   for(let j=-3;j<=3;j++){
    const k=j/3
    lock(hood,j%2?0x8a4725:0x6f341e,[[k*.18,-.024,.202,.067],[k*.177,-.126,.228,.067],[k*.157,-.268,.261,.052],[k*.142,-.358+.057*k*k,.27,.008]])
    if(Math.abs(j)===2)ball(hood,gold,k*.162,-.215,.24,.059,.023,.06)
+  }
   }
   const axe=a.grip
   rod(axe,wood,[0,-.24,0],[0,.68,0],.033)
@@ -47,17 +52,24 @@ function equip(a,bow){
   bake(axe)
  }
  for(const k of [-1,1]){
+  if(a.tailored)continue
   const plate=group(a.joint('UpperArm'+(k>0?'L':'R')))
   ball(plate,bow?0x31583e:iron,0,.003,0,.126,.11,.145)
   cone(plate,gold,0,-.032,0,.126,.135,.021,10)
   bake(plate)
  }
- bake(back);bake(hood)
+ if(!a.tailored){bake(back);bake(hood)}
 }
 export function relay(c){
  const {root,g,person}=c
  const runners=[0,1].map(j=>{
-  const a=person(j?'fiddler':'lantern-keeper',.32,9,'run',j?3.09:3.73,1.18,PI,group(root))
+  const a=person(j?'gimli':'legolas',.32,9,'run',j?3.09:3.73,1.18,PI,group(root))
+  if(a.tailored){
+   a.joint('Head').scale.multiplyScalar(j?1.045:1.108)
+   a.body.scale.x*=1.067
+   equip(a,!j)
+   return a
+  }
   a.joint('Head').scale.multiplyScalar(j?.84:.75)
   const cape=a.joint('Cape')
   if(cape!==a.body){cape.scale.y*=.52;cape.scale.x*=.87}
@@ -65,6 +77,8 @@ export function relay(c){
   if(j)a.body.scale.x*=1.2
   equip(a,!j);return a
  })
+ const torch=new PointLight(0xffdeae,57,13,1.7)
+ root.add(torch)
  const arrow=group(root)
  rod(arrow,0xffe9a8,[0,0,-1.17],[0,0,1.17],.053)
  cone(arrow,blade,0,0,1.19,.133,.005,.43,5).rotation.x=PI/2
@@ -72,6 +86,9 @@ export function relay(c){
  const muzzle=V(),goal=V(),point=V()
  c.anim.push((u,t)=>{
   arrow.visible=false
+  torch.visible=u>.143&&u<.612
+  const f=at(g,u+.019,5.04,7.55)
+  torch.position.set(f.x,f.y,f.z)
   for(const [j,a] of runners.entries()){
    a.p.visible=u>.135&&u<.605
    if(!a.p.visible)continue
@@ -81,11 +98,13 @@ export function relay(c){
    const f=at(g,q,8.39+j*1.9+.19*Math.sin(u*59+j),1.18)
    a.p.position.set(f.x,f.y,f.z)
    a.p.rotation.y=f.yaw
-   a.body.rotation.y=mix(PI+.13*Math.sin(t*6),j?.97:.42,attack)
+   // A glance back to the other runner as the tally changes hands.
+   const answer=windowed(u,j?.316:.384,j?.348:.415,.018)
+   a.body.rotation.y=mix(PI+.13*Math.sin(t*6)+(j?.82:-.86)*answer,j?.97:.42,attack)
    a.act=attack>.46?'idle':'run'
    const swing=ease(-.012,.005,d)
    a.pose('Torso',.14+attack*(j?-.32+.69*swing:-.093),attack*(j?.58-1.24*swing:-.56))
-   a.pose('Head',.01,-.53*attack)
+   a.pose('Head',.01,-.53*attack+(j?.69:-.71)*answer)
    if(j){
     a.pose('UpperArmR',-.61+attack*(-1.96+1.72*swing),0,-.53)
     a.pose('ForearmR',-.54+.37*attack)

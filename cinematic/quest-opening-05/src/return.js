@@ -1,4 +1,5 @@
 import {foot} from './hosts.js'
+import {form,lock} from './sculpt.js'
 import {adult} from './rohan.js'
 import * as T from 'three'
 import {group,ball,box,rod,ring,cone,glow,halo,bake} from './kit.js'
@@ -60,17 +61,41 @@ export function court(c){
  for(let i=0;i<4;i++)box(stage,i%2?0xb58d50:marble,0,i*.51,0,11.61-i*.66,.54,22.5-i*.81)
  tower(stage,13,0,38,6.8,pale,0x537384)
  const king=person('aragorn',.764,11.62,'idle',4.06,1.83,-.84)
+ // New court dress on the ranger's own joints. The white mantle hangs
+ // behind the cuirass and the pauldrons rise with his arms.
+ const silver=0xb1c4d4,bright=0xf1f5f4,steel=0x465c76
+ const courtDress=group(king.joint('Torso'))
+ form(courtDress,0xf1ede0,[[-.459,.242,.115,-.106],[-.211,.218,.123,-.103],[.207,.165,.096,-.077],[.313,.132,.072,-.042]],30,.117)
+ form(courtDress,0xe4e4de,[[-.351,.162,.119,.016],[-.031,.133,.102,.023],[.047,.122,.092]],22,.07)
+ form(courtDress,steel,[[-.07,.144,.115,.022],[.021,.126,.108,.022],[.183,.159,.121,.017],[.277,.171,.101,.015],[.322,.104,.099]],22)
+ for(const k of [-1,1]){
+  const pauldron=group(king.joint('UpperArm'+(k>0?'L':'R')))
+  for(let n=0;n<4;n++){
+   ball(pauldron,n===1?steel:silver,k*(.071+.027*n),-.024-n*.036,.004,.096,.043,.102)
+   rod(pauldron,n===3?gold:bright,[k*(.034+n*.025),-.02-n*.036,.093],[k*(.118+n*.021),-.046-n*.036,.073],.007)
+  }
+  bake(pauldron)
+  for(let j=0;j<4;j++)lock(courtDress,j%2?silver:bright,[[0,.029+j*.05,.141,.014],[k*.079,.073+j*.045,.132,.017],[k*.148,.114+j*.039,.081,.009]])
+  for(let i=0;i<3;i++)rod(courtDress,bright,[0,.122+.037*i,.173],[k*(.071-.014*i),.158+.039*i,.162],.006)
+  ball(courtDress,gold,.127*k,.26,.096,.023,.024,.015)
+  rod(courtDress,gold,[0,.193,.162],[k*.13,.263,.108],.006)
+ }
+ rod(courtDress,bright,[0,.064,.17],[0,.251,.17],.009)
+ cone(courtDress,gold,0,-.011,.019,.145,.149,.028,20).scale.z*=.85
+ bake(courtDress)
  const crown=group(king.joint('Head'))
- ring(crown,gold,0,0,0,.076,.008,16).rotation.x=PI/2
+ ring(crown,gold,0,0,0,.091,.012,20).rotation.x=PI/2
  for(let i=0;i<9;i++){
   const a=i*TAU/9
-  cone(crown,gold,.076*sin(a),.014,.076*cos(a),.011,.001,i%3?.038:.062,5)
+  cone(crown,i%3?silver:gold,.09*sin(a),.025,.09*cos(a),.017,.001,i%3?.057:.096,5)
  }
  bake(crown)
  const bride=person('lady',.781,10.85,'idle',4.72,1.83,-1.14)
  anim.push((v,t)=>{
   bride.pose('Head',.21-.3*ease(.69,.762,v),.54*ease(.691,.771,v))
-  bride.pose('UpperArmL',-.32-.08*sin(t*2),0,.14)
+  const cheer=ease(.698,.736,v)
+  bride.pose('UpperArmL',-.32-.08*sin(t*2)-1.63*cheer,0,.14+.49*cheer)
+  bride.pose('ForearmL',-.41*cheer,0,.27*cheer*sin(t*6))
   bride.pose('UpperArmR',-.18,0,-.15)
   bride.pose('ForearmR',-.65,0,.19)
  })
@@ -82,11 +107,14 @@ export function court(c){
  party(.797,-1,4,'bow',3.1)
  const sunrise=halo(king.p,0xffdb6d,0,5,0,5,.56)
  anim.push(u=>{
-  const lower=ease(.667,.74,u)
+  const lower=ease(.625,.69,u)
   crown.position.y=.118+(.188*(1-lower))
-  king.pose('Head',.36*windowed(u,.679,.735,.026))
-  king.act=u>.743?'wave':'idle'
-  sunrise.material.opacity=.74*windowed(u,.733,.744,.012)
+  king.pose('Head',.31*windowed(u,.646,.685,.024),-.38*windowed(u,.692,.713,.013))
+  king.act=u>.706?'wave':'idle'
+  const lift=ease(.693,.727,u)
+  king.pose('UpperArmR',-.26-1.97*lift,0,-.36*lift)
+  king.pose('ForearmR',-.5*lift,0,.27*sin(u*144)*lift)
+  sunrise.material.opacity=.74*windowed(u,.683,.695,.012)
  })
  motes(.79,0,2,24,37,18,277,0xffde71,.21,'snow')
 }

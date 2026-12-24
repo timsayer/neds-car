@@ -12,7 +12,7 @@ const timber=[4,6,20,38],dark=[12,13,14,21,22,24,26,30,31,32,33]
 export const woods=[3,4,8,15,19,25,36]
 export const deck=(s,g)=>g.kind&&abs(s-(g.dy<0?g.a:g.b))<24
 const trench=(s,g)=>g.dy<0&&abs(s-g.b)<23
-const water=(id,u)=>id===16&&u>.18&&u<.81||id===2&&u>.30&&u<.76||id===9&&u>.5&&u<.77||id===23||id===38&&u>.16&&u<.86
+const water=(id,u)=>id===16&&u>.18&&u<.81||id===2&&u>.30&&u<.76||id===9&&u>.439&&u<.77||id===23||id===38&&u>.16&&u<.86
 const cells=new Map()
 for(let s=0;s<=end;s+=3){
  const p=path[s],key=floor(p.x/20)*10000+floor(p.z/20)
@@ -177,6 +177,7 @@ export function landscape(ctx){
   if(id!==1&&id!==13&&id!==14&&id!==29&&!raised&&!walkway&&!trench(s,g)&&!water(id,u)){
    for(const k of [-1,1]){
     if(id===17&&k<0&&u>.69){stripe(s,t,[-7,-8,-9,-11],x=>-.12-.41*(abs(x)-7),"ground",()=>1,8);continue}
+    if(id===30&&k>0&&u>.576&&u<.706)continue
     if(id===21&&u>.154&&u<.715&&k===1)continue
     if(id===28)stripe(s,t,[6.95,8,10,14,18,21,25,29,36,47,59,71,81].map(n=>k*n),(x,a)=>-.13-.65*ease(66,81,abs(x))+.055*sin(a*.5+x),'ground',()=>1,8)
     else stripe(s,t,[6.95,8,10,14,20].map(n=>k*n),(x,a)=>-.18-Math.max(0,abs(x)-9)*.19+.12*sin(a*.5+x), 'ground',()=>1,8)
@@ -186,8 +187,8 @@ export function landscape(ctx){
    const a=frame(s,k*(id===2||id===13||id===14||id===28?limit(s)+1.42:7.46)),b=frame(t,k*(id===2||id===13||id===14||id===28?limit(t)+1.42:7.46)),d=Math.hypot(b.x-a.x,b.z-a.z)
    const h=(a.y+b.y)*.5,yaw=Math.atan2(a.x-b.x,a.z-b.z),x=(a.x+b.x)*.5,z=(a.z+b.z)*.5,pitch=Math.atan2(b.y-a.y,d)
    if(!hole&&!floating){
-    if(id!==1&&!(id===20&&u>.339&&u<.59)&&!(id===4&&u>.567&&u<.628||id===9&&u>.515&&u<.756))edge.push([x,h+.03,z,.39,.17,d+.05,mat==='wood'?0x79583b:bridge?0x92847a:0xb99e78,yaw,pitch])
-    const breach=id===23&&k<0&&u>.327&&u<.665||id===27&&k<0&&u>.271&&u<.385||id===38&&k>0&&u>.255&&u<.45
+    if(id!==1&&!(id===20&&u>.339&&u<.59)&&!(id===4&&u>.567&&u<.628||id===9&&u>.445&&u<.756))edge.push([x,h+.03,z,.39,.17,d+.05,mat==='wood'?0x79583b:bridge?0x92847a:0xb99e78,yaw,pitch])
+    const breach=id===30&&k>0&&u>.576&&u<.706||id===23&&k<0&&u>.327&&u<.665||id===27&&k<0&&u>.271&&u<.385||id===38&&k>0&&u>.255&&u<.45
     if(!breach&&!(id===20&&u>.339&&u<.59)&&(raised||walkway||trench(s,g)||id===11||id===30||id===33||id===10&&u<.29)){
      rim.push([x,h+.81,z,.32,.25,d+.1,timber.includes(id)?0x865b38:0x90867a,yaw,pitch])
      if((s-start)%4===0)stakes.push([a.x,a.y+.44,a.z,.41,1.28,.41,0x6b6056,yaw])
@@ -252,7 +253,7 @@ export function landscape(ctx){
  if(leafy&&id!==28&&id!==6&&id!==3&&id!==4){
   for(let j=0;j<len*(forest?.84:.304);j++){
    let s=rand(start,g.end),u=(s-start)/len,k=j%2?1:-1,x=rand(forest?16:17,forest?44:51)
-   if(id===17&&u>.2&&u<.76)continue
+   if(id===17&&u>.2&&u<.76||id===16&&u>.16&&u<.656&&x<37)continue
    if(id===35&&u>.203&&u<.789||id===28&&u<.855&&x<45)continue
    if(id===19&&k<0&&((u>.092&&u<.42)||(u>.59&&u<.79))&&x<30)continue
    if(id===10&&u<.36||id===2&&u>.28&&u<.792||id===8&&x<24||id===38&&k>0||id===6&&x<31||id===9&&u>.26&&u<.76||water(id,u)&&x<26||id===4&&u>.51&&u<.88||id===1&&u>.59&&x<26||id===28&&x<32)continue

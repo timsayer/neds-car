@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {frame,spray,raft,PI,TAU,ease,windowed,rocks} from './route.js'
+import {frame,spray,raft,PI,TAU,ease,windowed,rocks,embark,landfall} from './route.js'
 import {clearance} from './land.js'
 import {V,box,ball,rod,cone,inst,model,solid,group,geometry,anchor,bake,glow,halo,random} from './kit.js'
 export function surface(ctx,colour=0x2a8297,foam=.61,curtain=false,lava=false){
@@ -124,7 +124,7 @@ export function waters(ctx){
    wake.count=n;wake.instanceMatrix.needsUpdate=true
   })
   river(ctx,.18,.81,59,0x297888,-.29,0,.67)
-  const [a,b]=[.255,.736]
+  const [a,b]=[embark,landfall]
   for(let f of [a,b])for(let k of [-1,1]){
    const pier=site(f,k*7.3,0,stat)
    for(let j=0;j<4;j++)cone(pier,0x52351e,k*.5,0,(f===a?1:-1)*j*3,.34,.34,4)
@@ -142,7 +142,7 @@ export function waters(ctx){
    for(let j=0;j<17;j++)ball(rock,0xb9ebf8,r*Math.sin(j),-.11,r*Math.cos(j),.5,.24,.79,6)
   }
  }
- if(g.id===9)river(ctx,.512,.763,117,0x286a80,.118,0,.43)
+ if(g.id===9)river(ctx,.445,.763,117,0x286a80,.118,0,.43)
  if(g.id===4){
   river(ctx,.568,.626,42,0x358795,.145,-4.55,.24)
   river(ctx,.04,.31,14,0x4d97a7,-.58,-16,.3)

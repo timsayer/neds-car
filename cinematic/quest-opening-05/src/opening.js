@@ -1,6 +1,6 @@
 // Shared physical dimensions for the terrain, race, actors and chase camera.
 import {shire,tavern} from './heritage/route.js'
-import {frame,stages,ease,windowed,clamp,mix} from './route.js'
+import {frame,stages,raft,ease,windowed,clamp,mix} from './route.js'
 export const {door,back,oakIn,oakOut,pondIn,pondOut}=shire
 // Keep the racing line open until five metres from the nose. Settle the
 // order once, then take the remaining lateral movement out over the ramp.
@@ -31,10 +31,10 @@ export function limit(s){
   return mix(6.04,1.67,narrows(mine.id,(s-mine.start)/mine.len))
  }
  const field=stages[27]
- if(s>=field.start&&s<field.end)return 6.04+15.9*ease(0,.057,(s-field.start)/field.len)*(1-ease(.563,.686,(s-field.start)/field.len))
+ if(s>=field.start&&s<field.end)return 6.04+15.9*ease(0,.024,(s-field.start)/field.len)*(1-ease(.563,.686,(s-field.start)/field.len))
  if(s>=stages[15].start&&s<stages[15].end){
   const u=(s-stages[15].start)/stages[15].len
-  if(u>=.255&&u<.736)return 5.62
+  if(raft(16,u))return 5.62
  }
  return 6.04
 }

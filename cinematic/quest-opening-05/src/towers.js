@@ -1,3 +1,4 @@
+import {highSeat} from './ruins.js'
 import {courtOfRohan,defence as wallGuard,relief,garrison} from './rohan.js'
 import {dead} from './oath.js'
 import {siege,mill,watchTower,ranks} from './siege.js'
@@ -30,14 +31,9 @@ function defence(c){
  const {root,g,person,march,party,set,site,arch,rand,anim,standard,modelsClone,sail}=c
  const centre=g.clearing,p=group(root,centre.x,centre.y+.14,centre.z)
  p.rotation.y=g.angle
- const bank=group(p),seat=group(bank,-9.3,0,-1)
- cone(bank,0x7a8145,0,-1.71,0,16.33,14.4,3.36,44)
- for(let j=0;j<4;j++)box(seat,stone,0,.31+j*.61,0,7.5-j,.65,11-j*1.4)
- for(let k of sides){
-  cone(seat,stone,-1,5.3,3.1*k,1.22,1.06,7,8)
-  for(const y of [2.71,8.22,8.86])box(seat,marble,-1,y,3.1*k,2.71,.42,2.7)
-  box(seat,stone,-1,9.5,k*2.32,2.7,1.04,4.06)
- }
+ const bank=group(p)
+ cone(bank,0x72774a,0,-1.71,0,16.33,14.4,3.36,44)
+ highSeat(c,bank)
  for(let i=0;i<60;i++){
   const a=rand(0,TAU),r=rand(12.55,14)
   ball(bank,i%3?0x646b37:0x827b69,r*cos(a),-.12,r*sin(a),rand(.3,.83),rand(.25,.78),rand(.55,1.29),6)

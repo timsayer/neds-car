@@ -91,3 +91,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 MakeHuman human base mesh (head subset), CC0, September 2020. Copyright holders at CC0 release: Data Collection AB; Joel Palmius; Jonas Hauquier. https://github.com/makehumancommunity/makehuman
+
+Mobile character adaptations for the river and battlefield update
+The dwarf's head and eyes use MakeHuman Community assets (CC0). The vertex colours on the head are sampled from the aged male skin by Jartur69 (CC0, MakeHuman Community, Skins 02).
+https://www.makehumancommunity.org/assets/assetpacks/skins02.html
+The archer, shieldmaiden and dark helmet use project-made geometry. Only the helmet, face opening and chest metalwork from the Regent study are included. The printed garment meshes are excluded.

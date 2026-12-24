@@ -4,7 +4,9 @@ import {ball,rod} from './kit.js'
 const prepared=new WeakMap()
 export function openingCast(models){
  if(prepared.has(models))return prepared.get(models)
- const out={...models}
+ // Workshop models stream in during the race. Inherit late arrivals
+ // while keeping the village-only face variants local.
+ const out=Object.create(models)
  for(const [i,name] of ['birthday-host','grey-wanderer','young-traveller','gardener','fiddler','lantern-keeper'].entries()){
   if(name==='grey-wanderer')continue // The scan has a complete textured face.
   const model=out[name]=models[name].clone(true),head=model.getObjectByName('Head')

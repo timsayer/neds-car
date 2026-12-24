@@ -5,6 +5,8 @@ import {front,swept} from '../src/current.js'
 import {direct} from '../src/director.js'
 for(let s=80;s<=110;s++)assert.equal(direct(frame(s)).angle,0)
 for(let i=0;i<9;i++){
+ assert.ok(swept(.29,i).z-swept(.36,i).z>15)
+ assert.ok(Math.abs(swept(.6,i).bank)>Math.PI)
  let old=-100
  for(let j=15;j<=65;j++){
   const rider=swept(j/100,i)

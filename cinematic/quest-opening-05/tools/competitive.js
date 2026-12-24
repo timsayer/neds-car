@@ -98,7 +98,7 @@ function bump(h,mode){
 for(const mode of [0,1,2,3]){
  drive(mode,'neutral');drive(mode,'driver')
  for(const h of hazards)obstacle(h,mode)
- for(const h of hazards.filter(h=>['pond','bog','rim'].includes(h.key)))bump(h,mode)
+ for(const h of hazards.filter(h=>['pond','bog','rim','lake','ledge'].includes(h.key)))bump(h,mode)
  if(mode>=2){
   const c=spawn(0)
   for(let j=0;j<1200;j++)tick([c],{steer:0,gas:false},mode,j*step)
@@ -112,7 +112,7 @@ for(const offset of [0,1.8]){
  assert.ok(Math.abs(a.side*a.mass+b.side-7.5)<1e-6)
  assert.ok(offset?b.side<2.2:b.side>3)
 }
-console.log(`Passed all ${4*hazards.length} hazard strikes and recoveries, 12 edge bumps, mass and glancing impact`)
+console.log(`Passed all ${4*hazards.length} hazard strikes and recoveries, 20 edge bumps, mass and glancing impact`)
 if(!process.argv.includes('--quick')){
  const incidents=[]
  for(let mode=0;mode<4;mode++){
