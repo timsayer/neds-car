@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="catalogue.css?v=32">
 <link rel="stylesheet" href="atlas.css?v=23">
 <link rel="stylesheet" href="garage.css?v=23">
-<link rel="stylesheet" href="tv/share.css?v=1">
+<link rel="stylesheet" href="tv/share.css?v=3">
 </head>
 <body data-state="home" class="night" data-mode="0">
 <canvas id="sky" aria-hidden="true"></canvas>
@@ -174,6 +174,7 @@
 <button type="button" id="tvManage" class="round" data-tv-open aria-label="Play on TV" hidden><svg><use href="#tvIcon"/></svg></button>
 <dialog id="tvPair" aria-labelledby="tvTitle">
 <header><h2 id="tvTitle">PLAY ON TV</h2><button class="round" id="tvClose" aria-label="Close TV settings"><svg><use href="#closeIcon"/></svg></button></header>
+<label class="hdChoice"><input type="checkbox" id="tvHD"><span>Full HD · target 1080p at 30 fps<small>One view. High data use — use unlimited Wi-Fi.</small></span></label>
 <form id="tvForm">
 <p>On the big screen, open Ned’s Car and choose <b>TV → Use this screen as a TV</b>.</p>
 <div id="tvFields"><label>TV code<input id="tvPin" maxlength="6" inputmode="numeric" autocomplete="off" placeholder="6 digits" required></label>
@@ -295,5 +296,5 @@
 <script type="importmap">
 {"imports":{"./results.js":"./results.js?v=tv1","./courses.js":"./courses.js?v=tv1","./season.js":"./season.js?v=32","./catalogue.js":"./catalogue.js?v=32","./render.js":"./render.js?v=ldn3","./cityworld.js":"./cityworld.js?v=ldn3","./streets.js":"./streets.js?v=ldn3","./londonriver.js":"./londonriver.js?v=ldn3","./visitors.js":"./visitors.js?v=ldn3","./london-worldbuilder.js":"./london-worldbuilder.js?v=ldn3","./london-footprints.js":"./london-footprints.js?v=ldn3","./capitals.js":"./capitals.js?v=ldn3","./drive.js":"./drive.js?v=ldn3","./track.js":"./track.js?v=ldn3","./london-sights.js":"./london-sights.js?v=ldn3","./london-courtyards.js":"./london-courtyards.js?v=ldn3","./london.js":"./london.js?v=ldn3","./roadbook.js":"./roadbook.js?v=ldn3","./net.js":"./net.js?v=ldn3","./records.js":"./records.js?v=32","./online.js":"./online.js?v=ldn3-tv1","./race.js":"./race.js?v=32","./map.js":"./map.js?v=32","./finish.js":"./finish.js?v=32","./sound.js":"./sound.js?v=32"}}
 </script>
-<script type="module" src="game.js?v=36b-tv2"></script>
+<script type="module" src="game.js?v=36b-tv3"></script>
 </body></html>

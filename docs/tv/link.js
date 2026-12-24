@@ -12,8 +12,8 @@ export function read(k){
 export function link(code,hello,receive,offline){
  let socket,stopped=false,timer,attempt=0,last;
  function send(m){
-  if(socket?.readyState!==1||socket.bufferedAmount>90000)return false;
-  try{socket.send(m instanceof Blob?m:JSON.stringify(m));return true}catch{return false}
+  if(socket?.readyState!==1||socket.bufferedAmount>((m instanceof Blob||m instanceof ArrayBuffer)?90000:300000))return false;
+  try{socket.send(m instanceof Blob||m instanceof ArrayBuffer?m:JSON.stringify(m));return true}catch{return false}
  }
  function connect(){
   if(stopped)return;

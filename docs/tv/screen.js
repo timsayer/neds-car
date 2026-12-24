@@ -42,16 +42,16 @@ function approvals(){
 function stopMedia(p){
  p.peer?.close();p.peer=null;p.video.srcObject=null;p.video.hidden=true;p.img.hidden=true;
  if(p.url)URL.revokeObjectURL(p.url);
- p.url='';p.img.removeAttribute('src');p.mode='off';p.hasPicture=false;p.g=null;
+ p.loading=p.latest=null;p.feed='';p.url='';p.img.removeAttribute('src');p.mode='off';p.hasPicture=false;p.lastHeight=0;p.g=null;
 }
-function view(p,mode,small=false){
- if(p.mode===mode&&p.small===small)return;
+function view(p,mode,small=false,solo=false){
+ if(p.mode===mode&&p.small===small&&p.solo===solo&&p.hdRequest===p.hd)return;
  stopMedia(p);
- p.mode=mode;p.small=small;p.started=Date.now();p.frames=-1;p.lastFrame=0;
- channel.send({t:'watch',id:p.id,mode,small});
+ p.mode=mode;p.small=small;p.solo=solo;p.hdRequest=p.hd;p.fps=0;p.count=0;p.since=Date.now();p.started=Date.now();p.frames=-1;p.lastFrame=0;
+ channel.send({t:'watch',id:p.id,mode,small,solo,fast:solo&&mode==='lite',hd:solo&&p.hd});
 }
 function lite(p){
- if(p.mode==='direct')view(p,'lite',p.small);
+ if(p.mode==='direct')view(p,'lite',p.small,p.solo);
 }
 // Reparenting a tile can interrupt a pending play(), particularly in
 // Chromium. Retry after the grid settles instead of abandoning a healthy peer.
@@ -82,11 +82,30 @@ function receiveSignal(p,m){
  if(p.g===m.g)p.peer.accept(m.value);
 }
 function image(data){
+ if(data.byteLength<36||data.byteLength>196645)return;
  const p=members.get(new TextDecoder().decode(data.slice(0,32)));
  if(!p||p.mode!=='lite')return;
- if(p.url)URL.revokeObjectURL(p.url);
- p.img.src=p.url=URL.createObjectURL(new Blob([data.slice(32)],{type:'image/jpeg'}));
- p.img.hidden=false;
+ const bytes=new Uint8Array(data,32);
+ const fast=bytes[0]===0||bytes[0]===1;
+ if(fast&&(!p.solo||bytes.length<9||bytes[0]===1&&!p.hdRequest))return;
+ const frame={data:data.slice(fast?37:32),seq:fast?new DataView(data).getUint32(33):0,hd:bytes[0]===1};
+ if(p.loading)p.latest=frame;else decode(p,frame);
+}
+function decode(p,frame){
+ p.loading=frame;
+ p.img.src=p.url=URL.createObjectURL(new Blob([frame.data],{type:'image/jpeg'}));
+}
+function loaded(p,ok){
+ const f=p.loading;
+ if(!f)return;
+ URL.revokeObjectURL(p.url);p.url='';p.loading=null;
+ if(ok&&p.mode==='lite'){
+  p.hasPicture=true;p.lastHeight=p.img.naturalHeight;p.img.hidden=false;p.lastFrame=Date.now();p.feed=f.hd?'HD':f.seq?'Fast':'Lite';
+  p.count++;
+  if(p.lastFrame-p.since>=1000){p.fps=Math.round(p.count*1000/(p.lastFrame-p.since));p.since=p.lastFrame;p.count=0}
+  if(f.seq)channel.send({t:'shown',id:p.id,seq:f.seq});
+ }
+ if(p.latest){const next=p.latest;p.latest=null;decode(p,next)}
 }
 function create(data){
  const el=$('tile').content.firstElementChild.cloneNode(true);
@@ -94,7 +113,7 @@ function create(data){
  const p={...data,el,mode:'off',video:get('video'),img:get('img'),status:get('.centre'),place:get('.name b'),
   timing:get('.timing'),speed:get('.speed'),track:get('.track'),progress:get('.progress'),state:{phase:'home'}};
  get('.name strong').textContent=p.name;el.setAttribute('aria-label','Focus '+p.name);
- p.img.onload=()=>{if(p.mode==='lite'){p.hasPicture=true;p.lastFrame=Date.now()}};
+ p.img.onload=()=>loaded(p,true);p.img.onerror=()=>loaded(p,false);
  p.video.onplaying=()=>{if(p.mode==='direct'){p.hasPicture=true;p.lastFrame=Date.now()}};
  el.onclick=()=>{
   if(!focused&&active.length===1)return wake();
@@ -122,6 +141,9 @@ function paint(p){
  if(p.mode==='direct'&&p.hasPicture){
   const n=v.getVideoPlaybackQuality?.().totalVideoFrames??v.currentTime;
   if(p.frames!==n){p.frames=n;p.lastFrame=now}
+  if(now-p.since>=1000&&v.getVideoPlaybackQuality){
+   p.fps=Math.round((n-p.count)*1000/(now-p.since));p.count=n;p.since=now;
+  }
  }
  if(s.phase==='drive'&&p.mode==='direct'&&now-Math.max(p.started,p.driving||0,p.lastFrame||0)>6500)lite(p);
  const flag=s.phase==='finish'||s.phase==='coast',count=s.phase==='ready'?s.count:0;
@@ -130,7 +152,9 @@ function paint(p){
 
  p.timing.textContent=flag?s.time:s.unit+' '+s.lap+(active.length===1?'  ·  '+s.time:'');
  p.speed.textContent=flag?'FINISH':s.mph+' mph';
- p.track.textContent=(p.mode==='lite'?'Lite · ':'')+s.track;
+ const height=p.mode==='lite'?p.lastHeight:v.videoHeight;
+ const feed=p.mode==='lite'?p.feed:'Direct';
+ p.track.textContent=(active.length===1&&height?feed+' · '+height+'p'+(p.fps?' · '+p.fps+' fps':'')+' · ':p.mode==='lite'?'Lite · ':'')+s.track;
  p.progress.style.width=(s.progress||0)*100+'%';
  p.status.classList.toggle('count',!!count);
  p.status.classList.toggle('cue',!!s.cue&&!waiting&&!flag&&s.phase==='drive');
@@ -142,12 +166,17 @@ function refresh(){
  if(focused&&!list.some(p=>p.id===focused&&p.state.phase!=='home'))focused=null;
  const watch=focused?list.filter(p=>p.id===focused):list;
  const small=watch.length>4;
- for(const p of members.values()){
-  if(!watch.includes(p)){if(p.mode!=='off')view(p,'off');continue}
-  if(p.mode==='off'||(p.mode==='direct'&&p.small!==small))view(p,window.RTCPeerConnection?'direct':'lite',small);
- }
  active=watch.filter(p=>p.state.phase!=='home');
  const n=active.length;
+ for(const p of members.values()){
+  if(!watch.includes(p)&&p.mode!=='off')view(p,'off');
+  else if(p.mode==='lite'&&p.solo&&n===1&&active[0]!==p)view(p,'lite',small,false);
+ }
+ for(const p of watch){
+  const mode=p.mode==='off'?(window.RTCPeerConnection?'direct':'lite'):p.mode;
+  const solo=mode==='direct'?!!p.hd&&watch.length===1:n===1&&active[0]===p;
+  view(p,mode,small,solo);
+ }
  const key=active.map(p=>p.id+p.connection).join()+':'+stacked+':'+fit;
  if(key!==layout){
   layout=key;grid.replaceChildren();
@@ -182,7 +211,10 @@ function roster(list){
    stopMedia(p);members.delete(id);
   }
  }
- for(const a of list)if(a.ok&&!members.has(a.id))members.set(a.id,create(a));
+ for(const a of list)if(a.ok){
+  if(!members.has(a.id))members.set(a.id,create(a));
+  else members.get(a.id).hd=a.hd;
+ }
  $('chips').replaceChildren();
  let i=0;
  for(const p of members.values()){

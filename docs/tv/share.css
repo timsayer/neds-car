@@ -27,8 +27,8 @@ body:not([data-state=home]) #tvButton,#tvManage{display:none}
 #players b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #players small{flex-shrink:0}
 .onTV #pause::after{content:"TV";position:absolute;right:-.3em;bottom:-.25em;padding:.17em .3em;border-radius:.4em;font:12px Russo,Arial;background:#51ffca;color:#071733}
-#tvPair .controlsChoice{display:flex;align-items:center;gap:.6em;margin:.6em 0;cursor:pointer}
-#tvPair #tvLarge{accent-color:#ffda3e;margin:0;width:1.15em;height:1.15em;flex-shrink:0}
+#tvPair .hdChoice,#tvPair .controlsChoice{display:flex;align-items:center;gap:.6em;margin:.6em 0;cursor:pointer}
+#tvPair .hdChoice small{margin-top:.2em}#tvPair #tvHD,#tvPair #tvLarge{accent-color:#ffda3e;margin:0;width:1.15em;height:1.15em;flex-shrink:0}
 body:not(.mobile) #tvPair .controlsChoice{display:none}
 @media(orientation:landscape){
  .mobile.tvLarge{--padW:min(16vw,31vh);--stride:calc(var(--padW) + 1.4vw)}

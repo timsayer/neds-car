@@ -63,13 +63,14 @@
   if(p.url){window.URL.revokeObjectURL(p.url);p.url=null;}
  }
  function pictureOff(p){
-  release(p);p.pending=p.decoding=null;p.frames=0;p.fps=0;p.isFast=false;p.since=Date.now();
+  release(p);p.pending=p.decoding=null;p.frames=0;p.fps=0;p.isFast=false;p.isHD=false;p.height=0;p.raceFrames=0;p.mean=0;p.since=Date.now();
   p.img.removeAttribute('src');hide(p.img,true);p.picture=false;p.lastFrame=0;
  }
  function watch(p,on,small,fast){
-  if(p.mode===on&&(!on||p.small===small&&p.fast===fast))return;
-  pictureOff(p);p.mode=on;p.small=small;p.fast=fast;p.started=Date.now();
-  send({t:'watch',id:p.id,mode:on?'lite':'off',small:small,fast:fast});
+  var hd=!!(fast&&p.wantsHD);
+  if(p.mode===on&&(!on||p.small===small&&p.fast===fast&&p.hd===hd))return;
+  pictureOff(p);p.mode=on;p.small=small;p.fast=fast;p.hd=hd;p.started=Date.now();
+  send({t:'watch',id:p.id,mode:on?'lite':'off',small:small,fast:fast,hd:hd});
  }
  function make(a){
   var el=document.createElement('button');el.className='tile';
@@ -102,7 +103,13 @@
   if(!ok&&p.url){release(p);p.dataOnly=true;decode(p,frame);return;}
   release(p);p.decoding=p.pending=null;
   if(ok&&p.mode){
-   p.picture=true;p.isFast=!!frame.seq;p.lastFrame=now;hide(p.img,false);
+   p.picture=true;p.isFast=!!frame.seq;p.isHD=frame.hd;p.height=p.img.naturalHeight;
+   if(p.state.phase==='drive'){
+    if(!p.raceFrames)p.driveStart=now;
+    p.raceFrames++;
+    if(now-p.driveStart>=1000)p.mean=Math.round((p.raceFrames-1)*1000/(now-p.driveStart));
+   }
+   p.lastFrame=now;hide(p.img,false);
    if(!p.frames&&now-p.since>1500)p.since=now;
    p.frames++;
    if(now-p.since>=1000){p.fps=Math.round(p.frames*1000/(now-p.since));p.since=now;p.frames=0;}
@@ -111,17 +118,18 @@
   if(next&&p.mode)decode(p,next);
  }
  function image(data){
-  if(!(data instanceof ArrayBuffer)||data.byteLength<36||data.byteLength>49189)return;
-  var head=new Uint8Array(data,0,32),id='',i,bytes,p,seq=0,frame;
+  if(!(data instanceof ArrayBuffer)||data.byteLength<36||data.byteLength>196645)return;
+  var head=new Uint8Array(data,0,32),id='',i,bytes,p,seq=0,frame,hd=false;
   for(i=0;i<32;i++)id+=String.fromCharCode(head[i]);
   p=find(id);if(!p||!p.mode||p.state.phase==='home')return;
   bytes=new Uint8Array(data,32);
-  if(bytes[0]===0&&bytes.length>=9){
+  if((bytes[0]===0||bytes[0]===1)&&bytes.length>=9){
+   hd=bytes[0]===1;if(hd&&!p.hd)return;
    if(!p.fast)return;
    seq=new DataView(data).getUint32(33);bytes=bytes.subarray(5);
   }
-  if(bytes[0]!==255||bytes[1]!==216||bytes.length>49152)return;
-  frame={bytes:bytes,seq:seq};
+  if(bytes[0]!==255||bytes[1]!==216||bytes.length>(hd?196608:49152))return;
+  frame={bytes:bytes,seq:seq,hd:hd};
   if(p.decoding)p.pending=frame;else decode(p,frame);
  }
  function places(){
@@ -143,8 +151,15 @@
   var stalled=s.phase==='drive'&&now-(p.lastFrame||p.started)>3600,waiting=!p.picture||stalled;
   p.timing.textContent=flag?(s.time||''):(s.unit||'LAP')+' '+(s.lap||'')+(active.length===1&&s.time?'  ·  '+s.time:'');
   p.speed.textContent=flag?'FINISH':(s.mph||0)+' mph';
-  p.track.textContent=(p.isFast?'Fast':'Lite')+' · '+(s.track||'')+
-   (active.length===1&&s.phase==='drive'&&p.fps&&!stalled?' · '+p.fps+' fps':'');
+  var label=p.isHD?(p.height>=720?'HD':'Adaptive'):p.isFast?'Fast':p.picture?'Lite':'Connecting';
+  if(active.length===1&&p.picture){
+   if(p.height)label+=' · '+p.height+'p';
+   if(flag&&p.mean)label+=' · '+p.mean+' fps avg';
+   else if(s.phase==='drive'&&p.fps&&!stalled)label+=' · '+p.fps+' fps';
+   if(p.isFast&&s.tvRoundTrip>0&&s.phase==='drive')label+=' · '+Math.round(s.tvRoundTrip)+' ms RTT';
+   if(p.fast&&!p.isFast&&now-p.started>1800)label+=' · Reload phone game';
+  }
+  p.track.textContent=label+' · '+(s.track||'');
   p.progress.style.width=Math.max(0,Math.min(100,(Number(s.progress)||0)*100))+'%';
   toggle(p.status,'count',!!count);toggle(p.status,'cue',!!s.cue&&!waiting&&!flag&&s.phase==='drive');
   p.status.textContent=now-p.seen>5000?'Signal lost':s.phase==='pause'?(s.kind==='Friends'?'Autopilot':'Paused'):
@@ -161,7 +176,7 @@
    if(!(preferFast&&n===1&&p===active[0]))watch(p,watchList.indexOf(p)!==-1,watchList.length>4,false);
   }
   if(preferFast&&n===1)watch(active[0],true,false,true);
-  hide($('fast'),n!==1);setText('fast',preferFast?'Use Lite':'Use Fast');
+  hide($('fast'),n!==1);setText('fast',preferFast?'Use Lite':n===1&&active[0].wantsHD?'Use HD':'Use Fast');
   key=active.map(function(p){return p.id+p.connection;}).join()+':'+stacked+':'+fit;
   if(key!==layout){
    layout=key;empty(grid);
@@ -178,11 +193,11 @@
    hide($('fit'),!n||n===2&&stacked);setText('fit',fit?'Fill picture':'Fit picture');wake();
   }
   hide($('choose'),!members.length);setText('choose','Drivers '+watchList.length+'/'+members.length);
-  setText('event',focused?'Select picture to return':n?'TV '+formatted():'Compatibility mode');
+  setText('event',focused?'Select picture to return':n?'TV '+formatted():'Compatibility mode · HD ready');
   if(online){
    setText('headline','TV code');setText('code',formatted());
    setText('instructions',!members.length?'Open Ned’s Car on your phone or tablet. Tap the TV icon and enter this code.':
-    !list.length?'Choose Drivers to select a view.':'Start a race on your device. Other drivers can still join with this code.');
+    !list.length?'Choose Drivers to select a view.':list.length===1&&list[0].supportsFast===false?'Update the phone game by reloading it. Pair again if asked.':list.length===1&&!list[0].wantsHD?'Start a race, or select Full HD in the TV settings on your phone.':'Start a race on your device. Other drivers can still join with this code.');
   }
   places();active.forEach(paint);
  }
@@ -194,9 +209,10 @@
    if(!keep){pictureOff(p);if(p.el.parentNode)p.el.parentNode.removeChild(p.el);}return keep;
   });
   list.forEach(function(a){if(a.ok&&!find(a.id)&&members.length<10)members.push(make(a));});
+  list.forEach(function(a){var p=find(a.id);if(p){p.wantsHD=!!a.hd;p.supportsFast=a.fast;}});
   empty($('chips'));members.forEach(function(p,i){
    p.el.querySelector('.name').style.borderColor=accents[i];p.place.style.color=accents[i];p.progress.style.background=accents[i];
-   var chip=document.createElement('span');chip.textContent=p.name;$('chips').appendChild(chip);
+   var chip=document.createElement('span');chip.textContent=p.name+(p.supportsFast===false?' · Reload phone game':p.wantsHD?' · HD requested':'');$('chips').appendChild(chip);
   });
   refresh();if(!hidden(picker))options();approvals();
  }
@@ -208,6 +224,7 @@
   if(m.t==='roster'&&Array.isArray(m.list)){roster(m.list);return;}
   if(m.t!=='state'||!m.value||['home','ready','drive','pause','coast','finish'].indexOf(m.value.phase)===-1)return;
   p=find(m.id);if(!p)return;prev=p.state.phase;p.state=m.value;p.seen=Date.now();
+  if(p.state.phase==='drive'&&prev!=='drive'){p.frames=0;p.since=Date.now();p.raceFrames=0;p.mean=0;}
   if(prev!==p.state.phase)refresh();else if(active.indexOf(p)!==-1){places();paint(p);}
  }
  function select(ids){selected=ids;focused=null;persist();refresh();options();}
@@ -316,6 +333,6 @@
    if(Date.now()-last>26000){try{ws.close();}catch(e){}}
    else if(ws.readyState===1)send({t:'ping'});
   },5000);
-  setText('event','Compatibility mode');connect();
+  setText('event','Compatibility mode · HD ready');connect();
  }catch(e){reset('Browser unsupported','This TV cannot securely connect to Race TV. Try a different browser or streaming device.',false);}
 }());

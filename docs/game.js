@@ -171,7 +171,11 @@ function adjustResolution(dt){
 }
 function size(){
  if(journey){r.resize(1,1);journey.resize();dirty=true;return}
- const budget=r.hardware?(night?1660000:2350000):state==='home'?2650000:650000;
+ const standard=r.hardware?(night?1660000:2350000):state==='home'?2650000:650000;
+ // Leave room for a centre crop on wide screens, still respecting the
+ // device pixel ratio and existing performance-based resolution steps.
+ const budget=r.hardware&&display?.fullHD&&quality===0&&state!=='home'?
+  Math.max(standard,Math.min(2850000,1080*1080*innerWidth/innerHeight)):standard;
  const full=Math.min(r.hardware?Math.max(1,devicePixelRatio):state==='home'?2:1.15,Math.sqrt(budget/innerWidth/innerHeight));
  const pixel=Math.min(full,Math.max(1,full*.866**quality));
  r.resize(Math.round(innerWidth*pixel),Math.round(innerHeight*pixel));dirty=true;
@@ -743,6 +747,6 @@ function tvState(){
   cue:!alertBadge.hidden?alertBadge.textContent:!$('notice').hidden?$('notice').textContent:''
  }
 }
-import('./tv/share.js?v=2').then(({setup})=>{
+import('./tv/share.js?v=3').then(({setup})=>{
  display=setup(tvState,()=>{dirty=true},()=>driver.name);
 }).catch(()=>console.warn('TV controls unavailable'));
