@@ -506,7 +506,7 @@ async function launch(type='race'){
  try{
   if(useTilt)useTilt=await tilt.start();
   if(load){
-   const {loadMap}=await import('./quest-opening-05/assets/map47.js?v=36');
+   const {loadMap}=await import('./quest-opening-05/assets/map47.js?v=36b');
    journey=await loadMap({mobile,audio:audioMix,
     progress:(n,total)=>{$('loading').textContent='Loading Hobbiton · '+n+' / '+total},
     onError:mapError});

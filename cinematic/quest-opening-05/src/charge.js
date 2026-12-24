@@ -41,13 +41,25 @@ export function charge(c){
  // Replay seeking uses a sampled formation. Live karts and the rider
  // instances read the exact same race-clock snapshot, even after contact.
  const preview=fieldState()
+ // A lance can fill the chase camera as the kart pulls ahead. Only omit
+ // a passed horse between lens and kart. Leave physics and rear view alone.
+ let eyeX,eyeZ,lineX,lineZ,lengthSq
  anim.push((v,t,dt,cam,s,cars)=>{
   if(!cars[0]?.battle)sampleField(preview,v*g.len/31.2,0)
+  const car=at(g,v,cars[0]?.x||0)
+  eyeX=cam.position.x;eyeZ=cam.position.z
+  lineX=car.x-eyeX;lineZ=car.z-eyeZ
+  lengthSq=lineX*lineX+lineZ*lineZ
  })
  cavalryWing(c,riders.length,(i,v,t,cars)=>{
   const h=(cars[0]?.battle||preview).riders[i],d=h.s-g.start-v*g.len
   if(!h.live||d< -35||d>143)return
   const f=at(g,(h.s-g.start)/g.len,h.x,-.05)
+  if(d< -3.5&&d> -24&&lengthSq>16){
+   const dx=f.x-eyeX,dz=f.z-eyeZ
+   const a=clamp((dx*lineX+dz*lineZ)/lengthSq,0,1)
+   if((dx-a*lineX)**2+(dz-a*lineZ)**2<2.26**2)return
+  }
   f.yaw+=PI+h.turn;f.pitch*=-1
   f.roll=.12*h.turn+.036*sin(t*4+i);f.size=.99+.042*sin(i)
   return f
