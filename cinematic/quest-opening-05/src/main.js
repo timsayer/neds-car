@@ -135,9 +135,9 @@ function drive(view){
  if(!testing||params.has('audioTest')){audio.init();river.init();ambience.init()}
  if(mobile&&!tiltOn&&!view&&(!testing||params.has('autoTilt')))tilt()
  const id=+starts.value||1
- if(!testing&&!models['ready'+id]){
+ if(!testing&&models.readyStage!==id){
   ready=false;$('loading').classList.remove('done')
-  castFiles(id,id+1).then(()=>{models['ready'+id]=true;ready=true;$('loading').classList.add('done');begin(view)})
+  castFiles(id,id+1).then(()=>{models.readyStage=id;ready=true;$('loading').classList.add('done');begin(view)})
   return
  }
  begin(view)
@@ -214,7 +214,7 @@ function update(dt){
  const s=menu?first+(first===0?564:first===519?49:frame(first).seg.len*.42):Math.min(q.s,last-.001),x=menu?0:q.x,f=frame(s),id=f.seg.id
  stage.film(s,x,f,q.air,{rear:keys.r||pressed.rear,camMode,reduced,state,elapsed,menuT,q})
  titles(s,id,countdown,state==='drive'&&!keys.r&&!pressed.rear,reduced)
- if(!testing&&!models['prefetch'+id]){models['prefetch'+id]=true;castFiles(id,id+3)}
+ if(!testing&&models.prefetch!==id){models.prefetch=id;castFiles(id,id+3)}
  const moving=menu||state==='drive'&&!countdown&&!motion.portrait()
  // Stream the cavern during the preceding leg. For a direct selection
  // from the menu wait for the model before constructing that chapter.
@@ -297,7 +297,7 @@ loadWorld().then(()=>{
   test(id,progress){for(let v of fleet)v.nativeGroup.visible=false;return clearance(id,scene,world,camera,progress)},
   cast(){
    const actors=[]
-   scene.traverseVisible(o=>{if(o.userData.workshop)actors.push([o.userData.workshop,o.userData.gandalfMotion||o.userData.action])})
+   scene.traverseVisible(o=>{if(o.userData.workshop)actors.push([o.userData.workshop,o.userData.gandalfMotion||o.userData.motion||o.userData.action])})
    return actors
   },
   sizes(){return Object.entries(models).map(([k,m])=>[k,new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()).toArray()])}

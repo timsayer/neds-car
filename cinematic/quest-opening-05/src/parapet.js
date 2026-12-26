@@ -64,6 +64,7 @@ export function relay(c){
  const {root,g,person}=c
  const runners=[0,1].map(j=>{
   const a=person(j?'gimli':'legolas',.32,9,'run',j?3.09:3.73,1.18,PI,group(root))
+  if(a.custom)return a
   if(a.tailored){
    a.joint('Head').scale.multiplyScalar(j?1.045:1.108)
    a.body.scale.x*=1.067
@@ -93,7 +94,7 @@ export function relay(c){
    a.p.visible=u>.135&&u<.605
    if(!a.p.visible)continue
    const stop=ladders[j+(u>(j?.447:.363)?2:0)]
-   const d=u-(stop-contact),attack=windowed(d,-.012,.008,.014)
+   const d=u-(stop-contact),attack=a.custom?windowed(d,-.035,.012,.016):windowed(d,-.012,.008,.014)
    const q=mix(u+(j?.015:.032),stop+(j?.004:.012),attack*.87)
    const f=at(g,q,8.39+j*1.9+.19*Math.sin(u*59+j),1.18)
    a.p.position.set(f.x,f.y,f.z)
@@ -103,6 +104,14 @@ export function relay(c){
    a.body.rotation.y=mix(PI+.13*Math.sin(t*6)+(j?.82:-.86)*answer,j?.97:.42,attack)
    a.act=attack>.46?'idle':'run'
    const swing=ease(-.012,.005,d)
+   if(a.custom){
+    // The bow, arrow and axe are animated by their owners. The second
+    // clip is phased to the ladder kick, rather than free-running.
+    if(d>=-.049&&d<-.012)a.play(3,ease(-.049,-.012,d),true)
+    else if(d>=-.012&&d<.021)a.play(4,ease(-.012,.021,d),true)
+    else a.play(j?2:1,t)
+    continue
+   }
    a.pose('Torso',.14+attack*(j?-.32+.69*swing:-.093),attack*(j?.58-1.24*swing:-.56))
    a.pose('Head',.01,-.53*attack+(j?.69:-.71)*answer)
    if(j){

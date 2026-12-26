@@ -1,3 +1,4 @@
+import {mounted} from './cast-library.js'
 import {cavalryWing} from './hosts.js'
 import {riders,fieldState,sampleField} from './field.js'
 import {limit} from './opening.js'
@@ -78,7 +79,10 @@ export function charge(c){
   for(let i=0;i<5;i++)standard(.029+i*.098,25*k,0x1c5135)
   for(let i=0;i<3;i++)march(.674+.046*i,k,14,i%2?0x3e3441:0x493a32).position.y-=.15
   for(const [i,[lane,lead]] of slots.entries()){
-   const scale=1.87+rand(-.09,.147),{p,r}=horse(.18,k*lane,scale,'rider',PI),phase=rand(0,6)
+   const key=i===1?(k>0?'t13restored':'t15'):null
+   const named=key&&c.models[key]
+   const scale=1.87+rand(-.09,.147),{p,r}=horse(.18,k*lane,scale,named?'bare':'rider',PI),phase=rand(0,6)
+   if(named)mounted(c,r,key)
    const footprint=new T.Mesh(floor,umbra)
    footprint.scale.set(1.316,1,2.791);c.root.add(footprint)
    const hit=.602+.014*(i%3)+.009*k+.077*(i===0||i===1)+.093*(i===2||i===4)
@@ -105,9 +109,11 @@ export function charge(c){
     const tumble=down?fall:0
     p.position.set(f.x,f.y+1.46*sin(tumble*PI)+.63*tumble,f.z)
     p.rotation.set(-f.pitch-.37*blow+.38*settle+.995*sin(PI*tumble),f.yaw+PI-k*(.22*fall+.09*sin(t*3+phase)),k*(1.568*tumble+.054*sin(t*4+phase)),'YXZ')
+ if(!named){
     r.rider.position.set(k*1.04*tumble,1.67-.95*tumble,-.173+2.08*tumble)
     r.rider.rotation.z=k*(.14*sin(t*6+phase)-1.31*tumble)
     r.rider.rotation.x+=.437*blow-.52*settle
+ }
     if(down){
      for(const {hip,knee} of r.legs){hip.rotation.x*=1-settle;knee.rotation.x+=settle*.518}
     }else{

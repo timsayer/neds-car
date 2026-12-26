@@ -19,6 +19,7 @@ function tankard(hand){
 }
 export function innGuests(c,u){
  const {person,anim,horse,set,writing,lamp,g}=c
+ if(c.models.t26)person('butterbur',u-.045,8.85,'wave',3.62,.08,-1.05)
  const crowd=[]
  for(let i=0;i<10;i++){
   const k=i%2?1:-1,j=i>>1
@@ -30,6 +31,7 @@ export function innGuests(c,u){
  const watcher=person('aragorn',u+.074,-8.95,'idle',4.86,.08,.82)
  // Same rig as the later ranger. Keep the opening of the hood clear of
  // the eyes and attach the heavy folds to the shoulders, not the ground.
+ if(!watcher.custom){
  const hood=group(watcher.joint('Head')),mantle=group(watcher.joint('Torso'))
  form(hood,0x26332e,[[-.074,.126,.088,-.075],[.071,.101,.086,-.061],[.142,.098,.089,-.016],[.178,.069,.079,-.02],[.189,.018,.021,-.037]],22,.044)
  form(mantle,0x24332d,[[-.449,.261,.081,-.151],[-.32,.231,.08,-.136],[.14,.188,.066,-.092],[.264,.194,.107,-.035],[.318,.134,.108,-.012]],28,.098)
@@ -40,6 +42,7 @@ export function innGuests(c,u){
  }
  ball(mantle,0xbb905b,.001,.215,.099,.021,.019,.009)
  bake(hood);bake(mantle)
+ }
  const glowSpot=set(u+.068,-11.45)
  lamp(glowSpot,0,5.45,0,.37)
  const light=new PointLight(0xffd19d,47,9,1.7)

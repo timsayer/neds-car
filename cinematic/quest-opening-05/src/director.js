@@ -162,6 +162,19 @@ export function compose(cam,target,f,x,side,forward){
   return
  }
  if(id===22&&f.u>.193&&f.u<.439)return
+ if(id===22&&f.u>.452&&f.u<.607){
+  // The lower spiral is covered. Favour the bowler on the open turn,
+  // looking under the crown as the throwing arm passes over the top.
+  const w=windowed(f.u,.518,.562,.042)
+  const actor=frame(f.seg.start+.582*f.seg.len,-15.17,11.6)
+  const car=side.clone().set(f.x,f.y,f.z).addScaledVector(side,x)
+  const point=side.clone().set(actor.x,actor.y,actor.z)
+  const ray=point.clone().sub(car);ray.y=0;ray.normalize()
+  const eye=car.clone().addScaledVector(ray,-13.75);eye.y+=5.22
+  const aim=car.clone().addScaledVector(ray,13);aim.y+=5.17
+  cam.position.lerp(eye,w);target.lerp(aim,w);cam.fov=mix(cam.fov,65,w)
+  return
+ }
  if(id===22&&f.u<.17){
   // Establish the tower from above the first crossing, then descend
   // before the player has to commit to the tight turn.

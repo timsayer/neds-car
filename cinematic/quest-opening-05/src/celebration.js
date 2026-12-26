@@ -113,7 +113,7 @@ function farewell(c){
  sparks.frustumCulled=false;root.add(sparks)
  const tmp=new T.Object3D(),pos=new T.Vector3(),target=new T.Vector3()
  const patch=footShadow(c,h,6.15)
- const clap=guest(c,'young-traveller',stage+.006,-16.2,'wave',2.83)
+ const clap=guest(c,'bearer',stage+.006,-16.2,'wave',2.83)
  const guests=[]
  for(let i=0;i<12;i++){
   const offset=-(14+(i%3)*2.34),j=i<6?-1:1

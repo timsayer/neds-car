@@ -60,11 +60,11 @@ export function dead(c){
   }
  }
  const hero=person('aragorn',.591,-9.74,'idle',4.33,.06,-.77)
- const sword=blade(hero.grip);sword.rotation.z=-.51
+ const sword=hero.custom?hero.grip:blade(hero.grip);sword.rotation.z=-.51
  const seat=set(.61,-12.34)
  box(seat,0x445355,0,-1.59,0,9.24,3.19,19.7)
- const court=site(.633,-13.3),king=revenant(true)
- court.add(king);king.scale.setScalar(1.57);court.rotation.y+=.813
+ const court=site(.633,-13.3),king=c.models.t31?person('oathkeeper',.633,0,'idle',4.12,0,0,group(court)).body:revenant(true)
+ if(!c.models.t31){court.add(king);king.scale.setScalar(1.57)}court.rotation.y+=.813
  const aura=halo(court,0x82ffc1,0,3.8,-1.41,11,.51)
  const light=new T.PointLight(0x86ffdb,168,16,1.45);site(.593,-7.77,6.77).add(light)
  const ray=halo(sword,0xaaffff,0,.692,0,1.34,.56)
@@ -74,7 +74,7 @@ export function dead(c){
   hero.pose('ForearmR',-.346-.729*vow)
   hero.pose('Head',-.19+.15*answer,-.335)
   ray.material.opacity=.73*windowed(u,.481,.55,.05)
-  king.position.y=.85+.19*sin(2*t)-6*(1-ease(.351,.46,u))-.59*answer
+  king.position.y=(c.models.t31?.21:.85)+.19*sin(2*t)-6*(1-ease(.351,.46,u))-.59*answer
   king.rotation.x=.275*answer
   aura.material.opacity=.23+.36*answer;light.intensity=94+149*vow
  })

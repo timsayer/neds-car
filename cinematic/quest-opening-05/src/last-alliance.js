@@ -24,8 +24,8 @@ export function assault(c){
 }
 export function ascent(c){
  const {site,person,anim}=c
- const wall=site(.642,-12.15,-.1),mount=c.models.river.clone(true)
- mount.rotation.y=PI+.897;mount.scale.setScalar(7.97);wall.add(mount)
+ const wall=site(.642,-12.15,-.1),mount=c.models.t04?person('guide',.642,0,'crouch',3,0,0,wall).body:c.models.river.clone(true)
+ mount.rotation.y=PI+.897;if(!c.models.t04){mount.scale.setScalar(7.97);wall.add(mount)}else anim.push(v=>{mount.position.y=5.4*ease(.418,.65,v)})
  const key=new T.PointLight(0xaceedf,106,14,1.31);site(.621,-7.83,7.4).add(key)
  for(let j=0;j<2;j++){
   const x=-9.26-.25*j,s=.621-j*.017

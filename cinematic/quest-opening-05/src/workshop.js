@@ -1,20 +1,43 @@
+import {elderCrown} from './elder-crown.js'
+import {attackTower} from './elder-action.js'
+import {releases,stagesFor} from './cast-library.js'
 import * as T from 'three'
+import {captainKey} from './boromir.js'
 import {rig} from './approved.js'
 import {group,rod,ball,cone,box,merge,ring,glow,halo} from './kit.js'
 import {lock,form} from './sculpt.js'
 import {ease,at,windowed,PI} from './route.js'
 const {sin,cos,abs}=Math
-const parts={'axe-v2':[21],'bow-v1':[21],'shield-v1':[20,28],'regent-iron':[28],strider:[6,7,10,11,17,25,26,27,29,32,35],scout:[18,23,24,25,30,31,33],elderwood:[19,22],darklord:[32],river:[30],court:[35]}
+const parts={...stagesFor,[captainKey]:[10,17],'regent-iron':[28],elderwood:[19,22],court:[35]}
 // Stream each sculpture once, before its first appearance. No extra fetch on
 // the opening grid. The old figures cover an unavailable optional file.
 export function workshops(loader,models){
  const loads=new Map()
  return (id,end)=>{
+  // Bound decoded texture and geometry retention on a full phone lap.
+  if(end-id===3)for(const key of loads.keys()){
+   if(!models[key]||parts[key].some(x=>x>=id-2&&x<=end+1))continue
+   if(key==='t01'){delete models.departure;delete models.phial}
+   delete models[key];loads.delete(key)
+  }
   const jobs=[]
   for(const [key,ids] of Object.entries(parts)){
    if(!ids.some(x=>x>=id&&x<=end))continue
-   if(!loads.has(key))loads.set(key,rig(loader,key,0).then(asset=>{
-    models[key]=asset.scene
+   const [file,count]=releases[key]??[key,key===captainKey?8:0]
+   if(!loads.has(key))loads.set(key,rig(loader,file,count).then(asset=>{
+    if(key==='t01'){
+     // Each traveller has a separate skeleton. Bind only its own tracks.
+     for(const [i,variant] of ['t01','departure'].entries()){
+      const root=asset.scenes[i]
+      root.animations=asset.animations.map(clip=>{
+       const copy=clip.clone()
+       copy.tracks=copy.tracks.filter(t=>root.getObjectByName(t.name.split('.')[0]))
+       return copy
+      })
+      models[variant]=root
+     }
+     models.phial=asset.scenes[2]
+    }else models[key]=asset.scene
    }).catch(err=>{console.warn('Using reserve cast for',key,err);loads.delete(key)}))
    jobs.push(loads.get(key))
   }
@@ -127,7 +150,7 @@ export function guideFace(c,head){
  mesh.material.emissiveMap=mesh.material.map;mesh.material.emissive.setHex(0x545250)
  c.anim.push((v,t)=>{mesh.morphTargetInfluences[0]=windowed(t%3.7,1.65,1.68,.079)})
 }
-export function ancient(c,u,x,scale){
+export function ancient(c,u,x,scale,batter=false){
  const forest=c.id===19,k=Math.sign(x)
  const def=[['Roots',null,0,0,0],['Trunk','Roots',0,.45,0],['Crown','Trunk',-.049,.694,.073],['Reach','Trunk',-.132,.688,0],['Elbow','Reach',-.195,.44,.064],['Bough','Trunk',.112,.726,.025]]
  const {root,joints:j}=skeleton(c.models.elderwood,def,(x,y,z)=>{
@@ -147,47 +170,18 @@ export function ancient(c,u,x,scale){
   const a=i*2.4
   ball(ground,i%3?0x626045:0x474e28,4.44*sin(a),-.829-.41*cos(i),4.6*cos(a),1.21,.81,1.51,7)
  }
- const leaves=group(j.Crown),r=c.rand
- // Forked branches with hanging lichen and clusters of small tapered leaves.
- for(const s of [-1,1])for(let i=0;i<6;i++){
-  const a=i*1.76+s,dx=s*(.168+.032*i),y=.171+.16*sin(a)*sin(a),dz=.196*cos(a)-.078
-  lock(leaves,0x583e2b,[[.058*s,.097,-.08,.035],[dx*.74,y*.64,dz*.51,.017],[dx,y,dz,.009],[dx+.036*s,y+.052,dz+.028,.001]])
-  for(let n=0;n<16;n++){
-   const b=n*2.4,x1=dx+.083*sin(b),y1=y+.05*cos(5*b)
-   ball(leaves,[0x47572b,0x7e872c,0x456437,0x909345][n%4],x1,y1,dz+.056*cos(b),.027,.011,.046,5).rotation.set(.63*sin(b),b,b*.42)
-  }
-  for(let n=0;n<4;n++){
-   const l=dx+.014*n
-   lock(leaves,n%2?0x776d38:0x626537,[[l,y,dz,.009],[l-.017,y-.064,dz,.006],[l+.013,y-r(.097,.241),dz+.02,.001]],4)
-  }
- }
- merge(leaves)
- const boulder=group(j.Elbow,-.01,-.15,.063)
- ball(boulder,0x70635a,0,0,0,.113,.098,.092,7)
- const shot=c.site(u,x),rock=ball(shot,0x716459,0,0,0,1.61,1.49,1.55,7)
- const start=at(c.g,u,x+k*2.46,8.47),end=forest?start:{...c.g.centre,y:c.g.centre.y+29+6*sin(u*15)}
- c.anim.push((v,t)=>{
+ j.Crown.add(elderCrown())
+ if(!forest)attackTower(c,p,j,ground,u,k,batter)
+ else c.anim.push((v,t)=>{
   const near=(v-u)*c.g.len
   p.visible=near> -100&&near<17
-  const raise=ease(-102,-48,near),release=ease(-49,-21,near),lift=raise-release,turn=ease(-71,-13,near)
+  const raise=ease(-102,-48,near),turn=ease(-71,-13,near)
   p.rotation.y=at(c.g,u).yaw-k*(.49+.66*turn)
   j.Crown.rotation.set(.11+.25*turn+.026*sin(1.4*t),-.22*k+.31*sin(t*.94),.032*sin(t))
-  j.Trunk.rotation.x=.032*sin(1.6*t)+(forest?.105*turn:.22-.36*raise+.46*release)
-  j.Reach.rotation.x=forest?-.38*raise:-1.13*lift+.44*release
-  j.Elbow.rotation.x=(forest?-.42*raise:-1.14*lift)+.087*sin(2*t)
-  j.Bough.rotation.z=.099*sin(1.5*t)+.18*lift
-  boulder.visible=!forest&&near< -48
-  if(!forest&&near< -48){
-   boulder.updateWorldMatrix(true,false)
-   const e=boulder.matrixWorld.elements
-   start.x=e[12];start.y=e[13];start.z=e[14]
-  }
-  shot.visible=!forest&&near>=-48&&near< -17
-  if(shot.visible){
-   const q=ease(-48,-17,near)
-   shot.position.set(start.x+(end.x-start.x)*q,start.y+(end.y-start.y)*q+10.41*sin(q*PI),start.z+(end.z-start.z)*q)
-   rock.rotation.x=q*6
-  }
+  j.Trunk.rotation.x=.032*sin(1.6*t)+.105*turn
+  j.Reach.rotation.x=-.38*raise
+  j.Elbow.rotation.x=-.42*raise+.087*sin(2*t)
+  j.Bough.rotation.z=.099*sin(1.5*t)
  })
  return p
 }

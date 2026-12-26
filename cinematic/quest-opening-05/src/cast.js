@@ -1,4 +1,6 @@
+import {libraryPerson} from './cast-library.js'
 import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js'
+import {boromir,captainKey} from './boromir.js'
 import {captain} from './captains.js'
 import {winged} from './flights.js'
 import {guideFace,ancient,ranger} from './workshop.js'
@@ -21,7 +23,11 @@ const roster={theoden:'birthday-host',eomer:'birthday-host',eowyn:'iris',grima:'
 export const sides=[-1,1]
 export function cast(ctx){
  const {root,g,site,models,anim,rand,stat}=ctx
- const person=(who,u,x,act='wave',scale=3.2,h=.12,face,base)=>{
+ const person=(who,u,x,act='wave',scale=3.2,h=.12,face,base,extra=false)=>{
+  const reviewed=!extra&&libraryPerson(ctx,who,u,x,act,scale,h,face,base)
+  if(reviewed)return reviewed
+  if(who==='wizard'&&ctx.id===10)scale=3.43
+  if(who==='captain'&&(ctx.id===10||ctx.id===17)&&models[captainKey])return boromir(ctx,u,x,act,scale,h,face,base)
   if(who==='captain'&&models.strider)return captain(ctx,u,x,act,scale,h,face,base)
   if(who==='aragorn'&&models.strider)return ranger(ctx,u,x,act,scale,h,face,base)
   const suit=({legolas:'bow-v1',gimli:'axe-v2',eowyn:'shield-v1'})[who]
@@ -116,9 +122,9 @@ export function cast(ctx){
   })
   return role
  }
- const party=(u,k,count=4,act='wave',scale=2.65,h=.04)=>{
+ const party=(u,k,count=4,act='wave',scale=2.65,h=.04,crowd=false)=>{
   const list=[]
-  for(let i=0;i<count;i++)list.push(person(friends[i%4],u+(i-(count-1)/2)*2.91/g.len,k*(9.42+1.56*(i%2)),act,scale,h))
+  for(let i=0;i<count;i++)list.push(person(friends[i%4],u+(i-(count-1)/2)*2.91/g.len,k*(9.42+1.56*(i%2)),act,scale,h,undefined,undefined,crowd||i>=4))
   return list
  }
  function horse(u,x,scale=2,kind='shadow',yaw=0){

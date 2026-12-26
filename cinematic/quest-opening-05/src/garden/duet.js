@@ -1,3 +1,4 @@
+import {clone} from 'three/addons/utils/SkeletonUtils.js'
 import * as T from 'three';
 import {makeRowan} from '@legacy/rowan-bramblefoot.mjs'
 import {merge} from '../kit.js'
@@ -12,9 +13,14 @@ export function duet(scene,second){
    if(shell.getObjectByName('Sculpt.face'))shell.parent.name='Head'
    merge(shell)
   }})
-  const p=host?host.root:actor(source);scene.add(p);p.scale.setScalar(scale);
+  const river=source?.userData.workshop?.startsWith('t25-')
+  const p=host?host.root:river?clone(source):actor(source);scene.add(p);p.scale.setScalar(scale);
   const rig={};
   p.traverse(n=>{if(n.name)rig[n.name]={n,r:n.rotation.clone()};if(n.isMesh)n.frustumCulled=false});
+  if(river){
+   for(const [name,j] of Object.entries(rig))rig[name.replace(/[._]/g,'')]=j
+   rig.Torso=rig.Chest||rig.Spine
+  }
   if(host){
    rig.Torso={n:rig.Head.n.parent,r:new T.Euler()}
    for(const k of ['L','R']){
@@ -32,7 +38,7 @@ export function duet(scene,second){
    const j=rig[name];if(j)j.n.rotation.set(j.r.x+x,j.r.y+y,j.r.z+z,j.r.order)
   },point(name){return rig[name].n.getWorldPosition(V())}}
  }
- const a=player(null,1.04),b=player(second,1.83);
+ const a=player(null,1.04),b=player(second,second?.userData.workshop?.startsWith("t25-")?1.67:1.83);
  // The bouquet is one physical prop. The cutover happens at hand contact.
  const gift=new T.Group();scene.add(gift);
  const leaf=new T.MeshStandardMaterial({color:0x467444}),ivory=new T.MeshStandardMaterial({color:0xfffee8,emissive:0x594428}),

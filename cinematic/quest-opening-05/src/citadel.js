@@ -77,10 +77,12 @@ function chamber(c){
  }
  const platform=site(u,12.54)
  const steward=person('grima',u,12,'idle',3.92,2.04,-1.11,group(platform,1.45,2.06,-.41))
+ if(!steward.custom){
  steward.grip.clear();steward.joint('HandL').children.filter(o=>o.isGroup).forEach(o=>o.clear())
  const cape=group(steward.joint('Torso'),0,.03,-.12)
  cone(cape,0x201d25,0,-.236,-.035,.355,.197,.89,12).scale.z=.157
  ball(cape,0x463934,0,.18,0,.398,.12,.182)
+ }
  // Keep the steeper flames behind the steward. This uses the same
  // volumetric fire and drifting smoke as the road out of Mordor.
  const fire=site(u,12.51,1.89)
@@ -89,7 +91,7 @@ function chamber(c){
  const glowLight=new T.PointLight(0xff8325,0,17,1.5);fire.add(glowLight);glowLight.position.y=4
  const rescuer=person('wizard',u,0,'defend',3.73,0,1.94,group(platform,-3.13,0,2.93))
  const wounded=person('captain',u,0,'idle',3.51,0,0,group(platform))
- const helper=person('keeper',u,0,'idle',2.49,0,1.28,group(platform))
+ const helper=person('music',u,0,'idle',2.49,0,1.28,group(platform))
  // Use the same green captain as in Ithilien. His feet pivot at the end
  // of the logs as he sits up, and his helpers move with his shoulders.
  const key=new T.PointLight(0xffe2bd,75,16,1.36)

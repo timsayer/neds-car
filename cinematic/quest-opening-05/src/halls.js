@@ -1,3 +1,5 @@
+import {minePack} from './mines.js'
+import {limit} from './opening.js'
 import {bore,wrecks} from './shafts.js'
 import {swarm} from './hosts.js'
 import {quarry} from './quarry.js'
@@ -77,19 +79,33 @@ export function halls(c){
  }
  box(gate,ash,-6,16,0,10,3,21)
  quarry(c)
- swarm(c)
+ const defence=[reader,mourner]
+ if(c.models.t06&&c.models.t07){
+  const bow=person('legolas',u,0,'idle',3.1,0,-1.23,group(island,-5.36,0,4.38))
+  const axe=person('gimli',u,0,'idle',3.1,0,-1.37,group(island,-7.02,0,.76))
+  defence.splice(0,2,bow,axe)
+  anim.push(v=>{
+   for(const [i,guard] of defence.entries()){
+    const cue=v-.03*i
+    if(cue>.389&&cue<.467)guard.play(3,ease(.389,.467,cue),true)
+    else if(cue>=.467&&cue<.542)guard.play(4,ease(.467,.542,cue),true)
+   }
+  })
+ }
  motes(.526,16,.37,6,7,19,78,0xffd996,.29,'leaf')
  // He has left the tomb before the armed runner reaches the exit.
  const escort=person('wizard',.804,-9.76,'run',3.1,0,PI)
  anim.push((v,t)=>{
   reader.p.visible=v<.671
   escort.p.visible=v>=.671&&v<.928
-  const q=ease(.625,.974,v),f=at(g,.775+.045*q,-9.76,.02)
+  const q=.756+.097*ease(.625,.974,v),f=at(g,q,-limit(g.start+q*g.len)-.75,.02)
   escort.p.position.set(f.x,f.y,f.z);escort.p.rotation.y=f.yaw
   if(escort.p.visible)stride(escort,t,true)
  })
  for(let j=0;j<14;j++)box(set(.753+j*.008,-10.06),ash,0,-1.22,0,5.1,2.44,4.42)
- for(const [a,b] of [[.018,.174],[.225,.345],[.716,.803],[.876,.987]])bore(c,a,b)
+ const tunnels=[[.018,.174],[.225,.345],[.716,.803],[.876,.987]]
+ if(!minePack(c,tunnels,defence))swarm(c)
+ for(const [a,b] of tunnels)bore(c,a,b)
  const shaft=set(.33)
  for(const k of [-1,1]){
   for(const j of [0,1,2,3]){

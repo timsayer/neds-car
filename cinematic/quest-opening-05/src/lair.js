@@ -1,3 +1,4 @@
+import {performer} from './cast-library.js'
 import * as T from 'three'
 import {group,rod,ball,cone,box,bake,ring,halo,glow,solid} from './kit.js'
 import {lock} from './sculpt.js'
@@ -116,7 +117,7 @@ export function lair(c){
    c.lamp(p,-x,2,0,.13,0xa69abc)
   }
  }
- const spider=site(.27,0),step=hunter(spider)
+ const spider=site(.27,0),rig=c.models.t21&&performer(c.models.t21,spider,.7),step=!rig&&hunter(spider)
  const rim=new T.PointLight(0xaaa7ff,380,22,1.54),fill=new T.PointLight(0xff9356,240,20,1.51)
  spider.add(rim,fill);rim.position.set(-4,7,6);fill.position.set(5,5,4)
  const sam=person('friend',.798,-8.27,'raise',3.11,0,1.83),frodo=person('bearer',.819,-8.69,'kneel',2.93,0,1.24)
@@ -136,7 +137,12 @@ export function lair(c){
   const f=at(g,u,x,h)
   spider.position.set(f.x,f.y,f.z);spider.rotation.set(0,f.yaw-(first?.73:last?.79+.46*ease(.688,.731,v)-.79*flash:.16),first?-.23:0)
   spider.scale.setScalar(first?.86:last?1.06:1)
-  if(spider.visible)step(t,first?.31:last?flash:withdraw,strike,load)
+  if(spider.visible&&rig){
+   const centre=first?.186:last?.739:.535
+   if(Math.abs(v-centre)<.034)rig.play(3,ease(centre-.034,centre+.034,v),true)
+   else if(v>centre)rig.play(last?4:5,ease(centre+.034,centre+.096,v),true)
+   else rig.play(first?1:2,t)
+  }else if(spider.visible)step(t,first?.31:last?flash:withdraw,strike,load)
   sam.pose('Torso',-.51*strike+.18*flash,0,-.18*strike)
   frodo.pose('Torso',.52*strike,.31*strike)
   frodo.pose('UpperArmL',-1.37*strike)

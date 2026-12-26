@@ -1,3 +1,4 @@
+import {performer} from './cast-library.js'
 import {summit,clearing} from './summit.js'
 import {ford} from './ford.js'
 import {valley} from './valley.js'
@@ -22,7 +23,7 @@ function garden(ctx){
  const mesh=(geo,material,q,p=stage,cast=false)=>model(p,geo,material,q.x,q.y,q.z,cast)
  const smoke=decorate({scene:stage,maps,solid,mesh,rand,rnd:rand})
  const cottage=stage.children[0];bake(cottage)
- const pair=duet(stage,models.iris)
+ const pair=duet(stage,models.t25??models.iris)
  const yard=group(stage);cone(yard,solid(0x9fbd5d,{map:maps.grass}),0,.721,0,8.89,8.65,1.11,46)
  const green=[],pink=[],leaf=new T.DodecahedronGeometry(1,0)
  for(let i=0;i<980;i++){
@@ -94,6 +95,18 @@ export function first(c){
   cone(verge,bank,0,-.66,0,5.3,5.11,1.29,28).scale.z=1.9
   const beam=new T.PointLight(0xffc876,76,18,1.5)
   willow.add(beam);beam.position.set(-7,6,4.2)
+  const roots=[]
+  if(models.t32){
+   const tree=performer(models.t32,willow,2.33)
+   tree.body.rotation.y=-PI/2
+   anim.push((u,t)=>{
+    if(u<.327)tree.play(0,t)
+    else if(u<.413)tree.play(4,ease(.327,.413,u),true)
+    else if(u<.507)tree.play(5,ease(.413,.507,u),true)
+    else if(u<.562)tree.play(6,ease(.507,.562,u),true)
+    else tree.play(7,ease(.562,.623,u),true)
+   })
+  }else{
   oak(willow,0,-1,0,1.5,2,0x77aa68)
   const fringe=group(willow),foliage=[]
   for(let i=0;i<51;i++){
@@ -108,7 +121,7 @@ export function first(c){
   bake(fringe);inst(willow,new T.OctahedronGeometry(1),solid(0xffffff),foliage)
   // Trace each root continuously from the trunk, then curl its fork
   // around a traveller. Only the outer joint lifts out of the ground.
-  const roots=[],barkMat=solid(0x865535,{map:maps.wood,normalMap:maps.wn})
+  const barkMat=solid(0x865535,{map:maps.wood,normalMap:maps.wn})
   for(let i=0;i<5;i++){
    const z=(i-2)*1.83
    const joint=group(willow,-2.1,.19,z)
@@ -122,6 +135,7 @@ export function first(c){
     for(let n=0;n<4;n++)ball(joint,0x678135,-3.77+.31*n,2.48,.48+.24*k,.23,.12,.18,6)
    }
    bake(joint);roots.push(joint)
+  }
   }
   const travellers=[person('bearer',.548,10.38,'crouch',3.22),person('gardener',.562,10.65,'crouch',3.16)]
   const rescue=[person('keeper',.532,9.53,'kneel',2.99),person('music',.574,9.92,'kneel',2.87)]
@@ -191,6 +205,16 @@ export function first(c){
   }
   ring(spirit,sheen,0,4.2,1.47,.31,.069)
   bake(spirit);halo(ghost,0x8cf8ee,0,4,0,14,.5)
+  if(models.t33){
+   ghost.remove(spirit)
+   const wight=performer(models.t33,ghost,3.54)
+   anim.push(u=>{
+    if(u<.607)wight.play(2,ease(.524,.607,u),true)
+    else if(u<.68)wight.play(3,ease(.607,.68,u),true)
+    else if(u<.705)wight.play(4,ease(.68,.705,u),true)
+    else wight.play(5,ease(.705,.754,u),true)
+   })
+  }
   const rescuer=person('gardener',.754,-9.14,'raise',3.17)
   const flare=halo(rescuer.grip,0xffd992,0,.83,0,3.5)
   rod(rescuer.grip,0x73451a,[0,-.18,0],[0,.72,0],.064)

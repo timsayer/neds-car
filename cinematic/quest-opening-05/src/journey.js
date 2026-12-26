@@ -34,10 +34,15 @@ export function trail(c,u,x){
    const walk=ease(u-.136+.019*i,u+.155+.022*i,v)
    const s=u-i*(cliff?.016:.021)+(cliff?ease(u-.004+.014*i,u+.194,v):walk)*.159
    const pos=at(g,s,side*((cliff?9.27:10.19)+.83*(i%2)+(!i&&cliff?3.81*(1-jump):0)),h)
-   fig.p.position.set(pos.x,pos.y-(cliff&&i?.118:0)+(!i&&cliff?2.44*(1-jump)+sin(PI*jump)*1.13:0),pos.z)
+   fig.p.position.set(pos.x,pos.y+(!i&&cliff?2.44*(1-jump)+sin(PI*jump)*1.13:0),pos.z)
    fig.p.rotation.y=pos.yaw
    fig.body.rotation.y=mix(i?PI*.84:-side*.64,PI*side,ease(u-.126,u-.033,v))+(i?0:side*.69*warn)
    const gait=cliff?windowed(v,u+.024+i*.019,u+.137+i*.019,.028):windowed(v,u-.074+i*.019,u+.111+i*.019,.054),beat=t*(i?8.4:7.8)+2*i
+   if(fig.custom){
+    if(i)fig.act=gait>.32?'run':duck>.1?'crouch':'idle'
+    else fig.play(warn>.25?3:gait>.25?1:0,t)
+    continue
+   }
    fig.pose('Torso',i?.17*gait+.71*duck:.88-.36*warn+.39*duck,0,.055*sin(beat))
    fig.pose('Head',i?-.06+.33*duck:-.68+.23*warn,side*((i?-.65:cliff?.05:.79)*warn+.16*sin(t*4)))
    for(const k of sides){

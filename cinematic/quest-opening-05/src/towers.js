@@ -1,3 +1,4 @@
+import {ancient} from './workshop.js'
 import {highSeat} from './ruins.js'
 import {courtOfRohan,defence as wallGuard,relief,garrison} from './rohan.js'
 import {dead} from './oath.js'
@@ -84,7 +85,9 @@ function defence(c){
    const contact=strikes[i],close=ease(contact-.045,contact-.003,v)
    const fall=ease(contact,contact+.039,v),recoil=sin(fall*PI)
    const flank=i===2?1:k
-   a.position.set(3+(i===2?-8:k*6.62)*(1-close)+k*2.19*close+flank*2.19*fall,.43*fall+1.14*recoil,6.57+i*1.54-(3.35+i*1.54)*close+4.23*fall)
+   // Give the last attacker room for the full-length overhead stroke.
+   const reach=shield.defend&&i===2?.78:0
+   a.position.set(3+(i===2?-8:k*6.62)*(1-close)+k*2.19*close+flank*2.19*fall,.43*fall+1.14*recoil,6.57+i*1.54-(3.35+i*1.54-reach)*close+4.23*fall)
    a.rotation.set(-1.51*fall,PI+.47*k-.21+.47*fall,k*.48*fall,'YXZ')
    chest.rotation.x=.28*close-.24*fall
    hand.rotation.x=-1.78+1.59*close-1.57*fall
@@ -106,18 +109,21 @@ function defence(c){
   const fall=ease(.542,.594,v),step=ease(.535,.599,v)
   const swing=strikes.reduce((sum,hit)=>sum+windowed(v,hit-.003,hit+.003,.019),0)
   ally.p.position.set(1+5.17*step,0,-11+9.67*step)
-  ally.act=step<1?'run':'kneel';ally.body.rotation.y=.26-1.36*step
-  shield.body.rotation.y=.47+.49*swing+1.48*fall
-  shield.pose('Torso',.078+.82*fall,.32*swing,.12*fall)
-  shield.pose('Head',-.079+.57*fall,-.31+.55*fall)
-  shield.pose('UpperArmR',-2.17+.97*swing+1.79*fall,.96*swing,-.38)
-  shield.pose('ForearmR',-.37-.33*swing)
-  shield.pose('UpperArmL',-.49+.42*fall,-.26,.13)
-  shield.pose('ForearmL',-.089+.31*fall)
-  shield.pose('ThighR',-1.26*fall);shield.pose('ShinR',1.71*fall)
-  shield.pose('ThighL',-.65*fall);shield.pose('ShinL',1.53*fall)
-  if(shield.shield)shield.shield.rotation.set(1.01-.64*fall,-.12,.09)
-  if(shield.sword)shield.sword.rotation.set(2.39-.88*swing,-.26,-.44)
+  ally.act=step<=0?'idle':step<1?'run':'kneel';ally.body.rotation.y=.26-1.36*step
+  if(shield.defend)shield.defend(v,strikes,fall)
+  else{
+   shield.body.rotation.y=.47+.49*swing+1.48*fall
+   shield.pose('Torso',.078+.82*fall,.32*swing,.12*fall)
+   shield.pose('Head',-.079+.57*fall,-.31+.55*fall)
+   shield.pose('UpperArmR',-2.17+.97*swing+1.79*fall,.96*swing,-.38)
+   shield.pose('ForearmR',-.37-.33*swing)
+   shield.pose('UpperArmL',-.49+.42*fall,-.26,.13)
+   shield.pose('ForearmL',-.089+.31*fall)
+   shield.pose('ThighR',-1.26*fall);shield.pose('ShinR',1.71*fall)
+   shield.pose('ThighL',-.65*fall);shield.pose('ShinL',1.53*fall)
+   if(shield.shield)shield.shield.rotation.set(1.01-.64*fall,-.12,.09)
+   if(shield.sword)shield.sword.rotation.set(2.39-.88*swing,-.26,-.44)
+  }
   plantFeet(shield);plantFeet(ally)
   for(const friend of pair)plantFeet(friend)
   spark.material.opacity=.5*swing
@@ -125,7 +131,9 @@ function defence(c){
   arrow.visible=f>0
   if(arrow.visible){
    p.worldToLocal(guard[3].localToWorld(from.set(0,-1.43,1.18)))
-   p.worldToLocal(shield.joint('Torso').localToWorld(tip.set(-.049,.175,.089)))
+   if(shield.defend)tip.set(-.073,.065,.127)
+   else tip.set(-.049,.175,.089)
+   p.worldToLocal(shield.joint('Torso').localToWorld(tip))
    arrow.position.copy(from).lerp(tip,f)
    arrow.position.y+=.72*sin(f*PI)
    ray.copy(from).sub(tip);ray.y-=.72*PI*cos(PI*f)
@@ -243,12 +251,14 @@ function flood(c){
  }
  bake(slab);arch(.033,ebony,16,false)
  // A pair of figures against the gate set the scale of the tower.
- for(const k of sides)ent(.128,k*19.42,1.16).rotation.y+=k*.41
+ ent(.128,-15.36,1.16)
+ ent(.582,-15.17,1.28)
  for(let u of [.295,.419,.714]){
   ent(u,-g.side*17.63,1.17).rotation.y+=.4
   mill(c,u+.036)
   debris(u+.028,-g.side*12.7,6.12,6.8,stone,u-.044)
  }
+ if(c.models.elderwood)ancient(c,.551,-g.side*15,1.21,true)
  garrison(c);watchTower(c)
  const water=model(q,new T.PlaneGeometry(106,101,22,22).rotateX(-PI/2),surface(c,0x39727e,.58),0,-5,0,false)
  const wall=site(.844,-g.side*15)

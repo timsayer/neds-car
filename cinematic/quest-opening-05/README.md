@@ -6,6 +6,12 @@
 
 Race Friends still runs the two layouts supported by the multiplayer server. The [separate stage selector](https://timsayer.github.io/neds-car/quest-opening-05/race.html) remains available for individual scenes and spectator runs.
 
+## Preview 18 · Character performances
+
+The game map and stage selector share the same chapter code. The cast list in `src/cast-library.js` maps each performance to a versioned mobile export, a clip count and its stage numbers. `src/workshop.js` loads the next stages and releases older rigs. A missing optional asset falls back to the earlier cast. The grey and white wizard, bridge creature and woodland host use their existing game sources. Keep the current cave-troll until the replacement is approved.
+
+Run `node tools/character-library.js` to check the shipped files, moving platforms and boulder release. Run `node tools/boromir.js` for the three sword contacts and shield guard. Check the race camera at Rivendell, Moria, Amon Hen, Edoras, Helm’s Deep, Isengard and the Pelennor Fields. The missile and masonry effects are visual and do not alter collision results.
+
 ## Release and checks
 
 Run `npm ci`, `npm test`, `node tools/garage-check.js` and `npm run test:map` here. The map build shares the standalone scenery and produces `dist-map/assets/map47.js`. Copy it and any new hashed assets into `docs/quest-opening-05/assets/`. Keep existing previews and credits. Bump the import URL in `docs/game.js` and its cache version in `docs/index.html` when releasing changes.

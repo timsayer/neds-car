@@ -29,6 +29,7 @@ export function home(c){
   motes(.462,0,.24,21,31,12,135,0xffeb87,.31,'snow')
  }
  if(id===37){
+  if(c.models.t17)person('watcher',.514,-11.3,'raise',3.61,0,.37)
   for(let k of sides){
    house(k===1?.21:.34,18*k,17,9,0x85715d,0x49423b)
    for(let j=0;j<3;j++)cone(set(.075+j*.077,25*k),base,0,8.12,0,2.66,1.25,19+j*5)
@@ -44,7 +45,7 @@ export function home(c){
   box(post,bark,0,3.58,0,.79,7.33,.76);box(post,0x752e1e,0,5.15,0,5.03,3.28,.26)
   anim.push(u=>post.rotation.z=-1.56*ease(.392,.602,u))
   homes(.732,17.94);homes(.881,-18.4,1.72)
-  party(.823,1,5,'dance')
+  party(.823,1,5,'dance',2.65,.04,true)
  }
  if(id===38){
   for(let i=0;i<9;i++){

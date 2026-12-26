@@ -151,10 +151,10 @@ function council(c){
  const glint=halo(deck,0xffc540,0,3,0,3.14,.49)
  const light=new T.PointLight(0xffc160,65,13,1.63)
  deck.add(light);light.position.set(0,4.21,1.4)
- const members=['friend','keeper','scout','captain','wizard','aragorn','guard','music'].map((part,i)=>{
+ const members=['friend','keeper','legolas','captain','wizard','aragorn','gimli','music'].map((part,i)=>{
   const a=2.37+i*.358+(i>=4?.51:0),x=7.44*sin(a),z=7.44*cos(a)
   const chair=group(base,x,0,z);chair.rotation.y=a+PI
-  const height=[1.05,1.06,1.38,1.36,1.56,1.21,1.42,1.06][i]
+  const height=[1.05,1.06,1.38,1.36,1.56,1.21,1.04,1.06][i]
   box(chair,wood,0,height*.5,0,1.86,height,1.54)
   box(chair,teal,0,height,-.05,1.86,.21,1.62)
   box(chair,wood,0,height+1.21,-.77,1.86,2.64,.21)
@@ -185,6 +185,10 @@ function council(c){
    const rise=ease(.452+i*.004,.482+i*.004,v)
    r.act=rise>.64?'idle':'sit'
    r.p.position.set(x-1.63*rise*sin(a),0,z-1.63*rise*cos(a))
+   if(r.council){
+    r.council(t,height,rise,offer,step,.24*cos(i+5*pledge))
+    continue
+   }
    if(r.sample){
     r.sample('Idle',t)
     r.pose('Torso',.14*offer-.17*rise)
@@ -259,10 +263,12 @@ export function valley(c){
   oak(plot,0,0,0,1.04,1,0xffb832)
  }
  council(c)
- const walkers=['bearer','friend','music','keeper','aragorn','wizard','scout','guard','captain'].map((r,i)=>{
+ const pavement=[]
+ const walkers=['bearer','friend','music','keeper','aragorn','wizard','legolas','gimli','captain'].map((r,i)=>{
   const k=i%2?1:-1,fig=person(r,.83+i*.009,k*10.32,'run',i<4?2.75:i===5?4.46:3.73,0,PI)
   if(i<2){
    const slab=set(.872,k*11.69)
+   pavement[i]=slab.matrixWorld.clone();slab.updateWorldMatrix(true,false);pavement[i].copy(slab.matrixWorld)
    box(slab,stone,0,-1.21,0,7.75,3.42,73)
    for(let j=-4;j<=4;j++){
     const x=k*2.71
@@ -279,10 +285,12 @@ export function valley(c){
    // the car has passed. They continue running in the rear-view mirror.
    const station=.814+i*.0091+.051*ease(.639,1.036,v)
    const f=at(c.g,station,k*(9.48+.76*sin(i*3.35+t*.62)),.505)
-   fig.p.position.set(f.x,f.y,f.z);fig.p.rotation.y=f.yaw
+   const plane=pavement[i%2].elements
+   const y=plane[13]+(.5-plane[4]*(f.x-plane[12])-plane[6]*(f.z-plane[14]))/plane[5]
+   fig.p.position.set(f.x,y,f.z);fig.p.rotation.y=f.yaw
    fig.p.visible=v>.632&&v<.997
    if(fig.p.visible){
-    if(fig.sample)stride(fig,t)
+    if(fig.sample)stride(fig,t+.083*i)
     animate(t,v-station)
    }
   }

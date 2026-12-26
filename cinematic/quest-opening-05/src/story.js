@@ -40,7 +40,10 @@ export function show(scene,maps,models){
    for(let [k,{root,g,anim}] of loaded){
     if(Math.abs(id-k)>1){unload(k);continue}
     root.visible=s>=g.start-(k===33?215:145)&&s<=g.end+61
-    if(root.visible)for(let a of anim)a(clamp((s-g.start)/g.len),t,dt,camera,s,cars)
+    if(root.visible){
+     for(let a of anim)a(clamp((s-g.start)/g.len),t,dt,camera,s,cars)
+     for(const finish of loaded.get(k).contacts??[])finish()
+    }
    }
   }
  }

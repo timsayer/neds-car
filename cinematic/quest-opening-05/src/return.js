@@ -13,7 +13,7 @@ export function court(c){
   for(let i=0;i<5;i++)standard(.132+i*.024,k*10,0x1f3d5d)
  }
  arch(.096,marble,15);arch(.91,marble,14)
- party(.157,-1,6,'wave');party(.213,1,6,'wave')
+ party(.157,-1,6,'wave',2.65,.04,true);party(.213,1,6,'wave',2.65,.04,true)
  const hall=site(.49,0,-1.09)
  if(models.court){
   const nave=models.court.clone(true)
@@ -63,6 +63,8 @@ export function court(c){
  const king=person('aragorn',.764,11.62,'idle',4.06,1.83,-.84)
  // New court dress on the ranger's own joints. The white mantle hangs
  // behind the cuirass and the pauldrons rise with his arms.
+ let crown
+ if(!king.custom){
  const silver=0xb1c4d4,bright=0xf1f5f4,steel=0x465c76
  const courtDress=group(king.joint('Torso'))
  form(courtDress,0xf1ede0,[[-.459,.242,.115,-.106],[-.211,.218,.123,-.103],[.207,.165,.096,-.077],[.313,.132,.072,-.042]],30,.117)
@@ -83,13 +85,14 @@ export function court(c){
  rod(courtDress,bright,[0,.064,.17],[0,.251,.17],.009)
  cone(courtDress,gold,0,-.011,.019,.145,.149,.028,20).scale.z*=.85
  bake(courtDress)
- const crown=group(king.joint('Head'))
+ crown=group(king.joint('Head'))
  ring(crown,gold,0,0,0,.091,.012,20).rotation.x=PI/2
  for(let i=0;i<9;i++){
   const a=i*TAU/9
   cone(crown,i%3?silver:gold,.09*sin(a),.025,.09*cos(a),.017,.001,i%3?.057:.096,5)
  }
  bake(crown)
+ }
  const bride=person('lady',.781,10.85,'idle',4.72,1.83,-1.14)
  anim.push((v,t)=>{
   bride.pose('Head',.21-.3*ease(.69,.762,v),.54*ease(.691,.771,v))
@@ -104,11 +107,15 @@ export function court(c){
   f.yaw+=PI/2;return f
  },false)
  person('wizard',.778,14.74,'raise',3.3,1.83)
+ if(c.models.t06&&c.models.t07){
+  person('legolas',.801,13.34,'idle',3.42,1.8,-1.55)
+  person('gimli',.806,10.54,'idle',2.65,1.8,-1.59)
+ }
  party(.797,-1,4,'bow',3.1)
  const sunrise=halo(king.p,0xffdb6d,0,5,0,5,.56)
  anim.push(u=>{
   const lower=ease(.625,.69,u)
-  crown.position.y=.118+(.188*(1-lower))
+  if(crown)crown.position.y=.118+(.188*(1-lower))
   king.pose('Head',.31*windowed(u,.646,.685,.024),-.38*windowed(u,.692,.713,.013))
   king.act=u>.706?'wave':'idle'
   const lift=ease(.693,.727,u)

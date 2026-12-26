@@ -1,3 +1,4 @@
+import {mounted} from './cast-library.js'
 import {watchHill} from './ruins.js'
 import {cowl} from './mount.js'
 import * as T from 'three'
@@ -50,7 +51,7 @@ export function summit(c){
  const guard=role('aragorn',-.07,6,4.15,-2.55,'run')
  const allies=[role('friend',-3.39,4,2.79,-2.8),role('music',2.5,5.6,2.83,-2.26)]
  // Keep the torch upright through the charge, independent of the shield.
- const brand=group(deck)
+ const brand=group(deck);if(guard.custom)brand.visible=false
  brand.scale.setScalar(4.15)
  rod(brand,0x623823,[0,-.365,0],[0,.47,0],.034)
  flames(brand,0,.49,0,.15)
@@ -205,7 +206,8 @@ export function clearing(c){
   friend.pose('Head',-.63*see,-.81*see);plantFeet(guide);plantFeet(friend)
  })
  for(const [i,x] of [[0,10.12],[1,-11.6],[2,-15.5]]){
-  const {p}=horse(.76,x,2.13,i?'shadow':'rider',PI)
+  const {p,r}=horse(.76,x,2.13,i?'shadow':c.models.t27?'bare':'rider',PI)
+  if(!i&&c.models.t27)mounted(c,r,'t27')
   anim.push(v=>{
    const q=at(c.g,.66+.287*ease(.49,.906,v)-.035*i,x,-.19)
    p.position.set(q.x,q.y,q.z);p.rotation.y=q.yaw+PI;p.visible=v>.344&&v<.966

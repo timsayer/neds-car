@@ -1,3 +1,4 @@
+import {performer} from './cast-library.js'
 import {stride} from './stride.js'
 import * as T from 'three'
 import {at,mix,ease,windowed,PI,TAU} from './route.js'
@@ -27,11 +28,11 @@ export function pass(c){
  }
  for(let i=0;i<8;i++)motes(.06+i*.121,0,-2,23,21,25,95+i*13,0xddeeff,.48,'snow')
  // Walk uphill on the levelled ledge, then turn back as the cornice breaks.
- for(const [i,role] of ['friend','keeper','bearer','music','aragorn','wizard'].entries()){
+ for(const [i,role] of ['friend','keeper','bearer','music','aragorn','wizard','legolas','gimli'].entries()){
   const u=.361+i*.023,fig=person(role,u,-9,'run',i===5?3.52:i===4?3.25:2.61,0,PI)
   anim.push((v,t)=>{
    const run=ease(.09,.39,v),back=ease(.442,.724,v),turn=ease(.39,.444,v)
-   const f=at(g,u+.038*run-.047*back,-9-.26*cos(i*5),-.13)
+   const f=at(g,u+.038*run-.047*back,-9-.26*cos(i*5),-.02)
    fig.p.position.set(f.x,f.y,f.z);fig.p.rotation.y=f.yaw
    fig.body.rotation.y=PI*(1-turn)
    if(fig.sample){
@@ -145,7 +146,18 @@ export function west(c){
  const reader=person('wizard',.501,-9.54,'idle',3.53,-.21,.75)
  anim.push(v=>{reader.sample('StaffRaise',ease(.19,.53,v),true,v*12)})
  party(.463,-1,3,'idle')
- const creature=site(.432,26,-1.8)
+ const creature=site(.432,c.models.t34?21:26,-1.8)
+ if(c.models.t34){
+  const beast=performer(c.models.t34,creature,3.32)
+  beast.body.rotation.y=-1.11
+  anim.push((v,t)=>{
+   creature.visible=v>.174&&v<.54
+   if(v<.296)beast.play(0,ease(.174,.296,v),true)
+   else if(v<.338)beast.play(1,t)
+   else if(v<.451)beast.play(2,ease(.338,.451,v),true)
+   else beast.play(3,ease(.451,.54,v),true)
+  })
+ }else{
  const head=group(creature)
  ball(head,0x1d504e,0,0,0,5.42,4.74,6.82,16)
  for(const k of [-1,1]){
@@ -154,8 +166,9 @@ export function west(c){
  }
  bake(head)
  anim.push((v,t)=>{head.position.y=-6.7+7.14*windowed(v,.302,.437,.086)+.25*cos(t*3)})
+ }
  for(let j=0;j<6;j++){
-  const p=site(.326+j*.034,15+j%2*4,-1.63),arms=[]
+  const side=j%2?-1:1,p=site(.326+j*.034,side*(11.8+.68*sin(j*3)),-1.63),arms=[]
   const foam=ring(p,0xb9e5e9,0,.31,0,1,.046,30);foam.rotation.x=-PI/2
   for(let k=0;k<11;k++){
    const r=group(p),size=1.16-k*.099
@@ -164,12 +177,12 @@ export function west(c){
    bake(r);arms.push(r)
   }
   anim.push((u,t)=>{
-   const cycle=(t*.4+j*.31)%1
+   const cycle=(t*(.37+.072*sin(j*4))+j*.31)%1
    const h=windowed(u,.216+j*.029,.328+j*.027,.091)*windowed(cycle,.22,.69,.21)
    let x=0,y=-1.61
    p.visible=h>.005;foam.scale.setScalar(1+3*h+.31*sin(t*5))
    for(let [i,r] of arms.entries()){
-    const a=.146*i-.68+.57*sin(t*4.8+i*.61+j)+1.17*ease(.53,.7,cycle)
+    const a=side*(.158*i-.17+.43*sin(t*4.8+i*.61+j)+.84*ease(.42,.7,cycle))
     r.position.set(x,y,0);r.rotation.z=a;r.scale.y=h
     x-=sin(a)*h*1.61;y+=cos(a)*h*1.61
    }

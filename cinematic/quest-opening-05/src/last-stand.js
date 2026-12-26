@@ -1,5 +1,5 @@
-// One continuous shot on the shoulder. The flying rider and the standing
-// opponent are the very same rig, with a single transition out of the saddle.
+import {performer} from './cast-library.js'
+// Match the landing to the shared origin of the two performance clips.
 import * as T from 'three'
 import {winged} from './flights.js'
 import {group,rod,ball,cone,halo,ring,bake,V,glow} from './kit.js'
@@ -8,6 +8,10 @@ import {form,lock} from './sculpt.js'
 import {plantFeet} from './feet.js'
 const {sin,cos}=Math
 export function lastStand(c,arena,hero){
+ const pair=c.models.t20&&c.models.t14duel
+ const duel=group(arena,0,0,-1.19)
+ const regent=pair&&performer(c.models.t20,duel,3)
+ const guard=pair&&performer(c.models.t14duel,duel,3)
  const beast=winged(c,.859,1,false,true)
  const {p,head,rider}=beast
  arena.add(p,rider)
@@ -89,6 +93,21 @@ export function lastStand(c,arena,hero){
   head.rotation.z+=drop*1.23
   plume.visible=u>.819&&u<.856
   plume.scale.setScalar(.17+1.65*windowed(u,.824,.848,.006))
+  if(pair){
+   duel.visible=v>=.830
+   hero.p.visible=rider.visible=!duel.visible
+   if(duel.visible){
+    // The two approved clips use the same 4.25 second timeline, including
+    // blade-to-helm contact at 68 percent. Never retime them separately.
+    const phase=Math.min(1,(v-.830)/.061)
+    regent.play(6,phase,true);guard.play(0,phase,true)
+    const impact=windowed(phase,.665,.694,.034)
+    glare.material.opacity=impact;glare.position.set(-.43,4.79,-.31)
+    sparks.position.copy(glare.position);sparks.visible=impact>.01;sparks.scale.setScalar(impact)
+    return
+   }
+  }
+
   // Keep the rider on the saddle until the jump, including during descent.
   seat.set(0,1.17,.17).multiplyScalar(1.62).applyEuler(p.rotation).add(p.position)
   rider.scale.setScalar(3.16)

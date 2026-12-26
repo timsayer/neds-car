@@ -58,6 +58,10 @@ export function siege(c){
    soldier.rotation.x=(j%2?-1:1)*.67*fall
   })
  }
+ if(c.models.t08armour){
+  const archer=person('aragorn',.572,9.18,'idle',3.5,1.18,1.32)
+  anim.push(v=>archer.play(15,ease(.474,.59,v),true))
+ }
  const flank=site(.641,-12.35)
  for(const k of sides){
   const wing=group(flank,0,0,6*k)
@@ -112,11 +116,13 @@ export function watchTower(c){
  const fall=group(p)
  fall.add(look.body)
  const staff=look.grip
+ if(!look.custom){
  for(let k of sides)lock(staff,0x171525,[[0,.83,0,.037],[.111*k,1.03,0,.04],[.084*k,1.27,0,.009]])
  ball(staff,glow(0xd7faff,2),0,1.063,0,.081,.081,.081)
  rod(staff,0x211c29,[0,-.54,0],[0,.91,0],.023)
  for(const k of sides)lock(staff,iron,[[0,.77,0,.032],[.054*k,.91,0,.021],[.07*k,1,0,.002]])
  ball(staff,glow(0xff9a55,1.7),0,.918,0,.036,.036,.036)
+ }
  c.anim.push((v,t)=>{
   const a=ease(.572,.649,v),q=ease(.646,.716,v)
   fall.rotation.z=.97*q;fall.position.set(-3.18*q,-13*q*q,2.2*q)

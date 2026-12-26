@@ -1,3 +1,4 @@
+import {mounted} from './cast-library.js'
 import * as T from 'three'
 import {group,box,rod,cone,ring,ball,halo,glow,bake,model,geometry} from './kit.js'
 import {at,ease,PI,windowed} from './route.js'
@@ -7,6 +8,7 @@ import {plantFeet} from './feet.js'
 const {sin,cos}=Math
 const gold=0xe8b959,oak=0x74401e
 export function adult(c,guard){
+ if(guard.custom)return
  guard.joint('Head').scale.multiplyScalar(.753)
  guard.body.scale.y*=1.13
  c.anim.push(()=>{if(guard.p.visible)plantFeet(guard)})
@@ -36,6 +38,7 @@ export function courtOfRohan(c){
  const whisper=person('grima',.53,14.17,'idle',3.54,.28,-1.84)
  const hair=new T.MeshLambertMaterial({color:0xd9d1bc})
  for(let a of [king,nephew]){
+  if(a.custom)continue
   const h=a.joint('Head'),p=group(h),mail=group(a.joint('Torso'))
   for(let k of [-1,1]){
    ball(mail,0x826339,k*.207,.21,.009,.108,.092,.139)
@@ -63,6 +66,7 @@ export function courtOfRohan(c){
  bake(vapour)
  const old=new T.Color(0xefebe4),young=new T.Color(0x935022)
  const beard=group(king.joint('Head')),age=group(king.joint('Head'))
+ if(!king.custom){
  for(let i=-6;i<=6;i++){
   const x=.018*i
   lock(beard,hair,[[x,.017,.143,.022],[x,-.11,.216,.021],[x*.68,-.271+.011*Math.abs(i),.177,.017],[x*.32,-.54+.02*Math.abs(i),.146,.003]])
@@ -70,6 +74,23 @@ export function courtOfRohan(c){
  for(const k of [-1,1]){
   for(let i=0;i<4;i++)rod(age,0x805547,[.015*k,.162+.013*i,.146],[.087*k,.159+.013*i,.119],.004,5)
   ball(age,0x796456,.068*k,.071,.146,.046,.018,.012)
+ }
+ }
+ const restored=c.models.t13restored?person('restored',.536,11.95,'idle',4.08,.28,-1.24):null
+ const riseBones=[]
+ if(restored){
+  const throne=c.set(.536,11.95,.28)
+  throne.rotation.y-=1.24
+  box(throne,oak,0,.63,-.55,2.54,1.26,1.94)
+  box(throne,0x295140,0,1.22,-.55,2.42,.21,1.86)
+  box(throne,oak,0,2.44,-1.46,2.59,4.82,.32)
+  box(throne,0x295140,0,2.79,-1.25,2.24,3.61,.15)
+  for(const k of [-1,1]){
+   rod(throne,gold,[k*1.24,0,-1.32],[k*1.24,5.18,-1.32],.103)
+   ball(throne,gold,k*1.24,5.21,-1.32,.147,.19,.147)
+  }
+  restored.play(2,0,true)
+  restored.body.traverse(b=>{if(b.isBone)riseBones.push([b,b.quaternion.clone(),b.position.clone()])})
  }
  const flashLamp=new T.PointLight(0xffe4a2,0,15,1.42);king.p.add(flashLamp);flashLamp.position.set(-3,4,2)
  const spell=group(c.root)
@@ -98,7 +119,19 @@ export function courtOfRohan(c){
   arm.rotation.x-=.27*thrust
   king.pose('Torso',.72*(1-change)-.08*change-.22*hit)
   king.pose('Head',.33-.53*change,.14*sin(t))
-  king.body.scale.y=3.7+.66*change
+  if(!king.custom)king.body.scale.y=3.7+.66*change
+  if(restored){
+   restored.body.visible=change>=.5;king.body.visible=!restored.body.visible
+   const stand=ease(.528,.569,v)
+   restored.play(1,ease(.538,.682,v),true)
+   for(const [b,seat,pos] of riseBones){
+    b.quaternion.slerp(seat,1-stand)
+    b.position.lerp(pos,1-stand)
+   }
+   restored.p.position.copy(king.p.position)
+   restored.p.position.x+=.65*stand*sin(king.p.rotation.y-1.24)
+   restored.p.position.z+=.65*stand*cos(king.p.rotation.y-1.24)
+  }
   dest.getWorldPosition(B)
   hand.parent.worldToLocal(B).sub(hand.position).normalize()
   hand.quaternion.slerp(point.setFromUnitVectors(shaft,B),thrust)
@@ -209,8 +242,18 @@ export function relief(c){
   rider.sample('StaffRaise',strike,true)
   saddle.rotation.z=.14*sin(t*6)+.18*sin(beat*5.4)
  })
+ if(c.models.t15){
+  const other=c.horse(.951,10,2.31,'bare')
+  mounted(c,other.r,'t15')
+  anim.push(v=>{
+   const a=charge(3)
+   other.p.position.set(a.x,a.y,a.z)
+   other.p.rotation.set(a.pitch,a.yaw,a.roll,'YXZ')
+   other.p.visible=v>.775&&beat<5.6
+  })
+ }
  cavalryWing(c,36,(i,v)=>{
-  if(v<.775||beat>5.6)return
+  if(v<.775||beat>5.6||i===3&&c.models.t15)return
   return charge(i)
  })
  foot(c,48,(i,v,t)=>{

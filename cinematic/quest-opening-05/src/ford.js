@@ -1,3 +1,4 @@
+import {mounted} from './cast-library.js'
 import {breakers} from './whitewater.js'
 import * as T from 'three'
 import {surface} from './water.js'
@@ -51,7 +52,8 @@ export function ford(c){
   bake(wake)
   return {p,wake}
  })
- const rescue=horse(.31,3.9,2.11,'rider',PI)
+ const rescue=horse(.31,3.9,2.11,c.models.t27?'bare':'rider',PI)
+ if(c.models.t27)mounted(c,rescue.r,'t27')
  anim.push((u,t)=>{
   const f=at(g,.089+.735*ease(0,.52,u),3.35+8*ease(.29,.45,u))
   rescue.p.visible=u<.49

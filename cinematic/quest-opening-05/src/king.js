@@ -184,6 +184,7 @@ function field(c){
  }
  bake(mail)
  }
+ if(!champion.custom){
  const blade=champion.grip
  rod(blade,bark,[0,-.16,0],[0,.12,0],.027)
  rod(blade,gold,[-.144,.06,0],[.144,.06,0],.023)
@@ -198,11 +199,16 @@ function field(c){
   rod(shield,0xbcaa73,[.089*sin(a),.089*cos(a),.043],[.19*sin(a+.16),.19*cos(a+.16),.043],.007)
  }
  bake(shield)
+ }
  if(!champion.tailored){
  const helm=champion.joint('Head')
  for(let i=-3;i<=3;i++)ball(helm,0xdfb957,i*.036,.072,-.126,.038,.173,.046).rotation.x=.21
  ring(helm,gold,0,.219,0,.158,.012,18).rotation.x=PI/2
 
+ }
+ if(c.models.t09cavalry){
+  const ally=person('keeper',.859,0,'kneel',3.2,0,2.65,group(arena,-4.19,0,1.18))
+  anim.push(v=>{ally.act=v<.823?'kneel':'raise'})
  }
  lastStand(c,arena,champion)
 }
@@ -249,12 +255,16 @@ export function late(c){
    }
   }
   arch(.248,0x38696a,14);swarm(c,true)
-  bird(.419,-1);if(c.models.river)ascent(c);else guide(c,.622,-10)
+  bird(.419,-1);if(c.models.t04||c.models.river)ascent(c);else guide(c,.622,-10)
   for(let i=0;i<13;i++)box(set(.56+i*.014,11),stone,0,i*.23,0,4.12,.57+i*.47,4.33)
  }
  if(id===31)lair(c)
  if(id===32){
   blackGate(c)
+  if(c.models.t08armour){
+   const fighter=person('aragorn',.351,10.7,'idle',3.41,0,-.64)
+   anim.push(v=>fighter.play(18,ease(.264,.413,v),true))
+  }
   shelf(c,.51,.773,11.31,0x513e31,.056,7.76)
 
   for(let i=0;i<7;i++){

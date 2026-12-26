@@ -1,3 +1,4 @@
+import {minePack} from './mines.js'
 // Every visit looks into one world-space chamber, with the
 // race roads structurally separate from the narrow breakaway stone span.
 import {group,solid,cone,box,rod,glow,bake} from './kit.js'
@@ -67,7 +68,9 @@ export function threeCrossings(c,pit,ash){
  }
  // Close the sightline completely between passes. Mouths stay clear
  // of the bow of the chase camera at both ends of each pass.
- for(const [a,b] of [[.004,.067],[.251,.35],[.514,.619],[.827,.968]])bore(c,a,b,true)
+ const tunnels=[[.004,.067],[.251,.35],[.514,.619],[.827,.968]]
+ minePack(c,tunnels)
+ for(const [a,b] of tunnels)bore(c,a,b,true)
  for(const [x,y,z] of [[-76,9,82],[43,9,82],[-76,6,47],[40,6,47],[35,3,12],[-87,3,12]]){
   cone(walls,ash,x,y-34,z,8.11,5.43,66,8)
   box(walls,slate,x,y-2.26,z,14,1.86,17)

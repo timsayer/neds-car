@@ -1,3 +1,4 @@
+import {performer} from './cast-library.js'
 import {heat,plume} from './heat.js'
 import * as T from 'three'
 import {group,box,rod,cone,ball,halo,glow,bake,solid,model,geometry} from './kit.js'
@@ -57,7 +58,19 @@ export function blackGate(c){
  }
  box(gate,iron,0,16,0,27,6,6)
  for(let j=-5;j<=5;j++)cone(gate,iron,j*1.87,19.6,0,.89,.03,6,5)
- if(c.models.darklord){
+ if(c.models.t22){
+  const rock=set(.28,-14.76)
+  cone(rock,0x413237,0,-3,0,7.34,6.18,6.23,11)
+  const p=site(.28,-14.8,.115),lord=performer(c.models.t22,p,3.86)
+  lord.body.rotation.y=.74
+  const rim=new T.PointLight(0xffba91,189,23,1.63)
+  p.add(rim);rim.position.set(3,9,5)
+  anim.push((v,t)=>{
+   if(v<.067)lord.play(0,t)
+   else lord.play(3,ease(.067,.288,v),true)
+   rim.intensity=185+226*(windowed(v,.136,.151,.017)+windowed(v,.228,.241,.021))
+  })
+ }else if(c.models.darklord){
   const rock=set(.28,-14.76)
   cone(rock,0x413237,0,-3,0,7.34,6.18,6.23,11)
   const p=site(.28,-14.8,.154),body=group(p)

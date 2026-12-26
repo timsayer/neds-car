@@ -75,11 +75,11 @@ const pace=(s,mode)=>{
  const u=f.u
  if(id===13)return 40-18.7*windowed(u,.419,.639,.063)-2*narrows(13,u)
  if(id===14)return 41-10*narrows(14,u)-10*windowed(u,.118,.221,.038)-12*windowed(u,.386,.475,.033)-24.6*windowed(u,.649,.811,.027)
- if(id===17)speed=mix(speed,8.45,windowed(u,.37,.609,.045))
+ if(id===17)speed=mix(speed,6.15,windowed(u,.353,.621,.044))
  if(id===12)speed=mix(speed,18.7,windowed(u,.07,.52,.045))
  if(id===20)speed=mix(28.6,4.65,windowed(u,.456,.547,.034))
  if(id===21)speed=mix(speed,15.6,windowed(u,.208,.524,.043))
- if(id===22)speed=mix(speed,18.5,windowed(u,.023,.129,.052))
+ if(id===22)speed=mix(mix(speed,18.5,windowed(u,.023,.129,.052)),14.5,windowed(u,.49,.576,.03))
  if(id===28){
   // The churned turf under the converging riders costs everybody pace.
   speed*=1-.169*windowed(u,.316,.457,.058)
