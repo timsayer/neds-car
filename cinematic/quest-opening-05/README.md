@@ -6,6 +6,14 @@
 
 Race Friends still runs the two layouts supported by the multiplayer server. The [separate stage selector](https://timsayer.github.io/neds-car/quest-opening-05/race.html) remains available for individual scenes and spectator runs.
 
+## Preview 19 · The return home
+
+[Sam’s family](https://timsayer.github.io/neds-car/quest-opening-05/?stage=39&finish=0) use the same metres-to-road scale as the other hobbits. The homecoming outfits and gestures adapt T25, T09 and T10 on individual skeletons, leaving the original performances intact.
+
+[The landing](https://timsayer.github.io/neds-car/quest-opening-05/?stage=28&finish=0) carries T20 from the saddle into the paired duel. At [Amon Hen](https://timsayer.github.io/neds-car/quest-opening-05/?stage=17&finish=0), the three cuts start on approach. The camera stays with the captain through the arrow hit, kneel and final bow.
+
+Run `node tools/home-and-duel.js` to check heights, ground contact, rider continuity, seeking and the time after impact at all four driving speeds. The race checks run this and the weapon contact checks automatically.
+
 ## Preview 18 · Character performances
 
 The game map and stage selector share the same chapter code. The cast list in `src/cast-library.js` maps each performance to a versioned mobile export, a clip count and its stage numbers. `src/workshop.js` loads the next stages and releases older rigs. A missing optional asset falls back to the earlier cast. The grey and white wizard, bridge creature and woodland host use their existing game sources. Keep the current cave-troll until the replacement is approved.

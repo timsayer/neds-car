@@ -4,6 +4,7 @@ import {AnimationMixer,Euler,Quaternion,SkinnedMesh} from 'three'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {ease,clamp} from './route.js'
+import {recoil,bow} from './amon-hen.js'
 import {plantFeet} from './feet.js'
 
 export const captainKey='boromir-v52'
@@ -99,21 +100,26 @@ export function boromir(c,u,x,act,scale,h,face,base){
   const i=v<(marks[0]+marks[1])/2?0:v<(marks[1]+marks[2])/2?1:2
   const phase=clamp(.5+(v-marks[i])/(marks[1]-marks[0]))
   const guard=1-ease(marks[0]-.053,marks[0]-.023,v)+ease(marks[2]+.019,marks[2]+.039,v)
-  // Each encounter has only half a second. Spend more frames around
-  // contact and less at the beginning and end of the shared ready stance.
+  // Linger near contact, then return to the shared ready stance.
   const beat=phase+.078*Math.sin(2*Math.PI*phase)
   seek(cuts[i],beat+(contact[i]-.5)*Math.sin(Math.PI*beat)**2,true,guard)
   const facing=yaw[0]+(yaw[1]-yaw[0])*ease(marks[0]+.012,marks[1]-.013,v)
      +(yaw[2]-yaw[1])*ease(marks[1]+.012,marks[2]-.013,v)
-  body.rotation.y=facing+(1.95-facing)*fall
+  const impact=recoil(v),slump=bow(v)
+  body.rotation.y=facing+(1.57-facing)*fall
+  if(impact){
+   bend('Chest',impact,-.28,-.12,.1)
+   bend('Head',impact,-.36,-.08)
+   bend('UpperR',impact,-.61,0,-.84)
+  }
   if(fall){
    bend('ThighR',fall,-1.51);bend('ShinR',fall,1.63)
    bend('ThighL',fall,-.36);bend('ShinL',fall,1.92)
-   bend('FootL',fall,-.4)
-   bend('Tunic',fall,-.84)
-   bend('Spine',fall,.48);bend('Chest',fall,.22,0,.13)
-   bend('Head',fall,.51,.16)
-   bend('UpperL',fall,-.47,0,.34)
+   bend('FootR',fall,-.12);bend('FootL',fall,-1.5)
+   bend('Tunic',fall,-.84);bend('Hem',fall,.79-.62*slump)
+   bend('Spine',fall,.19+.32*slump);bend('Chest',fall,.06+.21*slump,0,.16*slump)
+   bend('Head',fall,.12+.53*slump,.16)
+   bend('UpperL',fall,-.47+.16*slump,0,.34)
    bend('ForeL',fall,-.65)
    bend('UpperR',fall,-.33,0,-.44)
    bend('ForeR',fall,-.55)

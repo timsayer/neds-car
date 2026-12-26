@@ -60,12 +60,12 @@ export const stagesFor={
  t02:[...trail,18,23,24,25,30,31,32,33,34,35,37,38,39],
  t04:[18,23,24,25,30,31,33],t06:[10,11,13,21,35],t07:[10,11,13,21,35],
  t08road:[7,10,11,17],t08armour:[21,26,32],t08bree:[6],t08coronation:[35],
- t09travel:[...trail,19,37,38],t09cavalry:[28,35],
- t10travel:[...trail,19,37,38],t10guard:[29,35],
+ t09travel:[...trail,19,37,38,39],t09cavalry:[28,35],
+ t10travel:[...trail,19,37,38,39],t10guard:[29,35],
  t13frail:[20],t13restored:[20,28],t14:[20,28],t15:[20,21,28],
  t16:[20],t17:[22,37],t18:[25,27,29],t19:[29],
  t14duel:[28],t20:[28],t21:[31],t22:[32],t23host:[1],t23traveller:[38],
- t25:[4],t26:[6],t27:[8,9],t28:[10,36],t29:[15,38],t30minas:[35],
+ t25:[4,39],t26:[6],t27:[8,9],t28:[10,36],t29:[15,38],t30minas:[35],
  t30rivendell:[36],t31:[26],t32:[3],t33:[5],t34:[12]
 }
 for(const id of Object.keys(releases))if(id.startsWith('g'))stagesFor[id]=[13,14]

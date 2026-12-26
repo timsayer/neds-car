@@ -11,9 +11,9 @@ export function raceEntry(){
     html=html.replace(from,to)
    }
    const back='<a class="menuLink" href="../?track=lord-of-the-rings&amp;v=36">‹ Main menu</a>'
-   replace(' · Preview 18</title>','</title>')
+   replace(' · Preview 19</title>','</title>')
    replace('<body data-state','<body data-journey data-state')
-   replace('PREVIEW 18  ·','39 STAGES  ·')
+   replace('PREVIEW 19  ·','39 STAGES  ·')
    replace('<div class="brand">NED’S CAR</div>','<div class="brand"><a href="../?track=lord-of-the-rings&amp;v=36" aria-label="Back to the main menu">‹ NED’S CAR</a></div>')
    replace('<option value="2" selected>2 rivals','<option value="2">2 rivals')
    replace('<option value="8">8 rivals','<option value="8" selected>8 rivals')

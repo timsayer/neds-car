@@ -17,7 +17,7 @@ const cues={
  12:[[.165,.25,.315,1.32,0,.059]],13:[[.369,.499,.375,.86,3,.072],[.562,.596,-.22,1.6,7,.047]],
  // The three bridge views use the span-relative framing in compose().
  15:[[.428,.608,-.39,.48,1,.089]],16:[[.211,.46,0,3.36,11,.09]],
- 17:[[.356,.559,-.364,.81,0,.098]],18:[[.354,.521,-.281,0,2,.069]],
+ 17:[[.296,.58,-.364,.81,0,.065]],18:[[.354,.521,-.281,0,2,.069]],
  19:[[.158,.304,-.302,2.7,7,.066],[.343,.446,.364,3,7,.051],[.542,.612,-.317,2.45,4,.058]],
  20:[[.409,.53,.38,1.1,1,.035]],21:[[.046,.125,.397,1.82,7,.049],[.596,.641,-.365,.7,7,.038]],
  22:[[.147,.424,-.26,1.35,8,.069],[.513,.711,.59,2.32,10,.073]],
@@ -40,6 +40,22 @@ export function direct(f){
  return {angle,aim,zoom}
 }
 
+// Swing round the kart at a steady radius. Blending positions in a
+// straight line can take the lens through the driver on the way out.
+function trackGroup(cam,target,car,side,forward,line,w,distance,height,fov){
+ const yaw=d=>Math.atan2(d.dot(side),d.dot(forward))
+ const turn=clamp(yaw(line),-2.12,1.92)
+ function orbit(point,sign,radius,y){
+  const d=car.clone().sub(point).multiplyScalar(-sign)
+  const a=mix(yaw(d),turn,w),r=sign*mix(Math.hypot(d.x,d.z),radius,w)
+  const h=mix(point.y,y,w)
+  point.copy(car).addScaledVector(forward,r*Math.cos(a)).addScaledVector(side,r*Math.sin(a))
+  point.y=h
+ }
+ orbit(cam.position,-1,distance,car.y+height)
+ orbit(target,1,Math.hypot(line.x,line.z),car.y+line.y)
+ cam.fov=mix(cam.fov,fov,w)
+}
 // Keep the driver's kart in the lower centre. Aim from the actual lane at
 // the action, then release the look before the car pulls alongside it.
 const focus={
@@ -61,7 +77,6 @@ const focus={
  38:[.69,28,7.82,.491,.662,.067,57],
 
  27:[.54,-9.62,2.81,.384,.516,.061,53],
- 17:[.50,-18.5,3.45,.352,.598,.054,48],
  32:[.28,-14.8,6.92,.101,.258,.042,48],
  7:[.491,15.52,2.69,.337,.482,.058,44],
  8:[.456,-16.8,5.31,.269,.419,.076,65],
@@ -94,6 +109,15 @@ export function compose(cam,target,f,x,side,forward){
   cam.fov=mix(cam.fov,field?39+6*early:39.5,w)
   return
  }
+ if(id===39&&f.u>.5&&f.u<.765){
+  const w=windowed(f.u,.607,.68,.062)
+  if(!w)return
+  const car=side.clone().set(f.x,f.y,f.z).addScaledVector(side,x)
+  const family=frame(f.seg.start+f.seg.len*.674,10.1,1.6)
+  const line=car.clone().set(family.x,family.y,family.z).sub(car)
+  trackGroup(cam,target,car,side,forward,line,w,12.7,6.18,38)
+  return
+ }
  if(id===21&&f.u>.164&&f.u<.586){
   // Track the action in one continuous shot, keeping the kart in view.
   const w=windowed(f.u,.235,.533,.053)
@@ -122,12 +146,14 @@ export function compose(cam,target,f,x,side,forward){
   return
  }
  if(id===17&&f.u<.68){
-  const w=windowed(f.u,.362,.6,.054),centre=f.seg.clearing
+  const w=windowed(f.u,.308,.617,.053),centre=f.seg.clearing
+  const close=ease(.412,.522,f.u),lower=ease(.507,.592,f.u)
   const origin=side.clone().multiplyScalar(x).add({x:f.x,y:f.y,z:f.z})
-  const aim=origin.clone().set(centre.x,centre.y+3.05,centre.z).addScaledVector(forward,2.5)
-  const dir=aim.clone().sub(origin);dir.y=0;dir.normalize()
-  const back=origin.clone().addScaledVector(dir,-11.78);back.y+=5.13
-  target.lerp(aim,w);cam.position.lerp(back,w);cam.fov=mix(cam.fov,38.5,w)
+  const aim=origin.clone().set(centre.x,centre.y+3.05-.89*lower,centre.z)
+  aim.addScaledVector(forward,2.5*(1-close))
+  aim.x+=2.48*close*Math.cos(f.seg.angle)
+  aim.z-=2.48*close*Math.sin(f.seg.angle)
+  trackGroup(cam,target,origin,side,forward,aim.sub(origin),w,11.78+1.95*close,5.13-.67*lower,36-5*close)
   return
  }
  if(id===33&&f.u<.789){

@@ -1,3 +1,4 @@
+import {homecoming} from './homecoming.js'
 import {roadsideVents} from './vents.js'
 import {shelf} from './journey.js'
 import {court,rescue,sendoff,celebration} from './return.js'
@@ -68,14 +69,7 @@ export function home(c){
   celebration(c)
   for(let i=0;i<5;i++)homes(.082+.179*i,i%2?-18.52:19.85,1.42+.14*(i%3))
   for(let j=0;j<3;j++)modelsClone('pavilion',set(.64+j*.116,j%2?23:-24),1.31)
-  const traveller=person('friend',.657,10.01,'run',3.39)
-  person('goldberry',.688,10.74,'wave',3.56)
-  for(let i=0;i<2;i++)person(i?'music':'keeper',.669+.011*i,9.29,'wave',1.931-.18*i,0,-1.82)
-  anim.push(u=>{
-   const q=ease(.371,.61,u),f=at(g,.544+.113*q,9.86)
-   traveller.p.position.set(f.x,f.y,f.z);traveller.body.rotation.y=PI-.96*ease(.559,.621,u)
-   traveller.act=q>.94?'wave':'run'
-  })
+  homecoming(c)
   for(let k of sides){party(.845,k,8,'dance');party(1.033,k,4,'wave')}
   const finish=set(1)
   for(let k of sides){cone(finish,bark,k*9,5.3,0,.37,.28,12.1);lamp(finish,k*9,11.52,0,.52)}

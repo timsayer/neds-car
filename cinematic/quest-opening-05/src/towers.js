@@ -1,3 +1,4 @@
+import {strikes,release,arrowFlight,kneel,arrival,bow} from './amon-hen.js'
 import {ancient} from './workshop.js'
 import {highSeat} from './ruins.js'
 import {courtOfRohan,defence as wallGuard,relief,garrison} from './rohan.js'
@@ -45,7 +46,6 @@ function defence(c){
  const ally=person('aragorn',.51,0,'run',3.8,0,.26,group(p,1,0,-11))
  // The attackers step in alternately. Their blades and the shield share
  // a beat so that the two sides never need to cross a racing lane.
- const strikes=[.384,.434,.484]
  const guard=[-1,1,-.24,0].map((k,i)=>{
   const a=group(p),chest=group(a,0,2.57,0),hand=group(chest,-.95,1.49,0)
   for(const j of sides){
@@ -79,7 +79,7 @@ function defence(c){
   anim.push((v,t)=>{
    if(!k){
     a.position.set(-5.82,0,9.64);a.rotation.y=PI-.67
-    chest.rotation.x=.14;hand.rotation.x=-.94-.23*ease(.482,.515,v)+.19*ease(.515,.527,v)
+    chest.rotation.x=.14;hand.rotation.x=-.94-.23*ease(release-.032,release,v)+.19*ease(release,release+.012,v)
     return
    }
    const contact=strikes[i],close=ease(contact-.045,contact-.003,v)
@@ -102,14 +102,23 @@ function defence(c){
  for(const k of sides)box(arrow,0xe9d8ab,2.67,k*.093,0,.51,.136,.06).rotation.z=k*.24
  bake(arrow)
  const spark=halo(shield.joint('HandL'),0xffd68a,0,0,.19,.51,0)
- const plusX=V(1,0,0),tip=V(),ray=V(),from=V()
+ const plusX=V(1,0,0),up=V(0,1,0),tip=V(),ray=V(),from=V()
  anim.push((v,t)=>{
   p.visible=v>.17&&v<.791
   if(!p.visible)return
-  const fall=ease(.542,.594,v),step=ease(.535,.599,v)
+  const fall=kneel(v),step=arrival(v)
   const swing=strikes.reduce((sum,hit)=>sum+windowed(v,hit-.003,hit+.003,.019),0)
-  ally.p.position.set(1+5.17*step,0,-11+9.67*step)
-  ally.act=step<=0?'idle':step<1?'run':'kneel';ally.body.rotation.y=.26-1.36*step
+  // Come in behind the captain, leaving the camera side open.
+  ally.p.position.set(1+.31*step,0,-11+8.69*step)
+  const kneeling=ease(.552,.585,v)
+  ally.act=step>0&&step<1?'run':'idle';ally.body.rotation.y=.1+.55*step
+  if(kneeling){
+   ally.pose('ThighR',-1.53,0,0,kneeling);ally.pose('ShinR',1.63,0,0,kneeling)
+   ally.pose('ThighL',-.22,0,0,kneeling);ally.pose('ShinL',1.81,0,0,kneeling)
+   ally.pose('FootR',-.1,0,0,kneeling);ally.pose('FootL',-1.49,0,0,kneeling)
+   ally.pose('Spine',.28,0,0,kneeling);ally.pose('Head',.38,0,0,kneeling)
+   ally.pose('UpperArmR',-1.19,0,.36,kneeling);ally.pose('ForearmR',-.37,0,0,kneeling)
+  }
   if(shield.defend)shield.defend(v,strikes,fall)
   else{
    shield.body.rotation.y=.47+.49*swing+1.48*fall
@@ -125,9 +134,12 @@ function defence(c){
    if(shield.sword)shield.sword.rotation.set(2.39-.88*swing,-.26,-.44)
   }
   plantFeet(shield);plantFeet(ally)
-  for(const friend of pair)plantFeet(friend)
+  for(const friend of pair){
+   friend.pose('Head',.11+.46*bow(v))
+   plantFeet(friend)
+  }
   spark.material.opacity=.5*swing
-  const f=clamp((v-.514)/.028)
+  const f=arrowFlight(v)
   arrow.visible=f>0
   if(arrow.visible){
    p.worldToLocal(guard[3].localToWorld(from.set(0,-1.43,1.18)))
@@ -137,6 +149,8 @@ function defence(c){
    arrow.position.copy(from).lerp(tip,f)
    arrow.position.y+=.72*sin(f*PI)
    ray.copy(from).sub(tip);ray.y-=.72*PI*cos(PI*f)
+   // Let the embedded shaft follow the turn of the chest.
+   if(f===1)ray.applyAxisAngle(up,shield.body.rotation.y-(shield.defend ? .01 : .47))
    arrow.quaternion.setFromUnitVectors(plusX,ray.normalize())
   }
  })

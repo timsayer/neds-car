@@ -71,7 +71,7 @@ async function loadWorld(startId=1,needBridge=false){
    if(n==='Amber lamplight'){m.color.setHex(0xffcd8e);m.emissive.setHex(0xffb956);m.emissiveIntensity=1.7}
   })
  }
- world=show(scene,maps,models);light=lights(scene,skyLight,sun,hdr)
+ world=show(scene,maps,models,castFiles.pending);light=lights(scene,skyLight,sun,hdr)
 }
 function vehicle(id,design){
  const nativeGroup=group(scene)

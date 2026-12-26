@@ -1,4 +1,4 @@
-import {performer} from './cast-library.js'
+import {duelists} from './dismount.js'
 // Match the landing to the shared origin of the two performance clips.
 import * as T from 'three'
 import {winged} from './flights.js'
@@ -8,59 +8,17 @@ import {form,lock} from './sculpt.js'
 import {plantFeet} from './feet.js'
 const {sin,cos}=Math
 export function lastStand(c,arena,hero){
- const pair=c.models.t20&&c.models.t14duel
- const duel=group(arena,0,0,-1.19)
- const regent=pair&&performer(c.models.t20,duel,3)
- const guard=pair&&performer(c.models.t14duel,duel,3)
- const beast=winged(c,.859,1,false,true)
+ const duel=hero?null:duelists(c.models,arena)
+ const beast=winged(c,.859,1,false,true,!!hero)
  const {p,head,rider}=beast
- arena.add(p,rider)
+ arena.add(p)
  p.scale.setScalar(1.62)
- const armour=group(rider)
- if(c.models['regent-iron']){
-  // Carry the hood down behind the cheeks and into the shoulder plates.
-  form(armour,0x151521,[[.49,.398,.312,-.045],[.807,.359,.291,-.075],
-    [1.012,.282,.235,-.061],[1.221,.218,.176,-.033],[1.303,.105,.114,-.025]],19,.072)
-  for(const k of [-1,1])lock(armour,0x242434,[[.19*k,1.19,.082,.073],
-   [.22*k,.96,.129,.083],[.297*k,.803,.122,.109],[.382*k,.57,-.139,.041]])
- }
- form(armour,0x242331,[[-.68,.61,.53],[-.51,.56,.5],[.34,.39,.32],[.78,.41,.35]],14,.077)
- for(const k of [-1,1]){
-  ball(armour,0x555364,.358*k,.71,.02,.25,.137,.289)
-  for(let i=0;i<4;i++){
-   const x=k*(.09+.054*i)
-   if(!c.models['regent-iron'])cone(armour,0x878a92,x,1.44,.332-i*.072,.056,.002,.43-.047*i,5).rotation.z=-k*.23
-   rod(armour,0x555261,[k*.19,.53-.1*i,.262],[k*.39,.71-.09*i,.089],.029)
-  }
- }
- bake(armour)
- // Overlapping lames, a ragged hem and a dark eye slit on the same rig.
- const gorget=group(rider),crest=group(head)
- for(const k of [-1,1]){
-  for(let j=0;j<4;j++){
-   const d=.17+j*.039
-   lock(gorget,j%2?0x626170:0x484554,[[k*.074,.39+.096*j,.352,.028],[k*.268,.44+.096*j,.269,.054],[k*(d+.267),.52+.08*j,.104,.023]],7)
-   lock(crest,0x655562,[[k*.18,.25,-1.19+j*.215,.029],[k*.42,.32,-.79+j*.225,.073],[k*.635,.38,-.43+j*.23,.018]])
-  }
-  if(!c.models['regent-iron'])lock(gorget,0x949092,[[k*.38,.88,.17,.053],[k*.24,1.11,.306,.048],[k*.04,1.19,.365,.016]])
-  for(let j=0;j<5;j++)lock(gorget,j%2?0x171822:0x252532,[[.11*k,.59,-.17,.136],[k*(.24+.067*j),-.16,-.3+j*.06,.126],[k*(.28+.089*j),-.77+.14*cos(j),-.459+j*.132,.017]])
- }
+ const crest=group(head)
+ for(const k of [-1,1])for(let j=0;j<4;j++)
+  lock(crest,0x655562,[[k*.18,.25,-1.19+j*.215,.029],[k*.42,.32,-.79+j*.225,.073],[k*.635,.38,-.43+j*.23,.018]])
  for(let j=0;j<6;j++)cone(crest,0x655258,0,.64+.092*j,-.67+.256*j,.127,.012,.38+j*.061,6).rotation.x=.71
- bake(gorget);bake(crest)
- const pivot=group(rider,-.32,.71,.092),weapon=group(pivot,0,-.23,.61)
- rod(pivot,0x4e4e59,[0,0,0],[-.07,-.32,.25],.117)
- rod(pivot,0x3b3a49,[-.07,-.32,.25],[0,-.23,.61],.091)
- rod(weapon,0x685347,[0,0,-.25],[0,0,.89],.052)
- for(let i=0;i<5;i++){
-  const link=ring(weapon,0x929098,0,0,.91+.09*i,.065,.018,8)
-  link.rotation.y=PI/2;link.rotation.z=i*PI/2
- }
- ball(weapon,0x41434c,0,0,1.52,.27,.27,.27,10)
- for(let i=0;i<10;i++){
-  const a=i*TAU/10
-  cone(weapon,0x92919c,.31*sin(a),.31*cos(a),1.52,.088,0,.31,5).rotation.z=-a
- }
- bake(weapon)
+ bake(crest)
+ const backup=hero&&reserveRider(arena,rider)
  const edge=new T.PointLight(0xffdfb8,94,23,1.68)
  edge.position.set(-5,9,2);arena.add(edge)
  const glare=halo(arena,0xffd589,0,3.7,0,8,.8)
@@ -73,7 +31,7 @@ export function lastStand(c,arena,hero){
  const plume=group(arena,2,0,-6)
  for(let j=0;j<18;j++)halo(plume,0xc39962,5*sin(j*2.4),.55,4*cos(j*2.4),4.17,.24,2.36)
  bake(plume)
- const seat=V(),sword=hero.grip,up=V(0,1,0),target=V(),dir=V(),q=sword.quaternion.clone(),aimQ=q.clone()
+ const seat=V(),sword=hero?.grip,up=V(0,1,0),target=V(),dir=V(),q=sword?.quaternion.clone(),aimQ=q?.clone()
  c.anim.push((v,t)=>{
   // Open the wings in the distance. Leave the close camera time for
   // the sidestep and the counterstrike without a walking-speed cap.
@@ -93,21 +51,15 @@ export function lastStand(c,arena,hero){
   head.rotation.z+=drop*1.23
   plume.visible=u>.819&&u<.856
   plume.scale.setScalar(.17+1.65*windowed(u,.824,.848,.006))
-  if(pair){
-   duel.visible=v>=.830
-   hero.p.visible=rider.visible=!duel.visible
-   if(duel.visible){
-    // The two approved clips use the same 4.25 second timeline, including
-    // blade-to-helm contact at 68 percent. Never retime them separately.
-    const phase=Math.min(1,(v-.830)/.061)
-    regent.play(6,phase,true);guard.play(0,phase,true)
-    const impact=windowed(phase,.665,.694,.034)
-    glare.material.opacity=impact;glare.position.set(-.43,4.79,-.31)
-    sparks.position.copy(glare.position);sparks.visible=impact>.01;sparks.scale.setScalar(impact)
-    return
-   }
+  if(duel){
+   const phase=duel(v,t,p)
+   const first=windowed(v,.810,.811,.0025),second=windowed(phase,.665,.694,.034)
+   const impact=first+second
+   glare.material.opacity=impact;glare.position.set(first?.94:-.43,first?4.54:4.79,first?-.59:-.31)
+   sparks.position.copy(glare.position);sparks.visible=impact>.01;sparks.scale.setScalar(impact)
+   return
   }
-
+  const {pivot,weapon}=backup
   // Keep the rider on the saddle until the jump, including during descent.
   seat.set(0,1.17,.17).multiplyScalar(1.62).applyEuler(p.rotation).add(p.position)
   rider.scale.setScalar(3.16)
@@ -141,4 +93,45 @@ export function lastStand(c,arena,hero){
   glare.material.opacity=first+second;glare.position.set(first?.94:-.55,first?4.54:3.91,first?-.58:-1.96)
   sparks.position.copy(glare.position);sparks.visible=first+second>.01;sparks.scale.setScalar(1.1*(first+second))
  })
+}
+
+function reserveRider(arena,rider){
+ arena.add(rider)
+ const armour=group(rider)
+ form(armour,0x242331,[[-.68,.61,.53],[-.51,.56,.5],[.34,.39,.32],[.78,.41,.35]],14,.077)
+ for(const k of [-1,1]){
+  ball(armour,0x555364,.358*k,.71,.02,.25,.137,.289)
+  for(let i=0;i<4;i++){
+   const x=k*(.09+.054*i)
+   cone(armour,0x878a92,x,1.44,.332-i*.072,.056,.002,.43-.047*i,5).rotation.z=-k*.23
+   rod(armour,0x555261,[k*.19,.53-.1*i,.262],[k*.39,.71-.09*i,.089],.029)
+  }
+ }
+ bake(armour)
+ // Overlapping lames, a ragged hem and a dark eye slit on the same rig.
+ const gorget=group(rider)
+ for(const k of [-1,1]){
+  for(let j=0;j<4;j++){
+   const d=.17+j*.039
+   lock(gorget,j%2?0x626170:0x484554,[[k*.074,.39+.096*j,.352,.028],[k*.268,.44+.096*j,.269,.054],[k*(d+.267),.52+.08*j,.104,.023]],7)
+  }
+  lock(gorget,0x949092,[[k*.38,.88,.17,.053],[k*.24,1.11,.306,.048],[k*.04,1.19,.365,.016]])
+  for(let j=0;j<5;j++)lock(gorget,j%2?0x171822:0x252532,[[.11*k,.59,-.17,.136],[k*(.24+.067*j),-.16,-.3+j*.06,.126],[k*(.28+.089*j),-.77+.14*cos(j),-.459+j*.132,.017]])
+ }
+ bake(gorget)
+ const pivot=group(rider,-.32,.71,.092),weapon=group(pivot,0,-.23,.61)
+ rod(pivot,0x4e4e59,[0,0,0],[-.07,-.32,.25],.117)
+ rod(pivot,0x3b3a49,[-.07,-.32,.25],[0,-.23,.61],.091)
+ rod(weapon,0x685347,[0,0,-.25],[0,0,.89],.052)
+ for(let i=0;i<5;i++){
+  const link=ring(weapon,0x929098,0,0,.91+.09*i,.065,.018,8)
+  link.rotation.y=PI/2;link.rotation.z=i*PI/2
+ }
+ ball(weapon,0x41434c,0,0,1.52,.27,.27,.27,10)
+ for(let i=0;i<10;i++){
+  const a=i*TAU/10
+  cone(weapon,0x92919c,.31*sin(a),.31*cos(a),1.52,.088,0,.31,5).rotation.z=-a
+ }
+ bake(weapon)
+ return {pivot,weapon}
 }

@@ -197,3 +197,6 @@ for(let level=0;level<4;level++)for(const size of [0,2,4,6,8]){
 }
 console.log('All 20 fields finished Caradhras to Amon Hen with timed bridge and river sections')
 await import('./ensemble.js')
+
+await import('./boromir.js')
+await import('./home-and-duel.js')

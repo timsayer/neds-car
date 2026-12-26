@@ -8,12 +8,19 @@ import {group,rod,ball,cone,box,merge,ring,glow,halo} from './kit.js'
 import {lock,form} from './sculpt.js'
 import {ease,at,windowed,PI} from './route.js'
 const {sin,cos,abs}=Math
-const parts={...stagesFor,[captainKey]:[10,17],'regent-iron':[28],elderwood:[19,22],court:[35]}
+const parts={...stagesFor,[captainKey]:[10,17],elderwood:[19,22],court:[35]}
+// Cast is fixed when a chapter is constructed. In particular the paired
+// duel needs both skeletons before the fly-in, even on a slow connection.
+const featured={
+ 17:[captainKey,'t08road','t09travel','t10travel'],
+ 28:['t20','t14duel'],
+ 39:['t02','t25','t09travel','t10travel']
+}
 // Stream each sculpture once, before its first appearance. No extra fetch on
 // the opening grid. The old figures cover an unavailable optional file.
 export function workshops(loader,models){
  const loads=new Map()
- return (id,end)=>{
+ function castFiles(id,end){
   // Bound decoded texture and geometry retention on a full phone lap.
   if(end-id===3)for(const key of loads.keys()){
    if(!models[key]||parts[key].some(x=>x>=id-2&&x<=end+1))continue
@@ -43,6 +50,11 @@ export function workshops(loader,models){
   }
   return Promise.all(jobs)
  }
+ // A completed, failed request is no longer pending. Its reserve figure
+ // may then cover the whole shot, with no mid-scene substitution.
+ castFiles.pending=id=>featured[id]?.some(k=>loads.has(k)&&!models[k])??false
+ castFiles.finish=id=>Promise.all(featured[id].map(k=>loads.get(k)))
+ return castFiles
 }
 const skins=new WeakMap()
 // Bone pivots are in normalised bind space. Use two joint weights through

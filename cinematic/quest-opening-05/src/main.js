@@ -231,6 +231,13 @@ function update(dt){
    return
   }
  }
+ if(!menu&&castFiles.pending(id)){
+  ready=false;$('loading').classList.remove('done')
+  castFiles.finish(id).then(()=>{
+   prev=performance.now();ready=true;$('loading').classList.add('done')
+  })
+  return
+ }
  world.update(s,menu?menuT:elapsed,moving?dt:0,camera,menu?[]:cars)
  stage.animateFleet({s,f,cars,elapsed,dt,moving,menu,reduced,camMode,rear:pressed.rear||keys.r})
  warn(q,id,mode,(!testing||params.has('audioTest'))&&moving?audio:null,!menu&&state==='drive'&&!countdown)

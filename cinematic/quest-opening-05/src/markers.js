@@ -18,7 +18,7 @@ export const beats={
  14:[[.11,.235,'Durin’s Bane'],[.341,.453,'Bridge of Khazad-dûm'],[.516,.602,'Gandalf strikes','The bridge splits'],[.653,.752,'Gandalf falls']],
  15:[[.31,.605,'Galadriel’s Mirror']],
  16:[[.129,.352,'The Argonath','Pillars of the Kings'],[.45,.67,'Down the Anduin']],
- 17:[[.317,.503,'Boromir protects them','Three orcs charge the hobbits'],[.505,.549,'One archer remains'],[.551,.65,'Boromir’s death','Aragorn reaches his side']],
+ 17:[[.263,.454,'Boromir stands firm','Three Uruk-hai charge'],[.455,.5,'One archer remains'],[.507,.568,'Boromir falls'],[.571,.657,'Boromir’s death','Aragorn kneels beside him']],
  18:[[.343,.55,'Meeting Gollum']],
  19:[[.119,.334,'Meeting Treebeard'],[.542,.771,'Gandalf Returns']],
  20:[[.117,.286,'Edoras · Golden Hall'],[.399,.50,'King Théoden','Saruman’s spell has aged him'],[.501,.562,'Gandalf frees Théoden','The spell breaks'],[.568,.628,'Éowyn and Éomer']],
@@ -41,7 +41,7 @@ export const beats={
  36:[[.287,.578,'Rivendell Revisited']],
  37:[[.283,.52,'Reclaiming the Shire']],
  38:[[.231,.411,'The Grey Havens'],[.481,.735,'Sailing West']],
- 39:[[.367,.681,'Home Again']]
+ 39:[[.367,.735,'Home Again','Sam, Rosie and the children']]
 }
 export function markers(){
  const tag=document.createElement('div')

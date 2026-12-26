@@ -6,6 +6,7 @@ import {Group,Vector3} from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {boromir,captainKey} from '../src/boromir.js'
 import {plantFeet} from '../src/feet.js'
+import {strikes as marks,release,hit,kneel} from '../src/amon-hen.js'
 import {stride} from '../src/stride.js'
 
 const file=new URL('../public/actors/'+captainKey+'.glb.gz',import.meta.url)
@@ -28,8 +29,7 @@ stride(runner,8.1)
 const foot=point(runner,'FootR')
 stride(runner,8.5)
 assert.ok(foot.distanceTo(point(runner,'FootR'))>.6)
-const marks=[.384,.434,.484]
-function seek(u,fall=0){
+function seek(u,fall=kneel(u)){
  guard.defend(u,marks,fall)
  plantFeet(guard)
  return point(guard,'Sword',-.888)
@@ -47,6 +47,16 @@ for(const [i,u] of marks.entries()){
  assert.ok(seek(.606,1).y>0)
  assert.ok(tip.distanceTo(seek(u))<.0001)
 }
-seek(.528)
+assert.ok(marks[2]+.039<=release&&hit>release)
+seek(.6)
+const final=point(guard,'Head')
+seek(.563)
+const bent=point(guard,'Head')
+seek(hit)
+assert.ok(point(guard,'Head').y>bent.y+.55)
+assert.ok(bent.y>final.y+.18)
+seek(.616)
+assert.ok(point(guard,'Head').distanceTo(final)<.001)
+seek(release)
 assert.equal(guard.body.userData.boromirMotion,'Shield guard')
 console.log('V5.2 passed Council, stride, equipment, attack contact and repeatable seek checks')

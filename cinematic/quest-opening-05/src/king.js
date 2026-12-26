@@ -166,6 +166,15 @@ function field(c){
 
  // Reuse the Edoras portrait and joints so the same rider is recognisable.
  const arena=site(.859,14.2,.01)
+ const champion=c.models.t20&&c.models.t14duel?null:reserveChampion(c,arena)
+ if(c.models.t09cavalry){
+  const ally=person('keeper',.859,0,'kneel',3.2,0,2.65,group(arena,-4.19,0,1.18))
+  anim.push(v=>{ally.act=v<.823?'kneel':'raise'})
+ }
+ lastStand(c,arena,champion)
+}
+// Only used if a paired clip failed to load. Keep a single cast for the whole shot.
+function reserveChampion({person},arena){
  const champion=person('eowyn',.859,0,'idle',4.12,0,PI,group(arena,0,0,4.62))
  if(!champion.tailored){
  const mail=group(champion.joint('Torso'))
@@ -206,11 +215,7 @@ function field(c){
  ring(helm,gold,0,.219,0,.158,.012,18).rotation.x=PI/2
 
  }
- if(c.models.t09cavalry){
-  const ally=person('keeper',.859,0,'kneel',3.2,0,2.65,group(arena,-4.19,0,1.18))
-  anim.push(v=>{ally.act=v<.823?'kneel':'raise'})
- }
- lastStand(c,arena,champion)
+ return champion
 }
 export function late(c){
  const {g,id,stat,root,set,site,center,arch,tower,column,passage,person,party,anim,horse,march,bird,lamp,rubble,standard,beacon,motes,rand,debris,forge,flames}=c

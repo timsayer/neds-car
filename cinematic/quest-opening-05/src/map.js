@@ -89,12 +89,14 @@ export async function loadMap({mobile,audio,progress,onError}){
     stage.loadBalrog().catch(e=>{if(!disposed&&waiting)onError(e)})
    }
   }
-  if(id===14&&!models.balrog){
+  const bridge=id===14&&!models.balrog
+  if(bridge||stage.castFiles.pending(id)){
    if(!waiting){
     waiting=true
-    $('loading').textContent='Preparing the bridge…'
+    $('loading').textContent=bridge?'Preparing the bridge…':'Preparing '+f.seg.title+'…'
     $('loading').hidden=false
-    stage.loadBalrog().then(()=>{
+    const assets=bridge?stage.loadBalrog():stage.castFiles.finish(id)
+    assets.then(()=>{
      if(disposed)return
      waiting=false;$('loading').hidden=true
     },e=>{if(!disposed)onError(e)})

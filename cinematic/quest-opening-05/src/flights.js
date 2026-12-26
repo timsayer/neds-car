@@ -63,7 +63,7 @@ function wing(p,sign,light){
   joint.rotation.y=-.94*fold
  }
 }
-export function winged(c,u,k,light=false,landing=false){
+export function winged(c,u,k,light=false,landing=false,carryRider=true){
  let stalk,face,mounted
  const p=c.site(u,k*8),body=group(p),skin=light?0x62412d:0x322f38
  ball(body,skin,0,0,0,1.23,1.09,2.48,16)
@@ -124,21 +124,18 @@ export function winged(c,u,k,light=false,landing=false){
    tail.forEach((q,j)=>q.rotation.set(.17*sin(t*4-.79*j),.33*cos(t*3.8-j*.64)+k*(v-.5)*.19,0))
   }
   for(let i=0;i<11;i++)cone(body,0x201c27,0,i<6?2.03+.263*sin(i*.67):1.35-(i-6)*.112,-5+.61*i,.193,.012,.884,6).rotation.x=.67
-  const rider=mounted=group(landing?p:body,0,1.17,.17);rider.rotation.y=PI;rider.scale.setScalar(1.87)
-  cone(rider,0x151521,0,.397,0,.48,.298,.837,11);if(!landing)iron(rider)
-  else if(c.models['regent-iron']){
-   // Only the original head and metalwork from the study. The cloak,
-   // saddle, articulated weapon and fall remain the race versions.
-   const metal=c.models['regent-iron'].clone(true)
-   metal.position.set(0,-.042,.08);metal.scale.set(1.1,1,1.08)
-   rider.add(metal)
-  }else cowl(rider)
-  for(let a of [-1,1]){
-   if(landing&&a<0)continue
-   rod(rider,0x26222e,[.281*a,.77,0],[.278*a,.438,.389],.121)
-   rod(rider,0x1a1821,[.367*a,.17,0],[.723*a,-.619,.223],.162)
-   rod(body,0x947761,[a*.518,1.98,-.54],[a*.51,1.31,-5.35],.038)
+  if(carryRider){
+   const rider=mounted=group(landing?p:body,0,1.17,.17);rider.rotation.y=PI;rider.scale.setScalar(1.87)
+   cone(rider,0x151521,0,.397,0,.48,.298,.837,11)
+   if(landing)cowl(rider)
+   else iron(rider)
+   for(const a of [-1,1]){
+    if(landing&&a<0)continue
+    rod(rider,0x26222e,[.281*a,.77,0],[.278*a,.438,.389],.121)
+    rod(rider,0x1a1821,[.367*a,.17,0],[.723*a,-.619,.223],.162)
+   }
   }
+  for(const a of [-1,1])rod(body,0x947761,[a*.518,1.98,-.54],[a*.51,1.31,-5.35],.038)
  }
  for(let s of [-1,1]){
   const foot=group(body,s*.621,-.57,.67)
