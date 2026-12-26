@@ -12,6 +12,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   p.setDefaultTimeout(process.env.REAL?60000:20000);
  }
  try{
+  if(process.env.SLOW)await tv.addInitScript(()=>{
+   // Simulate 5 Hz callbacks, without claiming to emulate Fire OS hardware.
+   window.requestAnimationFrame=fn=>setTimeout(()=>fn(performance.now()),200);
+   window.cancelAnimationFrame=clearTimeout;
+  });
   await tv.goto(root+'tv/'+(process.env.MODERN?'':'?legacy=1'));
   await tv.waitForFunction(()=>/^\d{3} \d{3}$/.test(document.getElementById('code').textContent));
   const code=(await tv.textContent('#code')).replace(' ','');
@@ -43,6 +48,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   if(process.env.DEEP)await tv.waitForFunction(()=>/3D/.test(document.querySelector('.track').textContent),null,{timeout:40000});
   if(process.env.LOCAL_STUN)await tv.waitForFunction(()=>/direct/.test(document.querySelector('.track').textContent));
   console.log('First',await tv.textContent('.track'));
+  if(process.env.SLOW){
+   await tv.waitForFunction(()=>document.querySelector('canvas.road')?.height===360,null,{timeout:25000});
+   assert.match(await tv.textContent('.track'),/360p auto/);
+   console.log('Auto reduced backing store to 360p under simulated slow callbacks');
+  }
+  if(process.env.REAL){
+   assert.equal(await phone.locator('#tvController').evaluate(el=>getComputedStyle(el).display),'flex');
+   await phone.screenshot({path:'qa/tv-controller.png'});
+  }
   if(process.env.GRID)await tv.waitForFunction(()=>/10/.test(document.querySelector('.name b').textContent));
   require('node:fs').mkdirSync('qa',{recursive:true});
   await tv.screenshot({path:'qa/'+(process.env.CASE||'road')+'.png'});

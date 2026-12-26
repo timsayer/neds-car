@@ -7,7 +7,7 @@
  try{
   var probe=document.createElement('canvas'),gl=probe.getContext('webgl2')||probe.getContext('webgl');
   if(gl){caps=gl.getParameter(gl.VERSION).split(' (')[0];var ext=gl.getExtension('WEBGL_lose_context');if(ext)ext.loseContext();}
-  last=sessionStorage.getItem('race.tv.test')||'';
+  last=sessionStorage.getItem('race.tv.test')||localStorage.getItem('race.tv.lastTest.v5')||'';
  }catch(e){}
  var features=caps+'  ·  '+(supportsPeer?'WebRTC available':'Relay only')+'  ·  Browser '+innerWidth+' × '+innerHeight;
  function display(s){
@@ -32,14 +32,14 @@
   m.done=true;driver=null;
   var fps=Math.round(1000*m.frames/m.ms),n=0,h='—',key;
   for(key in m.sizes)if(m.sizes[key]>n){n=m.sizes[key];h=key+'p';}
-  var cam=m.local,via=m.via||'Waiting for picture';
+  var cam=m.local,via=m.via||'Waiting for picture',sizes=Object.keys(m.sizes).sort(function(a,b){return +a-+b;});
   last=m.name+'   /   '+via+'   /   '+Math.round(m.ms/1000)+' s\n'+
    h+' typical    ·    '+fps+' fps '+(cam?'drawn':'received')+'    ·    '+avg(m,'source',' fps')+' '+(cam?'game loop':'phone')+'\n'+
-   (cam?Math.round(m.updates*1000/m.ms)+' position updates/s    ·    '+avg(m,'draw',' ms')+' drawing per frame'+(m.peer?'    ·    Peer RTT '+avg(m,'peer',' ms'):''):
+   (cam?Math.round(m.updates*1000/m.ms)+' position updates/s    ·    '+avg(m,'draw',' ms')+' JS draw/frame    ·    '+avg(m,'callbacks',' fps')+' render callbacks'+(m.peer?'    ·    Peer RTT '+avg(m,'peer',' ms'):''):
    m.video?'Direct peer RTT   '+avg(m,'peer',' ms')+'    ·    Video decode   '+avg(m,'decode',' ms'):
    'JPEG encode   '+avg(m,'encode',' ms')+'    ·    TV image load   '+avg(m,'decode',' ms')+'    ·    Picture RTT   '+avg(m,'ack',' ms'))+
-   '\nPhone ↔ server   '+avg(m,'ping',' ms')+'    ·    TV ↔ server   '+avg(m,'tv',' ms')+'    ·    Longest frame gap   '+Math.round(m.gap)+' ms';
-  try{sessionStorage.setItem('race.tv.test',last);}catch(e){}
+   '\nPhone ↔ server   '+avg(m,'ping',' ms')+'    ·    TV ↔ server   '+avg(m,'tv',' ms')+'    ·    Longest frame gap   '+Math.round(m.gap)+' ms'+(cam?'\nCanvas sizes '+(sizes.length?sizes.join('p, ')+'p':'—')+'    ·    '+(m.directStatus||'Relay / compatibility'):'');
+  try{sessionStorage.setItem('race.tv.test',last);localStorage.setItem('race.tv.lastTest.v5',last);}catch(e){}
   if(show)display(last);
   else{var b=$('feedback');b.textContent='Test saved  ·  '+h+'  ·  '+fps+' fps  ·  Open Results';b.hidden=false;setTimeout(function(){b.hidden=true;},4200);}
  }
@@ -65,19 +65,21 @@
    m.via=via;m.video=via==='Direct';
   }
   add(m,'source',+b[0]);add(m,'encode',+b[1]);add(m,'ping',+b[2]);add(m,'decode',p.loadMs);
+  if(p.local){add(m,'callbacks',p.local.callbackRate);m.directStatus=p.directStatus||'Relay / compatibility';}
   add(m,'tv',tvMs);add(m,'draw',p.drawMs);add(m,'ack',s.tvRoundTrip);add(m,'peer',p.peerMs);
   if(m.ms>=60000){finish(p,m,false);return ' · Test saved';}
   return ' · Test '+Math.floor(m.ms/1000)+'/60';
  }
  var stamp=0,asked=0,tvMs=0;
  window.TVmeters={
+  webgl2:caps.indexOf('WebGL 2')===0,
   check:function(send){
    var now=performance.now();
    if(driver&&now-asked>2000){asked=now;stamp=send()?now:0;}
   },
   pong:function(){if(stamp){tvMs=performance.now()-stamp;stamp=0;}},
   sample:sample,
-  lost:function(p){if(p===driver)driver=null;p.test=null;},
+  lost:function(p){if(p.test&&p.test.ms>=1000&&!p.test.done)finish(p,p.test,false);if(p===driver)driver=null;p.test=null;},
   media:function(p,via,h){
    var direct=via==='Direct',n=direct?p.videoFrames:p.receipts;
    n=n||0;

@@ -1,4 +1,4 @@
-import {link,newKey,peer,read,save} from './link.js?v=4';
+import {link,newKey,peer,read,save} from './link.js?v=5';
 let cityLoading=false;
 window.prepareCity=()=>{
  if(cityLoading)return;
@@ -55,10 +55,11 @@ function view(p,mode,small=false,solo=false){
  stopMedia(p);
  p.videoFrames=0;p.prevFrames=0;p.loadMs=p.peerMs=0;
  p.mode=mode;p.small=small;p.solo=solo;p.hdRequest=p.hd;p.fps=0;p.count=0;p.since=Date.now();p.started=Date.now();p.frames=-1;p.lastFrame=0;
+ if(mode==='direct'&&p.local){p.directStatus='Direct connection pending';p.directAt=0;}
  channel.send({t:'watch',id:p.id,mode,small,solo,fast:solo&&mode==='lite',hd:solo&&p.hd});
 }
-function lite(p){
- if(p.local){p.peerFailed=true;view(p,'off');return}
+function lite(p,reason){
+ if(p.local){p.directStatus=reason||'Peer connection failed · relay';p.peerFailed=true;view(p,'off');return}
  if(p.mode==='direct')view(p,'lite',p.small,p.solo);
 }
 // Reparenting a tile can interrupt a pending play(), particularly in
@@ -91,7 +92,7 @@ function receiveSignal(p,m){
      }
      const now=performance.now();
      if(p.state.bench&&now-probe>2000&&dc.readyState==='open'){probe=now;dc.send('ping')}
-     try{roadView.ingest(p,JSON.parse(evt.data),true)}catch{}
+     try{roadView.ingest(p,JSON.parse(evt.data),true);p.directStatus='Direct peer active';p.directAt=Date.now()}catch{}
     };
    };
    p.peer.pc.ontrack=e=>{
@@ -179,6 +180,7 @@ function paint(p){
    p.fps=Math.round((n-p.count)*1000/(now-p.since));p.count=n;p.since=now;
   }
  }
+ if(p.local&&s.phase==='drive'&&p.mode==='direct'&&now-Math.max(p.started,p.driving||0,p.directAt||0)>8000)lite(p,'Direct connection timed out · relay');
  if(!p.local&&s.phase==='drive'&&p.mode==='direct'&&now-Math.max(p.started,p.driving||0,p.lastFrame||0)>6500)lite(p);
  const flag=s.phase==='finish'||s.phase==='coast',count=s.phase==='ready'?s.count:0;
  const stalled=s.phase==='drive'&&now-(p.lastFrame||p.started)>3300;

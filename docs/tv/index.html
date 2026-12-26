@@ -64,8 +64,8 @@
  <button id="closeReport" class="gold">Back to TV</button>
 </aside>
 <script src="./roads.js?v=1"></script>
-<script src="./road.js?v=1"></script>
-<script src="./meters.js?v=1"></script>
+<script src="./road.js?v=2"></script>
+<script src="./meters.js?v=2"></script>
 <noscript>Race TV needs JavaScript. Open this page in a recent browser.</noscript>
 <script>
 (function () {
@@ -76,7 +76,7 @@
      typeof window.TextDecoder==='function' && !/(?:[?&])legacy=1(?:&|$)/.test(location.search);
  if(modern){
   document.getElementById('tvstyle').href='./screen.css?v=1';
-  script.type='module';script.src='./screen.js?v=4';
+  script.type='module';script.src='./screen.js?v=5';
  }else script.src='./legacy.js?v=5';
  script.onerror=function(){
   document.getElementById('headline').textContent='Display could not start';

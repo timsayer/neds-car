@@ -55,7 +55,9 @@ export function peer(signal,failed){
  const waiting=[];
  let closed=false;
  pc.onicecandidate=e=>{if(!closed&&e.candidate)signal({candidate:e.candidate})};
- pc.onconnectionstatechange=()=>{if(!closed&&pc.connectionState==='failed')failed()};
+ const check=()=>{if(!closed&&(pc.connectionState==='failed'||pc.iceConnectionState==='failed'))failed()};
+ pc.onconnectionstatechange=check;
+ pc.oniceconnectionstatechange=check;
  async function describe(description){
   await pc.setLocalDescription(description);
   if(!closed)signal({description:pc.localDescription});

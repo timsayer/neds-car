@@ -1,6 +1,27 @@
 // Compact independent renderer. No imports or new language features on webOS 3.
 (function(){
  'use strict';
+ // Keep logical projection coordinates independent of the physical canvas size.
+ var heights=[360,540,720,1080];
+ var forced=/(?:[?&])render=(360|540|720|1080)(?:&|$)/.exec(location.search);
+ function resize(r,level){
+  r.level=level;r.height=heights[level];
+  r.canvas.width=Math.round(r.height*16/9);r.canvas.height=r.height;
+  r.ctx.setTransform(r.height/1080,0,0,r.height/1080,0,0);
+ }
+ function pacing(r,now){
+  if(!r.windowAt)r.windowAt=now;
+  r.callbacks++;
+  if(now-r.windowAt<2000)return;
+  var elapsed=now-r.windowAt;
+  r.callbackRate=Math.round(r.callbacks*1000/elapsed);
+  var fps=r.windowDraws*1000/elapsed;
+  if(!forced){
+   if(fps<25){r.good=0;if(++r.bad>=2&&r.level>0){r.ceiling=r.level-1;resize(r,r.level-1);r.bad=0;}}
+   else{r.bad=0;if(fps>=28&&r.callbackRate>=29){if(++r.good>=4&&r.level<r.ceiling){resize(r,r.level+1);r.good=0;}}else r.good=0;}
+  }
+  r.callbacks=0;r.windowDraws=0;r.windowAt=now;
+ }
  var karts=new Image();karts.src='./karts.webp';
  // Bake the scenery once rather than building windows and roofs every frame.
  var facades=[];
@@ -132,14 +153,18 @@
  function state(p,a){
   if(!valid(a)){stop(p);return false;}
   if(!p.local){
-   var canvas=document.createElement('canvas');canvas.className='road';canvas.width=1920;canvas.height=1080;
+   var canvas=document.createElement('canvas');canvas.className='road';
    var ctx=canvas.getContext('2d',{alpha:false});if(!ctx)return false;
    p.el.insertBefore(canvas,p.el.firstChild);p.el.classList.add('local');
-   var r=p.local={canvas:canvas,ctx:ctx,seq:-1,time:0,fresh:0,draws:0,start:performance.now(),last:0,rate:0};
+   var r=p.local={canvas:canvas,ctx:ctx,seq:-1,time:0,fresh:0,draws:0,start:performance.now(),last:0,rate:0,callbacks:0,windowDraws:0,windowAt:0,callbackRate:0,good:0,bad:0,ceiling:3};
+   var initial=forced?heights.indexOf(+forced[1]):(window.TVmeters&&TVmeters.webgl2?3:1);
+   resize(r,initial);
    function tick(now){
     if(p.local!==r)return;
     r.raf=requestAnimationFrame(tick);
-    if(!p.el.offsetWidth||!r.packet||now+1<r.next)return;
+    if(!p.el.offsetWidth||!r.packet)return;
+    if(p.state.phase==='drive'){pacing(r,now);}else{r.windowAt=0;r.callbacks=r.windowDraws=r.bad=r.good=0;}
+    if(now+1<r.next)return;
     r.next=Math.max(now+17,(r.next||now)+1000/30);
     var s=p.state,a=r.packet,age=Math.max(0,now-r.time);
     if(age>550){p.status.textContent='Waiting for positions…';return;}
@@ -176,10 +201,10 @@
      r.slow=(r.last&&now-r.last>125)?(r.slow||0)+1:0;
      if(r.slow>=4)r.failed=true;
     }
-    r.last=now;r.draws++;
+    r.last=now;r.draws++;r.windowDraws++;
     if(now-r.start>=1000){r.rate=Math.round(1000*r.draws/(now-r.start));r.draws=0;r.start=now;}
     r.title=(deep?'3D':'Light')+(r.direct&&now-r.direct<700?' direct':' relay');
-    r.test=TVmeters.sample(p,r.title,1080,1,r.fresh);r.fresh=0;
+    r.test=TVmeters.sample(p,r.title,r.height,1,r.fresh);r.fresh=0;
    }
    r.raf=requestAnimationFrame(tick);
   }
@@ -187,7 +212,7 @@
  }
  function label(p){
   var r=p.local;
-  return (r.title||'Local')+' · 1080p · '+r.rate+' fps'+(r.test||'')+' · '+p.state.track;
+  return (r.title||'Local')+' · '+r.height+'p'+(forced?'':' auto')+' · '+r.rate+' fps'+(r.test||'')+' · '+p.state.track;
  }
  window.roadView={state:state,ingest:ingest,stop:stop,label:label};
 }());

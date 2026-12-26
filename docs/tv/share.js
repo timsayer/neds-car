@@ -1,4 +1,4 @@
-import {link,newKey,peer,read,save} from './link.js?v=4';
+import {link,newKey,peer,read,save} from './link.js?v=5';
 const $=id=>document.getElementById(id);
 const normal=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,12);
 
@@ -12,6 +12,10 @@ export function setup(getState,redraw,getName,camera=()=>null){
  const hd=$('tvHD'),engine=$('tvEngine'),layout=$('tvLayout'),test=$('tvTest'),rest=$('tvRest');
  let pipe=null,packet=0,lastPush=0,sourceFPS=0,sourceCount=0,sourceAt=0,encodeMs=0,sourceHeight=0;
  let relayMs=0,probe=0,probeAt=0,activeCam=false,latestState,announced=0;
+ const controller=document.createElement('div');
+ controller.id='tvController';
+ controller.innerHTML='<strong>TV CONTROLLER</strong><span>Watch the TV and steer with your phone.</span>';
+ $('game').after(controller);
  const picks=[];
  for(let i=0;i<4;i++){
   const el=document.createElement('select');
@@ -199,13 +203,13 @@ export function setup(getState,redraw,getName,camera=()=>null){
   if(mode==='direct'&&engine.value!=='video'&&camera()){
    // Keep the lower-rate spectator snapshot available if the peer link fails.
    try{
-    video=peer(value=>{if(g===generation)channel.send({t:'signal',g,value})},()=>{if(g===generation)pipe=null});
+    video=peer(value=>{if(g===generation)channel.send({t:'signal',g,value})},()=>{if(g===generation){pipe=null;channel.send({t:'signal',g,value:{lite:true}})}});
     pipe=video.pc.createDataChannel('race-view',{ordered:false,maxRetransmits:0});
     pipe.onmessage=e=>{
      if(e.data==='ping'&&g===generation&&pipe?.readyState==='open')pipe.send('pong');
     };
     await video.offer();
-   }catch{if(g===generation)pipe=null}
+   }catch{if(g===generation){pipe=null;channel.send({t:'signal',g,value:{lite:true}})}}
    return;
   }
   const lite=mode==='lite';

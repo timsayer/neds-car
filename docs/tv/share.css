@@ -49,3 +49,9 @@ body:not(.mobile) #tvPair .controlsChoice{display:none}
 body.tvRest[data-state=drive] #game{visibility:hidden}
 body.tvRest[data-state=drive]{background:radial-gradient(ellipse at center,#124174,#051333)}
 body:not([data-state=drive]) #tvRestore{display:none}
+
+/* Controller view deliberately uses an opaque layer beneath the live HUD. */
+#tvController{display:none}
+body.tvRest[data-state=drive] #tvController{display:flex;position:fixed;inset:0;align-items:center;justify-content:center;flex-direction:column;gap:.4em;background:radial-gradient(ellipse at center,#164478,#061634 75%);color:#fff;pointer-events:none;font:clamp(14px,3.5vmin,24px) Russo,Arial,sans-serif;text-align:center;z-index:0}
+#tvController strong{color:#ffdc42;font-size:1.3em}
+#tvController span{color:#b6d8f9;font: .85em Arial,sans-serif}
