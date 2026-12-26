@@ -96,12 +96,28 @@ const tireShadow=new THREE.Mesh(new THREE.PlaneGeometry(1.63,2.05).rotateX(-Math
  for(let k of [-1,1])for(let z of [-1.62,1.62])cone(boat,0x643620,k*1.55,.18,z,.14,.14,.7)
  bake(boat)
  const web=group(nativeGroup)
- for(let j=0;j<8;j++){
-  const y=.3+j*.154
-  rod(web,0xe7ebff,[-1.23,y,1.36],[1.23,1.93-y,1.39],.036,5)
-  for(const k of [-1,1])rod(web,0xb2bcd2,[k*1.22,y,1.37],[k*1.09,1.95-y,-1.29],.027,5)
+ // Wind irregular strands over the driver, wheels and rear bumper.
+ // The two sides part at the crown when the kart breaks free.
+ for(const k of [-1,1]){
+  const silk=group(web)
+  function strand(i,j){
+   const a=(j+.24*Math.sin(4*i+j))*Math.PI/10
+   const z=.22*i+.13*Math.sin(i*12.2+j*.73)
+   return [k*1.36*Math.cos(a),.13+2.22*Math.sin(a)*(1-.26*z*z),1.62*z]
+  }
+  for(let i=-4;i<=4;i++){
+   for(let j=1;j<=5;j++){
+    const end=strand(i,j)
+    rod(silk,0xe4e9ff,strand(i,j-1),end,.029,4)
+    if(i>-4&&(j+i)%2===0)rod(silk,0xc9d6f1,strand(i-1,j-1),end,.022,4)
+   }
+   const y=1.04+.18*i
+   rod(silk,0xe3ebff,[k*1.23,y,1.36],[0,.97+.66*Math.cos(13*i+k),1.6],.031,5)
+   rod(silk,0xb2bcd2,[k*1.22,y,1.37],[k*1.09,1.95-y,-1.29],.022,5)
+  }
+  bake(silk)
  }
- bake(web);web.visible=false
+ web.visible=false
  return {nativeGroup,boat,tireShadow,kart,web}
 }
 function position(s,x,h=0){const f=frame(s,x,h);return v(f.x,f.y,f.z)}
@@ -163,9 +179,15 @@ function film(s,x,f,air,{rear,camMode,reduced,state,elapsed,menuT=0,q}){
   // hazard and follow the falling kart without placing the lens below ground.
   const lift=windowed(s,table-3,table+13,10)
   camera.position.y+=lift*3.18
-  if(q.incident?.h.back&&q.incident.h.key!=='web'){
+  if(q.incident?.h.key==='web'){
+   const w=ease(0,.34,q.incident.time)*(1-ease(1.25,1.5,q.incident.time))
+   // Frame the wrap even during the spider's separate attack shot.
+   camera.position.lerp(position(s-6.27,x*.53,4.05),w)
+   target.lerp(position(s,x,1.14),w)
+  }
+  if(q.incident?.h.back||q.incident?.h.key==='bog'){
    const fall=setback(q,reduced),p=position(s,fall.x,fall.y+.7)
-   const w=ease(0,.42,q.incident.time)
+   const w=ease(0,.42,q.incident.time)*(q.incident.h.key==='bog'?1-ease(2.54,3,q.incident.time):1)
    camera.position.lerp(position(s-8.1,q.incident.h.key==='rim'?-11.5:x*.59,9.32),w)
    target.lerp(p,w)
   }
@@ -206,9 +228,15 @@ function animateFleet({s,f,cars,elapsed,dt,moving,menu=false,reduced,camMode,rea
   web.visible=c.incident?.h.key==='web'
   if(web.visible){
    web.position.copy(kart.root.position);web.quaternion.copy(kart.root.quaternion)
-   web.scale.setScalar(1+.12*(1-ease(0,.31,c.incident.time)))
+   const t=c.incident.time,wrap=ease(0,.5,t),snap=ease(1.39,1.5,t)
+   web.scale.set(1,.06+.94*wrap,1)
+   web.children.forEach((half,j)=>{
+    half.position.x=(j?1:-1)*snap*1.4
+    half.rotation.z=(j?-1:1)*snap*.76
+   })
+   web.visible=t<1.49
   }
-  tireShadow.visible=!c.incident?.h.back
+  tireShadow.visible=!c.incident?.h.back&&c.incident?.h.key!=='bog'
   tireShadow.position.set(a.x,a.y+.022+height,a.z);tireShadow.rotation.set(a.pitch,a.yaw,a.bank,'YXZ')
   boat.visible=aboard&&!ferry;boat.position.set(a.x,a.y+height-.086,a.z);boat.rotation.set(a.pitch,a.yaw,Math.sin(elapsed*4)*.034,'YXZ')
  }

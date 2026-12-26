@@ -26,7 +26,7 @@ export function dressCourse({id,root,stat,anim}){
     anim.push((v,t)=>{ringlet.scale.setScalar(1+.071*Math.sin(3*t+j));ringlet.position.y=.035+.032*Math.sin(5*t+j)})
    }
   }
-  for(const sign of k?[k]:[-1,1]){
+  if(h.key!=='bog')for(const sign of k?[k]:[-1,1]){
    const side=h.R||!k?3.87:h.key==='pond'?3.67:5.26
    for(const gap of [23,16,9]){
     const f=frame(h.from-gap,side*sign)
@@ -74,9 +74,24 @@ export function dressCourse({id,root,stat,anim}){
    }
   }
   if(h.key==='web'){
-   const net=anchor(marks,h.from+3,7.2,.05)
-   for(let i=0;i<7;i++)rod(net,0xc2c6db,[1,i*.83,0],[-2.1,.18+.18*i,-1+i*.37],.036)
-   for(let j=0;j<3;j++)rod(net,0xefe8cf,[-1.56+j*.65,.05,1.5],[-1.39+j*.63,2.1+j,-1],.04)
+   // Keep the inner fringe one kart radius outside the trigger line.
+   const reach=h.edge+1.1
+   for(const s of [h.from,h.to-1]){
+    const net=anchor(marks,s,k*reach,.04)
+    net.scale.x=k
+    const w=9.9-reach
+    const spoke=(n,r)=>[w*(1-r*Math.cos(n)),3.62+r*3.56*Math.sin(n),.85*r*r]
+    for(let i=0;i<=10;i++){
+     const a=(i-5)*Math.PI/10
+     rod(net,ivory,spoke(a,0),spoke(a,1),.042,5)
+     if(i)for(const r of [.28,.53,.76,1])rod(net,0xcdd6ef,spoke(a,r),spoke(a-Math.PI/10,r),.035,5)
+    }
+    for(let j=0;j<5;j++)rod(net,0xeaf1ff,spoke(-j*.26,1),[j*.32,.08,0],.044,5)
+   }
+   for(const hgt of [.48,1.16,1.83]){
+    const a=frame(h.from,k*reach,hgt),b=frame(h.to,k*reach,hgt)
+    rod(marks,0xcdd6ef,[a.x,a.y,a.z],[b.x,b.y,b.z],.035)
+   }
   }
  }
  bake(marks)
@@ -94,6 +109,8 @@ export function setback(c,reduced){
   x=mix(e.x,k*(fall==='rim'?24.5:fall==='pond'?11.7:10.5),amount)
   y=fall==='pond'?-2.12*amount:fall==='bog'||fall==='harbour'||fall==='lake'?-3.19*ease(.34,1.14,t):-9*ease(.61,1.61,t)
   roll=-k*amount*(reduced?.12:.54)
+ }else if(fall==='web'){
+  roll=reduced?0:.048*Math.sin(25*t)*ease(1.1,1.45,t)
  }else if(!e.h.R&&!reduced){
   spin=k*Math.sin(Math.PI*clamp(t/e.duration))*(e.h.label==='Tentacle'?1.24:fall==='door'?.27:.56)
  }
@@ -111,11 +128,12 @@ export function feedback(){
   if(driving){
    const rock=localStone(c,id)
    if(c.wedged)msg=c.wedged>0?'← Steer left to rejoin':'Steer right to rejoin →'
+   else if(e?.h.key==='bog')msg='Dead Marshes · Respawn in '+Math.max(1,Math.ceil(e.duration-e.time))+'s'
    else if(e)msg=e.h.R?(mode<2?'Grounded on a boulder':e.sign>0?'← Steer left or reverse':'Steer right or reverse →'):e.h.key==='giant'?'Caught by the oliphaunt':e.h.horse?'Blocked by a rider':cueText[e.h.key]
    else if(c.clutch>0)msg='Doorway jam!'
    else if(id===2&&c.s>=pier-39&&c.s<pier)msg=c.waiting?'Next ferry arriving':'Aim for a raft'
    else if(rock?.show&&rock.s>c.s-1&&rock.s-c.s<72)msg=rock.h.label+' · '+(rock.lane>1?'← Keep left':rock.lane< -1?'Keep right →':'Pass either side')
-   else if(h&&h.key!=='door'&&c.cleared!==h){
+   else if(h&&h.key!=='door'&&(h.key!=='bog'||Math.abs(c.x)>3.45)&&c.cleared!==h){
     const move=h.side===0?'Centre':h.side>0?'← Keep left':'Keep right →'
     msg=h.key==='giant'?(c.battle?.fell!=null?'Falling oliphaunt · Go left':'Through the legs or round the sides'):h.horse?(Math.abs(c.x-h.x)<4?'Riders · Find a gap':''):h.label+'  ·  '+move
    }

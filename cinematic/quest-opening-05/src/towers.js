@@ -351,7 +351,7 @@ export function middle(c){
  if(id===21)fortress(c)
  if(id===22)flood(c)
  if(id===23){
-  trail(c,.511,10.22)
+  trail(c,.511,15.74)
   // Pale faces sit just below the reeds along the broken left bank.
   for(let i=0;i<15;i++){
    const mask=set(.337+i*.023,-10.4-1.82*sin(i*4),-1.43)

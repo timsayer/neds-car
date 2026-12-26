@@ -15,7 +15,11 @@ for(const [id,points] of [[13,[.082,.277,.75,.913]],[14,[.043,.293,.552,.888]]])
   // The width here is available to centres of karts.
   assert.ok(width>=2.26&&width<4.52)
  }
- assert.ok(limit(station(id,id===13?.49:.416))>5.9)
+ if(id===13)assert.ok(limit(station(id,.49))>5.9)
+ else for(const u of [.15,.416,.704]){
+  const half=limit(station(id,u))
+  assert.ok(half>limit(station(id,.293))&&half*2<4.52)
+ }
 }
 assert.ok(deckY(-11.6)>deckY(53)+4&&deckY(-11.6)>deckY(-76)+4)
 let seen=0,last=false

@@ -111,15 +111,48 @@ const ring=mesh(new T.RingGeometry(.966,1,120),new T.MeshBasicMaterial({color:0x
  // Restore the sampled pose before the next mixer update, including on pause.
  const cord=Array.from({length:37},(_,i)=>bones['Cord'+String(i).padStart(2,'0')])
  const saved=cord.map(j=>j.position.clone()),delta=vec(),target=vec(),local=new T.Matrix4()
+ // Retain the workshop knee direction and both segment lengths as the
+ // front foot reaches forward and the rear foot supports the weight.
+ const legs=['L','R'].map(side=>[bones['Thigh'+side],bones['Shin'+side],bones['Foot'+side]])
+ const rest=legs.flat().map(b=>[b,b.quaternion.clone()])
+ let stepping=false
+ function stepFoot([hip,knee,foot],z){
+  const a=hip.getWorldPosition(vec()),b=knee.getWorldPosition(vec()),c=foot.getWorldPosition(vec())
+  const toe=foot.getWorldQuaternion(new T.Quaternion())
+  const upper=a.distanceTo(b),lower=b.distanceTo(c)
+  const target=c.clone().add(vec(0,.248*Math.min(Math.abs(z),.5),z).multiplyScalar(world.scale.x).applyQuaternion(world.getWorldQuaternion(new T.Quaternion())))
+  const axis=target.sub(a),d=clamp(axis.length(),Math.abs(upper-lower)+.001,upper+lower-.001)
+  axis.normalize()
+  const along=(d*d+upper*upper-lower*lower)/(2*d)
+  const pole=b.sub(a);pole.addScaledVector(axis,-pole.dot(axis)).normalize()
+  const bend=a.clone().addScaledVector(axis,along).addScaledVector(pole,Math.sqrt(Math.max(0,upper*upper-along*along)))
+  const aim=(bone,end,dest)=>{
+   const p=bone.getWorldPosition(vec()),q=bone.getWorldQuaternion(new T.Quaternion())
+   q.premultiply(new T.Quaternion().setFromUnitVectors(end.getWorldPosition(vec()).sub(p).normalize(),dest.clone().sub(p).normalize()))
+   bone.quaternion.copy(bone.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q))
+  }
+  aim(hip,knee,bend);aim(knee,foot,a.addScaledVector(axis,d))
+  foot.quaternion.copy(knee.getWorldQuaternion(new T.Quaternion()).invert().multiply(toe))
+ }
  let adjusted=false
  return (name,e,t,camera,contact,grip)=>{
   if(adjusted)for(let i=13;i<cord.length;i++)cord[i].position.copy(saved[i])
   adjusted=false
+  if(stepping)for(const [bone,q] of rest)bone.quaternion.copy(q)
   clip=name;time=t
   model.userData.action=clip
   const action=acts[clip],duration=action.getClip().duration
   if(current!==action){current?.stop();current=action;action.reset().play()}
   action.time=duration*clamp(e,0,.99999);mixer.update(0)
+  stepping=name==='Stomp'
+  if(stepping){
+   const reach=step(.2056,.598008,e)
+   for(const [bone,q] of rest)q.copy(bone.quaternion)
+   if(reach>0){
+    stepFoot(legs[0],-.5*reach)
+    stepFoot(legs[1],.58*reach)
+   }
+  }
   world.updateWorldMatrix(true,true)
   inverse.copy(world.matrixWorld).invert()
   if(grip>0){
@@ -152,7 +185,7 @@ const ring=mesh(new T.RingGeometry(.966,1,120),new T.MeshBasicMaterial({color:0x
  const storm=charge*(.82+.18*sin(21*time));
  breath.forEach((f,i)=>{const d=(i+.5)*.341;face(f,jaw.clone().addScaledVector(forward,d*storm).add(vec(.08*sin(31*time+i),-.33-d*.18,.02)));f.visible=fireOn&&storm>.03;f.scale.setScalar(storm*(.61+.037*i))});
  const stamp=clip==='Stomp',walkHit=clip==='Walk',ground=clip==='Groundbreak';
- let age=stamp?(e-.592)*2.36:walkHit?(e-(e>.94?.944:.445))*2.72:ground?(e-.569)*2.70:lash?(e-.593)*duration:-1;
+ let age=stamp?(e-.598008)*2.36:walkHit?(e-(e>.94?.944:.445))*2.72:ground?(e-.569)*2.70:lash?(e-.593)*duration:-1;
  if(age>=0&&age<.67){
  if(age<burstAge||burstName!==clip||!burst.visible){
    let pos=lash?globalPoint('Cord36'):globalPoint(walkHit&&e<.94?'FootL':'FootR').addScaledVector(forward,.59);

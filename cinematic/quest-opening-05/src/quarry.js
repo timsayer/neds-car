@@ -1,4 +1,44 @@
 import * as T from 'three'
+import {performer,plant} from './cast-library.js'
+
+// The two grips and the hammer are solved together in T35. Stretch the
+// anticipation and the follow-through while preserving that shared clock.
+export function hammerTime(u){
+ return .35*ease(.524,.593,u)+.20*ease(.596,.632,u)**1.65+
+        .11*ease(.636,.662,u)+.34*ease(.662,.738,u)
+}
+function overhead({site,models,anim}){
+ const base=site(.636,-11.85,-.07)
+ base.rotation.y+=PI/2
+ const ledge=group(base)
+ cone(ledge,0x574f51,0,-10,0,4.56,4.4,20,18)
+ ring(ledge,0x956336,0,.02,0,4.17,.076,32).rotation.x=PI/2
+ bake(ledge)
+ const troll=performer(models.t35,base)
+ const lamp=new T.PointLight(0xffc699,420,27,1.6)
+ lamp.position.set(-3,10,7);base.add(lamp)
+ // V4's embedded head lands 9.24 units in front of its feet.
+ const dust=group(base,.81,.15,9.24),rand=random(941)
+ const pulse=halo(dust,0xffbc6b,0,.5,0,6,.8)
+ const chips=Array.from({length:21},(_,i)=>{
+  const r=rand(.11,.35)
+  return [model(dust,new T.DodecahedronGeometry(r),solid(i%2?0x917966:0x664f45)),rand(-4,4),rand(-3,3),rand(.66,3.54)]
+ })
+ anim.push(u=>{
+  base.visible=u>.36&&u<.785
+  if(!base.visible)return
+  troll.play(5,hammerTime(u),true)
+  plant(troll.body,.03)
+  const q=ease(.632,.678,u),flash=windowed(u,.632,.634,.005)
+  pulse.material.opacity=flash*.87;lamp.intensity=285+310*flash
+  for(const [m,x,z,h] of chips){
+   m.visible=q>0&&q<1
+   m.position.set(q*x,4*q*(1-q)*h,q*z)
+   m.rotation.set(h*q,q*x,q*z)
+  }
+ })
+}
+
 import {group,ball,box,cone,ring,rod,model,solid,bake,halo,glow,V,random} from './kit.js'
 import {form,lock} from './sculpt.js'
 import {ease,PI,windowed} from './route.js'
@@ -6,6 +46,7 @@ const {sin,cos}=Math
 // A single overhead swing. Solve the two elbows from the moving haft and
 // shoulders so the hands stay closed around the same weapon through recoil.
 export function quarry(c){
+ if(c.models.t35)return overhead(c)
  const {site,anim,maps}=c,rand=random(941)
  const base=site(.64,-10.71,-.14),platform=group(base)
  base.rotation.y+=1.57

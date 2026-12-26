@@ -168,7 +168,7 @@ export function robot(c,mode,cars=[]){
  }
  target=guidance(c,f.seg.id,mode,target,traffic)
  if(f.seg.id===13||f.seg.id===14){
-  const pinch=Math.max(narrows(f.seg.id,f.u),narrows(f.seg.id,f.u+Math.min(.06,c.speed*.83/f.seg.len)))
+  const pinch=Math.max(f.seg.id===14?windowed(f.u,.008,.964,.03):0,narrows(f.seg.id,f.u),narrows(f.seg.id,f.u+Math.min(.06,c.speed*.83/f.seg.len)))
   target=mix(target,(Math.abs(c.x)>.6?Math.sign(c.x):dir)*(c.id?1.19:0),pinch)
  }
  const lapse=hesitation(c,f,mode)

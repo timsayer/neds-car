@@ -28,7 +28,10 @@ export function limit(s){
  if(s>=g.start&&s<g.end)return 6.04+2.14*windowed((s-g.start)/g.len,.313,.766,.08)
  if(s>=stages[12].start&&s<stages[13].end){
   const mine=s<stages[12].end?stages[12]:stages[13]
-  return mix(6.04,1.67,narrows(mine.id,(s-mine.start)/mine.len))
+  const u=(s-mine.start)/mine.len
+  // Same cross-section for the collision rails, deck, kerbs and supports.
+  const width=mine.id===14?mix(6.04,2.06,windowed(u,.036,.961,.036)):6.04
+  return mix(width,1.67,narrows(mine.id,u))
  }
  const field=stages[27]
  if(s>=field.start&&s<field.end)return 6.04+15.9*ease(0,.024,(s-field.start)/field.len)*(1-ease(.563,.686,(s-field.start)/field.len))

@@ -205,36 +205,54 @@ export function first(c){
   }
   ring(spirit,sheen,0,4.2,1.47,.31,.069)
   bake(spirit);halo(ghost,0x8cf8ee,0,4,0,14,.5)
-  if(models.t33){
-   ghost.remove(spirit)
-   const wight=performer(models.t33,ghost,3.54)
-   anim.push(u=>{
-    if(u<.607)wight.play(2,ease(.524,.607,u),true)
-    else if(u<.68)wight.play(3,ease(.607,.68,u),true)
-    else if(u<.705)wight.play(4,ease(.68,.705,u),true)
-    else wight.play(5,ease(.705,.754,u),true)
-   })
-  }
+  const wight=models.t33&&performer(models.t33,ghost,3.54)
+  if(wight)ghost.remove(spirit)
   const rescuer=person('gardener',.754,-9.14,'raise',3.17)
-  const flare=halo(rescuer.grip,0xffd992,0,.83,0,3.5)
-  rod(rescuer.grip,0x73451a,[0,-.18,0],[0,.72,0],.064)
-  ball(rescuer.grip,glow(0xffda46),0,.73,0,.142,.22,.11)
-  for(let j=0;j<2;j++)person(j?'fiddler':'young-traveller',.783+j*.017,-9.53,'kneel',2.84)
+  const torch=group(rescuer.grip)
+  const flare=halo(torch,0xffca53,0,2.33,0,3.5)
+  rod(torch,0x73451a,[0,-.39,0],[0,1.96,0],.081)
+  cone(torch,0x4e3120,0,1.89,0,.14,.25,.4,8)
+  const flame=ball(torch,glow(0xffb523,3),0,2.34,0,.24,.51,.24)
+  const worldScale=V()
+  const helpers=[rescuer,person('young-traveller',.77,-9.37,'idle',2.84),person('fiddler',.785,-9.61,'idle',2.84)]
   const cold=new T.PointLight(0x55ffce,0,28,1.53)
   ghost.add(cold);cold.position.set(0,4,2)
   const sun=new T.PointLight(0xffbf51,0,28,1.44)
   rescuer.p.add(sun);sun.position.set(1.6,5,1.3)
   anim.push((u,t)=>{
-   const arise=ease(.524,.616,u),lunge=ease(.607,.681,u),power=ease(.68,.711,u),retreat=ease(.705,.754,u)
-   const f=at(g,.768-.031*lunge+retreat*.024,10.7-10.65*arise+retreat*13)
-   ghost.position.set(f.x,f.y-6.8*(1-arise)+retreat*6.3+.23*sin(t*5),f.z)
-   ghost.rotation.set(-.12*lunge,f.yaw-.93*(1-arise)+.11*sin(t*2),-.74*retreat,'YXZ')
-   ghost.scale.setScalar((1.11+.39*lunge)*(1-.98*retreat))
-   ghost.visible=u>.515&&u<.754
-   cold.intensity=arise*(1-retreat)*88
-   sun.intensity=power*ease(.803,.729,u)*163
-   rescuer.pose('UpperArmR',-1.33-power*1.24,0,.43)
-   flare.scale.setScalar(1.41+power*5+.39*sin(t*12))
+   const arise=ease(.504,.577,u),lunge=ease(.598,.647,u)
+   const power=ease(.64,.669,u),retreat=ease(.668,.766,u)
+   // Do not play either clip's second turn. The first recoil flows
+   // straight backwards into the barrow on the right.
+   if(wight){
+    if(u<.59)wight.play(0,ease(.504,.59,u),true)
+    else if(u<.668)wight.play(3,.395*ease(.59,.646,u)+.605*ease(.646,.668,u),true)
+    else wight.play(4,.31*ease(.668,.719,u),true)
+   }
+   const f=at(g,.773-.052*lunge+.046*retreat,1.2*(1-arise)+21*retreat)
+   ghost.position.set(f.x,f.y-7.55*(1-arise)-4.45*ease(.734,.769,u),f.z)
+   ghost.rotation.set(0,f.yaw-.36*power,0,'YXZ')
+   ghost.scale.setScalar(1.13)
+   ghost.visible=u>.504&&u<.769
+   cold.intensity=arise*(1-retreat)*72
+   sun.intensity=power*(1-ease(.738,.804,u))*142
+   for(const [j,a] of helpers.entries()){
+    const enter=ease(.605+j*.006,.653+j*.006,u)
+    const loc=at(g,.742+j*.014,-13.8+enter*(6.34-.35*j))
+    a.p.visible=enter>0
+    a.p.position.set(loc.x,loc.y+.06,loc.z)
+    a.p.rotation.y=loc.yaw
+    a.body.rotation.y=.93
+    if(a.sample&&enter>0&&enter<1)a.sample('Run',t)
+   }
+   rescuer.pose('UpperArmR',-1.21-power*1.19,0,.43)
+   // Counter the hand rotation so the flame stays above the raised fist.
+   rescuer.grip.getWorldQuaternion(torch.quaternion).invert()
+   torch.scale.setScalar(.86/rescuer.grip.getWorldScale(worldScale).x)
+   flame.scale.y=.26+power*.24+.06*sin(t*14)
+   flame.position.y=2.01+.78*flame.scale.y
+   flame.rotation.z=.18*sin(t*9)
+   flare.scale.setScalar(.7+power*6.5+.08*sin(t*12))
   })
  }
  if(id===6)bree(c)

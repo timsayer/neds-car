@@ -126,8 +126,8 @@ export const cuts={
 // waits for a clip, and the fight cannot advance while the player stops.
 export const beats=[
  ['Idle',0,.088],['Walk',.088,.201],['Roar',.201,.299],
- ['Thunderfall',.299,.423],['Cleave',.423,.512],
- ['Groundbreak',.512,.613],['Snare',.613,.741],['Wingbeat',.741,.845]
+ ['Thunderfall',.299,.423],['Idle',.423,.522],
+ ['Stomp',.522,.613],['Snare',.613,.741],['Wingbeat',.741,.845]
 ]
 export function duel(u){
  const beat=beats.find(b=>u>=b[1]&&u<b[2])

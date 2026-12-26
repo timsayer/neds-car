@@ -6,6 +6,14 @@
 
 Race Friends still runs the two layouts supported by the multiplayer server. The [separate stage selector](https://timsayer.github.io/neds-car/quest-opening-05/race.html) remains available for individual scenes and spectator runs.
 
+## Preview 20 · The broken span
+
+[The Barrow-downs](https://timsayer.github.io/neds-car/quest-opening-05/?stage=5&finish=0) has a single lunge and torch-driven retreat. [Moria](https://timsayer.github.io/neds-car/quest-opening-05/?stage=13&finish=14) uses the approved V4 troll, smaller groups of goblins and three two-kart crossings. The wizard plants his staff to open the cracks. The Balrog's next footfall releases the blocks.
+
+[The Dead Marshes](https://timsayer.github.io/neds-car/quest-opening-05/?stage=23&finish=0) have two exposed banks. A kart returns to a clear lane at the same distance after three seconds. In [Shelob’s Lair](https://timsayer.github.io/neds-car/quest-opening-05/?stage=31&finish=0) six traps alternate sides. Silk wraps the kart over half a second and holds it for another second. A caught kart remains ghosted while the field passes.
+
+Run `node tools/mines-and-marshes.js` for the animation timings, both banks and all six webs. `node tools/replay.js` checks the driving widths, sightlines and collapse.
+
 ## Preview 19 · The return home
 
 [Sam’s family](https://timsayer.github.io/neds-car/quest-opening-05/?stage=39&finish=0) use the same metres-to-road scale as the other hobbits. The homecoming outfits and gestures adapt T25, T09 and T10 on individual skeletons, leaving the original performances intact.
@@ -16,7 +24,7 @@ Run `node tools/home-and-duel.js` to check heights, ground contact, rider contin
 
 ## Preview 18 · Character performances
 
-The game map and stage selector share the same chapter code. The cast list in `src/cast-library.js` maps each performance to a versioned mobile export, a clip count and its stage numbers. `src/workshop.js` loads the next stages and releases older rigs. A missing optional asset falls back to the earlier cast. The grey and white wizard, bridge creature and woodland host use their existing game sources. Keep the current cave-troll until the replacement is approved.
+The game map and stage selector share the same chapter code. The cast list in `src/cast-library.js` maps each performance to a versioned mobile export, a clip count and its stage numbers. `src/workshop.js` loads the next stages and releases older rigs. A missing optional asset falls back to the earlier cast. The grey and white wizard, bridge creature and woodland host use their existing game sources. The approved T35 V4 mobile export uses the shared two-handed grip from its overhead strike clip.
 
 Run `node tools/character-library.js` to check the shipped files, moving platforms and boulder release. Run `node tools/boromir.js` for the three sword contacts and shield guard. Check the race camera at Rivendell, Moria, Amon Hen, Edoras, Helm’s Deep, Isengard and the Pelennor Fields. The missile and masonry effects are visual and do not alter collision results.
 

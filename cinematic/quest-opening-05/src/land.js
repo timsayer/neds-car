@@ -188,7 +188,7 @@ export function landscape(ctx){
    const h=(a.y+b.y)*.5,yaw=Math.atan2(a.x-b.x,a.z-b.z),x=(a.x+b.x)*.5,z=(a.z+b.z)*.5,pitch=Math.atan2(b.y-a.y,d)
    if(!hole&&!floating){
     if(id!==1&&!(id===20&&u>.339&&u<.59)&&!(id===4&&u>.567&&u<.628||id===9&&u>.445&&u<.756))edge.push([x,h+.03,z,.39,.17,d+.05,mat==='wood'?0x79583b:bridge?0x92847a:0xb99e78,yaw,pitch])
-    const breach=id===30&&k>0&&u>.576&&u<.706||id===23&&k<0&&u>.327&&u<.665||id===27&&k<0&&u>.271&&u<.385||id===38&&k>0&&u>.255&&u<.45
+    const breach=id===30&&k>0&&u>.576&&u<.706||id===23||id===27&&k<0&&u>.271&&u<.385||id===38&&k>0&&u>.255&&u<.45
     if(!breach&&!(id===20&&u>.339&&u<.59)&&(raised||walkway||trench(s,g)||id===11||id===30||id===33||id===10&&u<.29)){
      rim.push([x,h+.81,z,.32,.25,d+.1,timber.includes(id)?0x865b38:0x90867a,yaw,pitch])
      if((s-start)%4===0)stakes.push([a.x,a.y+.44,a.z,.41,1.28,.41,0x6b6056,yaw])
@@ -199,7 +199,7 @@ export function landscape(ctx){
      edge.push([c.x,h-(masonry?.94:id===31?1.06:.83),c.z,w+.01,1.31,d+.53,0x76665f,yaw,pitch])
     }
     if(raised&&(s-start)%14===0){
-     const p=frame(s,k*(id===13?limit(s)+.39:6.31)),other=abs(s-(g.dy<0?g.a:g.b))
+     const p=frame(s,k*(id===13||id===14?limit(s)+.39:6.31)),other=abs(s-(g.dy<0?g.a:g.b))
      if(id!==31&&other>14&&(![22,31,33].includes(id)||s<g.start+g.lead+g.r*5.6))stakes.push([p.x,p.y-26,p.z,1.35,51,1.67,0x786558,yaw])
     }
     if((s-start)%8===0&&id!==1&&id!==4)lamps.push([a.x,a.y+.143,a.z,.14,.074,.32,leafy?0xe6c79b:0xffbb60,yaw])

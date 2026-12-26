@@ -42,6 +42,7 @@ export const releases={
  t31:['t31-6eef8113', 3],
  t32:['t32-6a5b7766', 8],
  t33:['t33-24220a87', 7],
+ t35:['t35-e8de2df1', 6],
  t34:['t34-a982db44', 4],
  g01:['g01-2f18b16a', 8],
  g02:['g02-3dd3f542', 8],
@@ -66,7 +67,7 @@ export const stagesFor={
  t16:[20],t17:[22,37],t18:[25,27,29],t19:[29],
  t14duel:[28],t20:[28],t21:[31],t22:[32],t23host:[1],t23traveller:[38],
  t25:[4,39],t26:[6],t27:[8,9],t28:[10,36],t29:[15,38],t30minas:[35],
- t30rivendell:[36],t31:[26],t32:[3],t33:[5],t34:[12]
+ t30rivendell:[36],t31:[26],t32:[3],t33:[5],t34:[12],t35:[13]
 }
 for(const id of Object.keys(releases))if(id.startsWith('g'))stagesFor[id]=[13,14]
 

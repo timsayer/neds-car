@@ -12,6 +12,8 @@ const parts={...stagesFor,[captainKey]:[10,17],elderwood:[19,22],court:[35]}
 // Cast is fixed when a chapter is constructed. In particular the paired
 // duel needs both skeletons before the fly-in, even on a slow connection.
 const featured={
+ 5:['t33','t02','t01','t10travel'],
+ 13:['t35',...Object.keys(releases).filter(key=>key.startsWith('g'))],
  17:[captainKey,'t08road','t09travel','t10travel'],
  28:['t20','t14duel'],
  39:['t02','t25','t09travel','t10travel']

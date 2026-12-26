@@ -200,3 +200,5 @@ await import('./ensemble.js')
 
 await import('./boromir.js')
 await import('./home-and-duel.js')
+
+await import('./mines-and-marshes.js')

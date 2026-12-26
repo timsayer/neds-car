@@ -224,7 +224,7 @@ export function compose(cam,target,f,x,side,forward){
   // Cross at balcony level, return above the arches, emerge at the lip.
   // Direction is tied to the world-space bridge, not a second set of actors.
   const origin=side.clone().multiplyScalar(x).add({x:f.x,y:f.y,z:f.z})
-  const near=ease(.57,.653,u),fall=ease(.716,.789,u)
+  const near=ease(.57,.653,u),fall=ease(.745,.802,u)
   const aim=origin.clone().set(c.x-8-11*ease(.218,.411,u)-20*ease(.627,.733,u),
      c.y+21-4*near-14*fall,c.z-10)
   // Keep the lens outside the kart when returning to the chase view.
@@ -249,7 +249,7 @@ export function compose(cam,target,f,x,side,forward){
  const key=id===31&&f.u<.27?[.26,2.8,4,.139,.222,.036,63]:id===33&&f.u>.788?[.979,39,28,.846,.89,.047,77]:id===31&&f.u>.65?[.811,-3.86,3.97,.694,.765,.038,52]:id===32&&f.u>.56?[.954,43,61,.648,.748,.081,75]:id===21&&f.u>.8?[.951,19.8,5.34,.847,.93,.029,57]:id===28&&f.u>.648&&f.u<.729?[.73,21,7.12,.667,.705,.018,61]:id===21&&f.u>.49?[.641,-11.3,3.4,.612,.625,.026,57]:
   id===22&&f.u>.53?[.705,14.8,7,.61,.689,.052,66]:
   id===22&&f.u>.316?[.419,-17.63,5.75,.353,.393,.041,66]:
-  id===19&&f.u<.5?[.332,-16.9,7.37,.151,.311,.052,58]:id===25&&f.u>.6?[.745,11.7,2.1,.642,.72,.041,53]:id===13&&f.u>.556?[.64,-7.4,4.8,.56,.619,.018,63]:id===17&&f.u>.658?[.881,-15,1.73,.749,.873,.071,53]:focus[id]
+  id===19&&f.u<.5?[.332,-16.9,7.37,.151,.311,.052,58]:id===25&&f.u>.6?[.745,11.7,2.1,.642,.72,.041,53]:id===13&&f.u>.556?[.636,-8.4,6.8,.558,.628,.026,70]:id===17&&f.u>.658?[.881,-15,1.73,.749,.873,.071,53]:focus[id]
  if(!key)return
  const [station,offset,h,a,b,feather,fov]=key,w=windowed(f.u,a,b,feather)
  if(!w)return

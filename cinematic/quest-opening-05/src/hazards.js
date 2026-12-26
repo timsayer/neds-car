@@ -17,18 +17,19 @@ export const hazards=[
  section(12,'reach','Tentacle',1,.171,.195,-.34,1.02),
  section(12,'hook','Tentacle',-1,.332,.358,-.34,1.02),
  section(12,'lash','Tentacle',1,.49,.519,-.34,1.02),
- section(13,'club','Troll hammer',-1,.63,.651,.32,1.18),
+ section(13,'club','Troll hammer',-1,.632,.647,.32,1.18),
  ...rocks.map(([u,x,r],i)=>{
    const g=stages[15],z=g.start+u*g.len,R=r+1.35
    return {...section(16,'rock'+i,'Boulder',Math.sign(x),u,u,Math.abs(x)-R,.89),
     x,z,R,from:z-R,to:z+R}
  }),
  section(17,'lake','Lake edge',-1,.728,.832,5.02,1.66,6),
- section(23,'bog','Broken causeway',-1,.34,.651,5.54,2.1,7),
+ ...[-1,1].map(k=>section(23,'bog','Marsh edge',k,0,1,5.66,3)),
  section(27,'rubble','Fallen masonry',1,.673,.721,4.13,.81),
  ...riders.filter(h=>h.mark-stages[27].start<339),giant,
  section(30,'ledge','Broken ledge',1,.587,.695,5.24,1.76,7),
- section(31,'web','Web',1,.527,.567,4.05,2.23,10),
+ ...[.138,.266,.396,.527,.642,.782].map((u,i)=>
+  section(31,'web','Web',i%2?1:-1,u,u+.041,i===2||i===3?3.24:3.63,1.5)),
  section(33,'rim','Crater edge',-1,.594,.774,5.57,4.43,9),
  section(27,'river','Broken parapet',-1,.282,.374,5.19,1.88,8),
  section(38,'harbour','Harbour edge',1,.274,.43,5.22,1.9,8)
@@ -42,6 +43,7 @@ export function upcoming(c,id,range){
   return nearby(c,range)
  }
  for(const h of byStage[id]){
+  if(h.key==='bog'&&c.x*h.side<0)continue
   if(c.s>h.to+2||c.s<h.from-range)continue
   if(h===c.cleared)continue
   return h
@@ -107,7 +109,8 @@ export function detect(c,id,mode,t=0,seed=1){
  }
 }
 export function capture(c,h,mode,sign){
-  const duration=h.hold*[.97,1,1.045,1.08][mode]
+  const fixed=h.key==='bog'||h.key==='web'
+  const duration=fixed?h.hold:h.hold*[.97,1,1.045,1.08][mode]
   c.incident={h,sign,duration,time:0,at:c.s,x:c.x,speed:c.speed,effort:0}
   c.cleared=h;c.events++;c.lastEvent=h.key
   if(h.R)c.hits++
@@ -118,7 +121,7 @@ export function capture(c,h,mode,sign){
 }
 function safeLane(c,s,cars){
  const width=limit(s)-.25
- const spaces=[0,-2.6,2.6,-4.55,4.55].filter(x=>Math.abs(x)<=width)
+ const spaces=(c.cleared.key==='bog'?[0,-2.6,2.6]:[0,-2.6,2.6,-4.55,4.55]).filter(x=>Math.abs(x)<=width)
  const gap=x=>Math.min(12,...cars.filter(o=>o!==c&&o.done===null).map(o=>
    Math.hypot(x-o.x,(s-o.s)*.54)))
  return spaces.filter(x=>!c.cleared.side||x*c.cleared.side<=.1)
@@ -127,8 +130,18 @@ function safeLane(c,s,cars){
 export function recoverIncident(c,input,mode,cars,dt,start){
  const e=c.incident,{h,sign}=e
  e.time+=dt;c.lost+=dt;c.grace=Math.max(c.grace,.45)
- const part=clamp(e.time/e.duration)
- if(h.R){
+ const part=clamp((e.time+1e-9)/e.duration)
+ // Respawn at the same station so the marsh costs precisely three seconds.
+ // A patch of silk holds the car where it was caught. Breaking the
+ // strands never rewinds the car or gives it a second hit in this patch.
+ if(h.key==='web'||h.key==='bog'){
+  if(part<1)return
+  if(h.key==='bog'){
+   c.x=safeLane(c,c.s,cars)
+   c.cleared=null
+   c.resets++
+  }
+ }else if(h.R){
   // Paddle or reverse clear. Automatic rescue has a finite timeout even
   // if the controls disconnect. Reverse really moves upstream.
   if(mode>=2){
@@ -156,5 +169,5 @@ export function recoverIncident(c,input,mode,cars,dt,start){
  c.speed=Math.min(e.speed*.72,h.key==='door'?8.8:15)
  c.prevS=c.s;c.prevX=c.x;c.side=c.steer=c.heading=c.recoil=0
  // Give an overtaking rank time to clear the rear bumper.
- c.grace=h.horse?2.05:1.1;c.edgeCooldown=.55;c.bump=.35;c.incident=null
+ c.grace=h.horse?2.05:h.key==='web'?.42:1.1;c.edgeCooldown=.55;c.bump=.35;c.incident=null
 }

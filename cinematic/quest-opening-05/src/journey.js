@@ -21,7 +21,7 @@ export function trail(c,u,x){
  const {id,g,person,set,anim}=c,side=Math.sign(x),cliff=id===18,swamp=id===23
  const actors=[person('guide',u,x,'idle',cliff?4.47:3.36),person('bearer',u-.024,x,'idle',2.94),person('friend',u-.039,x,'idle',2.95)]
  const h=cliff?.3:.04
- shelf(c,u-.083,u+.206,side*11.9,swamp?0x494d35:0x5d5654,h,7.82)
+ shelf(c,u-.083,u+.206,side*(swamp?16.6:11.9),swamp?0x494d35:0x5d5654,h,7.82)
  if(cliff){
   const crag=set(u,-14,h)
   const key=new T.PointLight(0xffdbb3,23,10,1.41);c.site(u-.012,-6.71,5.43).add(key)
@@ -33,7 +33,7 @@ export function trail(c,u,x){
   for(const [i,fig] of actors.entries()){
    const walk=ease(u-.136+.019*i,u+.155+.022*i,v)
    const s=u-i*(cliff?.016:.021)+(cliff?ease(u-.004+.014*i,u+.194,v):walk)*.159
-   const pos=at(g,s,side*((cliff?9.27:10.19)+.83*(i%2)+(!i&&cliff?3.81*(1-jump):0)),h)
+   const pos=at(g,s,side*((cliff?9.27:swamp?15.74:10.19)+.83*(i%2)+(!i&&cliff?3.81*(1-jump):0)),h)
    fig.p.position.set(pos.x,pos.y+(!i&&cliff?2.44*(1-jump)+sin(PI*jump)*1.13:0),pos.z)
    fig.p.rotation.y=pos.yaw
    fig.body.rotation.y=mix(i?PI*.84:-side*.64,PI*side,ease(u-.126,u-.033,v))+(i?0:side*.69*warn)

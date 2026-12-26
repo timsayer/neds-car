@@ -112,7 +112,7 @@ for(const offset of [0,1.8]){
  assert.ok(Math.abs(a.side*a.mass+b.side-7.5)<1e-6)
  assert.ok(offset?b.side<2.2:b.side>3)
 }
-console.log(`Passed all ${4*hazards.length} hazard strikes and recoveries, 20 edge bumps, mass and glancing impact`)
+console.log(`Passed all ${4*hazards.length} hazard strikes and recoveries, 24 edge bumps, mass and glancing impact`)
 if(!process.argv.includes('--quick')){
  const incidents=[]
  for(let mode=0;mode<4;mode++){
