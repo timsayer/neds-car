@@ -1,3 +1,4 @@
+import {sinking} from './marsh-motion.js'
 import {lash,slides,localStone,pier} from './encounters.js'
 import * as T from 'three'
 import {stageHazards,upcoming} from './hazards.js'
@@ -101,13 +102,14 @@ export function dressCourse({id,root,stat,anim}){
 // consume the animation path, even when a kart goes over the edge.
 export function setback(c,reduced){
  const e=c.incident
- if(!e)return {x:c.x,y:0,spin:0,roll:0}
+ if(!e||e.respawned)return {x:c.x,y:0,spin:0,roll:0}
  const t=e.time,k=e.sign,amount=ease(0,.69,t),fall=e.h.key
  let x=c.x,y=0,spin=0,roll=0
  if(fall==='ferry'){y=-2.28*ease(.04,.69,t);roll=.41*amount}
- else if(['pond','bog','rim','river','harbour','lake','ledge'].includes(fall)){
+ else if(fall==='bog')return sinking(e,reduced)
+ else if(['pond','rim','river','harbour','lake','ledge'].includes(fall)){
   x=mix(e.x,k*(fall==='rim'?24.5:fall==='pond'?11.7:10.5),amount)
-  y=fall==='pond'?-2.12*amount:fall==='bog'||fall==='harbour'||fall==='lake'?-3.19*ease(.34,1.14,t):-9*ease(.61,1.61,t)
+  y=fall==='pond'?-2.12*amount:fall==='harbour'||fall==='lake'?-3.19*ease(.34,1.14,t):-9*ease(.61,1.61,t)
   roll=-k*amount*(reduced?.12:.54)
  }else if(fall==='web'){
   roll=reduced?0:.048*Math.sin(25*t)*ease(1.1,1.45,t)
@@ -128,7 +130,7 @@ export function feedback(){
   if(driving){
    const rock=localStone(c,id)
    if(c.wedged)msg=c.wedged>0?'← Steer left to rejoin':'Steer right to rejoin →'
-   else if(e?.h.key==='bog')msg='Dead Marshes · Respawn in '+Math.max(1,Math.ceil(e.duration-e.time))+'s'
+   else if(e?.h.key==='bog')msg=e.respawned?'Back on track · Get ready':'Dead Marshes · Drive in '+Math.ceil(e.duration-e.time-1e-9)+'s'
    else if(e)msg=e.h.R?(mode<2?'Grounded on a boulder':e.sign>0?'← Steer left or reverse':'Steer right or reverse →'):e.h.key==='giant'?'Caught by the oliphaunt':e.h.horse?'Blocked by a rider':cueText[e.h.key]
    else if(c.clutch>0)msg='Doorway jam!'
    else if(id===2&&c.s>=pier-39&&c.s<pier)msg=c.waiting?'Next ferry arriving':'Aim for a raft'

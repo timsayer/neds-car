@@ -6,6 +6,10 @@
 
 Race Friends still runs the two layouts supported by the multiplayer server. The [separate stage selector](https://timsayer.github.io/neds-car/quest-opening-05/race.html) remains available for individual scenes and spectator runs.
 
+## Preview 21 · Beneath the Dead Marshes
+
+Drive off either bank in [stage 23](https://timsayer.github.io/neds-car/quest-opening-05/?stage=23&finish=0). The camera follows the kart over the edge for half a second and down through the water for two seconds. The kart flashes back on the road for half a second before driving resumes. Reduced motion keeps the road view and skips the flashes. No distance is gained or lost during recovery.
+
 ## Preview 20 · The broken span
 
 [The Barrow-downs](https://timsayer.github.io/neds-car/quest-opening-05/?stage=5&finish=0) has a single lunge and torch-driven retreat. [Moria](https://timsayer.github.io/neds-car/quest-opening-05/?stage=13&finish=14) uses the approved V4 troll, smaller groups of goblins and three two-kart crossings. The wizard plants his staff to open the cracks. The Balrog's next footfall releases the blocks.

@@ -1,5 +1,6 @@
 // All distances use the race station, including on stacked roads.
 // side is the exposed verge (+1 right), 0 is a two-sided aperture.
+import {returnAt,releaseAt} from './marsh-motion.js'
 import {stages,rocks,clamp,ease,mix,frame} from './route.js'
 import {riders,giant,nearby,fieldLine,giantHit} from './field.js'
 import {lash,localStone,stoneLine} from './encounters.js'
@@ -24,7 +25,7 @@ export const hazards=[
     x,z,R,from:z-R,to:z+R}
  }),
  section(17,'lake','Lake edge',-1,.728,.832,5.02,1.66,6),
- ...[-1,1].map(k=>section(23,'bog','Marsh edge',k,0,1,5.66,3)),
+ ...[-1,1].map(k=>section(23,'bog','Marsh edge',k,0,1,5.66,releaseAt)),
  section(27,'rubble','Fallen masonry',1,.673,.721,4.13,.81),
  ...riders.filter(h=>h.mark-stages[27].start<339),giant,
  section(30,'ledge','Broken ledge',1,.587,.695,5.24,1.76,7),
@@ -135,12 +136,13 @@ export function recoverIncident(c,input,mode,cars,dt,start){
  // A patch of silk holds the car where it was caught. Breaking the
  // strands never rewinds the car or gives it a second hit in this patch.
  if(h.key==='web'||h.key==='bog'){
-  if(part<1)return
-  if(h.key==='bog'){
-   c.x=safeLane(c,c.s,cars)
-   c.cleared=null
+  if(h.key==='bog'&&!e.respawned&&e.time+1e-9>=returnAt){
+   c.prevX=c.x=safeLane(c,c.s,cars)
+   e.respawned=true
    c.resets++
   }
+  if(part<1)return
+  if(h.key==='bog')c.cleared=null
  }else if(h.R){
   // Paddle or reverse clear. Automatic rescue has a finite timeout even
   // if the controls disconnect. Reverse really moves upstream.

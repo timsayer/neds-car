@@ -1,3 +1,4 @@
+import {marshSpray} from './marsh-motion.js'
 // Loaded on demand by game.js. The parent owns start, pause, tilt, sound,
 // the HUD, results and the sole animation loop. Nothing navigates away.
 import {createStageView} from './stage-view.js'
@@ -109,7 +110,8 @@ export async function loadMap({mobile,audio,progress,onError}){
   stage.animateFleet({s,f,cars,elapsed,dt,moving,reduced,camMode,rear})
   warn(q,id,run.level,moving?audio:null,moving)
   stage.foam(q,elapsed)
-  if(!reduced&&(spray(id,f.u)||['pond','bog'].includes(q.incident?.h.key)&&q.incident.time>.43&&q.incident.time<.8))splash=.9
+  if(q.incident?.h.key==='bog')splash=reduced?0:marshSpray(q.incident.time)
+  else if(!reduced&&(spray(id,f.u)||q.incident?.h.key==='pond'&&q.incident.time>.43&&q.incident.time<.8))splash=.9
   else splash=Math.max(0,splash-dt*.82)
   drops.style.opacity=splash;drops.style.transform='translateY('+(1-splash)*5+'%)'
   if(moving){

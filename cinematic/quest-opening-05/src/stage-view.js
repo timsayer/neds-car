@@ -1,3 +1,5 @@
+import {marshView} from './marsh.js'
+import {blink} from './marsh-motion.js'
 import {narrows} from './opening.js'
 // Shared scene and camera for Ned's Car and the standalone stage viewer.
 // No page navigation, game clock, input handlers or menu inside this renderer.
@@ -39,6 +41,7 @@ const mgr=new THREE.LoadingManager()
 mgr.onProgress=(_,n,total)=>onProgress?.(n,total)
 const textures=new THREE.TextureLoader(mgr),gltf=new GLTFLoader(mgr).setMeshoptDecoder(MeshoptDecoder);
 const tex=async(name,srgb)=>{const t=await loadScenery('tex/'+name+'.jpg',url=>textures.loadAsync(url));t.wrapS=t.wrapT=THREE.RepeatWrapping;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t};
+const marsh=marshView(scene,camera)
 const foam=sprayFX(scene)
 const maps={},models={},fleet=[]
 const castFiles=workshops(gltf,models)
@@ -84,6 +87,8 @@ for(const o of stockNodes){
  else if(o.data.idx.length){const data=o.data.v,pp=[],nn=[],cc=[];for(let j=0;j<data.length;j+=11){pp.push(...data.slice(j,j+3));nn.push(...data.slice(j+3,j+6));rgb.setRGB(data[j+6]/255,data[j+7]/255,data[j+8]/255,THREE.SRGBColorSpace);cc.push(rgb.r,rgb.g,rgb.b)}geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(nn,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(cc,3));geo.setIndex(new THREE.BufferAttribute(o.data.idx,1));mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.64})}
  if(geo){const part=new THREE.Mesh(geo,mat);part.receiveShadow=true;o.add(part)}
 }
+// The underwater layer shares only the local driver's customised kart.
+if(id===0)kart.root.traverse(o=>o.layers.enable(1))
 // Soft tyre contact follows the exact road frame (including bridge ramps).
 const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=64;
 const shc=shadowCanvas.getContext('2d'),shg=shc.createRadialGradient(32,32,2,32,32,32);
@@ -122,6 +127,9 @@ const tireShadow=new THREE.Mesh(new THREE.PlaneGeometry(1.63,2.05).rotateX(-Math
 }
 function position(s,x,h=0){const f=frame(s,x,h);return v(f.x,f.y,f.z)}
 function film(s,x,f,air,{rear,camMode,reduced,state,elapsed,menuT=0,q}){
+ const bog=state!=='home'&&!reduced&&q.incident?.h.key==='bog'
+ // Keep the driver and the flashing kart in frame until controls return.
+ if(bog){camMode=0;rear=false}
  const hi=camMode===1,cockpit=camMode===2&&!rear
  const {angle,aim,zoom}=direct(f)
  const narrow=1-ease(1.33,1.96,camera.aspect)
@@ -185,9 +193,9 @@ function film(s,x,f,air,{rear,camMode,reduced,state,elapsed,menuT=0,q}){
    camera.position.lerp(position(s-6.27,x*.53,4.05),w)
    target.lerp(position(s,x,1.14),w)
   }
-  if(q.incident?.h.back||q.incident?.h.key==='bog'){
+  if(q.incident?.h.back){
    const fall=setback(q,reduced),p=position(s,fall.x,fall.y+.7)
-   const w=ease(0,.42,q.incident.time)*(q.incident.h.key==='bog'?1-ease(2.54,3,q.incident.time):1)
+   const w=ease(0,.42,q.incident.time)
    camera.position.lerp(position(s-8.1,q.incident.h.key==='rim'?-11.5:x*.59,9.32),w)
    target.lerp(p,w)
   }
@@ -197,6 +205,7 @@ function film(s,x,f,air,{rear,camMode,reduced,state,elapsed,menuT=0,q}){
   camera.position.addScaledVector(side,.123*shock*(Math.sin(elapsed*32)+.47*Math.sin(elapsed*59)))
   camera.position.y+=shock*(.166*Math.cos(43*elapsed)+.071*Math.sin(73*elapsed))
  }
+ marsh.follow(bog?q.incident:null,s,position,f.yaw,target,forward)
  camera.lookAt(target)
  if(active)camera.rotateZ(f.bank*.29+.009*shock*Math.sin(elapsed*24))
  camera.updateProjectionMatrix();camera.updateMatrixWorld()
@@ -223,8 +232,10 @@ function animateFleet({s,f,cars,elapsed,dt,moving,menu=false,reduced,camMode,rea
   const height=ferry?swell(a.u,elapsed):aboard?.086+.068*Math.sin(elapsed*5+i):0
   const jolt=Math.sin(Math.PI*c.jolt/.245)
   kart.root.position.set(a.x,a.y+.036+height+jolt*.169,a.z)
-  kart.root.rotation.set(a.pitch,a.yaw-c.heading*.76+effect.spin,a.bank+effect.roll+(aboard&&!ferry?.034*Math.sin(elapsed*4):jolt*c.recoil*.021),'YXZ')
-  kart.ride(c,a);kart.animate(moving?dt:0,c.speed,clamp(c.steer+a.k*4,-1,1),elapsed,false,i===0&&camMode===2&&!rear)
+  const bog=c.incident?.h.key==='bog'
+  kart.root.visible=!bog||reduced||!blink(c.incident)
+  kart.root.rotation.set(a.pitch+(effect.pitch||0),a.yaw-c.heading*.76+effect.spin,a.bank+effect.roll+(aboard&&!ferry?.034*Math.sin(elapsed*4):jolt*c.recoil*.021),'YXZ')
+  kart.ride(c,a);kart.animate(moving?dt:0,c.speed,clamp(c.steer+a.k*4,-1,1),elapsed,false,i===0&&camMode===2&&!rear&&(!bog||reduced))
   web.visible=c.incident?.h.key==='web'
   if(web.visible){
    web.position.copy(kart.root.position);web.quaternion.copy(kart.root.quaternion)
@@ -236,7 +247,7 @@ function animateFleet({s,f,cars,elapsed,dt,moving,menu=false,reduced,camMode,rea
    })
    web.visible=t<1.49
   }
-  tireShadow.visible=!c.incident?.h.back&&c.incident?.h.key!=='bog'
+  tireShadow.visible=!c.incident?.h.back&&(!bog||c.incident.respawned)
   tireShadow.position.set(a.x,a.y+.022+height,a.z);tireShadow.rotation.set(a.pitch,a.yaw,a.bank,'YXZ')
   boat.visible=aboard&&!ferry;boat.position.set(a.x,a.y+height-.086,a.z);boat.rotation.set(a.pitch,a.yaw,Math.sin(elapsed*4)*.034,'YXZ')
  }
@@ -244,7 +255,9 @@ function animateFleet({s,f,cars,elapsed,dt,moving,menu=false,reduced,camMode,rea
 function shadows(s,elapsed,moving,dt){
  if(light(s,camera,elapsed,high)||moving&&high&&Math.floor((elapsed-dt)*20)!==Math.floor(elapsed*20))renderer.shadowMap.needsUpdate=true
 }
-function render(dt){if(composer)composer.render(dt);else renderer.render(scene,camera)}
+function render(dt){
+ marsh.render(()=>{if(composer)composer.render(dt);else renderer.render(scene,camera)})
+}
 
 function release(root){
  root.traverse(o=>{

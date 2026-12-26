@@ -1,3 +1,4 @@
+import {marshSpray} from './marsh-motion.js'
 import {feedback} from './course-cues.js'
 import {hazards} from './hazards.js'
 const warn=feedback()
@@ -247,7 +248,8 @@ function update(dt){
   const rank=order(cars).indexOf(q)+1
   $('preview-name').textContent=(watch?'AI   ·   ':'')+f.seg.title+(rivals?'   ·   '+rank+'/'+cars.length:'')
   startLights();minimap(s);$('timepiece').textContent=clock(elapsed)
-  if(!reduced&&(spray(id,f.u)||['pond','bog'].includes(q.incident?.h.key)&&q.incident.time>.43&&q.incident.time<.8))splash=.9;else splash=Math.max(0,splash-dt*.82)
+  if(q.incident?.h.key==='bog')splash=reduced?0:marshSpray(q.incident.time)
+  else if(!reduced&&(spray(id,f.u)||q.incident?.h.key==='pond'&&q.incident.time>.43&&q.incident.time<.8))splash=.9;else splash=Math.max(0,splash-dt*.82)
   $('droplets').style.opacity=splash;$('droplets').style.transform='translateY('+(1-splash)*5+'%)'
   if((!testing||params.has('audioTest'))&&moving){
    ambience.update(f,q.speed);audio.update(true,q,[11,13,14,21,33].includes(id),false,.31-.042*inside(s))

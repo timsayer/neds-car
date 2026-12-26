@@ -5,6 +5,8 @@ import {releases,stagesFor} from '../src/cast-library.js'
 import {actionTime} from '../src/action-time.js'
 import {duel,moment} from '../src/duel.js'
 import {split,fracture,staffPose,plunge} from '../src/span.js'
+import {setback} from '../src/course-cues.js'
+import {blink} from '../src/marsh-motion.js'
 import {stages} from '../src/route.js'
 import {stageHazards,detect,recoverIncident} from '../src/hazards.js'
 import {step,spawn} from '../src/race.js'
@@ -35,8 +37,21 @@ function hold(c,mode,s,side,key,duration){
   assert.equal(c.s,s)
   if(j<Math.round(duration/step)){
    assert.equal(c.speed,0)
-   assert.equal(c.x,side*5.95)
    assert.ok(c.incident)
+   const back=key==='bog'&&j>=300
+   assert.equal(c.x,back?0:side*5.95)
+   if(key==='bog'){
+    assert.equal(!!c.incident.respawned,back)
+    const p=setback(c,false)
+    if(j===60)assert.ok(p.y< -2.7&&p.x*side>10)
+    if(j===295)assert.ok(p.y< -11)
+    if(back){
+     assert.equal(p.y,0)
+     assert.equal(c.prevX,0)
+     if([307,337].includes(j))assert.ok(!blink(c.incident))
+     if([322,352].includes(j))assert.ok(blink(c.incident))
+    }
+   }
   }
  }
  assert.equal(c.incident,null)
