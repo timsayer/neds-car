@@ -719,7 +719,11 @@ function tick(time){
  }else if(state==='home'&&r.hardware&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&time-nowTime*1000>(ringsFormat(track)?160:40)){
   nowTime=time*.001;dirty=true;
  }else if(state==='drive')nowTime+=dt;
- if(dirty)render(dt);
+ // Keep physics, normal online inputs and the HUD ticking even with phone graphics asleep.
+ if(dirty){
+  if(state==='drive'&&display?.resting(track))display.frame(null,false);
+  else render(dt);
+ }
  requestAnimationFrame(tick);
 }
 menu=season({choose:selectTrack,remodel,boosts:setBoosts,mode:()=>mode(level),track:()=>track,
@@ -734,6 +738,16 @@ size();render(0);net.invite();hub.invite();$('drive').disabled=false;$('loading'
 
 // Sharing is independent of the simulation. Only this small public snapshot
 // is exposed to the TV; never send driver profiles, tickets or room codes.
+// Only public visual state. No player keys, ticket, driver names or input authority.
+function tvCamera(){
+ if(!run||state==='home'||![29,30,36].includes(track))return;
+ return {id:track,b:+boosts,c:run.field.slice(0,10).map((car,i)=>{
+  const design=i?car.design:driver.design;
+  return [Math.round(car.s*100),Math.round(car.x*100),Math.round(car.speed*10),
+   Math.round(car.side*10)||0,Math.round(car.yaw*100)||0,design?.[2]??i,
+   +!!car.boost,car.finish!=null?1:car.dnf?2:0,car.slot??i,design?.[0]||0,design?.[1]||0];
+ })};
+}
 function tvState(){
  if(!run||state==='home')return {phase:'home'};
  const finished=state==='finish'||state==='coast';
@@ -747,6 +761,6 @@ function tvState(){
   cue:!alertBadge.hidden?alertBadge.textContent:!$('notice').hidden?$('notice').textContent:''
  }
 }
-import('./tv/share.js?v=3').then(({setup})=>{
- display=setup(tvState,()=>{dirty=true},()=>driver.name);
+import('./tv/share.js?v=4').then(({setup})=>{
+ display=setup(tvState,()=>{dirty=true},()=>driver.name,tvCamera);
 }).catch(()=>console.warn('TV controls unavailable'));

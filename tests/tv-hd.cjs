@@ -19,6 +19,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await phone.goto(root);
   await phone.evaluate(async()=>{
    const {setup}=await import('/tv/share.js');
+   document.getElementById('loading').hidden=true;
    window.phase='drive';
    const view=setup(()=>({phase:window.phase,track:'Test circuit',mph:48}),()=>{},()=>'TIM');
    const c=document.createElement('canvas');c.width=1920;c.height=1080;

@@ -25,7 +25,7 @@ export function link(code,hello,receive,offline){
    if(ws!==socket||stopped)return;
    last=Date.now();attempt=0;
    const m=typeof e.data==='string'?JSON.parse(e.data):e.data;
-   if(m.t!=='pong')receive(m);
+   receive(m);
   };
   ws.onclose=e=>{
    if(stopped||ws!==socket)return;
@@ -45,7 +45,7 @@ export function link(code,hello,receive,offline){
   else send({t:'ping'});
  },10000);
  connect();
- return {send,stop};
+ return {send,stop,ping:()=>send({t:'ping'})};
 }
 
 // Both peers use trickle ICE. A candidate can arrive while an SDP

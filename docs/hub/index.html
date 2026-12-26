@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#071632"><link rel="manifest" href="../tv/hub.webmanifest">
+<title>Tim’s Game Hub</title>
+<style>
+@font-face{font-family:Title;src:url(../lilita-one.woff2)}
+@font-face{font-family:Race;src:url(../russo-one.woff2)}
+*{box-sizing:border-box}body{margin:0;background:#071632;color:white;font:1.45vw/1.3 Arial,sans-serif}
+main{max-width:100vw;margin:auto;padding:4vh 5vw}
+header{font:2.6vw Title,Arial,sans-serif;margin-bottom:4vh;letter-spacing:.02em}header em{color:#ffdc45;font-style:normal}
+header small{float:right;font:bold 1.05vw Arial;letter-spacing:.14em;color:#acf3eb;padding-top:1vw}
+section{background:linear-gradient(90deg,#0b2763 10%,rgba(11,39,99,.95) 25%,rgba(11,39,99,0) 73%),url(../tv/grid.webp) right center/cover no-repeat;border:1px solid #5376ac;border-radius:2vw;min-height:63vh;padding:8vh 4vw 5vh}
+strong{color:#83fff2;letter-spacing:.15em;font:bold 1.2vw Arial}h1{font:italic 7.1vw/.95 Title,Arial,sans-serif;margin:2vh 0 3vh;text-shadow:0 .4vw #051a55}h1 span{color:#ffdc45}p{max-width:28em;margin:0 0 5vh}
+a,button{display:inline-block;color:white;font:1.6vw Race,Arial,sans-serif;text-decoration:none;border:1px solid #768ebb;background:#0a2552;border-radius:.8em;padding:.85em 1.2em;margin:.3em .25em .3em 0;cursor:pointer}
+a:first-of-type{background:#ffdc45;color:#061633;border-color:#ffdc45}
+a:focus,button:focus,a:hover,button:hover{outline:4px solid #fff;outline-offset:4px}
+footer{margin-top:3vh;color:#b5cff5}footer button{font-size:1.22vw;float:right;margin-top:-.5em}[hidden]{display:none!important}
+@media(max-aspect-ratio:1/1){body{font-size:4vw}header{font-size:7vw}header small{display:none}section{padding-top:33vh;background:linear-gradient(0deg,#0b2763 20%,rgba(11,39,99,.95) 48%,rgba(11,39,99,0) 76%),url(../tv/grid.webp) 70% top/auto 46vh no-repeat}h1{font-size:14vw}strong{font-size:3vw}a,footer button{font-size:4vw}p{margin-bottom:2vh}footer button{display:block;float:none;margin:1em 0}}
+</style></head>
+<body><main><header>TIM’S <em>GAME HUB</em><small>THE LIVING ROOM ARCADE</small></header>
+<section><strong>RACING &nbsp; / &nbsp; 1–10 DRIVERS</strong><h1>NED’S <span>CAR</span></h1>
+<p>Choose the track on your phone. Race on the big screen or follow your favourite drivers.</p>
+<a href="../tv/?v=4" id="tv">Open Race TV</a>
+<a href="../?v=36b-tv4" id="play">Play on this device</a></section>
+<footer><button hidden id="install">Install Game Hub</button>Pair once per session. Use the TV icon in the game to enter the code.</footer></main>
+<script>
+(function(){
+ var tv=document.getElementById('tv'),install=document.getElementById('install'),event;
+ tv.focus();
+ window.addEventListener('keydown',function(e){
+  var k=e.keyCode,buttons=[tv,document.getElementById('play')],i;
+  if(!install.hidden)buttons.push(install);
+  if(k>=37&&k<=40){i=buttons.indexOf(document.activeElement);buttons[(i+(k<39?-1:1)+buttons.length)%buttons.length].focus();e.preventDefault();}
+ });
+ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();event=e;install.hidden=false;});
+ install.onclick=function(){if(event)event.prompt();event=null;install.hidden=true;};
+}());
+</script></body></html>

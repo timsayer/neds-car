@@ -1,4 +1,10 @@
-import {link,newKey,peer,read,save} from './link.js';
+import {link,newKey,peer,read,save} from './link.js?v=4';
+let cityLoading=false;
+window.prepareCity=()=>{
+ if(cityLoading)return;
+ cityLoading=true;
+ import('./city.js?v=1').then(module=>window.cityView=module.draw).catch(e=>console.warn('Light view selected',e));
+};
 const $=id=>document.getElementById(id);
 const bar=$('bar'),grid=$('grid'),picker=$('picker'),prompt=$('prompt');
 const accents=['#ffda40','#7dedff','#ff957c','#82ffc5','#e3aeff','#ffaacf','#b7f27a','#92aaff','#ffbd7a','#7afadb'];
@@ -47,10 +53,12 @@ function stopMedia(p){
 function view(p,mode,small=false,solo=false){
  if(p.mode===mode&&p.small===small&&p.solo===solo&&p.hdRequest===p.hd)return;
  stopMedia(p);
+ p.videoFrames=0;p.prevFrames=0;p.loadMs=p.peerMs=0;
  p.mode=mode;p.small=small;p.solo=solo;p.hdRequest=p.hd;p.fps=0;p.count=0;p.since=Date.now();p.started=Date.now();p.frames=-1;p.lastFrame=0;
  channel.send({t:'watch',id:p.id,mode,small,solo,fast:solo&&mode==='lite',hd:solo&&p.hd});
 }
 function lite(p){
+ if(p.local){p.peerFailed=true;view(p,'off');return}
  if(p.mode==='direct')view(p,'lite',p.small,p.solo);
 }
 // Reparenting a tile can interrupt a pending play(), particularly in
@@ -70,7 +78,24 @@ function receiveSignal(p,m){
   const g=m.g;
   try{
    p.peer=peer(value=>{if(p.g===g)channel.send({t:'signal',id:p.id,g,value})},()=>{if(p.g===g)lite(p)});
+   p.peer.pc.ondatachannel=e=>{
+    const dc=e.channel;
+    if(dc.label!=='race-view'||!p.local){dc.close();return}
+    let probe=0;
+    p.peerMs=0;
+    dc.onmessage=evt=>{
+     if(p.g!==g||!p.local||typeof evt.data!=='string'||evt.data.length>1400)return;
+     if(evt.data==='pong'){
+      if(probe)p.peerMs=performance.now()-probe;
+      return;
+     }
+     const now=performance.now();
+     if(p.state.bench&&now-probe>2000&&dc.readyState==='open'){probe=now;dc.send('ping')}
+     try{roadView.ingest(p,JSON.parse(evt.data),true)}catch{}
+    };
+   };
    p.peer.pc.ontrack=e=>{
+    if(p.local)return;
     if(p.g!==g||e.track.kind!=='video')return;
     const v=p.video;
     try{if('jitterBufferTarget' in e.receiver)e.receiver.jitterBufferTarget=0}catch{}
@@ -92,7 +117,7 @@ function image(data){
  if(p.loading)p.latest=frame;else decode(p,frame);
 }
 function decode(p,frame){
- p.loading=frame;
+ p.loading=frame;p.loadingAt=performance.now();
  p.img.src=p.url=URL.createObjectURL(new Blob([frame.data],{type:'image/jpeg'}));
 }
 function loaded(p,ok){
@@ -100,6 +125,7 @@ function loaded(p,ok){
  if(!f)return;
  URL.revokeObjectURL(p.url);p.url='';p.loading=null;
  if(ok&&p.mode==='lite'){
+  p.receipts=(p.receipts||0)+1;p.loadMs=performance.now()-p.loadingAt;
   p.hasPicture=true;p.lastHeight=p.img.naturalHeight;p.img.hidden=false;p.lastFrame=Date.now();p.feed=f.hd?'HD':f.seq?'Fast':'Lite';
   p.count++;
   if(p.lastFrame-p.since>=1000){p.fps=Math.round(p.count*1000/(p.lastFrame-p.since));p.since=p.lastFrame;p.count=0}
@@ -138,23 +164,32 @@ function places(){
 }
 function paint(p){
  const s=p.state,now=Date.now(),v=p.video;
- if(p.mode==='direct'&&p.hasPicture){
+ if(!p.local&&p.mode==='direct'&&p.hasPicture){
+  if(s.bench&&p.peer&&now-(p.lastStats||0)>1000){
+   p.lastStats=now;
+   p.peer.pc.getStats().then(report=>report.forEach(x=>{
+    if(x.type==='candidate-pair'&&x.nominated&&x.state==='succeeded')p.peerMs=1000*x.currentRoundTripTime;
+    if(x.type==='inbound-rtp'&&x.framesDecoded)p.loadMs=1000*x.totalDecodeTime/x.framesDecoded;
+   })).catch(()=>{});
+  }
   const n=v.getVideoPlaybackQuality?.().totalVideoFrames??v.currentTime;
+  p.videoFrames=v.getVideoPlaybackQuality?Math.max(0,n-v.getVideoPlaybackQuality().droppedVideoFrames):0;
   if(p.frames!==n){p.frames=n;p.lastFrame=now}
   if(now-p.since>=1000&&v.getVideoPlaybackQuality){
    p.fps=Math.round((n-p.count)*1000/(now-p.since));p.count=n;p.since=now;
   }
  }
- if(s.phase==='drive'&&p.mode==='direct'&&now-Math.max(p.started,p.driving||0,p.lastFrame||0)>6500)lite(p);
+ if(!p.local&&s.phase==='drive'&&p.mode==='direct'&&now-Math.max(p.started,p.driving||0,p.lastFrame||0)>6500)lite(p);
  const flag=s.phase==='finish'||s.phase==='coast',count=s.phase==='ready'?s.count:0;
  const stalled=s.phase==='drive'&&now-(p.lastFrame||p.started)>3300;
- const waiting=!p.hasPicture||stalled;
+ const waiting=!p.local&&(!p.hasPicture||stalled);
 
  p.timing.textContent=flag?s.time:s.unit+' '+s.lap+(active.length===1?'  ·  '+s.time:'');
  p.speed.textContent=flag?'FINISH':s.mph+' mph';
  const height=p.mode==='lite'?p.lastHeight:v.videoHeight;
  const feed=p.mode==='lite'?p.feed:'Direct';
- p.track.textContent=(active.length===1&&height?feed+' · '+height+'p'+(p.fps?' · '+p.fps+' fps':'')+' · ':p.mode==='lite'?'Lite · ':'')+s.track;
+ if(p.local)p.track.textContent=roadView.label(p);
+ else p.track.textContent=(active.length===1&&height?feed+' · '+height+'p'+(p.fps?' · '+p.fps+' fps':'')+' · ':p.mode==='lite'?'Lite · ':'')+s.track+TVmeters.media(p,feed,height);
  p.progress.style.width=(s.progress||0)*100+'%';
  p.status.classList.toggle('count',!!count);
  p.status.classList.toggle('cue',!!s.cue&&!waiting&&!flag&&s.phase==='drive');
@@ -173,6 +208,11 @@ function refresh(){
   else if(p.mode==='lite'&&p.solo&&n===1&&active[0]!==p)view(p,'lite',small,false);
  }
  for(const p of watch){
+  if(p.local){
+   if(window.RTCPeerConnection&&!p.peerFailed)view(p,'direct',false,false);
+   else view(p,'off');
+   continue;
+  }
   const mode=p.mode==='off'?(window.RTCPeerConnection?'direct':'lite'):p.mode;
   const solo=mode==='direct'?!!p.hd&&watch.length===1:n===1&&active[0]===p;
   view(p,mode,small,solo);
@@ -208,7 +248,7 @@ function roster(list){
  if(request&&$('yes').textContent==='Allow')dismiss();
  for(const [id,p] of members){
   if(!list.some(a=>a.id===id&&a.ok&&a.connection===p.connection)){
-   stopMedia(p);members.delete(id);
+   roadView.stop(p);TVmeters.lost(p);stopMedia(p);members.delete(id);
   }
  }
  for(const a of list)if(a.ok){
@@ -225,6 +265,7 @@ function roster(list){
 }
 function receive(m){
  if(m instanceof ArrayBuffer)return image(m);
+ if(m.t==='pong')return TVmeters.pong();
  if(m.t==='open'){online=true;persist();refresh();return}
  if(m.t==='roster')return roster(m.list);
  const p=members.get(m.id);
@@ -232,8 +273,16 @@ function receive(m){
  if(!p||m.t!=='state'||!m.value||!['home','ready','drive','pause','coast','finish'].includes(m.value.phase))return;
  const prev=p.state.phase;
  p.state=m.value;p.seen=Date.now();
+ if(m.value.bench)TVmeters.check(()=>channel.ping());
+ const wasLocal=!!p.local;
+ roadView.state(p,m.value.cam);
+ if(wasLocal!==!!p.local){
+  if(wasLocal){TVmeters.sample(p,'',0,0,0);TVmeters.lost(p);}
+  p.peerFailed=false;
+  if(p.mode!=='off')view(p,'off');
+ }
  if(prev!=='drive'&&p.state.phase==='drive')p.driving=p.seen;
- if(prev!==p.state.phase)refresh();
+ if(prev!==p.state.phase||wasLocal!==!!p.local)refresh();
  else if(active.includes(p)){places();paint(p)}
 }
 function options(){

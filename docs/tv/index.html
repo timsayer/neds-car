@@ -6,6 +6,8 @@
 <title>Race TV · Ned’s Car</title>
 <meta name="theme-color" content="#071630">
 <link id="tvstyle" rel="stylesheet" href="./legacy.css?v=2">
+<link rel="stylesheet" href="./test.css?v=1">
+<link rel="manifest" href="./hub.webmanifest">
 </head>
 <body>
 <header id="bar">
@@ -15,18 +17,21 @@
  <button id="split" hidden>Stack views</button>
  <button id="fit" hidden>Fit picture</button>
  <button id="fast" hidden>Fast picture</button>
+ <button id="details">Results</button>
  <button id="full">Full screen</button>
  <button id="end">End session</button>
 </header>
 <main id="lobby">
  <div class="hero"></div>
  <section>
+  <div id="hubTitle">TIM’S GAME HUB &nbsp; / &nbsp; NED’S CAR</div>
   <h1 id="headline">TV code</h1>
   <div id="code" aria-live="polite">··· ···</div>
   <p id="instructions">Connecting to the race server…</p>
   <button class="gold" id="retry" hidden>Try again</button>
   <div id="chips"></div>
  </section>
+ <a id="hub" href="../hub/">Game Hub</a>
  <a href="../" id="back">‹ Back to the game</a>
 </main>
 <main id="grid" hidden></main>
@@ -52,6 +57,15 @@
   <span class="progress"></span>
  </button>
 </template>
+<aside id="report" hidden role="dialog" aria-label="Test results">
+ <h2>Race TV performance</h2>
+ <p id="device"></p><p id="results"></p>
+ <p>RTT is a round trip. Frame rate and RTT do not measure steering delay. A dash means unavailable.</p>
+ <button id="closeReport" class="gold">Back to TV</button>
+</aside>
+<script src="./roads.js?v=1"></script>
+<script src="./road.js?v=1"></script>
+<script src="./meters.js?v=1"></script>
 <noscript>Race TV needs JavaScript. Open this page in a recent browser.</noscript>
 <script>
 (function () {
@@ -62,8 +76,8 @@
      typeof window.TextDecoder==='function' && !/(?:[?&])legacy=1(?:&|$)/.test(location.search);
  if(modern){
   document.getElementById('tvstyle').href='./screen.css?v=1';
-  script.type='module';script.src='./screen.js?v=2';
- }else script.src='./legacy.js?v=4';
+  script.type='module';script.src='./screen.js?v=4';
+ }else script.src='./legacy.js?v=5';
  script.onerror=function(){
   document.getElementById('headline').textContent='Display could not start';
   document.getElementById('instructions').textContent='Reload the page and check your connection.';

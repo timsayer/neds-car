@@ -1,0 +1,5 @@
+{
+ "name":"Tim’s Game Hub","short_name":"Game Hub","id":"../hub/","scope":"../","start_url":"../hub/",
+ "display":"standalone","background_color":"#071632","theme_color":"#071632",
+ "icons":[{"src":"../hub/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"../hub/icon-512.png","sizes":"512x512","type":"image/png"}]
+}

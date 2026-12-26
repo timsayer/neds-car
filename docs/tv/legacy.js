@@ -87,7 +87,7 @@
  // newest pending frame. Keep the data URI path for older webOS builds.
  function decode(p,frame){
   var bytes=frame.bytes,raw='',i;
-  p.decoding=frame;
+  p.decoding=frame;p.loadingAt=performance.now();
   if(!p.dataOnly&&window.URL&&window.URL.createObjectURL&&window.Blob){
    try{
     p.url=window.URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}));
@@ -103,6 +103,7 @@
   if(!ok&&p.url){release(p);p.dataOnly=true;decode(p,frame);return;}
   release(p);p.decoding=p.pending=null;
   if(ok&&p.mode){
+   p.receipts=(p.receipts||0)+1;p.loadMs=performance.now()-p.loadingAt;
    p.picture=true;p.isFast=!!frame.seq;p.isHD=frame.hd;p.height=p.img.naturalHeight;
    if(p.state.phase==='drive'){
     if(!p.raceFrames)p.driveStart=now;
@@ -159,7 +160,9 @@
    if(p.isFast&&s.tvRoundTrip>0&&s.phase==='drive')label+=' · '+Math.round(s.tvRoundTrip)+' ms RTT';
    if(p.fast&&!p.isFast&&now-p.started>1800)label+=' · Reload phone game';
   }
-  p.track.textContent=label+' · '+(s.track||'');
+  if(p.local){
+   waiting=false;p.track.textContent=roadView.label(p);
+  }else p.track.textContent=label+TVmeters.media(p,label.split(' · ')[0],p.height)+' · '+(s.track||'');
   p.progress.style.width=Math.max(0,Math.min(100,(Number(s.progress)||0)*100))+'%';
   toggle(p.status,'count',!!count);toggle(p.status,'cue',!!s.cue&&!waiting&&!flag&&s.phase==='drive');
   p.status.textContent=now-p.seen>5000?'Signal lost':s.phase==='pause'?(s.kind==='Friends'?'Autopilot':'Paused'):
@@ -173,10 +176,11 @@
   // Release an old fast slot before giving it to another driver.
   for(i=0;i<members.length;i++){
    p=members[i];
+   if(p.local){watch(p,false,false,false);continue;}
    if(!(preferFast&&n===1&&p===active[0]))watch(p,watchList.indexOf(p)!==-1,watchList.length>4,false);
   }
-  if(preferFast&&n===1)watch(active[0],true,false,true);
-  hide($('fast'),n!==1);setText('fast',preferFast?'Use Lite':n===1&&active[0].wantsHD?'Use HD':'Use Fast');
+  if(preferFast&&n===1&&!active[0].local)watch(active[0],true,false,true);
+  hide($('fast'),n!==1||!!active[0].local);setText('fast',preferFast?'Use Lite':n===1&&active[0].wantsHD?'Use HD':'Use Fast');
   key=active.map(function(p){return p.id+p.connection;}).join()+':'+stacked+':'+fit;
   if(key!==layout){
    layout=key;empty(grid);
@@ -197,7 +201,7 @@
   if(online){
    setText('headline','TV code');setText('code',formatted());
    setText('instructions',!members.length?'Open Ned’s Car on your phone or tablet. Tap the TV icon and enter this code.':
-    !list.length?'Choose Drivers to select a view.':list.length===1&&list[0].supportsFast===false?'Update the phone game by reloading it. Pair again if asked.':list.length===1&&!list[0].wantsHD?'Start a race, or select Full HD in the TV settings on your phone.':'Start a race on your device. Other drivers can still join with this code.');
+    !list.length?'Choose Drivers to select a view.':list.length===1&&list[0].supportsFast===false?'Update the phone game by reloading it. Pair again if asked.':'Start a race on your device. Other drivers can still join with this code.');
   }
   places();active.forEach(paint);
  }
@@ -206,7 +210,7 @@
   if(request&&$('yes').textContent==='Allow')dismiss();
   members=members.filter(function(p){
    var keep=list.some(function(a){return a.id===p.id&&a.ok&&a.connection===p.connection;});
-   if(!keep){pictureOff(p);if(p.el.parentNode)p.el.parentNode.removeChild(p.el);}return keep;
+   if(!keep){roadView.stop(p);TVmeters.lost(p);pictureOff(p);if(p.el.parentNode)p.el.parentNode.removeChild(p.el);}return keep;
   });
   list.forEach(function(a){if(a.ok&&!find(a.id)&&members.length<10)members.push(make(a));});
   list.forEach(function(a){var p=find(a.id);if(p){p.wantsHD=!!a.hd;p.supportsFast=a.fast;}});
@@ -220,12 +224,17 @@
   if(data instanceof ArrayBuffer){image(data);return;}
   var m,p,prev;try{m=JSON.parse(data);}catch(e){return;}
   if(!m)return;
+  if(m.t==='pong'){TVmeters.pong();return;}
   if(m.t==='open'){online=true;hide($('retry'),true);hide($('end'),false);persist();refresh();return;}
   if(m.t==='roster'&&Array.isArray(m.list)){roster(m.list);return;}
   if(m.t!=='state'||!m.value||['home','ready','drive','pause','coast','finish'].indexOf(m.value.phase)===-1)return;
   p=find(m.id);if(!p)return;prev=p.state.phase;p.state=m.value;p.seen=Date.now();
+  if(m.value.bench)TVmeters.check(function(){return send({t:'ping'});});
+  var wasLocal=!!p.local;
+  roadView.state(p,m.value.cam);
+  if(!p.local&&wasLocal){TVmeters.sample(p,'',0,0,0);TVmeters.lost(p);}
   if(p.state.phase==='drive'&&prev!=='drive'){p.frames=0;p.since=Date.now();p.raceFrames=0;p.mean=0;}
-  if(prev!==p.state.phase)refresh();else if(active.indexOf(p)!==-1){places();paint(p);}
+  if(prev!==p.state.phase||wasLocal!==!!p.local)refresh();else if(active.indexOf(p)!==-1){places();paint(p);}
  }
  function select(ids){selected=ids;focused=null;persist();refresh();options();}
  function options(){

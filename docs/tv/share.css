@@ -39,3 +39,13 @@ body:not(.mobile) #tvPair .controlsChoice{display:none}
  .mobile.tvLarge #reverse{right:calc(var(--right) + 2 * var(--stride))}
  .mobile.tvLarge[data-mode="0"] .touch{width:min(32vw,48vh);height:50vh}
 }
+#tvPair [hidden],#tvRestore[hidden]{display:none!important}
+#tvPair .tvModes{border-block:1px solid #709ddc55;padding:.55em 0;margin:.5em 0}
+#tvPair .tvModes select{display:block;background:#06163a;border:1px solid #7498ce;border-radius:.5em;color:white;font:inherit;padding:.45em;width:100%;margin:.25em 0}
+#tvPair .tvModes input[type=checkbox]{width:1.2em;height:1.2em;margin:0;accent-color:#ffda3e}
+#tvSeats{display:grid;grid-template-columns:1fr 1fr;gap:.3em}
+#tvPair .tvModes small{margin:.22em 0}
+#tvRestore{position:fixed;top:32%;left:50%;transform:translate(-50%,-50%);z-index:3;padding:.7em 1em;color:#bdfaea;background:#112e59;border:1px solid #5debcd;border-radius:2em;font:16px Russo,Arial,sans-serif}
+body.tvRest[data-state=drive] #game{visibility:hidden}
+body.tvRest[data-state=drive]{background:radial-gradient(ellipse at center,#124174,#051333)}
+body:not([data-state=drive]) #tvRestore{display:none}

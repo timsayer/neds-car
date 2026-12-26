@@ -1,15 +1,53 @@
-import {link,newKey,peer,read,save} from './link.js?v=3';
+import {link,newKey,peer,read,save} from './link.js?v=4';
 const $=id=>document.getElementById(id);
 const normal=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,12);
 
-export function setup(getState,redraw,getName){
+export function setup(getState,redraw,getName,camera=()=>null){
  const dialog=$('tvPair'),form=$('tvForm'),status=$('tvStatus'),pin=$('tvPin'),tag=$('tvName');
  const openers=document.querySelectorAll('[data-tv-open]');
  let room,channel,video,stream,paired=false,generation,mode='off',last=0,busy=false,stats;
  let canvas,ctx,encoder,encodingAt,recoverEncoder,fast=null,sequence=0;
  // Stay within the relay's size ceiling and avoid a queue on slow links.
  const widths=[480,640,768,960,1280,1600,1920];
- const hd=$('tvHD');
+ const hd=$('tvHD'),engine=$('tvEngine'),layout=$('tvLayout'),test=$('tvTest'),rest=$('tvRest');
+ let pipe=null,packet=0,lastPush=0,sourceFPS=0,sourceCount=0,sourceAt=0,encodeMs=0,sourceHeight=0;
+ let relayMs=0,probe=0,probeAt=0,activeCam=false,latestState,announced=0;
+ const picks=[];
+ for(let i=0;i<4;i++){
+  const el=document.createElement('select');
+  el.setAttribute('aria-label','Camera '+(i+1));
+  for(let j=0;j<10;j++)el.add(new Option(j?'Rival '+j:'My car',j));
+  el.value=i;picks.push(el);$('tvSeats').append(el);
+ }
+ function setOptions(){
+  const draws=engine.value!=='video';
+  hd.closest('label').hidden=draws;
+  $('tvCameras').hidden=!draws;
+  const count=+layout.value===3?2:+layout.value;
+  picks.forEach((p,i)=>p.hidden=i>=count);
+  if(count===1)picks[0].value=0;
+  $('tvSeats').hidden=count===1;
+  save('engine',engine.value);save('layout',layout.value);
+ }
+ engine.value=read('engine')||'video';layout.value=read('layout')||'1';
+ engine.onchange=layout.onchange=setOptions;setOptions();
+ function restore(){
+  document.body.classList.remove('tvRest');$('tvRestore').hidden=true;
+ }
+ $('tvRestore').onclick=()=>{rest.checked=false;restore();redraw()};
+ function resting(id){
+  const yes=paired&&activeCam&&rest.checked&&engine.value!=='video'&&[29,30,36].includes(id);
+  if($('tvRestore').hidden===yes){$('tvRestore').hidden=!yes;document.body.classList.toggle('tvRest',yes)}
+  return yes;
+ }
+ function capture(){
+  const a=engine.value!=='video'&&camera();
+  if(!a)return;
+  const n=+layout.value===3?2:+layout.value;
+  const ids=[...new Set([...picks.slice(0,n).map(x=>+x.value),...a.c.map((_,i)=>i)])];
+  return {...a,w:+(engine.value==='world'),v:ids.filter(i=>i<a.c.length).slice(0,n),
+   h:+(layout.value==='3'),q:++packet};
+ }
  hd.checked=!!read('hd');
  hd.onchange=()=>{
   save('hd',hd.checked);
@@ -44,6 +82,7 @@ export function setup(getState,redraw,getName){
  function encoded(source,blob,time){
   if(source!==canvas)return;
   busy=false;
+  encodeMs=Math.round(performance.now()-time);
   if(!blob)return;
   if(!fast){if(blob.size<=49152)channel.send(blob);return}
   const size=blob.byteLength||blob.size;
@@ -71,7 +110,7 @@ export function setup(getState,redraw,getName){
  const large=$('tvLarge');
  large.checked=!!read('large');
  function controls(){
-  document.body.classList.toggle('tvLarge',!!(paired&&large.checked&&mode!=='off'));
+  document.body.classList.toggle('tvLarge',!!(paired&&large.checked&&(mode!=='off'||activeCam)));
  }
  large.onchange=()=>{save('large',large.checked);controls()};
  function update(){
@@ -107,30 +146,41 @@ export function setup(getState,redraw,getName){
   pair({code:pin.value,key:newKey(),name:normal(tag.value)});
  };
  function stopVideo(){
-  generation=null;video?.close();video=null;
+  pipe=null;generation=null;video?.close();video=null;
   stream?.getTracks().forEach(t=>t.stop());stream=null;
   encoder?.terminate();encoder=recoverEncoder=null;
   fast=null;canvas=ctx=null;mode='off';last=0;busy=false;controls();
  }
  function disconnect(reason){
-  stopVideo();clearInterval(stats);channel?.stop({t:'leave'});
+  activeCam=false;restore();stopVideo();clearInterval(stats);channel?.stop({t:'leave'});
   paired=false;room=channel=null;save('driver',null);update();info(reason);
  }
  function announce(){
   if(!paired)return;
   const value=getState();
   if(dialog.open&&['drive','ready','coast'].includes(value.phase))dialog.close();
-  if(fast?.rtt!=null)value.tvRoundTrip=Math.round(fast.rtt);
+  const now=performance.now(),cam=capture();
+  if(!cam&&now-announced<170&&value.phase===latestState?.phase&&!activeCam)return;
+  announced=now;latestState=value;if(activeCam!==!!cam){activeCam=!!cam;controls()}
+  if(value.phase!=='drive'||!cam)restore();
+  if(cam)value.cam=cam;
+  if(test.checked){
+   if(!probeAt||now-probeAt>2000){probeAt=now;probe=channel.ping()?now:0}
+   value.bench=[sourceFPS,cam?0:encodeMs,relayMs,sourceHeight];
+  }
+  if(fast?.rtt!=null&&!cam)value.tvRoundTrip=Math.round(fast.rtt);
+  if(JSON.stringify(value).length>1000){delete value.cue;delete value.standings}
   channel.send({t:'state',value});
  }
  function pair(session){
   room=session;update();info('Connecting to TV '+room.code+'…');
   channel=link(room.code,()=>({t:'pair',fast:true,hd:hd.checked,name:room.name,key:room.key,resume:!!room.approved}),m=>{
+   if(m.t==='pong'&&probe){relayMs=Math.round(performance.now()-probe);probe=0}
    if(m.t==='pending')info('Choose Allow on the TV for '+room.name+'.');
    if(m.t==='paired'){
     paired=room.approved=true;save('driver',room);update();
     info(room.name+' is paired with TV '+room.code+'. Start any race on this device.');
-    clearInterval(stats);stats=setInterval(announce,200);announce();
+    clearInterval(stats);stats=setInterval(announce,100);announce();
     if(dialog.open)dialog.close();
    }
    if(m.t==='watch')watch(m);
@@ -138,14 +188,26 @@ export function setup(getState,redraw,getName){
    if(m.t==='signal'&&m.g===generation)video?.accept(m.value);
   },(fatal,e)=>{
    if(fatal)return disconnect(e.reason||'Could not connect. Check the TV and try again.');
-   stopVideo();paired=false;update();info('TV reconnecting…');
+   activeCam=false;restore();stopVideo();paired=false;update();info('TV reconnecting…');
   });
  }
  async function watch(m){
   stopVideo();
   if(!paired||m.mode==='off')return;
   const g=generation=m.g;
-  mode=m.mode;controls();
+  mode=m.mode;controls();encodeMs=0;
+  if(mode==='direct'&&engine.value!=='video'&&camera()){
+   // Keep the lower-rate spectator snapshot available if the peer link fails.
+   try{
+    video=peer(value=>{if(g===generation)channel.send({t:'signal',g,value})},()=>{if(g===generation)pipe=null});
+    pipe=video.pc.createDataChannel('race-view',{ordered:false,maxRetransmits:0});
+    pipe.onmessage=e=>{
+     if(e.data==='ping'&&g===generation&&pipe?.readyState==='open')pipe.send('pong');
+    };
+    await video.offer();
+   }catch{if(g===generation)pipe=null}
+   return;
+  }
   const lite=mode==='lite';
   const max=m.hd?6:2;
   if(lite&&m.fast)fast={pending:[],level:max,max,hd:!!m.hd,rtt:null,quality:.62,good:0,slow:0,next:0};
@@ -196,6 +258,16 @@ export function setup(getState,redraw,getName){
  // Called synchronously after the game's draw. WebGL is free to discard
  // its drawing buffer as soon as the browser composites the page.
  function frame(scene,night){
+  if(paired){
+   const now=performance.now();
+   if(scene)sourceHeight=scene.height;
+   if(!sourceAt||now-sourceAt>2500){sourceAt=now;sourceCount=0;sourceFPS=0}
+   if(++sourceCount&&now-sourceAt>=1000){sourceFPS=Math.round(sourceCount*1000/(now-sourceAt));sourceAt=now;sourceCount=0}
+   if(pipe?.readyState==='open'&&now-lastPush>=30&&pipe.bufferedAmount<2000){
+    const data=capture();
+    if(data){try{pipe.send(JSON.stringify(data));lastPush=now}catch{pipe=null}}
+   }
+  }
   if(busy&&encoder&&performance.now()-encodingAt>1000)recoverEncoder();
   if(!ctx||!scene||!scene.width||!scene.height||busy||document.hidden)return;
   const time=performance.now(),lite=mode==='lite';
@@ -234,5 +306,5 @@ export function setup(getState,redraw,getName){
  }
  const previous=read('driver');
  if(previous?.approved)pair(previous);else update();
- return {frame,get fullHD(){return !!(ctx&&canvas.width===1920)}};
+ return {frame,resting,get fullHD(){return !!(ctx&&canvas.width===1920)}};
 }
