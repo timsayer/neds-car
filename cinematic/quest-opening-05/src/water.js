@@ -23,6 +23,15 @@ export function surface(ctx,colour=0x2a8297,foam=.61,curtain=false,lava=false){
  float surf=smoothstep(.25,.52,abs(q.y+w.x)*1.3+.04*sin(uv.y*8.-clock*3.));
  vec3 c=mix(tint*.57,tint*1.6,clamp(.46+w.y*2.+q.y,0.,1.));
  c+=vec3(.31,.46,.55)*f*.72+vec3(1.,.91,.68)*sun+vec3(.81,.95,1.)*(surf*foam+fall*.21);
+ ${ctx.id===16?`
+  // Rippling bands of light from the gap between the cliffs.
+
+  float sky=pow(max(0.,1.-abs(eye.y)),5.);
+  float reflectance=smoothstep(-.48,.73,q.y+w.y)*sky;
+  c=mix(tint*.66,tint*1.62,clamp(.41+q.y*1.2+w.y*.48,0.,1.));
+  c+=vec3(.45,.54,.56)*reflectance*.74+vec3(.96,.83,.59)*sun*.76;
+  c+=vec3(.73,.91,.86)*surf*.057;
+ `:''}
  if(hot>.5)c=tint*max(.05,.54+2.5*(w.y+q.x))+surf*vec3(3.,.82,.04);
  float a=mix(1.,clamp(.41+q.x*2.+surf,.08,.93),fall);
  ${ctx.id===23?'c=c*vec3(.042,.101,.078)+vec3(.005,.014,.011);':''}
@@ -123,7 +132,7 @@ export function waters(ctx){
    }
    wake.count=n;wake.instanceMatrix.needsUpdate=true
   })
-  river(ctx,.18,.81,59,0x297888,-.29,0,.67)
+  river(ctx,.18,.81,59,0x17504f,-.29,0,.19)
   const [a,b]=[embark,landfall]
   for(let f of [a,b])for(let k of [-1,1]){
    const pier=site(f,k*7.3,0,stat)

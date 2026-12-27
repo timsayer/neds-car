@@ -10,7 +10,7 @@ function section(id,key,label,side,from,to,edge,hold,back=0){
  return {id,key,label,side,from:g.start+from*g.len,to:g.start+to*g.len,edge,hold,back}
 }
 export const hazards=[
- section(1,'pond','Duck pond',1,268/979,342/979,4.12,1.93,6),
+ section(1,'pond','Duck pond',1,268/979,342/979,3.94,1.93,6),
  {...section(1,'door','Doorway',0,0,0,2.08,.80),from:mergeAt,to:mergeAt+.32},
  section(2,'rider','Rider on left',-1,.185,.258,4.32,1.1),
  section(3,'root','Willow roots',1,.517,.566,1.14,1.84,4),
@@ -37,6 +37,33 @@ export const hazards=[
 ]
 const byStage=Array.from({length:40},(_,i)=>hazards.filter(h=>h.id===i))
 export const stageHazards=id=>byStage[id]
+// A pass on the safe side of an exposed verge can become a shove. Pick
+// a reachable car, regardless of who drives it. Never pull a victim, alter
+// a lap time or invent a hit. The steering controller still has to connect.
+const verges=byStage.map(list=>list.filter(h=>h.R||['pond','lake','rim','bog','rubble','harbour','river','ledge','snow'].includes(h.key)))
+export function exposedVerge(c,id){
+ return verges[id]?.find(h=>c.s>=h.from-(h.R?14:17)&&c.s<h.to+1)
+}
+export function contest(c,id,cars,mode){
+ if(!c.id||c.human||c.grace>0||c.bump>0||c.speed<7||!verges[id]?.length)return
+ let best=Infinity,aim
+ for(const h of verges[id]){
+  const k=h.side
+  if(c.cleared===h||c.s<h.from-Math.min(26,c.speed*.88)||c.s>h.to-.7)continue
+  const edge=threshold(h,mode,c.speed)
+  if(c.x*k>edge-1.72||c.side*k>4.4&&c.x*k>edge-2.96)continue
+  for(const b of cars){
+   if(c===b||b.done!=null||b.incident||b.grace>0||b.cleared===h||b.lap!==c.lap||b.air>0)continue
+   const d=b.s-c.s,dx=k*(b.x-c.x),risk=edge-b.x*k
+   if(Math.abs(d)>(h.R?4.1:3)||dx<1.65||dx>6.48||risk<-.24||risk>4.65)continue
+   const cost=dx*.72+Math.abs(d)*.9+Math.max(0,risk)*.44
+   if(cost>=best)continue
+   best=cost
+   aim=k*Math.min(edge-1.23,b.x*k+1.87)
+  }
+ }
+ return aim
+}
 export const threshold=(h,mode,speed)=>h.edge+(h.R?0:[.15,0,-.1,-.18][mode])-(h.key==='root'&&speed<8?.72:0)
 export function upcoming(c,id,range){
  if(id===28){
@@ -79,6 +106,11 @@ export function guidance(c,id,mode,target,traffic){
   // entire field down a single perfect line through the roots.
   const late=c.id&&(traffic||skill<.59)
   return mix(target,-2.62,late?ease(9,-3,d):turn)
+ }
+ if(h.key==='pond'&&c.id%2){
+  // Leave a narrow passing line on the water side. A car can defend it
+  // with normal steering but has less room to absorb a side impact.
+  return mix(target,2.7+.26*Math.cos(c.s*.09+c.id*2),turn)
  }
  const margin=1.05+(1-skill)*(.9+.55*traffic+.52*bend)
  const clearance=h.R?3.43:h.side===0?0:margin

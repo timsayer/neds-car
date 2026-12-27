@@ -29,5 +29,5 @@ function reserve(){
 export default defineConfig(({mode})=>{
  const native=mode==='map',lab=mode==='lab'
  const target=native?{outDir:'dist-map',copyPublicDir:false,rollupOptions:{input:'src/map.js',preserveEntrySignatures:'strict',output:{entryFileNames:'assets/map47.js'}}}:{}
- return {base:'./',define:{__SCENE_LAB__:JSON.stringify(lab)},resolve:{alias:{'@legacy':legacy}},plugins:[reserve(),!native&&raceEntry(),{name:'share-three-r170',resolveId(source,importer){if(source==='./three.js'&&importer?.startsWith(legacy))return this.resolve('three',importer,{skipSelf:true})}}],build:{outDir:lab?"dist-lab":"dist",...target,assetsInlineLimit:0,sourcemap:false}}
+ return {base:'./',define:{__SCENE_LAB__:JSON.stringify(lab)},resolve:{alias:{'@legacy':legacy}},plugins:[reserve(),!native&&raceEntry(),{name:'share-three-r170',resolveId(source,importer){if(source==='./three.js'&&importer?.startsWith(legacy)||source.endsWith('/docs/three.js'))return this.resolve('three',importer,{skipSelf:true})}}],build:{outDir:lab?"dist-lab":"dist",...target,assetsInlineLimit:0,sourcemap:false}}
 })

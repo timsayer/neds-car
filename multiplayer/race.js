@@ -1,3 +1,5 @@
+import {RINGS} from '../docs/rings.js';
+import {journeyGrid,simulateJourney,journeyFrame} from './journey.js';
 import {NORTH} from '../docs/northern.js';
 import {LAVA} from "../docs/volcano.js";
 import {gpCourses} from "../docs/gptracks.js";
@@ -11,6 +13,7 @@ import {fields} from '../docs/net.js';
 const h=1/120;
 export const neutral=()=>({input:0,gas:false,brake:false});
 export function grid(names,night,level,track=night?6:5,count=LAPS,boosts=true){
+ if(track===RINGS)return journeyGrid(names,track,level,count,boosts);
  chooseTrack(track);if(openRoad)count=1;
  const field=names.map((name,i)=>{
   const dist=9-5*Math.floor(i/2);
@@ -23,6 +26,7 @@ export const order=r=>r.field.slice().sort((a,b)=>
 export function simulate(r,target,inputs){
  // A Worker isolate can serve multiple circuits. Select the cached course
  // again on each synchronous pass, never across an await.
+ if(r.track===RINGS)return simulateJourney(r,target,inputs);
  chooseTrack(r.track);
  const {field,night,level,items}=r;
  const stop=Math.floor(target/h+1e-7);
@@ -64,6 +68,7 @@ export function frame(r){
  const ranked=order(r);
  return r.field.map(q=>({
   v:fields.map(k=>Math.round(q[k]*1000)/1000),laps:q.laps,pos:ranked.indexOf(q)+1,
+  ...(r.track===RINGS?{journey:journeyFrame(q)}:{}),
   finish:q.finish,roll:q.roll&&{side:q.roll.side,stopped:q.roll.stopped},dnf:q.dnf
  }));
 }

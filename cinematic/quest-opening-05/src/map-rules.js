@@ -22,7 +22,7 @@ export function prepare(run,boosts,seed){
   return {x:f.x,y:f.z,angle:f.yaw}
  },step:advance}
  for(const [i,c] of field.entries()){
-  Object.assign(c,initial[i])
+  Object.assign(c,initial[run.online?c.slot:i])
   c.parkAt=null
   c.formations=c.gapAim=c.gapRank=c.archSide=c.battle=null
   if(type==='trial')c.s=-10
@@ -36,7 +36,10 @@ export function prepare(run,boosts,seed){
 
 function crossLine(run,c,events){
  const player=c===run.field[0],practice=run.type==='practice'
- if(player){
+ if(run.online){
+  const ms=Math.round(c.done*1000)
+  c.laps.push(ms-c.ms);c.ms=ms;c.feedback.lap=true
+ }else if(player){
   events.lap=true
   if(!practice){
    const ms=Math.round((c.done-run.lineTime)*1000)
@@ -46,7 +49,7 @@ function crossLine(run,c,events){
  }
  if(!practice&&c.lap===run.count){
   c.finish=c.done
-  if(player)run.done=true
+  if(player&&!run.online)run.done=true
   return
  }
  c.lap++;c.arrived=c.entryX=c.trip=null;c.gapAim=c.gapRank=c.archSide=c.battle=null;c.orthanc=c.volcanic=null
@@ -63,7 +66,7 @@ function crossLine(run,c,events){
 }
 
 export function advance(run,seconds,input,gas,brake,reverse){
- const {field,level,type,items}=run,player=field[0],coast=run.done
+ const {field,level}=run,player=field[0],coast=run.done
  // As in the base game the clock locks at the flag while opponents finish.
  const timer=coast?(run.post??={carry:0,elapsed:run.elapsed}):run
  const events={},controls={steer:input,gas,brake,reverse}
@@ -71,30 +74,39 @@ export function advance(run,seconds,input,gas,brake,reverse){
  while(timer.carry+1e-10>=step&&(!run.done||coast)){
   timer.carry-=step
   player.throttle=(!brake&&!reverse&&(level===0||gas))?1:0
+  timer.elapsed=stepFieldAt(run,field,controls,timer.elapsed,events)
+ }
+ if(!coast)run.place=1+field.slice(1).filter(c=>c.finish!=null?player.finish==null||c.finish<player.finish:c.dist>player.dist).length
+ return events
+}
+
+
+// One physics step for both the local race and every occupied network seat.
+export function stepFieldAt(run,field,controls,now,events){
+  const {level,type,items}=run,player=run.field[0]
   for(const c of field){
    if(c.finish!=null)continue
    c.entrySpeed=c.speed
    c.boost=c.incident||c.wedged?0:Math.max(0,c.boost-step)
   }
-  tick(field,controls,level,timer.elapsed)
-  timer.elapsed+=step
+  tick(field,controls,level,now)
+  now+=step
   for(const c of field){
    if(c.finish!=null)continue
    if(type==='trial'&&run.lineTime==null&&c.s>=0){
-    run.lineTime=timer.elapsed-step*c.s/Math.max(.00001,c.s-c.prevS)
+    run.lineTime=now-step*c.s/Math.max(.00001,c.s-c.prevS)
    }
    const pad=items[c.nextStrip]
    if(pad&&c.s>=pad.s){
     c.nextStrip++
     if(!c.incident&&c.speed>0&&Math.abs(c.x-pad.x)<=pad.span){
      c.boost=2.16
-     if(c===player)events.effect='boost'
+     if(run.online)c.feedback.effect='boost'
+     else if(c===player)events.effect='boost'
     }
    }
    if(c.done!=null)crossLine(run,c,events)
    c.dist=(c.lap-1)*end+c.s
   }
- }
- if(!coast)run.place=1+field.slice(1).filter(c=>c.finish!=null?player.finish==null||c.finish<player.finish:c.dist>player.dist).length
- return events
+  return now
 }

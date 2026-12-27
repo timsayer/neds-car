@@ -56,7 +56,7 @@ export function season(api){
   const laps=$('lapChoice'),journey=journeys[i],trip=expeditions[i],before=expeditions[api.track()];
   if(!laps.disabled&&!(ringsFormat(api.track())&&page==='friends')&&!before&&!extended(api.track())&&!sprint(api.track())&&![EIGHT,SANTA].includes(api.track()))savedLaps=laps.value;
   const format=$('format');
-  // The race server still hosts the two original shared layouts.
+  // Team Play keeps the one-way course alongside the full 39-stage lap.
   const roomRoute=ringsFormat(i)&&page==='friends';
   $('formatChoice').hidden=!trip&&!roomRoute;
   if(trip){
@@ -66,7 +66,7 @@ export function season(api){
    format.value=i
   }else if(roomRoute){
    format.replaceChildren();
-   option(format,'Loop · Back to the Shire',RINGS);
+   option(format,'Hobbiton to Home · 39 stages',RINGS);
    option(format,'One way · To Mount Doom',RINGS_JOURNEY);
    format.value=i
   }
@@ -80,10 +80,10 @@ export function season(api){
   api.choose(i);
   const map=listing(i);
   $('circuit').value=map.id;
-  $('trackInfo').textContent=description(i);
+  $('trackInfo').textContent=i===RINGS&&page==='friends'?'39 stages · 2–10 drivers':description(i);
   $('mapBadge').textContent='MAPS · '+map.category.label.toUpperCase()+' · '+map.number+' / '+trackOrder.length;
   $('mapLabel').textContent=courses[i].name;
-  $('description').textContent=i===RINGS&&page==='free'?'Hobbiton to Home · 39 stages · About 10 min per lap':page==='story'?legends[i]+'  Finish ★   Top 3 ★★   Win ★★★':description(i);
+  $('description').textContent=i===RINGS&&page==='friends'?'Map 47 · 39 stages · 2–10 human drivers':i===RINGS&&page==='free'?'Hobbiton to Home · 39 stages · About 10 min per lap':page==='story'?legends[i]+'  Finish ★   Top 3 ★★   Win ★★★':description(i);
   if(northern[i])for(const id of ['trackInfo','description']){
    const btn=make('button','Route guide ›');
    btn.type='button';btn.className='browseRoute';btn.setAttribute('aria-haspopup','dialog');

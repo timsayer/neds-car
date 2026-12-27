@@ -117,6 +117,7 @@ function mode(n){
 document.querySelectorAll('[data-level]').forEach(el=>el.onclick=()=>mode(+el.dataset.level));
 let state='home',q=fresh(),last=performance.now(),nowTime=0,dirty=true,startTime=0,ready=false,pausedPortrait=false,noticeTimeout,actual=0;
 const keys=new Set(),touch=new Map();
+let loadingRoom=0,roomMap=null;
 let journey=null,run=null,eventType='race',drawRivals,previousBest,shownPlace,count=0;
 const road=roadbook(),profile=terrainDisplay(),mini=circuitMap(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const screens=results({prizeLabel:r=>menu.garage.finishLabel(r),prizeOpen:p=>{goHome();menu.showPrize(p)},getRun:()=>run,config:()=>({type:eventType,night,level,track,count:run?.count||menu.count}),
@@ -125,7 +126,14 @@ const net=friends({
  host:()=>menu.host(),
  settings:()=>({series:16,london:LONDON_LAYOUT,rings:RINGS_LAYOUT,night,track,level,count:menu.count,boosts,secret:driver.secret,design:driver.design}),
  prepare:async()=>{initAudio();if(useTilt)useTilt=await tilt.start()},
- preload:id=>selectTrack(id),
+ preload:async id=>{
+  selectTrack(id);
+  if(id!==RINGS)return;
+  const key=++loadingRoom;
+  const map=await openJourney(()=>{});
+  if(key!==loadingRoom){map.dispose();return}
+  roomMap=map;
+ },
  select:(id,n,power)=>{
   selectTrack(id);
   if(power!==boosts){
@@ -138,7 +146,10 @@ const net=friends({
  exit:goHome,note:tell,
  update:r=>{menu.garage.ranked(r);if(state==='finish')screens.refresh(r)},
  start:r=>{
-  run=r;eventType='race';q=r.field[0];q.level=level;drawRivals??=paddock(scene);
+  run=r;eventType='race';q=r.field[0];q.level=level;
+  if(r.track===RINGS){
+   journey=roomMap;roomMap=null;journey.reset(r,driver.design,boosts);journey.resize()
+  }else drawRivals??=paddock(scene);
   document.body.dataset.event='race';$('timing').hidden=$('position').hidden=false;
   previousBest=null;mini.setup(run);updateLap();updateTimes();countdown();
  }
@@ -180,24 +191,34 @@ function size(){
  const pixel=Math.min(full,Math.max(1,full*.866**quality));
  r.resize(Math.round(innerWidth*pixel),Math.round(innerHeight*pixel));dirty=true;
 }
-function labels(){
+function labels(lens=camera,position){
  const layer=$('labels');
  if(state!=='drive'||!run?.online){layer.hidden=true;return}
  layer.hidden=false;
  if(layer.children.length!==run.field.length-1)layer.replaceChildren(...run.field.slice(1).map(()=>document.createElement('span')));
- camera.updateMatrixWorld();
- const forward=camera.getWorldDirection(V());
+ lens.updateMatrixWorld();
+ const forward=lens.getWorldDirection(V());
+ const markers=[];
  run.field.slice(1).forEach((car,i)=>{
-  const el=layer.children[i],world=frame(car.s).at(car.x,car.design?.[0]===2?3.45:2.99);
-  world.y+=car.air;
-  const d=world.clone().sub(camera.position).dot(forward);
+  const el=layer.children[i],world=position?position(i+1):frame(car.s).at(car.x,car.design?.[0]===2?3.45:2.99);
+  if(!world){el.hidden=true;return}
+  if(!position)world.y+=car.air;
+  const d=world.clone().sub(lens.position).dot(forward);
   el.hidden=car.dnf||d<3.1||d>51;
   if(el.hidden)return;
-  const target=world.project(camera);
+  const target=world.project(lens);
   el.style.left=(50+50*target.x)+'%';el.style.top=(50-50*target.y)+'%';
   const label=(car.slot+1)+' · '+car.bot.name;
-  if(el.textContent!==label)el.textContent=label
+  if(el.textContent!==label)el.textContent=label;
+  if(position)markers.push({el,d,x:(.5+.5*target.x)*innerWidth,y:(.5-.5*target.y)*innerHeight,width:Math.max(86,label.length*8+16)})
  })
+ // Keep the closest readable tags when the pack is nose to tail.
+ const used=[];
+ for(const tag of markers.sort((a,b)=>a.d-b.d)){
+  tag.el.hidden=tag.y<62||tag.x>innerWidth-148||tag.x<tag.width*.5||
+   used.some(other=>Math.abs(other.y-tag.y)<24&&Math.abs(other.x-tag.x)<(tag.width+other.width)*.5);
+  if(!tag.el.hidden)used.push(tag)
+ }
 }
 // With a shield the badge turns blue. Otherwise point to an open lane.
 const alertBadge=$('villainCue');
@@ -215,6 +236,7 @@ function render(dt){
   dirty=false;
   try{journey.draw(run,dt,{state,view,rear:lookBack,reduced:reduce.matches,count:state==='ready'?count:0})}
   catch(error){mapError(error);return}
+  labels(journey.camera,journey.carLabel);
   display?.frame($('journeyScene'),false);
   return
  }
@@ -484,7 +506,13 @@ function begin(){
  previousBest=eventType==='practice'?null:fastest(board(run).quick);
  updateLap();updateTimes();countdown();
 }
+async function openJourney(progress){
+ const {loadMap}=await import('./quest-opening-05/assets/map47.js?v=38-journey23');
+ return loadMap({mobile,audio:audioMix,progress,onError:mapError})
+}
 function goHome(){
+ ++loadingRoom;
+ if(roomMap){roomMap.dispose();roomMap=null}
  if(journey){journey.dispose();journey=null}
  document.body.classList.remove('boost');
  if(run?.online)net.stop();
@@ -510,10 +538,7 @@ async function launch(type='race'){
  try{
   if(useTilt)useTilt=await tilt.start();
   if(load){
-   const {loadMap}=await import('./quest-opening-05/assets/map47.js?v=37-journey22');
-   journey=await loadMap({mobile,audio:audioMix,
-    progress:(n,total)=>{$('loading').textContent='Loading Hobbiton · '+n+' / '+total},
-    onError:mapError});
+   journey=await openJourney((n,total)=>{$('loading').textContent='Loading Hobbiton · '+n+' / '+total});
   }
   begin();
   if(document.hidden)pause()
@@ -617,7 +642,7 @@ window.addEventListener('resize',()=>{
 screen.orientation?.addEventListener?.('change',()=>{if(useTilt&&(state==='ready'||state==='drive')){if(run?.online)tilt.reset();else countdown()}});
 function tick(time){
  let dt=clamp((time-last)*.001,0,1);last=time;
- if(journey?.waiting){audio();requestAnimationFrame(tick);return}
+ if(journey?.waiting){if(run?.online&&net.rolling)net.step(dt,0,false,false,false,true);audio();requestAnimationFrame(tick);return}
  if(run?.online&&state==='pause'&&net.rolling){
   net.step(dt,0,false,false,false,true);
   if(run.done)change('drive');

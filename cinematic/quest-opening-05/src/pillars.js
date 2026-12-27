@@ -103,7 +103,59 @@ function sentinel(p,k,c,lit,dark){
     [38.35,3.28,.94,9.96,x+d*2.68],[40.7,2.71,.57,9.96,x+d*2.37],[42.75,.04,.04,9.96,x+d*4.1]],7)
  }
 }
+// The pair are independent scans. Keep their vertex occlusion and the
+// original asymmetry of the robes, sword, crown and cliff on each bank.
 export function pillars(ctx){
+ const {site,models,maps,rand}=ctx
+ if(!models['river-king-1']||!models['river-king-2'])return reserveGate(ctx)
+ for(const k of both){
+  const p=site(k<0?.565:.589,k*25.6,-1.1)
+  const bust=models[k>0?'river-king-1':'river-king-2'].clone()
+  bust.scale.setScalar(83)
+  bust.rotation.y=.318-k*.197
+  bust.traverse(o=>{
+   if(!o.isMesh)return
+   o.material=solid(k<0?0x9a9a8b:0x929390,{vertexColors:true,normalMap:maps.sn,
+    normalScale:new T.Vector2(.32,.32),roughness:.93,emissive:0x0a1013})
+   o.material.onBeforeCompile=shader=>{
+    shader.uniforms.grain={value:maps.stone}
+    shader.vertexShader='varying vec2 grainUv;\n'+shader.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\ngrainUv=uv;')
+    shader.fragmentShader='uniform sampler2D grain; varying vec2 grainUv;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+     float stain=texture2D(grain, grainUv*vec2(2.8,.43)).g;
+     vec3 grainColor=texture2D(grain,grainUv).rgb;
+     diffuseColor.rgb*=(.45+grainColor*.88+stain*.71)*mix(vec3(.53,.64,.62),vec3(1.),smoothstep(.0,2.4,grainUv.y));
+    `)
+   }
+   o.receiveShadow=true
+  })
+  p.add(bust)
+  const bank=group(p),bed=limestone(maps,0x747574)
+  // Join the scanned plinths to the walls. A worn scree bank hides
+  // the cut at the end of each model clear of the drivable channel.
+  for(let i=0;i<32;i++){
+   const z=rand(-13,27),size=rand(1.31,6.8)
+   const x=k*(rand(-5.3,7.3)+Math.abs(z)*.24)
+   ball(bank,bed,x,.21,z,size*1.36,size*.83,size,8).rotation.z=rand(-.86,.86)
+  }
+  for(let i=0;i<10;i++){
+   const z=rand(-9,12),high=rand(17,39)
+   const x=k*rand(8,16)
+   form(bank,bed,[[-3,11,9,z,x],[8,9,7,z,x],[high*.77,8,5,z-1,x+4*k],[high,5,3,z-3,x+6*k]],9,.16,5)
+  }
+  for(let j=0;j<18;j++){
+   const z=-54+j*4.6,x=k*(rand(22,32)+.33*Math.max(0,z)),h=rand(28,54)
+   form(bank,bed,[[-5,18,12,z,x],[9,15,10,z,x],[h*.76,12,10,z-3,x+k*5],[h,7,6,z-7,x+k*8]],10,.19,6)
+  }
+  for(let j=0;j<54;j++){
+   const z=rand(-26,31),r=rand(.55,3.5)
+   ball(bank,j%5?bed:0x586147,k*rand(1,21),.8,z,r,r*.76,r*1.4,6)
+  }
+  bake(bank)
+  const key=new T.PointLight(0xffe7c1,270,93,1.34)
+  key.position.set(-k*17,76,34);p.add(key)
+ }
+}
+function reserveGate(ctx){
  const {site,maps,rand}=ctx,shade=limestone(maps,0x565b59),lit=limestone(maps,0xd1c5a8)
  const bed=limestone(maps,0x838681)
  for(const k of both){

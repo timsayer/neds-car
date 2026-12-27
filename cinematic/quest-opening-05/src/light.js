@@ -3,7 +3,8 @@ import {frame,ease,mix,windowed} from './route.js'
 import {V} from './kit.js'
 // Fog, key, ambient, warmth of the ground and the size of distant silhouettes.
 const palettes={
- fangorn:[0x183535,0x98bc8a,1.09,.86,.021],
+ gorge:[0x9ca4a2,0xffe4bd,2.23,1.32,.0097],
+ fangorn:[0x536454,0xffedbd,2.26,1.32,.0162],
  meadow:[0x9cbad3,0xffdeb0,2.05,1.8,.0071],dusk:[0x8d7997,0xffa459,1.9,1.5,.009],
  party:[0x273355,0xffc172,1.32,1.12,.009],woods:[0x264c45,0xaccf88,1.44,1.19,.016],
  gloom:[0x515565,0xa5b3dd,1.16,1.42,.013],mist:[0x88879a,0xffdfc6,1.27,1.54,.018],
@@ -31,6 +32,7 @@ function style(f){
  if(id===9&&u>.72)n='vale'
  if(id===21&&u>.82)n='dawn'
  if(id===14&&u>.9)n='gold'
+ if(id===16)n='gorge'
  if(id===19)n='fangorn'
  return palettes[n]
 }

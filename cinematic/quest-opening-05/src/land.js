@@ -57,7 +57,7 @@ for(let i=0;i<peaks.attributes.position.count;i++){
  v.multiplyScalar(.87+.096*sin(v.x*7.4+v.z*9.2+v.y*4.81)+.042*cos(v.z*17-v.x*11));a.setXYZ(i,...v.toArray())
 }peaks.computeVertexNormals()
 function groundColour(n){
- return n===11?0xe6edf7:n===14||n===33?0x56312c:n===15?0xb6a54c:n===23?0x657645:n===20||n===28?0xb5a164:
+ return n===16?0x47484b:n===19?0x465431:n===11?0xe6edf7:n===14||n===33?0x56312c:n===15?0xb6a54c:n===23?0x657645:n===20||n===28?0xb5a164:
   green.includes(n)?0x94b75f:dark.includes(n)?0x544d50:0xa79c88
 }
 export function landscape(ctx){
@@ -71,6 +71,10 @@ export function landscape(ctx){
   green:solid(0xc3ca83,{map:maps.grass,normalMap:maps.gn,vertexColors:true,side:T.DoubleSide}),
   stone:solid(0xb8abb0,{map:maps.stone,normalMap:maps.sn,vertexColors:true,side:T.DoubleSide}),
   wood:solid(0xd9ac88,{map:maps.wood,normalMap:maps.wn,vertexColors:true,side:T.DoubleSide})
+ }
+ if(id===19){
+  mats.track.color.setHex(0x87755b)
+  mats.ground.color.setHex(0x798550)
  }
  if(id===11){
   // Snow fills the grooves in the road. Tyres expose compacted blue ice.
@@ -164,7 +168,7 @@ export function landscape(ctx){
     pondLane(turf,maps,s,finish)
    }
   }else if(!hole&&!floating){
-   stripe(s,t,[-7.6,-6.8,-4.5,-3,-1.6,0,1.6,3,4.5,6.8,7.6],(x,s)=>id===1&&(Math.abs(s-419)<10||Math.abs(s-841)<10)?.018:0,mat,(x,s)=>abs(x)>7?.59:abs(x)===3?.84:.99+.04*sin(s*.63+x),mat==='wood'?3.2:6.5)
+   stripe(s,t,[-7.6,-6.8,-4.5,-3,-1.6,0,1.6,3,4.5,6.8,7.6],(x,s)=>id===1&&(Math.abs(s-419)<10||Math.abs(s-841)<10)?.018:0,mat,(x,s)=>id===19?(.51+.29*sin(s*.18+x*.29+cos(x*1.24-s*.22))**2+.19*cos(s*.58+x*1.17)**2)*(1-.53*ease(5.2,7.6,abs(x))):abs(x)>7?.59:abs(x)===3?.84:.99+.04*sin(s*.63+x),mat==='wood'?3.2:6.5)
   }
   if((id===13||id===14)&&!raised){
    // Run the floor out to the bedrock, with an inset water channel.
@@ -187,7 +191,7 @@ export function landscape(ctx){
    const a=frame(s,k*(id===2||id===13||id===14||id===28?limit(s)+1.42:7.46)),b=frame(t,k*(id===2||id===13||id===14||id===28?limit(t)+1.42:7.46)),d=Math.hypot(b.x-a.x,b.z-a.z)
    const h=(a.y+b.y)*.5,yaw=Math.atan2(a.x-b.x,a.z-b.z),x=(a.x+b.x)*.5,z=(a.z+b.z)*.5,pitch=Math.atan2(b.y-a.y,d)
    if(!hole&&!floating){
-    if(id!==1&&!(id===20&&u>.339&&u<.59)&&!(id===4&&u>.567&&u<.628||id===9&&u>.445&&u<.756))edge.push([x,h+.03,z,.39,.17,d+.05,mat==='wood'?0x79583b:bridge?0x92847a:0xb99e78,yaw,pitch])
+    if(id!==1&&id!==19&&!(id===20&&u>.339&&u<.59)&&!(id===4&&u>.567&&u<.628||id===9&&u>.445&&u<.756))edge.push([x,h+.03,z,.39,.17,d+.05,mat==='wood'?0x79583b:bridge?0x92847a:0xb99e78,yaw,pitch])
     const breach=id===30&&k>0&&u>.576&&u<.706||id===23||id===27&&k<0&&u>.271&&u<.385||id===38&&k>0&&u>.255&&u<.45
     if(!breach&&!(id===20&&u>.339&&u<.59)&&(raised||walkway||trench(s,g)||id===11||id===30||id===33||id===10&&u<.29)){
      rim.push([x,h+.81,z,.32,.25,d+.1,timber.includes(id)?0x865b38:0x90867a,yaw,pitch])
@@ -251,7 +255,7 @@ export function landscape(ctx){
  inst(groundGroup,peaks,rock,ranges,true)
  inst(groundGroup,chunk,rock,stones,true);inst(groundGroup,stalk,white,grass);inst(groundGroup,chunk,white,blossoms);inst(groundGroup,chunk,white,brush)
  if(leafy&&id!==28&&id!==6&&id!==3&&id!==4){
-  for(let j=0;j<len*(forest?.84:.304);j++){
+  for(let j=0;j<len*(id===19?.22:forest?.84:.304);j++){
    let s=rand(start,g.end),u=(s-start)/len,k=j%2?1:-1,x=rand(forest?16:17,forest?44:51)
    if(id===17&&u>.2&&u<.76||id===16&&u>.16&&u<.656&&x<37)continue
    if(id===35&&u>.203&&u<.789||id===28&&u<.855&&x<45)continue
@@ -316,6 +320,7 @@ export function country(scene,maps){
    if(n===28)y=mix(f.y-1.4,y,ease(72,90,d))
    if(n===14||n===33&&d<33||n===13&&d<43||n===27||n===30&&u>.32)y-=27
    if(water(n,u)||n===17&&u>.67||n===12&&u<.6)y-=4.9
+   if(n===16&&u>.15&&u<.85)y=Math.min(y,f.y-3.82+ease(39,66,d)*18)
    if(n===2&&u>.305&&u<.764)y=Math.min(y,f.y-2.64+ease(54,74,d)*27)
    if(d>89)y-=24
    if(n===3&&u>.415&&u<.613&&d<21)y=Math.min(y,f.y-1.1)

@@ -8,13 +8,13 @@ import {group,rod,ball,cone,box,merge,ring,glow,halo} from './kit.js'
 import {lock,form} from './sculpt.js'
 import {ease,at,windowed,PI} from './route.js'
 const {sin,cos,abs}=Math
-const parts={...stagesFor,[captainKey]:[10,17],elderwood:[19,22],court:[35]}
+const parts={...stagesFor,'river-king-1':[16],'river-king-2':[16],'black-spire':[22],[captainKey]:[10,17],elderwood:[19,22],court:[35]}
 // Cast is fixed when a chapter is constructed. In particular the paired
 // duel needs both skeletons before the fly-in, even on a slow connection.
 const featured={
  5:['t33','t02','t01','t10travel'],
  13:['t35',...Object.keys(releases).filter(key=>key.startsWith('g'))],
- 18:['t04'],19:['elderwood'],22:['elderwood'],26:['t08armour','t31'],29:['t18','t10guard','t19'],30:['t04'],
+ 16:['river-king-1','river-king-2'],18:['t04'],19:['elderwood'],22:['elderwood','black-spire','t17'],26:['t08armour','t31'],29:['t18','t10guard','t19'],30:['t04'],
  17:[captainKey,'t08road','t09travel','t10travel'],
  28:['t20','t14duel'],
  39:['t02','t25','t09travel','t10travel']
@@ -176,7 +176,7 @@ export function ancient(c,u,x,scale,batter=false){
  })
  const p=c.site(u,x,-.49);p.add(root);root.scale.setScalar(scale*13.3)
  if(forest&&u<.34){
-  const rim=new T.PointLight(0xffdb87,84,21,1.46)
+  const rim=new T.PointLight(0xffdb87,48,21,1.46)
   c.site(u-.019,x*.636,11.51).add(rim)
  }
  const ground=c.set(u,x)

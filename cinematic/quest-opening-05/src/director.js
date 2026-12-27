@@ -151,9 +151,11 @@ export function compose(cam,target,f,x,side,forward){
   const origin=side.clone().multiplyScalar(x).add({x:f.x,y:f.y,z:f.z})
   const aim=origin.clone().set(centre.x,centre.y+3.05-.89*lower,centre.z)
   aim.addScaledVector(forward,2.5*(1-close))
-  aim.x+=2.48*close*Math.cos(f.seg.angle)
-  aim.z-=2.48*close*Math.sin(f.seg.angle)
-  trackGroup(cam,target,origin,side,forward,aim.sub(origin),w,11.78+1.95*close,5.13-.67*lower,36-5*close)
+  const take=ease(.503,.609,f.u),px=2.48*close-4.18*take,pz=-5.47*take
+  aim.x+=px*Math.cos(f.seg.angle)+pz*Math.sin(f.seg.angle)
+  aim.z+=pz*Math.cos(f.seg.angle)-px*Math.sin(f.seg.angle)
+  aim.y+=1.47*take
+  trackGroup(cam,target,origin,side,forward,aim.sub(origin),w,11.78+1.95*close,5.13-.67*lower,36-5*close+7*take)
   return
  }
  if(id===33&&f.u<.789){
@@ -188,17 +190,26 @@ export function compose(cam,target,f,x,side,forward){
   return
  }
  if(id===22&&f.u>.193&&f.u<.439)return
- if(id===22&&f.u>.452&&f.u<.607){
+ if(id===22&&f.u>.452&&f.u<.694){
   // The lower spiral is covered. Favour the bowler on the open turn,
   // looking under the crown as the throwing arm passes over the top.
   const w=windowed(f.u,.518,.562,.042)
-  const actor=frame(f.seg.start+.582*f.seg.len,-15.17,11.6)
+  const actor=frame(f.seg.start+.602*f.seg.len,-15.17,11.6)
   const car=side.clone().set(f.x,f.y,f.z).addScaledVector(side,x)
   const point=side.clone().set(actor.x,actor.y,actor.z)
   const ray=point.clone().sub(car);ray.y=0;ray.normalize()
   const eye=car.clone().addScaledVector(ray,-13.75);eye.y+=5.22
   const aim=car.clone().addScaledVector(ray,13);aim.y+=5.17
   cam.position.lerp(eye,w);target.lerp(aim,w);cam.fov=mix(cam.fov,65,w)
+  const follow=windowed(f.u,.605,.658,.034)
+  if(follow>0){
+   const spot=frame(f.seg.start+.705*f.seg.len,14.8,7.27)
+   const ray=car.clone().set(spot.x,spot.y,spot.z).sub(car)
+   const look=car.clone().addScaledVector(ray,.69)
+   ray.y=0;ray.normalize()
+   const back=car.clone().addScaledVector(ray,-13.42);back.y+=6.73
+   cam.position.lerp(back,follow);target.lerp(look,follow);cam.fov=mix(cam.fov,47,follow)
+  }
   return
  }
  if(id===22&&f.u<.17){
@@ -207,16 +218,16 @@ export function compose(cam,target,f,x,side,forward){
   const w=windowed(f.u,.008,.085,.082),centre=f.seg.centre
   const origin=side.clone().set(f.x,f.y,f.z).addScaledVector(side,x)
   const view=origin.clone().addScaledVector(forward,-42).addScaledVector(side,-12*f.seg.side)
-  view.y+=27
-  const aim=origin.clone().set(centre.x,centre.y+38,centre.z)
+  view.y+=36;view.addScaledVector(forward,-25)
+  const aim=origin.clone().set(centre.x,centre.y+55,centre.z)
   cam.position.lerp(view,w);target.lerp(aim,w)
   cam.fov=mix(cam.fov,90,w)
   return
  }
- if(id===16&&f.u<.445){
-  const w=windowed(f.u,.206,.395,.067)
-  target.y+=w*(3.84+6.1*ease(.265,.403,f.u))
-  cam.fov+=w*5
+ if(id===16&&f.u<.505){
+  const w=windowed(f.u,.206,.421,.076)
+  target.y+=w*(3.65+9.8*ease(.286,.446,f.u))
+  cam.fov+=w*12
  }
  if(id===14){
   const u=f.u,c=f.seg.centre,w=bridgeView(u)
@@ -249,7 +260,7 @@ export function compose(cam,target,f,x,side,forward){
  const key=id===31&&f.u<.27?[.26,2.8,4,.139,.222,.036,63]:id===33&&f.u>.788?[.979,39,28,.846,.89,.047,77]:id===31&&f.u>.65?[.811,-3.86,3.97,.694,.765,.038,52]:id===32&&f.u>.56?[.954,43,61,.648,.748,.081,75]:id===21&&f.u>.8?[.951,19.8,5.34,.847,.93,.029,57]:id===28&&f.u>.648&&f.u<.729?[.73,21,7.12,.667,.705,.018,61]:id===21&&f.u>.49?[.641,-11.3,3.4,.612,.625,.026,57]:
   id===22&&f.u>.53?[.705,14.8,7,.61,.689,.052,66]:
   id===22&&f.u>.316?[.419,-17.63,5.75,.353,.393,.041,66]:
-  id===19&&f.u<.5?[.332,-16.9,7.37,.151,.311,.052,58]:id===25&&f.u>.6?[.745,11.7,2.1,.642,.72,.041,53]:id===13&&f.u>.556?[.636,-8.4,6.8,.558,.628,.026,70]:id===17&&f.u>.658?[.881,-15,1.73,.749,.873,.071,53]:focus[id]
+  id===19&&f.u<.5?[.326,-12.66,8.21,.174,.304,.046,62]:id===25&&f.u>.6?[.745,11.7,2.1,.642,.72,.041,53]:id===13&&f.u>.556?[.636,-8.4,6.8,.558,.628,.026,70]:id===17&&f.u>.658?[.881,-15,1.73,.749,.873,.071,53]:focus[id]
  if(!key)return
  const [station,offset,h,a,b,feather,fov]=key,w=windowed(f.u,a,b,feather)
  if(!w)return

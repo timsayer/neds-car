@@ -1,6 +1,6 @@
 import {stepField} from './field.js'
 import {board,pier,far,stepStones,ferryAim} from './encounters.js'
-import {detect,guidance,capture,recoverIncident} from './hazards.js'
+import {contest,detect,guidance,capture,recoverIncident} from './hazards.js'
 import {overlap,resolve} from './contacts.js'
 import {approach,narrows,mergeAt,door,back,oakIn,oakOut,mud,party,hall,table,tableSide,dining,clearanceX,limit,singleFile,avoidTable,inn,rearGate} from './opening.js'
 // Evolved from docs/phase1/race.js. Simulation never uses wall clock or camera.
@@ -99,7 +99,7 @@ const speeds=[1,1.014,1.007,1.012,.998,1.009,.991,.996,.985,1.002]
 const slips={8:.33,11:.76,16:.534,17:.855,19:.81,21:.68,23:.44,26:.74,27:.59,30:.49,31:.43,32:.71,33:.135,37:.49}
 export function hesitation(c,f,mode){
  const where=slips[f.seg.id]
- if(!c.id||!where)return 0
+ if(c.human||!c.id||!where)return 0
  let key=Math.imul(c.seed??1,11731)+Math.imul(c.id,7949)+Math.imul(c.lap??1,7823)+Math.imul(f.seg.id,33739)
  key=Math.imul(key^(key>>>16),0x45d9f3b)
  const chance=((key^(key>>>16))>>>0)/4294967296
@@ -111,6 +111,9 @@ export function hesitation(c,f,mode){
 }
 function effort(c){
  if(!c.id)return 1
+ // Drivers in the outer file lift on the wet bank. There is space
+ // to sweep past on the inside and line up another shoulder check.
+ if(!c.human&&c.s>236&&c.s<345&&c.id%2)return 1-(.166+.029*(c.id%3))*windowed(c.s,261,332,13)
  const wave=.065*Math.sin(c.s*.015+c.id*1.84)+.03*Math.cos(c.s*.044+c.id)
  return Math.min(1,speeds[c.id]-.012+wave*.36+.023*Math.sin((c.seed||1)*1.618+c.id*2.11))
 }
@@ -176,6 +179,8 @@ export function robot(c,mode,cars=[]){
   const wide=Math.sign(f.k||dir)*-1
   target=clamp(target+wide*1.64*lapse,-5.05,5.05)
  }
+ const lunge=contest(c,f.seg.id,cars,mode)
+ if(lunge!=null)target=lunge
  const skill=c.skill??1
  const aim=target+(.65+.72*traffic)*(1-skill)*Math.sin(c.s*.105+c.id+3*(c.seed??1))
  const steer=(aim-c.x)*(.21+.16*skill)-c.side*(f.seg.id===28?.066:.039)-cornerLoad(c,mode)/steeringGain(f)*(.66+.34*skill)
@@ -224,7 +229,7 @@ function advance(c,input,mode,t,start,finish,cars){
  const open=id>10&&(id<12||id>14)&&id!==33&&id!==34?1-storyWeight(s):0
  const roadSpeed=pace(s+8,mode)*(1+.083*open)
  const power=c.boost>0&&!wet?1+.23*(1-storyWeight(s)):1
- const cruise=power*roadSpeed*(id===14?mix([.999,1.15,1.32,1.47][mode],1+.045*mode,windowed(f.u,.156,.755,.084)):[.999,1.15,1.32,1.47][mode])*mix(clamp(input.throttle??1),1,storyWeight(s))
+ const cruise=power*roadSpeed*(id===14?mix([.999,1.15,1.32,1.47][mode],1+.045*mode,windowed(f.u,.156,.755,.084)):[.999,1.15,1.32,1.47][mode])*mix(clamp(input.throttle??1),1,storyWeight(s)*(1-windowed(s,244,341,9)))
  const corrected=cruise*(1-.44*hesitation(c,f,mode))
  const pull=input.brake?-25:input.reverse?(c.speed>0?-24:-12):input.gas||(!c.manual&&mode<2)?clamp((corrected-c.speed)*2,-17,16):-5.2
  const jump=kind==='jump'&&s>b-39&&s<=b+11
@@ -285,11 +290,14 @@ function advance(c,input,mode,t,start,finish,cars){
 const crossed=(c,line)=>clamp((line-c.prevS)/(c.s-c.prevS||1))
 export function tick(cars,input,mode,t,start=0,finish=end){
  const queuing=cars.some(c=>c.s>=mergeAt-2&&c.s<back+28)
- const player=cars[0]
+ if(!cars.length)return
+ const multiplayer=Array.isArray(input)
  stepStones(cars,t)
  stepField(cars,t,mode)
- advance(player,input||robot(player,mode,cars),mode,t,start,finish,cars)
- for(let i=1;i<cars.length;i++)advance(cars[i],robot(cars[i],mode,cars),mode,t,start,finish,cars)
+ for(const [i,c] of cars.entries()){
+  const command=multiplayer?input[c.id]:i===0?input:null
+  advance(c,command||robot(c,mode,cars),mode,t,start,finish,cars)
+ }
  if(queuing){
   const queue=cars.filter(c=>c.done===null&&c.s>mergeAt-1.2&&c.s<back+29)
   // The first nose across the line wins. Preserve that order if the

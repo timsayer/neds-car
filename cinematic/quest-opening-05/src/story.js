@@ -47,7 +47,7 @@ export function show(scene,maps,models,castPending){
      root.rotation.y=0;root.position.set(0,0,0);root.userData.linked=false
     }
     if(!opening&&Math.abs(id-k)>1){unload(k);continue}
-    root.visible=opening?s>end-67:s>=g.start-(k===33?215:145)&&s<=g.end+61
+    root.visible=opening?s>end-67:s>=g.start-(k===2?448:k===33?215:145)&&s<=g.end+61
     if(root.visible){
      const station=opening?s-end:s
      for(let a of anim)a(clamp((station-g.start)/g.len),t,dt,camera,station,cars)

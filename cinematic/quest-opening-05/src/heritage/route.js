@@ -1,5 +1,5 @@
 // Recover the original Trial 05 plots, elevations and lane, in local artist units.
-import * as T from 'three'
+import * as T from '../../../../docs/three.js'
 export const SCALE=2.05, WIDTH=7.55;
 const V=(x,y,z)=>new T.Vector3(x,y,z),clamp=T.MathUtils.clamp;
 export const riverX=z=>111+4.6*Math.sin(z*.032)+2.6*Math.sin(z*.013);

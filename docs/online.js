@@ -1,6 +1,6 @@
-import {fields,validCode,course,ringsServerVersion,londonServerVersion} from './net.js';
+import {fields,validCode,course,journeyVersion,journeySeats,ringsServerVersion,londonServerVersion} from './net.js';
 import {fresh} from './drive.js';
-import {ringsFormat} from './rings.js';
+import {ringsFormat,RINGS} from './rings.js';
 import {journeys} from './journeys.js';
 import {station,separation,length} from './track.js';
 import {LINE,LAPS,timeString} from './race.js';
@@ -31,6 +31,7 @@ const copy=async(link,button,label)=>{
 };
 function clearHash(){history.replaceState(null,'',location.pathname+location.search)}
 export function friends(api){
+ let preparing,prepared=false,delayedGrid,delayedFrame;
  let room,me,code='',name='',ticket='',socket,starting=false,run,latest,events={},at=0,sent=0,attempts=0,timer,session=0,received=0,publicMatch=false,searching=false,searchDriver=null;
  const post=async(path,body)=>await (await fetch(service+'/'+path,{method:'POST',body,signal:waitFor(15000)})).json();
  const send=m=>{if(socket?.readyState===1&&socket.bufferedAmount<4000)socket.send(JSON.stringify(m))};
@@ -38,13 +39,13 @@ export function friends(api){
   $('social').hidden=!page;
   $('home').inert=!!page;document.querySelector('nav').inert=!!page;
   for(const id of ['connect','lobby','archive'])$(id).hidden=id!==page;
-  show('socialTitle',page==='lobby'?'STARTING GRID':page==='archive'?'RACE RESULTS':'RACE FRIENDS');
+  show('socialTitle',page==='lobby'?'STARTING GRID':page==='archive'?'RACE RESULTS':'TEAM PLAY · RACE FRIENDS');
   notice('');
  }
  function open(){
   api.host();panel('connect');
   const {night,level}=api.settings();
-  show('socialTrack','2–10 drivers  /  All circuits open');
+  show('socialTrack','Choose a map or join with a code');
   $('lastRace').hidden=!read('result');
   $('tag').value=driver.name||nick(read('tag'));
   $('joinCode').value=code;
@@ -63,6 +64,7 @@ export function friends(api){
  function stop(){
   if(searchDriver){socialRequest(searchDriver,{action:'match_cancel'}).catch(()=>{});searchDriver=null}
   publicMatch=searching=false;$('cancelMatch').hidden=true;
+  preparing=delayedGrid=delayedFrame=null;prepared=false;
   session++;clearTimeout(timer);clearInterval(received);send({t:'leave'});socket?.close();socket=null;
   if(code)save(code,'',true);
   clearHash();code=name=ticket='';room=run=latest=null;events={};attempts=0;panel(null);busy(false);
@@ -71,10 +73,27 @@ export function friends(api){
  function fail(msg){
   const prev=code;stop();api.exit();open();$('joinCode').value=prev;notice(msg);
  }
+ function prepareRoom(track){
+  if(track!==RINGS){api.preload(track);return}
+  if(preparing)return;
+  const id=session;
+  preparing=api.preload(track).then(()=>{
+   if(id!==session)return;
+   prepared=true;
+   if(delayedGrid){
+    const grid=delayedGrid;delayedGrid=null;
+    start({...grid,wait:Math.max(0,grid.deadline-performance.now())});
+    if(delayedFrame){got(delayedFrame);delayedFrame=null}
+   }else if(room)roster(room)
+  }).catch(e=>{
+   if(id!==session)return;
+   console.error(e);fail('Could not load Hobbiton. Check your connection and WebGL 2, then rejoin.');
+  });
+ }
  function roster(m){
   panel('lobby');room=m;me=m.me;
   // Build the larger circuits before the guest taps Ready on a slower device.
-  if([SUMMIT,MOON,RING].includes(m.track)||m.track>=12)api.preload(m.track);
+  if([SUMMIT,MOON,RING].includes(m.track)||m.track>=12)prepareRoom(m.track);
   $('copyRoom').hidden=publicMatch;$('roomCodeLabel').textContent=publicMatch?'Random race':'Room code';$('roomCode').textContent=publicMatch?'Anonymous match':code;show('socialTrack',eventTitle(m)+(m.boosts?'  ·  Boosts':'  ·  No boosts'));
   const seats=$('players');seats.replaceChildren();
   m.seats.forEach((p,i)=>{
@@ -84,12 +103,22 @@ export function friends(api){
    status.textContent=!p.online?'Offline':i===m.host?'Host':p.ready?'Ready':'Waiting';
    el.append(tag,status);seats.append(el);
   });
+  if(m.track===RINGS){
+   show('socialTrack','Map 47 · Hobbiton to Home · '+m.seats.length+' / '+journeySeats+' drivers · '+m.count+' lap'+(m.count===1?'':'s'));
+   if(!prepared){
+    $('readyBtn').disabled=true;show('readyBtn','Loading…');notice('Preparing the 39-stage route…');return
+   }
+  }
   const host=m.host===me,ready=m.seats.every((p,i)=>p.online&&(i===me||p.ready));
   $('readyBtn').disabled=host&&(m.seats.length<2||!ready);
   show('readyBtn',host?'Start race':m.seats[me].ready?'Cancel ready':'Ready');
   notice(host?(m.seats.length<2?(publicMatch?'Waiting for the matched player…':'Share the link or code with a friend.'):ready?'All set. Hold your device sideways.':'Waiting for everyone to tap Ready.'):'The host starts the race. Hold your device sideways.');
  }
  function start(m){
+  if(m.track===RINGS&&!prepared){
+   delayedGrid={...m,deadline:performance.now()+m.wait};
+   prepareRoom(m.track);return
+  }
   me=m.me;panel(null);document.body.classList.add('connected');
   if(run)return;
   const field=m.names.map((tag,i)=>Object.assign(fresh(),{x:i%2?2.2:-2.2,dist:9-5*(i>>1),s:9-5*(i>>1),design:m.designs?.[i],
@@ -106,8 +135,11 @@ export function friends(api){
    if(!publicMatch)history.replaceState(null,'','#race='+code);
    return;
   }
+  if((m.t==='room'||m.t==='grid')&&m.track===RINGS&&m.journey!==journeyVersion)
+   return fail('This room uses the older route. Start a new 39-stage Team Play room.');
   if(m.t==='room')return roster(m);
   if(m.t==='grid')return start(m);
+  if(!run&&delayedGrid&&m.cars&&delayedFrame?.t!=='result')delayedFrame=m;
   if(!run||!m.cars)return;
   latest=m;at=performance.now();Object.assign(events,m.events);
   if(m.t==='result'){
@@ -123,7 +155,7 @@ export function friends(api){
   const ws=socket=new WebSocket(service.replace(/^http/,'ws')+'/'+code);
   clearTimeout(timer);
   timer=setTimeout(()=>{if(socket===ws&&starting)ws.close()},10000);
-  ws.onopen=()=>{opened=true;if(socket===ws)send({t:'join',seats:10,name,ticket,...api.settings()})};
+  ws.onopen=()=>{opened=true;if(socket===ws)send({t:'join',seats:journeySeats,journey:journeyVersion,name,ticket,...api.settings()})};
   ws.onmessage=e=>{
    if(socket!==ws)return;
    clearTimeout(timer);busy(false);got(JSON.parse(e.data));
@@ -153,10 +185,10 @@ export function friends(api){
     const london=api.settings().track===29;
     if(london||ringsFormat(api.settings().track)){
      const supported=await fetch(service+'/health',{signal:waitFor(5000)})
-      .then(r=>r.json()).then(r=>r.version>=(london?londonServerVersion:ringsServerVersion)).catch(()=>false);
+      .then(r=>r.json()).then(r=>r.version>=(london?londonServerVersion:ringsServerVersion)&&(api.settings().track!==RINGS||r.journey===journeyVersion&&r.journeySeats>=journeySeats)).catch(()=>false);
      if(id!==session)return;
      if(!supported&&london)return fail('London is updating on the race server. You can drive the new circuit in Solo.');
-     if(!supported)return fail('The race server needs the Lord of the Rings update. You can drive both routes in Solo.');
+     if(!supported)return fail('The race server needs the 39-stage update before you can host this map.');
     }
     const m=await post('create');if(id!==session)return;
     if(!validCode(m.code)||!m.ticket)throw Error();
@@ -206,7 +238,13 @@ export function friends(api){
    q.finish=snap.finish;q.roll=snap.roll;q.dnf=snap.dnf;
    // Only visual interpolation lives here. Times, positions and collisions
    // always use the server snapshot, even when the connection stalls.
-   if(!snap.dnf&&!snap.finish){
+   if(run.track===RINGS){
+    run.course.snapshot(q,snap,latest.time);
+    const gap=q.s+q.speed*age-oldS;
+    if(!q.dnf&&!q.offline&&!q.incident&&q.done==null&&q.deck==null&&Math.abs(gap)<5&&k<1){
+     q.s=oldS+gap*k;q.x=oldX+(q.x+q.side*age-oldX)*k
+    }
+   }else if(!snap.dnf&&!snap.finish){
     const gap=separation(oldS,q.s+q.speed*age);
     if(Math.abs(gap)<5&&k<1){
      if(q.air>0&&oldAir>0)q.air=Math.max(0,oldAir+(q.air+q.vy*age-oldAir)*k);
@@ -264,6 +302,7 @@ export function friends(api){
  function invite(){
   if(!enabled)return;
   const match=location.hash.slice(1);
+  if(match==='team'){open();return}
   if(match.startsWith('race=')&&validCode(match.slice(5))){code=match.slice(5);open();notice('Choose your racing tag and tap Join race.')}
   if(/^result=[a-f0-9]{32}$/.test(match))results(match.slice(7));
  }

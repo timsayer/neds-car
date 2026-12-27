@@ -1,7 +1,7 @@
 // Distances are in metres, x is the driver's right. A station is never
 // inferred from a nearest world position, including at stacked crossings.
 import {townPath,millBank} from './heritage/route.js'
-import * as T from 'three'
+import * as T from '../../../docs/three.js'
 import {cards} from './stages.js'
 export const PI=Math.PI, TAU=2*PI, clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), mix=(a,b,u)=>a+(b-a)*u
 export function ease(a,b,x){const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}

@@ -32,7 +32,10 @@ export function trail(c,u,x){
   const warn=windowed(v,u-.093,u-.04,.045),duck=swamp?windowed(v,.548,.593,.04):0
   for(const [i,fig] of actors.entries()){
    const walk=ease(u-.136+.019*i,u+.155+.022*i,v)
-   const s=u-i*(cliff?.016:.021)+(cliff?ease(u-.004+.014*i,u+.194,v):walk)*.159
+   // Ease the first pursuit in on grounded hands and feet. Keep the
+   // complete party behind the guide and phase the crawl by metres covered.
+   const travel=cliff?.079:.159
+   const s=u-i*(cliff?.016:.021)+(cliff?ease(u-.026+.018*i,u+.226,v):walk)*travel
    const pos=at(g,s,side*((cliff?9.27:swamp?15.74:10.19)+.83*(i%2)),h)
    fig.p.position.set(pos.x,pos.y,pos.z)
    fig.p.rotation.y=pos.yaw
@@ -41,7 +44,7 @@ export function trail(c,u,x){
    if(fig.custom){
     if(i)fig.act=gait>.32?'run':duck>.1?'crouch':'idle'
     else {
-     const distance=(s-u)*g.len,travelling=distance>.04&&distance<.159*g.len-.04
+     const distance=(s-u)*g.len,travelling=distance>.04&&distance<travel*g.len-.04
      fig.p.visible=v>u-.36&&v<u+.29
      fig.body.rotation.y=PI*side+(cliff?side*.62*(1-ease(u-.12,u,v)):0)
      if(travelling)fig.play(1,(distance/3.7)%1,true)

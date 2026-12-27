@@ -1,5 +1,5 @@
 import {canopy,marcher} from './forest-march.js'
-import {strikes,release,arrowFlight,kneel,arrival,bow} from './amon-hen.js'
+import {strikes,release,arrowFlight,kneel,bow} from './amon-hen.js'
 import {ancient} from './workshop.js'
 import {highSeat} from './ruins.js'
 import {courtOfRohan,defence as wallGuard,relief,garrison} from './rohan.js'
@@ -44,7 +44,7 @@ function defence(c){
  bake(bank)
  const shield=person('captain',.5,0,'idle',4.54,0,.34,group(p,3,0,0))
  const pair=['keeper','music'].map((name,i)=>person(name,.5,0,'crouch',3.21,0,.67,group(p,-2.2+2.96*i,0,-3.89-i*.26)))
- const ally=person('aragorn',.51,0,'run',3.8,0,.26,group(p,1,0,-11))
+ const carriers=[]
  // The attackers step in alternately. Their blades and the shield share
  // a beat so that the two sides never need to cross a racing lane.
  const guard=[-1,1,-.24,0].map((k,i)=>{
@@ -76,6 +76,24 @@ function defence(c){
    }
   }
   merge(hand)
+  if(i<2){
+   // Two unarmed escorts enter from the tree line. Give the lifted
+   // travellers their own moving shoulder support through the exit.
+   const escort=group(p),body=chest.clone()
+   body.remove(body.children[0])
+   escort.add(body)
+   const legs=sides.map(k=>{
+    const hip=group(escort,k*.48,2.61,0),knee=group(hip,0,-1.26,0)
+    rod(hip,0x403435,[0,0,0],[0,-1.26,0],.39)
+    rod(knee,ebony,[0,0,0],[0,-1.09,0],.35)
+    ball(knee,ebony,0,-1.13,.21,.42,.28,.62)
+    return {hip,knee,k}
+   })
+   const arm=group(body,-.94,1.48,0)
+   rod(arm,0x403435,[0,0,0],[-.21,-1.3,.1],.29)
+   rod(arm,0x574c40,[-.21,-1.3,.1],[-.17,-1.43,1.37],.23)
+   carriers.push({escort,body,legs,arm})
+  }
   const arc=halo(a,0xffe695,0,3.62,-.68,4,0)
   anim.push((v,t)=>{
    if(!k){
@@ -107,21 +125,29 @@ function defence(c){
  anim.push((v,t)=>{
   p.visible=v>.17&&v<.791
   if(!p.visible)return
-  const fall=kneel(v),step=arrival(v)
+  const fall=kneel(v)
   const swing=strikes.reduce((sum,hit)=>sum+windowed(v,hit-.003,hit+.003,.019),0)
-  // Come in behind the captain, leaving the camera side open.
-  ally.p.visible=step>0
-  const angle=-1.56+1.035*step
-  const radius=13.2-10.55*step
-  ally.p.position.set(-Math.sin(angle)*radius,0,-Math.cos(angle)*radius)
-  const kneeling=ease(.552,.585,v)
-  ally.act=step>0&&step<1?'run':'idle';ally.body.rotation.y=Math.atan2(10.55*sin(angle)-1.035*radius*cos(angle),10.55*cos(angle)+1.035*radius*sin(angle))*(1-kneeling)+.55*kneeling
-  if(kneeling){
-   ally.pose('ThighR',-1.53,0,0,kneeling);ally.pose('ShinR',1.63,0,0,kneeling)
-   ally.pose('ThighL',-.22,0,0,kneeling);ally.pose('ShinL',1.81,0,0,kneeling)
-   ally.pose('FootR',-.1,0,0,kneeling);ally.pose('FootL',-1.49,0,0,kneeling)
-   ally.pose('Spine',.28,0,0,kneeling);ally.pose('Head',.38,0,0,kneeling)
-   ally.pose('UpperArmR',-1.19,0,.36,kneeling);ally.pose('ForearmR',-.37,0,0,kneeling)
+  for(const [i,friend] of pair.entries()){
+   const {escort,body,legs,arm}=carriers[i],a=v-i*.007
+   const arrive=ease(.418,.508,a),lift=ease(.513,.555,a),turn=ease(.546,.578,a),leave=ease(.562,.698,a)
+   const walk=sin(PI*arrive)+sin(PI*leave),stride=arrive*13.4+leave*23.4
+   const lane=-2.2+2.96*i,back=-3.89-i*.26
+   const bob=.14*walk*Math.abs(sin(stride)),dip=sin(PI*lift)
+   escort.position.set(lane+.83-4.7*leave,bob,back-1.19-(1-arrive)*10.4-9.8*leave)
+   escort.rotation.y=turn*(PI+.45)
+   body.rotation.x=.23*walk+.64*dip
+   arm.rotation.x=-.34-1.02*lift+.27*dip
+   for(const {hip,knee,k} of legs){
+    hip.rotation.x=k*.58*sin(stride)*walk-.34*dip
+    knee.rotation.x=.64*walk*Math.max(0,k*cos(stride))+.59*dip
+   }
+   friend.p.position.set(lane-4.7*leave+.83*lift*(1-cos(escort.rotation.y)),
+    (3.97+bob)*lift,back-9.8*leave+lift*(.83*sin(escort.rotation.y)-1.19))
+   friend.p.rotation.set(-.97*lift,escort.rotation.y,.36*lift,'YXZ')
+   friend.pose('Head',.11+.46*bow(v))
+   friend.pose('UpperArmL',-.83-.6*lift,0,-.46)
+   friend.pose('UpperArmR',-.74-.65*lift,0,.41)
+   plantFeet(friend)
   }
   if(shield.defend)shield.defend(v,strikes,fall)
   else{
@@ -137,11 +163,7 @@ function defence(c){
    if(shield.shield)shield.shield.rotation.set(1.01-.64*fall,-.12,.09)
    if(shield.sword)shield.sword.rotation.set(2.39-.88*swing,-.26,-.44)
   }
-  plantFeet(shield);plantFeet(ally)
-  for(const friend of pair){
-   friend.pose('Head',.11+.46*bow(v))
-   plantFeet(friend)
-  }
+  plantFeet(shield)
   spark.material.opacity=.5*swing
   const f=arrowFlight(v)
   arrow.visible=f>0
@@ -213,6 +235,18 @@ function flood(c){
  const q=center(0,root),obsidian=solid(0x343343,{map:c.maps.stone,normalMap:c.maps.sn}),slab=group(q)
  // Four faceted buttresses climb past the upper platform. The inside
  // notches read against the sky from the opening Isengard flyover.
+ if(c.models['black-spire']){
+  const tower=c.models['black-spire'].clone()
+  tower.scale.setScalar(107);tower.position.y=18.95;tower.rotation.y=.41
+  tower.traverse(m=>{
+   if(!m.isMesh)return
+   m.material=solid(0x4e535f,{vertexColors:true,metalness:.39,roughness:.42,emissive:0x090a11,normalMap:c.maps.sn,normalScale:new T.Vector2(.094,.094)})
+   m.receiveShadow=true
+  })
+  q.add(tower)
+  const rimLight=new T.DirectionalLight(0xdadaff,2.28)
+  rimLight.position.set(-35,112,-56);q.add(rimLight,rimLight.target)
+ }else{
  const shaft=group(slab)
  const iron=solid(0x121822,{map:c.maps.stone,normalMap:c.maps.sn})
  const rim=0x424352
@@ -254,6 +288,7 @@ function flood(c){
    cone(rib,iron,k*1.57,29,13.4,.77,.01,26,5)
   }
  }
+ }
  // A continuous bastion carries the rising inner edge of the ramp.
  // Leave a viewing bay at the balcony and space for the mill and flood.
  cone(slab,obsidian,0,2,0,18.25,17.64,36,48)
@@ -281,13 +316,13 @@ function flood(c){
  bake(slab);arch(.033,ebony,16,false)
  // A pair of figures against the gate set the scale of the tower.
  marcher(c,0,.128,-15.36)
- marcher(c,1,.582,-15.17)
- for(const [i,u] of [.295,.419,.714].entries()){
+ marcher(c,1,.495,-15.17)
+ for(const [i,u] of [.295,.419,.549].entries()){
   marcher(c,i+2,u,-g.side*17.63)
   mill(c,u+.036)
   debris(u+.028,-g.side*12.7,6.12,6.8,stone,u-.044)
  }
- if(c.models.elderwood)ancient(c,.551,-g.side*15,1.21,true)
+ if(c.models.elderwood)ancient(c,.602,-g.side*15.17,1.29,false)
  garrison(c);watchTower(c)
  const water=model(q,new T.PlaneGeometry(106,101,22,22).rotateX(-PI/2),surface(c,0x39727e,.58),0,-5,0,false)
  const jump=(g.b-g.start)/g.len,wall=site(jump,-g.side*15)
@@ -341,12 +376,12 @@ export function middle(c){
  }
  if(id===19){
   canopy(c)
-  ent(.332,-16.9,1.37)
+  ent(.326,-11.86,1.11)
   const pair=[person('keeper',.265,-10.7,'idle',2.77),person('music',.252,-9.63,'idle',2.67)]
   anim.push(v=>pair.forEach((a,i)=>{a.pose('Head',-.53*ease(.1,.236,v),-.84);a.pose('UpperArmR',-1.65*ease(.18,.268,v))}))
   for(let j=0;j<5;j++){
    const k=j%2?1:-1
-   marcher(c,j,[.195,.418,.508,.69,.887][j],(j%2===0?1:-1)*(15.7+j*.57))
+   marcher(c,j,[.133,.476,.558,.695,.866][j],(j%2===0?1:-1)*[16.3,26.1,14.8,21.7,16.2][j])
    for(let l=0;l<3;l++){const q=at(g,.36+j*.126,k*(32+l*4));oak(stat,q.x,q.y,q.z,.92,l,0xb09e64)}
   }
   // The first white silhouette is revealed by the trees, after the Ents.

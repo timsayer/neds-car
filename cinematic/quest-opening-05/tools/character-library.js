@@ -62,13 +62,21 @@ for(const [role,height] of Object.entries(circle)){
 const crown=elderCrown().geometry
 assert.ok(crown.index.count>30000&&crown.attributes.position.array.every(Number.isFinite))
 const g=stages[21],root=new Group(),p=new Group(),anim=[],j={}
-const u=.582,f=at(g,u,-15.17)
+const u=.602,f=at(g,u,-15.17)
 root.add(p);p.position.set(f.x,f.y,f.z)
 for(const n of ['Trunk','Crown','Reach','Elbow','Bough']){j[n]=new Group();p.add(j[n])}
 j.Reach.add(j.Elbow);j.Elbow.position.y=-4
-attackTower({root,anim,g},p,j,new Group(),u,-1,false)
+function site(v,x,h){
+ const node=new Group(),f=at(g,v,x,h)
+ node.position.set(f.x,f.y,f.z)
+ root.add(node)
+ return node
+}
+attackTower({root,anim,g,id:22,site},p,j,new Group(),u,-1,false)
 const rock=root.getObjectByName('Boulder'),impact=root.getObjectByName('Tower impact')
-function sample(d){anim[0](u+(d-24)/g.len,1);return rock.position.clone()}
+function sample(d){anim[0](.555+d/g.len,1);return rock.position.clone()}
+const balcony=at(g,.705,14.8,4.65)
+assert.ok(Math.hypot(impact.position.x-balcony.x,impact.position.z-balcony.z)<.01)
 const first=sample(13),release=sample(-.001)
 assert.ok(j.Reach.rotation.x>Math.PI)
 assert.ok(release.distanceTo(sample(.001))<.01)

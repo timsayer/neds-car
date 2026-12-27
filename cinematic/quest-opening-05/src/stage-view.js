@@ -243,7 +243,7 @@ function animateFleet({s,f,cars,elapsed,dt,moving,menu=false,reduced,camMode,rea
   const gap=(c?.lap??1)-(player?.lap??1)
   let station=(c?.s??0)+gap*end
   const rank=placed.indexOf(c)
-  nativeGroup.visible=Boolean(!menu&&c&&(rank>=0||c.done==null)&&Math.abs(s-station)<190)
+  nativeGroup.visible=Boolean(!menu&&c&&!c.dnf&&!c.offline&&(rank>=0||c.done==null)&&Math.abs(s-station)<190)
   if(!nativeGroup.visible)continue
   const effect=setback(c,reduced)
   if(rank>=0){

@@ -1,5 +1,6 @@
 // Resolve contact along the least-penetrating axis of the two kart bodies.
 // Use road coordinates to keep both vehicles on the correct branch.
+import {exposedVerge} from './hazards.js'
 import {frame,raft,clamp} from './route.js'
 import {limit,dining,clearanceX,tableSide,hall,mergeAt} from './opening.js'
 export function overlap(a,b){
@@ -39,10 +40,36 @@ export function resolve(a,b,forceLongitudinal=false){
    a.recoil=-sign*impulse*invA*.74;b.recoil=sign*impulse*invB*.74
   }
   a.side-=sign*impulse*invA;b.side+=sign*impulse*invB
+  // Give a well-timed side hit a short skid. A glancing touch or
+  // overlapping stationary pair never earns the additional impulse.
+  const pressure=Math.max(0,(a.steer-b.steer)*sign)
+  if((closing>1.18||pressure>.32)&&(fresh||a.jolt<=0&&b.jolt<=0)&&exposedVerge(a,frame(a.s).seg.id)){
+   const fromA=(a.side+b.side+3*(a.steer+b.steer))*sign>0
+   const pusher=fromA?a:b,victim=fromA?b:a,direction=fromA?sign:-sign
+   const force=Math.min(1,(closing+pressure*3.55)/4.6)*Math.sqrt(angle)*Math.min(1,Math.max(0,pusher.speed)/10)
+   victim.jolt=pusher.jolt=.245
+   victim.lastBump={by:pusher.id,at:victim.s,direction}
+   victim.recoil+=direction*force*17.62
+   pusher.recoil-=direction*force*5.3
+   pusher.steer*=1-.72*force
+   pusher.heading*=1-.62*force
+  }
   if(fresh){a.speed*=1-.007*impulse*invA;b.speed*=1-.007*impulse*invB}
  }else{
   const front=a.s>b.s||a.s===b.s&&a.prevS>=b.prevS?a:b,behind=front===a?b:a
   const closing=Math.max(0,behind.speed-front.speed)
+  // An offset front wing can catch the rear quarter even if the nose
+  // touches first. A square rear-end contact stays longitudinal.
+  const offset=front.x-behind.x,angle=Math.abs(offset)
+  const d=Math.sign(offset),driveIn=Math.max(0,d*behind.steer)
+  const clear=front.lastBump==null||Math.abs(front.lastBump.at-front.s)>7.6
+  if((fresh||clear)&&(closing>1.3||driveIn>.25&&closing>.06)&&angle>.51&&exposedVerge(front,frame(front.s).seg.id)){
+   const force=Math.min(1,(closing+3.4*driveIn)/3.74)*Math.min(1,angle/1.24)
+   front.recoil+=d*force*20.2
+   behind.recoil-=d*force*4.4
+   front.jolt=.245
+   front.lastBump={by:behind.id,at:front.s,direction:d}
+  }
   // Boil the extra speed off the following kart. Never push a stopped
   // driver through a gate, across the finish, or into the inn table.
   if(front.speed<0&&behind.speed<=0){

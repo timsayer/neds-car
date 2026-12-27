@@ -4,7 +4,11 @@
 
 **Time trial** starts timing at the line. **Practice** is untimed and repeats until you exit. Both run without opponents. Beginner accelerates automatically, Intermediate uses pedals with steering assistance and Advanced includes reverse. The main game owns the kart, tilt input, pause menu, lap times, finish, records and garage progress.
 
-Race Friends still runs the two layouts supported by the multiplayer server. The [separate stage selector](https://timsayer.github.io/neds-car/quest-opening-05/race.html) remains available for individual scenes and spectator runs.
+## Preview 23 · Team Play
+
+[Start Team Play on Map 47](https://timsayer.github.io/neds-car/?track=lotr&v=38-journey23#team) or [drive solo](https://timsayer.github.io/neds-car/?track=lotr&v=38-journey23). Choose **Hobbiton to Home · 39 stages** for two to ten human drivers. Select the lap count, create a room and share the invite. When all guests are ready, the host can start. The one-way race to Mount Doom remains available separately.
+
+Each driver sees the story on approach. The race server controls the shared hazards, ferry places, contacts, laps and finish order. The circuit includes a new forest approach, both river monuments and the assembled tower. The [stage selector](https://timsayer.github.io/neds-car/quest-opening-05/race.html?v=38-journey23) can start nearer a scene. See the [scenery credits](https://timsayer.github.io/neds-car/quest-opening-05/credits.html?v=38-journey23).
 
 ## Preview 22 · Home straight
 

@@ -7,7 +7,9 @@ const {sin,cos}=Math
 export function attackTower(c,p,j,ground,u,k,batter,grip){
  const {g,root}=c,centre=g.centre
  const outward=new Vector3(p.position.x-centre.x,0,p.position.z-centre.z).normalize()
- const facing=Math.atan2(-outward.x,-outward.z)
+ const last=!batter&&!grip&&c.id===22
+ const balcony=last?c.site(.705,14.8,4.65).position:null
+ const facing=last?Math.atan2(balcony.x-p.position.x,balcony.z-p.position.z):Math.atan2(-outward.x,-outward.z)
  if(batter){
   p.position.set(centre.x+outward.x*24.35,centre.y+.12,centre.z+outward.z*24.35)
   ground.position.copy(p.position)
@@ -18,6 +20,7 @@ export function attackTower(c,p,j,ground,u,k,batter,grip){
  const hand=grip??group(j.Elbow,.033,-.128,-.07),start=new Vector3()
  const radius=batter?18.86:8.3
  const hit=new Vector3(centre.x,centre.y+(batter?10:32+8*sin(13*u+k)),centre.z).addScaledVector(outward,radius)
+ if(last)hit.copy(balcony).y+=1.98
  const stone=ball(root,0x756760,0,0,0,1.58,1.36,1.51,9)
  stone.name='Boulder';stone.visible=false
  const chips=group(root),flash=new PointLight(0xffae54,0,11,1.35)
@@ -33,12 +36,12 @@ export function attackTower(c,p,j,ground,u,k,batter,grip){
   j.Bough.rotation.set(-1.48*coil+.44*(drive-settle),0,.18+.24*coil)
   j.Crown.rotation.y=-.47*coil+.14*(drive-settle)
  }
- const release=u===.582?-24:u===.128?-31:-46
+ const release=last?(.555-u)*g.len:u===.128?-31:-46
  bowl(0);hand.getWorldPosition(start)
  c.anim.push((v,t)=>{
   const near=(v-u)*g.len
   const d=near-release
-  p.visible=near> -112&&near<37
+  p.visible=near> -112&&near<(last?59:37)
   stone.visible=!batter&&p.visible&&d<34
   chips.visible=false
   if(!p.visible)return

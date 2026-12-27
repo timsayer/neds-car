@@ -60,6 +60,27 @@ function equip(a,bow){
  }
  if(!a.tailored){bake(back);bake(hood)}
 }
+// A short acceleration and braking ramp, with constant stride speed
+// across the middle. Endpoints have zero velocity. Distances stay fixed
+// throughout each bow volley and each axe swing.
+export function wallRun(j,u){
+ const first=ladders[j],second=ladders[j+2],gap=j?.012:.025
+ const half=j?.017:.031,lead=j?.021:.016
+ const beat=stop=>stop-contact-lead
+ const a=beat(first),b=beat(second)
+ function stride(start,end,x,y){
+  const r=Math.min(.009,(end-start)*.24),v=Math.max(0,Math.min(end-start,u-start))
+  const d=Math.min(v,end-start-v)
+  const tail=d<r?d*d/(2*r):d-r/2
+  return mix(x,y,v<(end-start)/2?tail/(end-start-r):1-tail/(end-start-r))
+ }
+ const left=first-gap,right=second-gap
+ const q=u<a-half?stride(.113,a-half,.113+(j?.006:.038),left):
+  u<a+half?left:u<b-half?stride(a+half,b-half,left,right):
+  u<b+half?right:stride(b+half,.638,right,.638+(j?.009:.04))
+ const stop=u<(a+b)/2?first:second,d=u-beat(stop)
+ return {q,stop,d,half,planted:Math.abs(d)<=half}
+}
 export function relay(c){
  const {root,g,person}=c
  const runners=[0,1].map(j=>{
@@ -93,26 +114,29 @@ export function relay(c){
   for(const [j,a] of runners.entries()){
    a.p.visible=u>.135&&u<.605
    if(!a.p.visible)continue
-   const stop=ladders[j+(u>(j?.447:.363)?2:0)]
-   const d=u-(stop-contact),attack=a.custom?windowed(d,-.035,.012,.016):windowed(d,-.012,.008,.014)
-   // Both runners keep travelling through a strike. The shorter runner
-   // gains four metres gradually over the approach, then falls back.
-   const gain=ease(.187,.392,u)*(1-ease(.427,.59,u))
-   const q=u+(j?.019+.012*gain:.028)
-   const f=at(g,q,8.39+j*1.9+.19*Math.sin(u*59+j),1.18)
+   const {stop,q,planted,d,half}=wallRun(j,u)
+   const f=at(g,q,j?10.65:8.38,1.18)
    a.p.position.set(f.x,f.y,f.z)
    a.p.rotation.y=f.yaw
-   // A glance back to the other runner as the tally changes hands.
-   const answer=windowed(u,j?.316:.384,j?.348:.415,.018)
-   a.body.rotation.y=mix(PI+.13*Math.sin(t*6)+(j?.82:-.86)*answer,j?.97:.42,attack)
-   a.act=attack>.46?'idle':'run'
-   const swing=ease(-.012,.005,d)
+   const attack=windowed(d,-half+.006,half-.006,.006)
+   const answer=windowed(u,j?.302:.382,j?.326:.402,.009)
+   const progress=(d+half)/(2*half),shots=stop===ladders[0]?2:3
+   const cycle=j?progress:(progress*shots)%1
+   const swing=ease(.47,.89,cycle)
+   a.body.rotation.y=mix(PI,j?2.22:2.57,attack)
+   a.act=planted?'idle':'run'
    if(a.custom){
-    // The bow, arrow and axe are animated by their owners. The second
-    // clip is phased to the ladder kick, rather than free-running.
-    if(d>=-.049&&d<-.012)a.play(3,ease(-.049,-.012,d),true)
-    else if(d>=-.012&&d<.021)a.play(4,ease(-.012,.021,d),true)
-    else a.play(j?2:1,(q*g.len/(j?6.65:8.45))%1,true)
+    if(!planted)a.play(j?2:1,(q*g.len/(j?7.13:9.07))%1,true)
+    else if(cycle<.57)a.play(3,ease(0,.57,cycle),true)
+    else a.play(4,ease(.57,1,cycle),true)
+    if(!j&&planted&&cycle>.61&&cycle<.99){
+     const hit=at(g,stop-1.3/g.len,11.1,5.27)
+     a.joint('HandL').getWorldPosition(muzzle)
+     const flight=ease(.61,.99,cycle)
+     goal.set(hit.x,hit.y,hit.z)
+     point.lerpVectors(muzzle,goal,flight);point.y+=.17*Math.sin(PI*flight)
+     arrow.position.copy(point);arrow.lookAt(goal);arrow.visible=true
+    }
     continue
    }
    a.pose('Torso',.14+attack*(j?-.32+.69*swing:-.093),attack*(j?.58-1.24*swing:-.56))
@@ -129,8 +153,8 @@ export function relay(c){
     a.stave.rotation.x=.98+.61*attack
    }
    plantFeet(a)
-   if(!j&&d>-.012&&d<.003){
-    const v=ease(-.012,.003,d),hit=at(g,stop-1.36/g.len,10.49,5.43)
+   if(!j&&planted&&cycle>.61&&cycle<.99){
+    const v=ease(.61,.99,cycle),hit=at(g,stop-1.36/g.len,10.49,5.43)
     a.stave.getWorldPosition(muzzle)
     goal.set(hit.x,hit.y,hit.z)
     point.lerpVectors(muzzle,goal,v);point.y+=.37*Math.sin(PI*v)

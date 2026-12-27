@@ -1,3 +1,5 @@
+import {fieldState,sampleField} from './field.js'
+import {hazards} from './hazards.js'
 import {marshSpray} from './marsh-motion.js'
 // Loaded on demand by game.js. The parent owns start, pause, tilt, sound,
 // the HUD, results and the sole animation loop. Nothing navigates away.
@@ -58,6 +60,17 @@ export async function loadMap({mobile,audio,progress,onError}){
  }
  function reset(run,design,boosts){
   prepare(run,boosts,Math.floor(Math.random()*4294967296))
+  if(run.online)run.course.snapshot=(c,snap,time)=>{
+   const {battle,cleared,...state}=snap.journey
+   Object.assign(c,{wedged:0,waiting:false,clutch:0,offline:false,incident:null,grace:0,
+    recoil:0,deck:null,trip:null,orthanc:null,volcanic:null},state,{done:snap.finish??null})
+   c.cleared=cleared?hazards.find(h=>h.key===cleared):null
+   if(!battle)c.battle=null
+   else{
+    const field=Object.assign(c.battle??fieldState(),battle)
+    c.battle=sampleField(field,time-battle.start,run.level,battle.fell==null?-1:time-battle.fell)
+   }
+  }
   pads.visible=boosts
   stage.clearFleet()
   run.field.forEach((car,i)=>stage.fleet.push(stage.vehicle(i,i?car.design:design)))
@@ -123,5 +136,12 @@ export async function loadMap({mobile,audio,progress,onError}){
   stage.shadows(s,elapsed,moving,dt)
   stage.render(dt)
  }
- return {reset,draw,resize:stage.resize,dispose,sound,get waiting(){return waiting}}
+ function carLabel(i){
+  const v=stage.fleet[i]
+  if(!v?.nativeGroup.visible)return
+  const p=v.kart.root.position.clone()
+  p.y+=2.96
+  return p
+ }
+ return {reset,draw,camera,carLabel,resize:stage.resize,dispose,sound,get waiting(){return waiting}}
 }
