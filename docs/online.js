@@ -182,11 +182,17 @@ export function friends(api){
   try{
    await api.prepare();if(id!==session)return;
    if(create){
-    const london=api.settings().track===29;
-    if(london||ringsFormat(api.settings().track)){
-     const supported=await fetch(service+'/health',{signal:waitFor(5000)})
-      .then(r=>r.json()).then(r=>r.version>=(london?londonServerVersion:ringsServerVersion)&&(api.settings().track!==RINGS||r.journey===journeyVersion&&r.journeySeats>=journeySeats)).catch(()=>false);
+    const {track}=api.settings(),london=track===29;
+    if(london||ringsFormat(track)){
+     // A cold connection can take as long as the room request itself.
+     // Only a valid reply can tell us that a course is out of date.
+     const response=await fetch(service+'/health',{cache:'no-store',signal:waitFor(15000)});
+     if(!response.ok)throw Error('Race server unavailable');
+     const server=await response.json();
      if(id!==session)return;
+     if(!Number.isFinite(server.version))throw Error('Invalid race server response');
+     const supported=server.version>=(london?londonServerVersion:ringsServerVersion)&&
+      (track!==RINGS||server.journey===journeyVersion&&server.journeySeats>=journeySeats);
      if(!supported&&london)return fail('London is updating on the race server. You can drive the new circuit in Solo.');
      if(!supported)return fail('The race server needs the 39-stage update before you can host this map.');
     }
