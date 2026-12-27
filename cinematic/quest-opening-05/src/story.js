@@ -1,7 +1,7 @@
 import {dressCourse} from './course-cues.js'
 import {landscape,country} from './land.js'
 import {waters} from './water.js'
-import {stages,frame,clamp} from './route.js'
+import {stages,frame,clamp,end} from './route.js'
 import {group,anchor,bake,random} from './kit.js'
 import {story} from './chapters.js'
 export function show(scene,maps,models,castPending){
@@ -32,17 +32,33 @@ export function show(scene,maps,models,castPending){
  }
  return {
   reset(){for(let k of [...loaded.keys()])unload(k)},
-  update(s,t,dt,camera,cars=[]){
+  update(s,t,dt,camera,cars=[],loop=false){
    const f=frame(s),id=f.seg.id
+   const join=loop&&id===39&&s>end-129
+   if(join)build(1)
    build(id)
    if(f.u>.31)build(id+1)
    if(f.u<.19)build(id-1)
    for(let [k,{root,g,anim}] of loaded){
-    if(Math.abs(id-k)>1){unload(k);continue}
-    root.visible=s>=g.start-(k===33?215:145)&&s<=g.end+61
+    // Place the next Shire on the far side of the home gate. Restore
+    // local coordinates while running the actors' world-space foot solves.
+    const opening=join&&k===1
+    if(opening||k===1&&root.userData.linked){
+     root.rotation.y=0;root.position.set(0,0,0);root.userData.linked=false
+    }
+    if(!opening&&Math.abs(id-k)>1){unload(k);continue}
+    root.visible=opening?s>end-67:s>=g.start-(k===33?215:145)&&s<=g.end+61
     if(root.visible){
-     for(let a of anim)a(clamp((s-g.start)/g.len),t,dt,camera,s,cars)
+     const station=opening?s-end:s
+     for(let a of anim)a(clamp((station-g.start)/g.len),t,dt,camera,station,cars)
      for(const finish of loaded.get(k).contacts??[])finish()
+     if(opening){
+      const start=frame(0),gate=frame(end),yaw=gate.yaw-start.yaw
+      root.rotation.y=yaw
+      root.position.set(gate.x-start.x*Math.cos(yaw)-start.z*Math.sin(yaw),
+       gate.y-start.y+.024,gate.z+start.x*Math.sin(yaw)-start.z*Math.cos(yaw))
+      root.userData.linked=true
+     }
     }
    }
   }

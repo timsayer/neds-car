@@ -9,7 +9,7 @@ export const hall=s=>ease(mergeAt,mergeAt+approach,s)*ease(back+20,back+2,s)
 export const inside=s=>ease(door-9,door-.5,s)*ease(back+20,back+6,s)
 export const mud=s=>windowed(s,pondIn+4,pondOut-5,12)
 export const party=s=>windowed(s,oakIn-4,oakOut+56,14)
-export const deckHalfLength=7.15,deckHalfWidth=2.04
+export const deckHalfLength=3.55,deckHalfWidth=2.04
 export const inn=stages[5].start+tavern.entry-tavern.start
 export const table=stages[5].start+tavern.table-tavern.start
 export const rearGate=stages[5].start+tavern.exit-tavern.start

@@ -1,3 +1,4 @@
+import {canopy,marcher} from './forest-march.js'
 import {strikes,release,arrowFlight,kneel,arrival,bow} from './amon-hen.js'
 import {ancient} from './workshop.js'
 import {highSeat} from './ruins.js'
@@ -109,9 +110,12 @@ function defence(c){
   const fall=kneel(v),step=arrival(v)
   const swing=strikes.reduce((sum,hit)=>sum+windowed(v,hit-.003,hit+.003,.019),0)
   // Come in behind the captain, leaving the camera side open.
-  ally.p.position.set(1+.31*step,0,-11+8.69*step)
+  ally.p.visible=step>0
+  const angle=-1.56+1.035*step
+  const radius=13.2-10.55*step
+  ally.p.position.set(-Math.sin(angle)*radius,0,-Math.cos(angle)*radius)
   const kneeling=ease(.552,.585,v)
-  ally.act=step>0&&step<1?'run':'idle';ally.body.rotation.y=.1+.55*step
+  ally.act=step>0&&step<1?'run':'idle';ally.body.rotation.y=Math.atan2(10.55*sin(angle)-1.035*radius*cos(angle),10.55*cos(angle)+1.035*radius*sin(angle))*(1-kneeling)+.55*kneeling
   if(kneeling){
    ally.pose('ThighR',-1.53,0,0,kneeling);ally.pose('ShinR',1.63,0,0,kneeling)
    ally.pose('ThighL',-.22,0,0,kneeling);ally.pose('ShinL',1.81,0,0,kneeling)
@@ -209,11 +213,12 @@ function flood(c){
  const q=center(0,root),obsidian=solid(0x343343,{map:c.maps.stone,normalMap:c.maps.sn}),slab=group(q)
  // Four faceted buttresses climb past the upper platform. The inside
  // notches read against the sky from the opening Isengard flyover.
- const iron=solid(0x191c27,{map:c.maps.stone,normalMap:c.maps.sn})
+ const shaft=group(slab)
+ const iron=solid(0x121822,{map:c.maps.stone,normalMap:c.maps.sn})
  const rim=0x424352
- cone(slab,iron,0,40,0,11,7.3,78,8).rotation.y=PI/8
+ cone(shaft,iron,0,40,0,11,7.3,78,8).rotation.y=PI/8
  for(let a=0;a<4;a++){
-  const p=group(slab);p.rotation.y=PI*.5*a
+  const p=group(shaft);p.rotation.y=PI*.5*a
   for(const k of sides){
    for(let j=0;j<4;j++){
     const z=10.26-j*.55
@@ -238,7 +243,17 @@ function flood(c){
   box(p,rim,0,73.6,8.8,13.46,.77,4.2)
   for(let j=-3;j<=3;j++)cone(p,iron,j*1.58,75,9.94,.64,.02,3.3,4)
  }
- cone(slab,rim,0,77,0,11.09,11.3,1.12,8).rotation.y=PI/8
+ cone(shaft,rim,0,77,0,11.09,11.3,1.12,8).rotation.y=PI/8
+ // A narrow fluted shaft and lancet arches above the old foundations.
+ shaft.scale.set(.758,1.105,.758)
+ for(let i=0;i<8;i++){
+  const rib=group(shaft);rib.rotation.y=PI*i/4
+  for(const k of sides){
+   rod(rib,0x505064,[k*1.54,14,12.91],[k*1.07,60,11.74],.22,5)
+   rod(rib,0x505064,[k*1.07,60,11.74],[0,67,11.46],.17,5)
+   cone(rib,iron,k*1.57,29,13.4,.77,.01,26,5)
+  }
+ }
  // A continuous bastion carries the rising inner edge of the ramp.
  // Leave a viewing bay at the balcony and space for the mill and flood.
  cone(slab,obsidian,0,2,0,18.25,17.64,36,48)
@@ -265,17 +280,17 @@ function flood(c){
  }
  bake(slab);arch(.033,ebony,16,false)
  // A pair of figures against the gate set the scale of the tower.
- ent(.128,-15.36,1.16)
- ent(.582,-15.17,1.28)
- for(let u of [.295,.419,.714]){
-  ent(u,-g.side*17.63,1.17).rotation.y+=.4
+ marcher(c,0,.128,-15.36)
+ marcher(c,1,.582,-15.17)
+ for(const [i,u] of [.295,.419,.714].entries()){
+  marcher(c,i+2,u,-g.side*17.63)
   mill(c,u+.036)
   debris(u+.028,-g.side*12.7,6.12,6.8,stone,u-.044)
  }
  if(c.models.elderwood)ancient(c,.551,-g.side*15,1.21,true)
  garrison(c);watchTower(c)
  const water=model(q,new T.PlaneGeometry(106,101,22,22).rotateX(-PI/2),surface(c,0x39727e,.58),0,-5,0,false)
- const wall=site(.844,-g.side*15)
+ const jump=(g.b-g.start)/g.len,wall=site(jump,-g.side*15)
  const crest=group(wall),pos=[],ix=[],uv=[]
  const curve=[[-19,-8],[-15,0],[-8,1],[-4,3.18],[-1.9,4.6],[.36,4.9],[1.6,4.2],[1.8,3.51],[.9,2.85],[.51,1.24],[2,-6]]
  for(let i=0;i<=60;i++){
@@ -290,11 +305,28 @@ function flood(c){
  }
  model(wall,geometry(pos,ix,uv),surface(c,0x194955,.36),0,0,0,false)
  bake(crest)
- anim.push(u=>{
-  const v=ease(.577,.842,u)
-  water.position.y=-4.3+6.67*v
-  const a=at(g,.844,-g.side*(43-27*v),-3.9+v*3.95)
-  crest.position.y=.16*sin(u*86);wall.visible=v>.14;wall.position.set(a.x,a.y,a.z)
+ // Cross the road at the jump apex. The lip folds under the wheels
+ // while the spray continues over the far bank.
+ const spray=group(root),drops=Array.from({length:82},(_,j)=>{
+  const r=rand(.06,.23)
+  return [ball(spray,j%3?0xd8f7ff:0x85bacc,0,0,0,r,r*1.8,r,5),rand(-11,11),rand(-9,9),rand(2,8),rand(0,.31)]
+ })
+ anim.push((u,t)=>{
+  const d=(u-jump)*g.len,breaks=ease(-23,0,d)
+  water.position.y=-4.3+6.67*ease(.577,jump,u)
+  const x=mix(-46,0,ease(-70,0,d))+24*ease(0,33,d)
+  const a=at(g,jump,x,-4.1+4.15*ease(-70,-27,d)-2.9*breaks)
+  wall.visible=d>-71&&d<39;wall.position.set(a.x,a.y,a.z)
+  wall.scale.y=1-.33*breaks;wall.rotation.x=.038*sin(t*4)
+  crest.position.y=.18*sin(t*5);crest.position.x=1.46*breaks
+  spray.visible=d>-18&&d<34
+  if(!spray.visible)return
+  const f=at(g,jump,0,.04);spray.position.set(f.x,f.y,f.z);spray.rotation.y=f.yaw
+  for(const [m,x,z,h,lag] of drops){
+   const v=clamp((d+18)/36-lag)
+   m.position.set(x-10+20*v,4*h*v*(1-v)-.44,z+v*4)
+   m.visible=v>0&&v<1
+  }
  })
 }
 export function middle(c){
@@ -308,11 +340,13 @@ export function middle(c){
   trail(c,.557,-10.15)
  }
  if(id===19){
+  canopy(c)
+  ent(.332,-16.9,1.37)
   const pair=[person('keeper',.265,-10.7,'idle',2.77),person('music',.252,-9.63,'idle',2.67)]
   anim.push(v=>pair.forEach((a,i)=>{a.pose('Head',-.53*ease(.1,.236,v),-.84);a.pose('UpperArmR',-1.65*ease(.18,.268,v))}))
   for(let j=0;j<5;j++){
    const k=j%2?1:-1
-   ent(.332+.132*j,k*(j===0?16.9:18.6),j===0?1.37:1.06+j*.117)
+   marcher(c,j,[.195,.418,.508,.69,.887][j],(j%2===0?1:-1)*(15.7+j*.57))
    for(let l=0;l<3;l++){const q=at(g,.36+j*.126,k*(32+l*4));oak(stat,q.x,q.y,q.z,.92,l,0xb09e64)}
   }
   // The first white silhouette is revealed by the trees, after the Ents.

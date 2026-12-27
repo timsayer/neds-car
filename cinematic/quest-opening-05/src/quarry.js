@@ -4,7 +4,7 @@ import {performer,plant} from './cast-library.js'
 // The two grips and the hammer are solved together in T35. Stretch the
 // anticipation and the follow-through while preserving that shared clock.
 export function hammerTime(u){
- return .35*ease(.524,.593,u)+.20*ease(.596,.632,u)**1.65+
+ return .35*ease(.518,.596,u)+.20*ease(.619,.632,u)**1.38+
         .11*ease(.636,.662,u)+.34*ease(.662,.738,u)
 }
 function overhead({site,models,anim}){
@@ -15,6 +15,28 @@ function overhead({site,models,anim}){
  ring(ledge,0x956336,0,.02,0,4.17,.076,32).rotation.x=PI/2
  bake(ledge)
  const troll=performer(models.t35,base)
+ // Rotate the whole closed grip about the actual shoulder line. Using
+ // one pivot preserves the authored wrist-to-shaft distances on both sides.
+ const left=troll.bone('upper_arm.L'),right=troll.bone('upper_arm.R'),tool=troll.bone('hammer')
+ const center=V(),axis=V(),local=V(),turn=new T.Quaternion(),basis=new T.Quaternion()
+ // Restore the mixer pose before sampling again, even when it holds
+ // the same keyframe or playback is paused.
+ const raw=[left,right,tool].map(b=>[b,b.quaternion.clone(),b.position.clone()])
+ let applied=false
+ function windup(amount){
+  if(!amount)return
+  for(const [b,q,p] of raw){q.copy(b.quaternion);p.copy(b.position)}
+  applied=true
+  left.getWorldPosition(center)
+  right.getWorldPosition(axis).sub(center).normalize()
+  turn.setFromAxisAngle(axis,-.74*amount)
+  tool.getWorldPosition(local).sub(center).applyQuaternion(turn).add(center)
+  tool.position.copy(tool.parent.worldToLocal(local))
+  for(const bone of [left,right,tool]){
+   bone.parent.getWorldQuaternion(basis)
+   bone.quaternion.premultiply(basis).premultiply(turn).premultiply(basis.invert())
+  }
+ }
  const lamp=new T.PointLight(0xffc699,420,27,1.6)
  lamp.position.set(-3,10,7);base.add(lamp)
  // V4's embedded head lands 9.24 units in front of its feet.
@@ -27,7 +49,10 @@ function overhead({site,models,anim}){
  anim.push(u=>{
   base.visible=u>.36&&u<.785
   if(!base.visible)return
+  if(applied)for(const [b,q,p] of raw){b.quaternion.copy(q);b.position.copy(p)}
+  applied=false
   troll.play(5,hammerTime(u),true)
+  windup(ease(.53,.596,u)*(1-ease(.619,.63,u)))
   plant(troll.body,.03)
   const q=ease(.632,.678,u),flash=windowed(u,.632,.634,.005)
   pulse.material.opacity=flash*.87;lamp.intensity=285+310*flash

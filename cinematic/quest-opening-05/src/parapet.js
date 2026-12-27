@@ -95,7 +95,10 @@ export function relay(c){
    if(!a.p.visible)continue
    const stop=ladders[j+(u>(j?.447:.363)?2:0)]
    const d=u-(stop-contact),attack=a.custom?windowed(d,-.035,.012,.016):windowed(d,-.012,.008,.014)
-   const q=mix(u+(j?.015:.032),stop+(j?.004:.012),attack*.87)
+   // Both runners keep travelling through a strike. The shorter runner
+   // gains four metres gradually over the approach, then falls back.
+   const gain=ease(.187,.392,u)*(1-ease(.427,.59,u))
+   const q=u+(j?.019+.012*gain:.028)
    const f=at(g,q,8.39+j*1.9+.19*Math.sin(u*59+j),1.18)
    a.p.position.set(f.x,f.y,f.z)
    a.p.rotation.y=f.yaw
@@ -109,7 +112,7 @@ export function relay(c){
     // clip is phased to the ladder kick, rather than free-running.
     if(d>=-.049&&d<-.012)a.play(3,ease(-.049,-.012,d),true)
     else if(d>=-.012&&d<.021)a.play(4,ease(-.012,.021,d),true)
-    else a.play(j?2:1,t)
+    else a.play(j?2:1,(q*g.len/(j?6.65:8.45))%1,true)
     continue
    }
    a.pose('Torso',.14+attack*(j?-.32+.69*swing:-.093),attack*(j?.58-1.24*swing:-.56))

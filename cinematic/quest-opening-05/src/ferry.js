@@ -1,6 +1,6 @@
 // A cable ferry with two fixed slips. Board and leave across the end ramps.
 // All distances use the same metre stations as the road and the wheel contact.
-import {docks,vacant} from './encounters.js'
+import {docks,vacant,crossings} from './encounters.js'
 import * as T from 'three'
 import {at,clamp,ease,windowed,PI} from './route.js'
 import {V,group,box,ball,rod,cone,ring,inst,bake,glow,solid,random} from './kit.js'
@@ -80,20 +80,20 @@ export function ferry(c){
     cone(fixed,iron,x,2.39,z,.14,.13,1.41);lamp(fixed,x,3.36,z,.38)
     box(fixed,iron,x,3.99,z,.84,.13,.86)
    }
-   if(j%2)ring(fixed,0xcd562c,x,.84,z-1.56,.77,.18).rotation.y=PI/2
+   if(j%2)ring(fixed,0xcd562c,x,.84,z-.68,.77,.18).rotation.y=PI/2
   }
-  const side=group(fixed,x,1.2,-4.13)
+  const side=group(fixed,x,1.2,-2.15)
   for(const h of [-.48,.48])box(side,dark,k*.1,.06,h,.43,.78,.12)
   rod(side,iron,[0,.04,0],[k*.19,.04,0],.155)
   ring(side,rope,k*.13,0,0,.56,.115).rotation.y=PI/2
  }
  bake(fixed)
- const wheel=group(boat,rail+.19,1.45,-4.13)
+ const wheel=group(boat,rail+.19,1.45,-2.15)
  ring(wheel,dark,0,0,0,.74,.098).rotation.y=PI/2
  for(let i=0;i<8;i++){const a=PI*i/4;rod(wheel,rope,[0,0,0],[0,.91*cos(a),.91*sin(a)],.058)}
  bake(wheel)
  // One reusable hull per possible passenger and four moored spares.
- // No slot is refilled until its last departure clears one third of the river.
+ // No slot is refilled until its last departure clears the marked release point.
  const spares=Array.from({length:13},()=>boat.clone())
  const hulls=[boat,...spares].map((p,i)=>{
   if(i)root.add(p)
@@ -120,8 +120,9 @@ export function ferry(c){
    wash.visible=!moored&&v>.401&&v<.684
    wash.scale.x=1+.08*sin(t*7+x)
   }
-  for(const x of docks)if(vacant(cars,x))display(x,departure,true)
-  for(const car of cars)if(car.deck!=null)display(car.deck,(car.s-g.start)/g.len)
+  const boats=crossings(cars)
+  for(const x of docks)if(vacant(boats,x))display(x,departure,true)
+  for(const car of boats)if(car.deck!=null)display(car.deck,(car.s-g.start)/g.len)
   for(;n<hulls.length;n++)hulls[n].p.visible=false
  })
 }

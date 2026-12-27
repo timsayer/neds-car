@@ -16,7 +16,9 @@ function limestone(maps,colour){
   s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
    vec3 vein=texture2D(map,vMapUv).rgb;
    float stain=texture2D(map,vMapUv*vec2(2.97,.61)).g;
-   diffuseColor.rgb*=.412+1.34*vein+.29*stain;
+   float weather=texture2D(map,vMapUv*vec2(6.3,.45)).r;
+   diffuseColor.rgb*=.29+1.38*vein+.25*stain+.29*weather;
+   diffuseColor.rgb*=mix(vec3(.59,.72,.57),vec3(1.),smoothstep(.12,.45,weather+stain*.16));
    diffuseColor.rgb*=mix(vec3(.51,.61,.55),vec3(1.),smoothstep(-.15,1.14,vMapUv.y+stain*.42));
   `)
  }
@@ -106,7 +108,8 @@ export function pillars(ctx){
  const bed=limestone(maps,0x838681)
  for(const k of both){
   const p=site(k>0?.59:.564,k*23.19,-1.06)
-  p.rotation.y-=k*.208
+  p.rotation.y-=k*.15
+  p.scale.set(1.055,1.115,1.055)
   const c=limestone(maps,k<0?0xa39e90:0x999c98)
   // The stone continues behind each figure into its own bank.
   for(let i=0;i<13;i++){
@@ -138,6 +141,34 @@ export function pillars(ctx){
    for(let j=0;j<4;j++)box(brooch,lit,0,0,.46,.26,2.94,.25).rotation.z=j*PI/4
   }
   portrait(p,k,c,lit,shade);sentinel(p,k,c,lit,shade)
+  // The mantle is cut into the cliff behind the shoulders. Nested
+  // grooves and a leaf border catch the light from the approaching raft.
+  for(const side of both){
+   for(let i=0;i<12;i++){
+    const x=side*(8.21+.43*i),z=2.8-.63*i,h=52-.54*i
+    lock(p,i%3===0?shade:c,[[x*1.1,6,z+1,1.7],[x*1.05,22,z,1.29],
+     [x,h-6,z+.91,1.12],[x*.71,h,2.1,.87],[side*3.7,55.2,1,.36]],13)
+   }
+   for(let i=0;i<9;i++){
+    const x=side*(.52+i*.68),y=39.5+.82*i
+    lock(p,lit,[[x,y,7.8,.07],[x+.43*side,y+.74,7.81,.31],[x+.29*side,y+1.62,7.62,.03]],8)
+   }
+   for(let i=0;i<6;i++){
+    const z=8.41-i*.21,x=side*(.63+i*.92)
+    lock(p,shade,[[x*1.38,7.05,z+1.71,.14],[x*1.13,18,z,.19],[x,29,z-.94,.06]],7)
+   }
+  }
+  for(let i=0;i<3;i++){
+   const x=-k*10.77
+   lock(p,shade,[[x-2,51+i,19.65,.06],[x-.61,51.7+i,19.95,.09],[x+1.92,52.2+i,19.82,.04]])
+  }
+  for(let i=0;i<32;i++){
+   const a=PI*(i/32-.5)
+   const relief=group(p,13.36*sin(a),4.52,13.36*cos(a))
+   relief.rotation.y=a
+   box(relief,lit,0,0,0,1.08,1.08,.25).rotation.z=PI/4
+   box(relief,shade,0,0,.16,.65,.65,.16).rotation.z=PI/4
+  }
   // Moss and scree on the upstream edges connect the plinths to shore.
   for(let j=0;j<51;j++){
    const a=PI*1.42*(j/51-.5),r=13.91+rand(-1.51,1.14)

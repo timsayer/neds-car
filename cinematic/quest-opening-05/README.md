@@ -6,6 +6,15 @@
 
 Race Friends still runs the two layouts supported by the multiplayer server. The [separate stage selector](https://timsayer.github.io/neds-car/quest-opening-05/race.html) remains available for individual scenes and spectator runs.
 
+## Preview 22 · Home straight
+
+[Race the full circuit](https://timsayer.github.io/neds-car/?track=lotr&v=37-journey22). On repeat laps the road through the home gate leads back into the Shire. On the last lap, keep racing through the reunion. After you cross, the camera turns back towards the finish. The cars line up in pairs in finishing order while the remaining drivers race for their places.
+
+* [Bucklebury](https://timsayer.github.io/neds-car/quest-opening-05/?stage=2&finish=0) has four shorter ferries. Unused boats carry the remaining runners on smaller grids. Willow can catch rivals in traffic.
+* [Moria](https://timsayer.github.io/neds-car/quest-opening-05/?stage=13&finish=0) has glancing wall contacts and a two-handed hammer strike. A direct hit flattens the kart and resets it ten metres back.
+* From the river to the tower, look for the carved sentinels, a longer rescue run, five distinct walking trees, a vaulted forest canopy and the flood sweeping under the jump.
+* The later stages revise the scout’s crawl, the runners on the parapet, the release in Ithilien, the oath and the rescue at the pyre.
+
 ## Preview 21 · Beneath the Dead Marshes
 
 Drive off either bank in [stage 23](https://timsayer.github.io/neds-car/quest-opening-05/?stage=23&finish=0). The camera follows the kart over the edge for half a second and down through the water for two seconds. The kart flashes back on the road for half a second before driving resumes. Reduced motion keeps the road view and skips the flashes. No distance is gained or lost during recovery.

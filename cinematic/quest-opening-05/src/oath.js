@@ -59,24 +59,36 @@ export function dead(c){
    if(i%3===0)lamp(wall,-6*k,6.18,0,.8,0x81ffcf)
   }
  }
- const hero=person('aragorn',.591,-9.74,'idle',4.33,.06,-.77)
+ const hero=person('aragorn',.602,-10.35,'idle',4.33,.06,0)
  const sword=hero.custom?hero.grip:blade(hero.grip);sword.rotation.z=-.51
  const seat=set(.61,-12.34)
  box(seat,0x445355,0,-1.59,0,9.24,3.19,19.7)
- const court=site(.633,-13.3),king=c.models.t31?person('oathkeeper',.633,0,'idle',4.12,0,0,group(court)).body:revenant(true)
- if(!c.models.t31){court.add(king);king.scale.setScalar(1.57)}court.rotation.y+=.813
+ const court=site(.617,-12.93),spirit=c.models.t31?person('oathkeeper',.617,0,'idle',4.12,0,0,group(court)):null
+ const king=spirit?.body??revenant(true)
+ if(!c.models.t31){court.add(king);king.scale.setScalar(1.57)}const facing=Math.atan2(court.position.x-hero.p.position.x,court.position.z-hero.p.position.z)
+ hero.p.rotation.y=facing;court.rotation.y=facing+PI
  const aura=halo(court,0x82ffc1,0,3.8,-1.41,11,.51)
  const light=new T.PointLight(0x86ffdb,168,16,1.45);site(.593,-7.77,6.77).add(light)
  const ray=halo(sword,0xaaffff,0,.692,0,1.34,.56)
  anim.push((u,t)=>{
   const vow=ease(.399,.523,u),answer=ease(.531,.61,u)
-  hero.pose('UpperArmR',-.38*vow,0,.35*vow)
-  hero.pose('ForearmR',-.346-.729*vow)
+  const parry=windowed(u,.498,.512,.022)
+  if(hero.custom)hero.play(11,ease(.459,.542,u),true)
+  hero.body.rotation.y=0
+  if(spirit){
+   spirit.play(answer>0?2:0,answer>0?answer:t,answer>0)
+   spirit.pose('UpperArmR',-.53-1.38*parry,.43*parry,-.33)
+   spirit.pose('ForearmR',-.37-.66*parry)
+   spirit.pose('Head',.5*answer)
+   spirit.pose('Torso',.28*answer)
+  }
+  if(!hero.custom)hero.pose('UpperArmR',-.38*vow,0,.35*vow)
+  if(!hero.custom)hero.pose('ForearmR',-.346-.729*vow)
   hero.pose('Head',-.19+.15*answer,-.335)
   ray.material.opacity=.73*windowed(u,.481,.55,.05)
   king.position.y=(c.models.t31?.21:.85)+.19*sin(2*t)-6*(1-ease(.351,.46,u))-.59*answer
   king.rotation.x=.275*answer
-  aura.material.opacity=.23+.36*answer;light.intensity=94+149*vow
+  aura.material.opacity=.23+.36*answer;light.intensity=94+149*vow+275*windowed(u,.501,.505,.006)
  })
  for(let i=0;i<26;i++){
   const k=i%2?1:-1,station=.219+i*.025,early=i<8

@@ -42,8 +42,8 @@ export function order(cars){
 const terrain={
  11:[.35,.6,.78],12:[.254,.504,.59],13:[.397,.624,.58],14:[.163,.758,.59],
  15:[.393,.62,.57],16:[.191,.803,.79],17:[.305,.619,.61],18:[.402,.572,.38],19:[.128,.706,.73],21:[.31,.614,.671],
- 22:[.22,.78,.71],23:[.344,.608,.71],24:[.41,.59,.73],25:[.33,.57,.69],26:[.44,.65,.78],29:[.78,.935,.523],28:[.536,.865,.65],30:[.505,.644,.74],32:[.093,.279,.63],
- 31:[.343,.718,.71],33:[.607,.73,.337],34:[.38,.59,.8],35:[.49,.7,.62],37:[.44,.66,.8],38:[.46,.73,.68],39:[.52,.82,.73]}
+ 22:[.22,.78,.71],23:[.344,.608,.71],24:[.41,.59,.73],25:[.33,.57,.69],26:[.44,.65,.78],28:[.536,.865,.65],30:[.505,.644,.74],32:[.093,.279,.63],
+ 31:[.343,.718,.71],33:[.607,.73,.337],34:[.38,.59,.8],35:[.49,.7,.62],37:[.44,.66,.8],38:[.46,.73,.68]}
 const pace=(s,mode)=>{
  const f=frame(s),g=f.seg,{id,seconds,len}=g,zone=terrain[id]
  if(id===1){
@@ -86,9 +86,9 @@ const pace=(s,mode)=>{
   speed=mix(speed,14.4,windowed(u,.645,.73,.028))
   speed=mix(speed,11.12,windowed(u,.803,.875,.026))
  }
- if(id===39)speed=mix(speed,9.6,windowed(u,.581,.702,.041))
+ if(id===25)speed*=1-.26*windowed(u,.457,.54,.033)
  if(id===35)speed*=1-.157*windowed(u,.645,.769,.035)
- if(id===29)speed=mix(speed,11.12,windowed(u,.851,.92,.025))
+ if(id===29)speed=mix(speed,11.12,windowed(u,.85,.92,.022))
  return speed
 }
 // Pace variation changes the accelerator command on open road only.
@@ -251,10 +251,12 @@ function advance(c,input,mode,t,start,finish,cars){
   if(c.edgeCooldown<=0&&hall(s)<.02&&c.grace<=0){
    // A hard glancing impact needs a turn away from the barrier.
    // Never pin a kart on a ramp, raft or single-file section.
-   if(!wet&&!jump&&!dining(s)&&!c.air&&Math.abs(f.k)>.022&&c.side*Math.sign(c.x)>1.9&&c.speed>12){
+   const mine=id===13||id===14
+   if(!mine&&!wet&&!jump&&!dining(s)&&!c.air&&Math.abs(f.k)>.022&&c.side*Math.sign(c.x)>1.9&&c.speed>12){
     c.wedged=Math.sign(c.x);c.stops++;c.speed=c.heading=c.steer=0
    }
-   c.speed=Math.max(floor,c.speed*.68);c.rail++;c.jolt=.245;c.edgeCooldown=.7
+   if(mine){c.heading*=.16;c.recoil=0;c.steer*=.24}
+   c.speed=Math.max(floor,c.speed*(mine?.92:.68));c.rail++;c.jolt=mine?.085:.245;c.edgeCooldown=.7
   }
   c.edgeTime+=dt
   c.contact=.4;c.x=clamp(c.x,-rail,rail);c.side=-Math.sign(c.x)*1.2

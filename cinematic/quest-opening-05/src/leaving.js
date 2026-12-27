@@ -3,7 +3,7 @@
 import {friends} from './cast.js'
 import {frame,PI,ease,mix,clamp} from './route.js'
 import {group,anchor,box,ball,cone,ring,bake,glow,halo} from './kit.js'
-import {pier,far} from './encounters.js'
+import {pier,far,crossings} from './encounters.js'
 import {berth,swell} from './ferry.js'
 const {sin,cos}=Math
 function garden({root,stat,lamp,writing}){
@@ -44,34 +44,34 @@ function garden({root,stat,lamp,writing}){
 
 export function leaving(c){
  const {root,g,anim,person}=c,door=garden(c)
- const party=friends.map(name=>person(name,0,0,'run',2.36,0,0,group(root)))
+ const party=[friends[0],friends[1],friends[3],friends[2]].map(name=>person(name,0,0,'run',2.36,0,0,group(root)))
  anim.push((u,t,dt,cam,s,cars)=>{
   door(s)
-  const lap=cars[0]?.lap??1,field=cars.filter(car=>(car.lap??1)===lap)
-  const count=Math.min(4,field.length||1)
+  const trips=crossings(cars)
   for(const [i,h] of party.entries()){
-   const owner=field.find(car=>car.trip?.lap===lap&&car.trip.rank===i%count)
-   const trip=owner?.trip,join=i===3,start=join?974:841+i*6
+   const owner=trips[i]
+   const trip=owner?.trip,join=i===3,start=join?958:841+i*4
    const elapsed=trip?.landed==null?0:t-trip.landed
    h.p.visible=s>start&&s<far+39&&elapsed<1.55
    if(!h.p.visible)continue
-   const out=ease(start,start+(join?15:34),s)
-   const run=join?ease(start+12,start+43,s):ease(start+27,start+56,s)
+   const out=ease(start,start+(join?33:40),s)
+   const run=ease(start+3,start+35,s)
    const side=join?-1:1,queue=(i%2?1:-1)*(5.67+1.5*Math.floor(i/2))
-   const fret=ease(pier-53,pier-24,s),dash=Math.max(s,...field.map(a=>Math.min(pier,a.s)))
-   let station=mix((join?1004:891)-4*out,Math.min(pier-2,dash+20-i*3.8),run)
-   let x=mix(side*(join?13:14.2),side*(6.6+.7*i),out),up=.08
+   const fret=ease(pier-64,pier-9,s)
+   // A continuous line from the garden, without snapping to the fastest car.
+   const origin=join?992:891
+   const progress=clamp((s-start)/(pier-19+i*3-start))
+   let station=mix(origin,pier-2,progress*(.87+.13*progress))
+   let x=mix(side*(join?13:14.2),side*(6.02+.63*i),out),up=.08
    x=mix(x,queue,fret)
    let face=side*mix(-1.11,-PI,run),leap=0,still=0
    if(trip){
     const v=(owner.s-g.start)/g.len,board=ease(0,.84,t-trip.boarded)
     const stepOff=ease(far-11,far-1,owner.s),off=ease(0,1.45,elapsed)
-    const stack=Math.floor(i/count),shared=i%count+count<4
-    const row=shared?(stack%2?.78:-.78):0
-    const bow=g.start+berth(g,v)+4.95-2.38*Math.floor(stack/2)
+    const bow=g.start+berth(g,v)+2.67
     const bank=Math.sign(trip.dock)
     station=mix(pier-2,mix(bow,far+2.44+17*off,stepOff),board)
-    x=mix(queue,mix(trip.dock+row,bank*(9.3+11*off)+row,stepOff),board)
+    x=mix(queue,mix(trip.dock,bank*(9.3+11*off),stepOff),board)
     leap=sin(PI*board)+sin(PI*stepOff)
     still=board*(1-stepOff)
     up+=swell(v,t)+leap*2.68
@@ -79,9 +79,10 @@ export function leaving(c){
    }
    const pos=frame(station,x,up)
    h.p.position.set(pos.x,pos.y,pos.z)
-   h.p.rotation.y=pos.yaw+face
+   h.p.rotation.y=pos.yaw
+   h.body.rotation.y=face
    h.act=still>.94||(!trip&&station>=pier-2)?'idle':'run'
-   const crouch=1-run
+   const crouch=.31*(1-run)
    h.pose('Torso',.14+.45*crouch+.25*leap,.08*sin(t*6+i))
    h.pose('Head',-.11-.26*crouch,.33*sin(3*t+i))
    if(!join&&!trip&&run<1){

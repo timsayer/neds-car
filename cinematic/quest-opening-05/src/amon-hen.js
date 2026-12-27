@@ -6,4 +6,4 @@ export const arrowFlight=v=>clamp((v-release)/(hit-release))
 export const recoil=v=>windowed(v,hit+.006,hit+.009,.006)
 export const kneel=v=>ease(hit+.008,.563,v)
 export const bow=v=>ease(.55,.593,v)
-export const arrival=v=>ease(hit+.012,.573,v)
+export const arrival=v=>{const t=clamp((v-.448)/.125);return t*(1.27-.27*t)}

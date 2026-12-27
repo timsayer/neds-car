@@ -110,7 +110,7 @@ export function compose(cam,target,f,x,side,forward){
   return
  }
  if(id===39&&f.u>.5&&f.u<.765){
-  const w=windowed(f.u,.607,.68,.062)
+  const w=windowed(f.u,.579,.675,.067)
   if(!w)return
   const car=side.clone().set(f.x,f.y,f.z).addScaledVector(side,x)
   const family=frame(f.seg.start+f.seg.len*.674,10.1,1.6)
@@ -214,8 +214,8 @@ export function compose(cam,target,f,x,side,forward){
   return
  }
  if(id===16&&f.u<.445){
-  const w=windowed(f.u,.17,.388,.071)
-  target.y+=w*(3.12+4.87*ease(.279,.405,f.u))
+  const w=windowed(f.u,.206,.395,.067)
+  target.y+=w*(3.84+6.1*ease(.265,.403,f.u))
   cam.fov+=w*5
  }
  if(id===14){

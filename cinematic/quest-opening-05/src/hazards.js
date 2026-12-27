@@ -13,12 +13,12 @@ export const hazards=[
  section(1,'pond','Duck pond',1,268/979,342/979,4.12,1.93,6),
  {...section(1,'door','Doorway',0,0,0,2.08,.80),from:mergeAt,to:mergeAt+.32},
  section(2,'rider','Rider on left',-1,.185,.258,4.32,1.1),
- section(3,'root','Willow roots',1,.523,.566,4.12,1.25),
+ section(3,'root','Willow roots',1,.517,.566,1.14,1.84,4),
  section(11,'snow','Snowdrift',-1,.609,.658,4.08,.9),
  section(12,'reach','Tentacle',1,.171,.195,-.34,1.02),
  section(12,'hook','Tentacle',-1,.332,.358,-.34,1.02),
  section(12,'lash','Tentacle',1,.49,.519,-.34,1.02),
- section(13,'club','Troll hammer',-1,.632,.647,.32,1.18),
+ section(13,'club','Troll hammer',-1,.632,.644,.32,1.54,10),
  ...rocks.map(([u,x,r],i)=>{
    const g=stages[15],z=g.start+u*g.len,R=r+1.35
    return {...section(16,'rock'+i,'Boulder',Math.sign(x),u,u,Math.abs(x)-R,.89),
@@ -74,6 +74,12 @@ export function guidance(c,id,mode,target,traffic){
  if(!h||h.key==='door'||h.outer&&c.x*h.side>h.outer+.3)return target
  const d=h.from-c.s,turn=ease(sight,sight*.31,d)
  if(dodge)return mix(target,-h.side*3.22,ease(sight,sight*.58,d))
+ if(h.key==='root'){
+  // A driver with a blocked sightline reacts later. Do not send the
+  // entire field down a single perfect line through the roots.
+  const late=c.id&&(traffic||skill<.59)
+  return mix(target,-2.62,late?ease(9,-3,d):turn)
+ }
  const margin=1.05+(1-skill)*(.9+.55*traffic+.52*bend)
  const clearance=h.R?3.43:h.side===0?0:margin
  const line=h.side===0?0:h.R?-h.side*clearance:h.side*clamp(h.side*target,-3.65,clearance+(1-skill)*1.4)

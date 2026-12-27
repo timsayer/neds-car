@@ -1,5 +1,5 @@
 // The same run, garage grid, time units and event contract as docs/race.js.
-// The course is point to point, with both ends in Hobbiton. Each kart
+// The home gate joins the opening Shire on repeat laps. Each kart
 // crosses Home independently and carries its speed into the next lap.
 import {grid,step,tick,checkpoint} from './race.js'
 import {frame,end,stages} from './route.js'
@@ -23,6 +23,7 @@ export function prepare(run,boosts,seed){
  },step:advance}
  for(const [i,c] of field.entries()){
   Object.assign(c,initial[i])
+  c.parkAt=null
   c.formations=c.gapAim=c.gapRank=c.archSide=c.battle=null
   if(type==='trial')c.s=-10
   c.prevS=c.dist=c.s
@@ -49,14 +50,15 @@ function crossLine(run,c,events){
   return
  }
  c.lap++;c.arrived=c.entryX=c.trip=null;c.gapAim=c.gapRank=c.archSide=c.battle=null;c.orthanc=c.volcanic=null
- c.s=c.prevS=0
+ // Carry the unused fraction of the physics step past the gate.
+ c.s=c.prevS=Math.max(0,(run.elapsed-c.done)*c.entrySpeed)
  c.done=null
  c.speed=c.entrySpeed
  c.gate=checkpoint(0)
  c.nextStrip=0
  c.grace=.8
  c.cleared=null
- c.heading=c.side=c.steer=c.recoil=0
+ c.recoil=0
  c.x=Math.max(-5.5,Math.min(5.5,c.x))
 }
 

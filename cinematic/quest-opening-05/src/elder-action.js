@@ -4,7 +4,7 @@ import {clamp,ease,PI} from './route.js'
 const {sin,cos}=Math
 // Each Ent has its own release and impact station. The bowling hand is
 // also the flight origin when entering the shot late or seeking backwards.
-export function attackTower(c,p,j,ground,u,k,batter){
+export function attackTower(c,p,j,ground,u,k,batter,grip){
  const {g,root}=c,centre=g.centre
  const outward=new Vector3(p.position.x-centre.x,0,p.position.z-centre.z).normalize()
  const facing=Math.atan2(-outward.x,-outward.z)
@@ -15,8 +15,8 @@ export function attackTower(c,p,j,ground,u,k,batter){
   ball(ground,0x373445,0,-5.48,0,6.9,5.47,6.9,12)
  }
  p.rotation.y=facing
- const hand=group(j.Elbow,.033,-.128,-.07),start=new Vector3()
- const radius=batter?18.86:10.18
+ const hand=grip??group(j.Elbow,.033,-.128,-.07),start=new Vector3()
+ const radius=batter?18.86:8.3
  const hit=new Vector3(centre.x,centre.y+(batter?10:32+8*sin(13*u+k)),centre.z).addScaledVector(outward,radius)
  const stone=ball(root,0x756760,0,0,0,1.58,1.36,1.51,9)
  stone.name='Boulder';stone.visible=false

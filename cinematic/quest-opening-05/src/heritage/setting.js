@@ -69,7 +69,10 @@ export function setting(c){
     const x=p.getX(i),z=p.getZ(i),d=roadDist(x,z),h=groundHeight(x,z)
     const rim=blend(46,80,x),r=blend(69,91,z),sink=blend(45,72,-z)*blend(65,92,-x)*31+rim*(.24+blend(58,84,x)*32)+r*1.6
     const wheelCut=blend(3.14,5.3,Math.hypot((x+16.78)*1.51,z-1.8))
-    p.setY(i,Math.min(h,T.MathUtils.lerp(-.97,Math.max(h,-.97),wheelCut))-sink-.024);uv.setXY(i,x/5,z/5)
+    // When the Shire meets the finish, this strip extends backwards
+    // over the home straight. Leave the underlying road uncovered.
+    const apron=blend(69,75,z)*(1-blend(5,13,Math.abs(x+40)))
+    p.setY(i,Math.min(h-30*apron,T.MathUtils.lerp(-.97,Math.max(h,-.97),wheelCut))-sink-.024);uv.setXY(i,x/5,z/5)
     const sun=.84+.085*sin(x*.39+z*.18)+.056*cos(z*.62-x*.35),mud=1-blend(.84,1.36,pondDistance(x,z)),path=1-blend(3.69,5.3,d)
     col.push(sun+.37*path+.1*mud,sun-.35*mud,sun*.93-.19*mud)
    }
@@ -135,7 +138,9 @@ export function setting(c){
  }
  for(let i=0;i<3;i++){
   const [a,b,d,e]=trees()[i];const cells=new Map()
-  for(let item of copses[i]){
+  const clear=([x,,z])=>town||z<67||Math.abs(x+40)>17
+  far[i]=far[i].filter(clear)
+  for(let item of copses[i].filter(clear)){
    const key=Math.floor(item[0]/51)+Math.floor(item[2]/53)*100
    if(!cells.has(key))cells.set(key,[])
    cells.get(key).push(item)

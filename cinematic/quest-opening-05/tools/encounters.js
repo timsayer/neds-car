@@ -2,12 +2,22 @@ import './replay.js'
 // Fast deterministic checks of the live collision and gate code.
 import assert from 'node:assert/strict'
 import {spawn,step,tick,grid} from '../src/race.js'
-import {board,pier,docks,far,nextBoat,lash,slides,rockAt,throwAt} from '../src/encounters.js'
+import {crossings,board,pier,docks,far,nextBoat,lash,slides,rockAt,throwAt} from '../src/encounters.js'
 import {door,mergeAt,singleFile,limit} from '../src/opening.js'
 import {hazards,capture,detect,threshold} from '../src/hazards.js'
 import {resolve} from '../src/contacts.js'
 import {riders} from '../src/field.js'
 import {stages} from '../src/route.js'
+for(let n=1;n<=4;n++){
+ const cars=docks.slice(0,n).map((x,i)=>spawn(i,pier,x))
+ for(const c of cars)board(c,0,cars,capture)
+ const trips=crossings(cars)
+ assert.deepEqual(trips.map(c=>c.deck),docks)
+ assert.equal(cars.length,n)
+ assert.equal(trips.filter(c=>c.extra).length,4-n)
+ for(const c of cars){c.s=far;board(c,0,cars,capture,6)}
+ assert.ok(crossings(cars).every(c=>c.deck==null&&c.trip.landed===6))
+}
 for(let mode=0;mode<=3;mode++){
  const boats=docks.map((d,i)=>spawn(i,pier,d))
  for(const c of boats)board(c,mode,boats,capture)

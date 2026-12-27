@@ -69,7 +69,7 @@ export function dressCourse({id,root,stat,anim}){
     bake(limb)
     anim.push((u,t,dt,camera,station)=>{
      const amount=windowed(station,h.from-6,h.to+3,18)
-     limb.scale.x=.31+amount*.69
+     limb.scale.x=.31+amount*(rootHit?1.68:.69)
      limb.rotation.z=-amount*(.12+.081*Math.sin(t*4+i))
     })
    }
@@ -111,6 +111,10 @@ export function setback(c,reduced){
   x=mix(e.x,k*(fall==='rim'?24.5:fall==='pond'?11.7:10.5),amount)
   y=fall==='pond'?-2.12*amount:fall==='harbour'||fall==='lake'?-3.19*ease(.34,1.14,t):-9*ease(.61,1.61,t)
   roll=-k*amount*(reduced?.12:.54)
+ }else if(fall==='club'){
+  y=0
+ }else if(fall==='root'){
+  x=mix(e.x,5.7,ease(0,.54,t));roll=reduced?0:.18*Math.sin(9*t)
  }else if(fall==='web'){
   roll=reduced?0:.048*Math.sin(25*t)*ease(1.1,1.45,t)
  }else if(!e.h.R&&!reduced){
@@ -119,7 +123,7 @@ export function setback(c,reduced){
  return {x,y,spin,roll}
 }
 
-const cueText={lake:'Into the lake',ledge:'Over the ledge',ferry:'Missed the ferry · Try again',hook:'Tentacle strike',lash:'Tentacle strike',club:'Hammer strike',river:'Into the river',harbour:'Over the quay',orthanc:'Crushed by a boulder',volcanic:'Volcanic rock',pond:'Into the pond',door:'Clipped the doorway',rider:'Rider strike',root:'Caught by roots',reach:'Tentacle strike',bog:'Sinking into the marsh',web:'Caught in the web',rim:'Over the rim',snow:'Snowdrift',rubble:'Hit rubble'}
+const cueText={lake:'Into the lake',ledge:'Over the ledge',ferry:'Missed the ferry · Try again',hook:'Tentacle strike',lash:'Tentacle strike',club:'Squashed by the hammer',river:'Into the river',harbour:'Over the quay',orthanc:'Crushed by a boulder',volcanic:'Volcanic rock',pond:'Into the pond',door:'Clipped the doorway',rider:'Rider strike',root:'Caught by roots',reach:'Tentacle strike',bog:'Sinking into the marsh',web:'Caught in the web',rim:'Over the rim',snow:'Snowdrift',rubble:'Hit rubble'}
 export function feedback(){
  const tag=document.createElement('div')
  tag.id='race-alert';tag.setAttribute('role','status');document.body.append(tag)

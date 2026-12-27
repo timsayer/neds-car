@@ -80,12 +80,13 @@ export async function loadMap({mobile,audio,progress,onError}){
   const s=Math.min(q.s,end-.001),f=frame(s),id=f.seg.id
   const moving=state==='drive',camMode=[0,2,1][view]
   if(lap!==q.lap){
-   world.reset();ambience.reset(0);lap=q.lap
+   ambience.reset(0);lap=q.lap
   }
   if(id!==lastId){
    lastId=id
    stageName.textContent=String(id).padStart(2,'0')+' / 39 · '+f.seg.title
    stage.castFiles(id,id+3)
+   if(id>=38&&(run.type==='practice'||q.lap<run.count))stage.castFiles(1,2)
    if(id>=9&&id<=14&&!models.balrog&&!stage.monster){
     stage.loadBalrog().catch(e=>{if(!disposed&&waiting)onError(e)})
    }
@@ -106,8 +107,9 @@ export async function loadMap({mobile,audio,progress,onError}){
   }
   stage.film(s,q.x,f,q.air,{rear,camMode,reduced,state,elapsed,q})
   titles(s,id,count,state==='ready'&&!rear||moving&&!rear,reduced)
-  world.update(s,elapsed,moving?dt:0,camera,cars)
-  stage.animateFleet({s,f,cars,elapsed,dt,moving,reduced,camMode,rear})
+  const looping=run.type==='practice'||q.lap<run.count
+  world.update(s,elapsed,moving?dt:0,camera,cars,looping)
+  stage.animateFleet({s,f,cars,elapsed,dt,moving,reduced,camMode,rear,finish:end,finalLap:!looping})
   warn(q,id,run.level,moving?audio:null,moving)
   stage.foam(q,elapsed)
   if(q.incident?.h.key==='bog')splash=reduced?0:marshSpray(q.incident.time)

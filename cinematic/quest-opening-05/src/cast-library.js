@@ -250,7 +250,7 @@ export function libraryPerson(c,who,u,x,act,scale,h,face,base){
   if(!p.visible)return
   const a=role.act,time=t+phase
   let clip=a==='run'?run:a==='walk'||a==='dance'?walk:a==='wave'||a==='raise'?wave:idle
-  if(code==='t04')clip=id===30?2:a==='run'?7:a==='crouch'?1:0
+  if(code==='t04')clip=a==='run'?7:0
   if(code==='t08')clip=id===6?6:id===21?15:id===32?18:id===7?(v<.424?16:17):id===26?12:id===17&&a==='run'?7:id===35?3:clip
   if(key==='t13frail')clip=1
   if(code==='t15')clip=0

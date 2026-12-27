@@ -1,3 +1,4 @@
+import {shelf} from './journey.js'
 import * as T from 'three'
 import {ball,halo,glow,bake} from './kit.js'
 import {at,PI,TAU,ease,windowed} from './route.js'
@@ -24,8 +25,19 @@ export function assault(c){
 }
 export function ascent(c){
  const {site,person,anim}=c
- const wall=site(.642,-12.15,-.1),mount=c.models.t04?person('guide',.642,0,'crouch',3,0,0,wall).body:c.models.river.clone(true)
- mount.rotation.y=PI+.897;if(!c.models.t04){mount.scale.setScalar(7.97);wall.add(mount)}else anim.push(v=>{mount.position.y=5.4*ease(.418,.65,v)})
+ // He scouts the shelf ahead on all fours. The shelf follows the grade.
+ const scout=person('guide',.642,-12.15,'idle',3,0,0,c.site(.642,-12.15))
+ shelf(c,.525,.802,-12.16,0x534840,.04,7.4)
+ anim.push(v=>{
+  const travel=ease(.412,.698,v),station=.578+.151*travel
+  const f=at(c.g,station,-12.14+.47*sin(travel*PI),.066)
+  scout.p.position.set(f.x,f.y,f.z);scout.p.rotation.y=f.yaw
+  scout.body.rotation.y=PI-.78*ease(.664,.734,v)
+  if(scout.custom){
+   if(travel>.001&&travel<.999)scout.play(1,(travel*.151*c.g.len/3.7)%1,true)
+   else scout.play(0,v*14)
+  }
+ })
  const key=new T.PointLight(0xaceedf,106,14,1.31);site(.621,-7.83,7.4).add(key)
  for(let j=0;j<2;j++){
   const x=-9.26-.25*j,s=.621-j*.017

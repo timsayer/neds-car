@@ -3,9 +3,25 @@
 import {stages,ease,clamp,mix} from './route.js'
 export const docks=[-6.6,-2.2,2.2,6.6]
 export const pier=stages[1].start+.37*stages[1].len,far=stages[1].start+.71*stages[1].len
-export const nextBoat=(far-pier)/3
+export const nextBoat=(far-pier)*.258
 export const nearestDock=x=>docks.reduce((a,b)=>Math.abs(a-x)<Math.abs(b-x)?a:b)
 export const vacant=(cars,x,c)=>!cars.some(o=>o!==c&&o.deck===x&&o.s<pier+nextBoat)
+// With fewer than four drivers, the unused ferries leave with the last
+// occupied boat. These passengers never reserve a racing lane.
+export function crossings(cars){
+ const lap=cars[0]?.lap??1
+ const local=cars.filter(c=>(c.lap??1)===lap)
+ const trips=local.filter(c=>c.trip?.lap===lap).sort((a,b)=>a.trip.rank-b.trip.rank)
+ if(trips.length&&trips.length<4&&trips.length===local.length){
+  const last=trips.at(-1)
+  for(const dock of docks){
+   if(trips.length===4)break
+   if(trips.some(c=>c.trip.dock===dock))continue
+   trips.push({s:last.s,deck:last.deck==null?null:dock,trip:{...last.trip,dock,rank:trips.length},extra:true})
+  }
+ }
+ return trips
+}
 export const miss={key:'ferry',id:2,side:0,from:pier,to:pier+1,back:10,hold:1.47,label:'Missed ferry'}
 export const ferryAim=(c,cars)=>{
  const x=c.x

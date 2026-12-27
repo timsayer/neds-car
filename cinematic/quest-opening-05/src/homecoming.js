@@ -141,27 +141,26 @@ export function homecoming(c){
   const show=u>.245&&u<.845
   for(const r of roles)r.p.visible=show
   if(!show)return
-  const progress=clamp((u-.428)/.22),arrive=ease(.59,.653,u),greet=ease(.635,.688,u)
-  const f=at(g,.586+.085*(1-(1-progress)**1.52),10.83)
+  const progress=clamp((u-.376)/.242),arrive=ease(.54,.62,u),greet=ease(.593,.646,u)
+  const f=at(g,.542+.129*(1-(1-progress)**1.42),10.83)
   sam.p.position.set(f.x,f.y,f.z);sam.p.rotation.y=f.yaw
-  sam.body.rotation.y=-PI+.52*greet
+  sam.body.rotation.y=-PI+.13*greet
   sam.act=progress<.85?'run':progress<1?'walk':'idle'
   if(arrive&&sam.tailored){
    sam.pose('Head',.04+.15*greet,-.23*greet)
    sam.pose('UpperArmL',-1.21*arrive,0,.28)
    sam.pose('UpperArmR',-1.3*arrive,0,-.31)
-   sam.pose('ForearmR',-.41*arrive);sam.pose('ForearmL',-.39*arrive)
+   sam.pose('ForearmR',-.86*arrive);sam.pose('ForearmL',-.79*arrive)
   }
   for(const [i,r] of roles.entries()){
    const {p,figure}=r
    if(!figure)continue
-   const join=ease(.56,.655,u)
-   if(i===2){
-    const child=at(g,r.u-.019*(1-join),r.x+.74*(1-join))
-    p.position.set(child.x,child.y,child.z);p.rotation.y=child.yaw
-   }
-   figure.body.rotation.y=i===0?-.55+.27*greet:i===1?-.64+.77*arrive:-PI-.48*join
-   figure.move(t,i===0?greet:join,1,i===2&&join>0&&join<1?2:0)
+   const join=ease(.383+i*.033,.612+i*.012,u)
+   const offset=[.073,.055,-.066][i]
+   const step=at(g,r.u+offset*(1-join)+[0,-.011,.005][i]*join,r.x+.86*(1-join))
+   p.position.set(step.x,step.y,step.z);p.rotation.y=step.yaw
+   figure.body.rotation.y=i===0?-.08:i===1?.21+.64*join:-PI-.83*join
+   figure.move(t,i===0?greet:join,1-join,join>0&&join<.98?2:0)
   }
  })
 }

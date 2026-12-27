@@ -29,18 +29,24 @@ export function trail(c,u,x){
   for(let j=0;j<10;j++)ball(crag,0x70645a,cos(j*2)*2.2,.3,sin(j*2)*2.2,.72,.6,.63,6)
  }
  anim.push((v,t)=>{
-  const jump=ease(u-.217,u-.127,v),warn=windowed(v,u-.093,u-.04,.045),duck=swamp?windowed(v,.548,.593,.04):0
+  const warn=windowed(v,u-.093,u-.04,.045),duck=swamp?windowed(v,.548,.593,.04):0
   for(const [i,fig] of actors.entries()){
    const walk=ease(u-.136+.019*i,u+.155+.022*i,v)
    const s=u-i*(cliff?.016:.021)+(cliff?ease(u-.004+.014*i,u+.194,v):walk)*.159
-   const pos=at(g,s,side*((cliff?9.27:swamp?15.74:10.19)+.83*(i%2)+(!i&&cliff?3.81*(1-jump):0)),h)
-   fig.p.position.set(pos.x,pos.y+(!i&&cliff?2.44*(1-jump)+sin(PI*jump)*1.13:0),pos.z)
+   const pos=at(g,s,side*((cliff?9.27:swamp?15.74:10.19)+.83*(i%2)),h)
+   fig.p.position.set(pos.x,pos.y,pos.z)
    fig.p.rotation.y=pos.yaw
    fig.body.rotation.y=mix(i?PI*.84:-side*.64,PI*side,ease(u-.126,u-.033,v))+(i?0:side*.69*warn)
    const gait=cliff?windowed(v,u+.024+i*.019,u+.137+i*.019,.028):windowed(v,u-.074+i*.019,u+.111+i*.019,.054),beat=t*(i?8.4:7.8)+2*i
    if(fig.custom){
     if(i)fig.act=gait>.32?'run':duck>.1?'crouch':'idle'
-    else fig.play(warn>.25?3:gait>.25?1:0,t)
+    else {
+     const distance=(s-u)*g.len,travelling=distance>.04&&distance<.159*g.len-.04
+     fig.p.visible=v>u-.36&&v<u+.29
+     fig.body.rotation.y=PI*side+(cliff?side*.62*(1-ease(u-.12,u,v)):0)
+     if(travelling)fig.play(1,(distance/3.7)%1,true)
+     else fig.play(warn>.25?3:0,t)
+    }
     continue
    }
    fig.pose('Torso',i?.17*gait+.71*duck:.88-.36*warn+.39*duck,0,.055*sin(beat))
@@ -151,10 +157,12 @@ export function refuge(c){
  bake(table);beacon(set(.49,10.64));beacon(set(.571,-13))
  const lamp=new T.PointLight(0xffcd81,160,29,1.55);lamp.position.set(1,6,2);council.add(lamp)
  anim.push(v=>{
-  const answer=ease(.414,.482,v)
+  const answer=ease(.418,.487,v),release=windowed(v,.48,.539,.037)
   leader.pose('Head',.27-.46*answer,-.32+.71*answer)
-  leader.pose('ForearmR',-.64-.44*answer)
-  leader.pose('UpperArmR',-1.23+.76*answer);leader.pose('Torso',.25-.2*answer)
+  leader.pose('UpperArmR',-.48-1.12*release,.13+.66*release,-.18-.92*release)
+  leader.pose('ForearmR',-.88+.68*release)
+  leader.pose('HandR',.18,-.48*release,.24)
+  leader.pose('Torso',.25-.2*answer)
   frodo.pose('UpperArmR',-.2-.95*answer);sam.pose('Head',-.19,.72*answer)
  })
  river(c,.618,.84,14,0x3c979c,-.42,15)

@@ -57,6 +57,7 @@ import {frame,stages,at,end,windowed,raft,spray,ease,mix,TAU as circle} from './
 import {tick,spawn,order,step,grid} from './race.js'
 import {brookAmbience} from './brook.js'
 import {random} from './kit.js'
+let rollout=0
 let state='home',mode=0,ready=false,watch=false,muted=false,tiltOn=false,camMode=0,elapsed=0,acc=0,prev=0,first=0,last=end,rivals=2,world,cars=[],q,menuT=0,splash=0
 let reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 function reduce(){
@@ -124,7 +125,7 @@ function screenChanged(portrait){
 function clearKeys(){for(let k in keys)keys[k]=false;for(let k in pressed){pressed[k]=false;$(k).classList.remove('down')}}
 function changeCamera(){camMode=(camMode+1)%3;if(ready)update(0)}
 function restart(spectator=watch){
- watch=spectator;select();elapsed=acc=splash=0;beat='';countdown=3
+ watch=spectator;select();rollout=elapsed=acc=splash=0;beat='';countdown=3
  document.body.classList.toggle('watch',watch)
  const seed=params.has('seed')?Number(params.get('seed'))>>>0:testing?1:Math.floor(Math.random()*4294967296)
  cars=grid(first,rivals,seed);q=cars[0]
@@ -205,7 +206,17 @@ function simulate(dt){
   acc-=step
   if(countdown>0){countdown=Math.max(0,countdown-step);if(!countdown&&tiltOn)motion.centre();continue}
   tick(cars,draw,mode,elapsed,first,last);elapsed+=step
-  if(q.done)finish()
+  if(q.done){
+   rollout+=step
+   if(cars.every(c=>c.done!=null)){
+    const tail=Math.max(...cars.map(c=>c.done))
+    if(elapsed>=tail+1.95)finish()
+   }else if(elapsed-q.done>4){
+    for(let n=0;n<9&&cars.some(c=>c.done==null);n++){
+     tick(cars,draw,mode,elapsed,first,last);elapsed+=step
+    }
+   }
+  }
  }
 }
 function update(dt){
@@ -240,14 +251,14 @@ function update(dt){
   return
  }
  world.update(s,menu?menuT:elapsed,moving?dt:0,camera,menu?[]:cars)
- stage.animateFleet({s,f,cars,elapsed,dt,moving,menu,reduced,camMode,rear:pressed.rear||keys.r})
+ stage.animateFleet({s,f,cars,elapsed:q?.done!=null?q.done+rollout:elapsed,dt,moving,menu,reduced,camMode,finish:last,rear:pressed.rear||keys.r})
  warn(q,id,mode,(!testing||params.has('audioTest'))&&moving?audio:null,!menu&&state==='drive'&&!countdown)
  if(!menu){
   foam(q,elapsed)
   $('lap').textContent=String(id).padStart(2,'0');$('mph').textContent=Math.round(Math.abs(q.speed)*2.23694)
   const rank=order(cars).indexOf(q)+1
   $('preview-name').textContent=(watch?'AI   ·   ':'')+f.seg.title+(rivals?'   ·   '+rank+'/'+cars.length:'')
-  startLights();minimap(s);$('timepiece').textContent=clock(elapsed)
+  startLights();minimap(s);$('timepiece').textContent=clock(q.done??elapsed)
   if(q.incident?.h.key==='bog')splash=reduced?0:marshSpray(q.incident.time)
   else if(!reduced&&(spray(id,f.u)||q.incident?.h.key==='pond'&&q.incident.time>.43&&q.incident.time<.8))splash=.9;else splash=Math.max(0,splash-dt*.82)
   $('droplets').style.opacity=splash;$('droplets').style.transform='translateY('+(1-splash)*5+'%)'

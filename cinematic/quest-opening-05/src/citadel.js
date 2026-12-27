@@ -92,32 +92,38 @@ function chamber(c){
  const rescuer=person('wizard',u,0,'defend',3.73,0,1.94,group(platform,-3.13,0,2.93))
  const wounded=person('captain',u,0,'idle',3.51,0,0,group(platform))
  const helper=person('music',u,0,'idle',2.49,0,1.28,group(platform))
- // Use the same green captain as in Ithilien. His feet pivot at the end
- // of the logs as he sits up, and his helpers move with his shoulders.
+ // Slide clear sideways, shoulders first. The hips lag, then the knees
+ // and heels drop over the edge. Keep the injured captain supine.
  const key=new T.PointLight(0xffe2bd,75,16,1.36)
  key.position.set(-4,7.4,2);platform.add(key)
  anim.push((v,t,dt,camera)=>{
   const lift=ease(.848,.869,v),clear=ease(.861,.892,v),safe=ease(.883,.902,v)
   const flare=ease(.889,.901,v),fall=ease(.899,.919,v)
-  const a=1-clear
-  wounded.p.rotation.set(-PI*.5*(1-lift)-.44*lift*(1-safe),-.38*lift-.79*safe,0,'YXZ')
-  wounded.p.position.set(-.82-2.54*clear,2.81*a+.36*sin(PI*clear),2.32-1.85*lift-5.89*clear)
-  wounded.pose('Head',.13+.31*lift,0,.066*sin(t*2))
-  wounded.pose('Torso',.21*lift+.23*safe)
+  const drop=ease(.872,.896,v),slack=sin(PI*clear),rest=ease(.89,.908,v)
+  const sway=slack*sin(PI*clear*2)
+  wounded.p.rotation.set(-PI*.5+.29*lift-.25*drop,-.16*slack,.09*sway,'YXZ')
+  wounded.p.position.set(-.85-3.47*clear,2.64-2.12*drop+.16*slack,2.2-1.42*clear)
+  wounded.pose('Head',-.24-.35*slack+.24*rest,.22+.25*sway,.16*slack)
+  wounded.pose('Torso',-.1-.29*slack,.18*sway,.17*slack)
   for(const k of [-1,1]){
-   const side=k>0?'L':'R'
-   wounded.pose('Thigh'+side,-1.05*lift*(1-safe))
-   wounded.pose('Shin'+side,1.28*lift*(1-safe))
-   wounded.pose('UpperArm'+side,-.39-.87*lift+.91*safe,0,-k*.26)
-   wounded.pose('Forearm'+side,-.54)
+   const side=k>0?'L':'R',lag=sin(PI*ease(.858+.003*k,.904+.003*k,v))
+   wounded.pose('Thigh'+side,-.14-.33*lag-.11*k*slack,0,.12*k+.22*lag)
+   wounded.pose('Shin'+side,.17+.67*lag)
+   wounded.pose('Foot'+side,.26+.31*lag)
+   wounded.pose('UpperArm'+side,.12+.49*slack,0,k*(.33+.19*drop))
+   wounded.pose('Forearm'+side,-.21-.28*slack+.12*k*sway)
   }
-  rescuer.p.position.set(-1.65-1.29*clear,0,-4.38-4.24*clear)
-  rescuer.body.rotation.set( .39*lift-.34*safe,.12-.28*clear,0,'YXZ')
-  rescuer.sample('StaffRaise',.31+.29*lift+.38*safe,true)
-  helper.p.position.set(-2.47-1.47*clear,0,3.9-6.35*clear)
-  helper.body.rotation.y=2.57+.64*clear
-  helper.pose('UpperArmL',-1.96+.9*safe,0,.15);helper.pose('UpperArmR',-1.79+.87*safe)
-  helper.pose('Torso',.39*lift-.64*clear)
+  rescuer.p.position.set(-1.69-2.93*clear,0,-3.91-1.61*clear)
+  rescuer.body.rotation.set(.43*lift+.32*drop,.23-.28*clear,0,'YXZ')
+  rescuer.sample('StaffRaise',.29+.18*lift-.23*drop,true)
+  for(const side of ['L','R']){
+   rescuer.pose?.('UpperArm'+side,-1.43+.33*drop)
+   rescuer.pose?.('Forearm'+side,-.39-.32*slack)
+  }
+  helper.p.position.set(-2.47-2.09*clear,0,2.99-1.03*clear)
+  helper.body.rotation.y=2.34+.65*clear
+  helper.pose('UpperArmL',-1.96+.94*drop,0,.15);helper.pose('UpperArmR',-1.79+.88*drop)
+  helper.pose('Torso',.36+.32*drop)
   // Leave the fallen steward on the logs until the hall is behind us.
   steward.p.position.set(1.43-1.8*flare,2.06+.63*fall,-.6+3.17*fall)
   steward.p.rotation.set(-1.48*fall,0,.13*fall,'YXZ')

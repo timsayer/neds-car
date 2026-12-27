@@ -222,20 +222,49 @@ function film(s,x,f,air,{rear,camMode,reduced,state,elapsed,menuT=0,q}){
   }
  }
 }
-function animateFleet({s,f,cars,elapsed,dt,moving,menu=false,reduced,camMode,rear}){
+function animateFleet({s,f,cars,elapsed,dt,moving,menu=false,reduced,camMode,rear,finish=end,finalLap=true}){
+ const player=cars[0],close=finalLap&&!menu&&s>finish-165
+ const placed=close?cars.filter(c=>c.done!=null).sort((a,b)=>a.done-b.done||a.id-b.id):[]
+ // A reverse view down the two parking lanes leaves the centre clear
+ // to see the next finisher. This camera never advances the race clock.
+ if(close&&finish===end&&player.done!=null){
+  const narrow=1-ease(1.35,2.1,camera.aspect)
+  const t=reduced?1:ease(.03,1.37,elapsed-player.done)
+  const focus=position(finish+17,0,1.1)
+  const eye=position(finish+44,0,14.2+2*narrow)
+  const old=camera.getWorldDirection(v()).multiplyScalar(22).add(camera.position)
+  camera.position.lerp(eye,t).addScaledVector(v(Math.cos(f.yaw),.54,-Math.sin(f.yaw)),11*Math.sin(Math.PI*t))
+  camera.lookAt(old.lerp(focus,t));camera.fov=mix(camera.fov,45+4*narrow,t)
+  camera.updateProjectionMatrix();camera.updateMatrixWorld()
+ }
+
  for(let i=0;i<fleet.length;i++){
   const {nativeGroup,kart,tireShadow,boat,web}=fleet[i],c=cars[i]
-  nativeGroup.visible=Boolean(!menu&&c&&(i===0||c.done===null)&&Math.abs(s-c.s)<190)
+  const gap=(c?.lap??1)-(player?.lap??1)
+  let station=(c?.s??0)+gap*end
+  const rank=placed.indexOf(c)
+  nativeGroup.visible=Boolean(!menu&&c&&(rank>=0||c.done==null)&&Math.abs(s-station)<190)
   if(!nativeGroup.visible)continue
-  const effect=setback(c,reduced),a=frame(c.s,effect.x,effect.y),aboard=raft(a.seg.id,a.u)
+  const effect=setback(c,reduced)
+  if(rank>=0){
+   // A rival can arrive on the accelerated post-race clock. Animate its
+   // roll-out in viewing time so every arrival can be seen.
+   if(c.parkAt==null)c.parkAt=Math.min(elapsed,c.done)
+   const roll=clamp((elapsed-c.parkAt)/1.48,0,1)
+   station=finish+(27-4.86*Math.floor(rank/2))*(1-(1-roll)**2)
+   effect.x=mix(c.x,(rank%2?1:-1)*3.55,ease(0,.76,roll))
+  }
+  const a=frame(station,effect.x,effect.y),aboard=raft(a.seg.id,a.u)
   const ferry=aboard&&a.seg.id===2
   const height=ferry?swell(a.u,elapsed):aboard?.086+.068*Math.sin(elapsed*5+i):0
   const jolt=Math.sin(Math.PI*c.jolt/.245)
   kart.root.position.set(a.x,a.y+.036+height+jolt*.169,a.z)
+  const squash=c.incident?.h.key==='club'?ease(0,.095,c.incident.time):0
+  kart.root.scale.set(1+.23*squash,1-.84*squash,1+.11*squash)
   const bog=c.incident?.h.key==='bog'
   kart.root.visible=!bog||reduced||!blink(c.incident)
   kart.root.rotation.set(a.pitch+(effect.pitch||0),a.yaw-c.heading*.76+effect.spin,a.bank+effect.roll+(aboard&&!ferry?.034*Math.sin(elapsed*4):jolt*c.recoil*.021),'YXZ')
-  kart.ride(c,a);kart.animate(moving?dt:0,c.speed,clamp(c.steer+a.k*4,-1,1),elapsed,false,i===0&&camMode===2&&!rear&&(!bog||reduced))
+  kart.ride(c,a);kart.animate(moving?dt:0,c.speed,clamp(c.steer+a.k*4,-1,1),elapsed,false,i===0&&camMode===2&&!rear&&c.done==null&&(!bog||reduced))
   web.visible=c.incident?.h.key==='web'
   if(web.visible){
    web.position.copy(kart.root.position);web.quaternion.copy(kart.root.quaternion)

@@ -301,6 +301,14 @@ export function country(scene,maps){
    const f=path[S],g=f.seg,u=(S-g.start)/g.len,d=Math.sqrt(m),n=g.id
    const noise=sin(x*.118+cos(z*.099))+sin(z*.137)+.6*sin(x*.42-z*.21)
    let y=Math.min(low,f.y)-1.31+ease(10,33,d)*(1.54+2.06*noise)+ease(22,64,d)*(8.3+7.07*cos(z*.064+x*.055)+6.4*sin(z*.04-x*.02))
+   // Include the run-out in the terrain cut. The sampled racing
+   // line ends at the flag, but the parked field extends beyond it.
+   if(n===39){
+    const gate=path[end],dx=x-gate.x,dz=z-gate.z
+    const along=-dx*sin(gate.yaw)-dz*cos(gate.yaw)
+    const across=Math.abs(dx*cos(gate.yaw)-dz*sin(gate.yaw))
+    if(along>-6&&along<85)y=Math.min(y,gate.y-1.38+ease(12,38,across)*18)
+   }
    if(n===1)y-=31.1*(1-ease(.959,1,u))
    if((n===7||n===10)&&g.centre&&Math.hypot(x-g.centre.x,z-g.centre.z)<g.r-7)y=Math.min(y,g.centre.y+8)
    if(n===10&&d>9)y-=ease(9,24,d)*16
