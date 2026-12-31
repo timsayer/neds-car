@@ -16,12 +16,12 @@ const shale=[0x655652,0x493e42,0x7d6e62,0x4a4347,0x826f5b,0x8e7f6d,0x60524d];
 const granite=[0x756e62,0x61585c,0x878073,0x79746e,0x948475,0x938574,0xa9a393];
 function facets(g,c,p,ix){
  const v=ix.map(i=>p[i]);
- faces(g,c.flatMap(col=>[col,col,col]),v,v.map((_,i)=>i))
+ faces(g,c.flatMap(col=>[col,col,col]),v,v.map((_,i)=>i),-1.04)
 }
 // Uneven strips of rock. A level top accepts a tower or ruin while the
 // lower rings are irregular, leaning and fluted along the vertical seams.
 export function reef(g,x,y,z,w,h,d,top=grass,palette=shale,seed=3){
- const random=seeded(seed*1119),n=13,u=Array.from({length:n},(_,i)=>[TAU*i/n,.83+.32*random(),random()-.5]);
+ const random=seeded(seed*1119),n=29,u=Array.from({length:n},(_,i)=>[TAU*i/n,.83+.32*random(),random()-.5]);
  const p=[],c=[],ix=[];
  function layer(yy,size,crag){
   for(const [a,r,b] of u)p.push([x+cos(a)*w*r*size,y-h*yy+b*crag,z+sin(a)*d*r*size])

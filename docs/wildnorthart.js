@@ -115,13 +115,13 @@ export function cross(p,h,ring=false){
 }
 export function island(p,w,d,h,top=grass,seed=112){
  // A broken elliptical headland, flat enough to carry a building.
- const n=13,rng=seeded(seed),pts=Array.from({length:n},(_,j)=>[Math.sin(j*TAU/n)*(1+rng()*.23)*w,Math.cos(j*TAU/n)*(1+rng()*.19)*d]);
+ const n=28,rng=seeded(seed),pts=Array.from({length:n},(_,j)=>[Math.sin(j*TAU/n)*(1+rng()*.23)*w,Math.cos(j*TAU/n)*(1+rng()*.19)*d]);
  function edge(j,a,y){const [x,z]=pts[j%n];return [x*a,y,z*a]}
  for(let j=0;j<n;j++){
   const a=edge(j,1,0),b=edge(j+1,1,0);
   faces(p,top,[a,b,[0,0,0]],[0,1,2]);
   quad(p,j%2?0x5c7935:0x729644,a,b,edge(j+1,1.06,-1),edge(j,1.06,-1));
-  quad(p,[0x82725f,0x594f51,0x52494b,0x716562][j%4],edge(j,1.06,-1),edge(j+1,1.06,-1),edge(j+1,1.24,-h),edge(j,1.24,-h))
+  quad(p,[0x82725f,0x594f51,0x52494b,0x716562][j%4],edge(j,1.06,-1),edge(j+1,1.06,-1),edge(j+1,1.24,-h),edge(j,1.24,-h)).gloss=-1.04
  }
 }
 export function ledge(p,w,d,h,layers,seed=137,ice=false){
@@ -140,7 +140,7 @@ export function ledge(p,w,d,h,layers,seed=137,ice=false){
   const row=vertices.map(([x,z,u])=>[x*scale*(1+.02*rng()),h*(y+(1-y)*(.014*u+.012*x/w)),z*scale]);
   if(last)for(let i=0;i<n;i++){
    const k=(i+1)%n,c=j===layers?(i%2?moss:grass):j%5===2?tone[5]:tone[(i+Math.floor(rng()*3))%5];
-   quad(p,c,last[i],last[k],row[k],row[i])
+   quad(p,c,last[i],last[k],row[k],row[i]).gloss=-1.04
   }
   else for(let i=0;i<n;i++)quad(p,tone[i%5],row[i],row[(i+1)%n],[row[(i+1)%n][0],-7,row[(i+1)%n][2]],[row[i][0],-7,row[i][2]]);
   last=row

@@ -165,7 +165,7 @@ export function breakers(g,x,z,w,d){
   if(i%9===2)continue;
   const a=TAU*i/36,b=a+.177,r=.91+.11*sin(i*2.83);
   const p=(t,f)=>[x+w*cos(t)*f,.12,z+d*sin(t)*f];
-  faces(g,i%3===1?0xb9efdf:0xe9fbef,[p(a,.74),p(a,r),p(b,r-.05),p(b,.74)],[0,2,1,0,3,2]);
+  faces(g,i%3===1?0xb9efdf:0xe9fbef,[p(a,.74),p(a,r),p(b,r-.05),p(b,.74)],[0,2,1,0,3,2],-1.34);
   if(i%3===0)faces(g,white,[p(a,1.04),p(b,1.11),p(b,1.05)],[0,1,2])
  }
 }

@@ -111,6 +111,9 @@ export function renderer(canvas,forceSoftware=false){
   uniform vec3 eye;
   uniform vec4 night;
   uniform float theatre;
+  uniform float time;
+  uniform vec4 atlantic;
+  uniform vec2 sunCast;
   uniform vec4 beam;
   uniform vec3 hazeColour;
   uniform float mountain;
@@ -135,15 +138,19 @@ export function renderer(canvas,forceSoftware=false){
       // Orthographic projection along the rays from the ocean. The sun
       // is at (-1,1,-.44), so p.xz + p.y * (1,.44) is invariant.
       if(mountain< -1.5)
-        gl_Position=vec4((p.xz+p.y*vec2(.64,1.16)-coastBox.xy)/coastBox.zw,(altitude0-p.y)/224.,1.);
+        gl_Position=vec4((p.xz+p.y*sunCast-coastBox.xy)/coastBox.zw,(altitude0-p.y)/224.,1.);
       else gl_Position=vec4(((p.xz+p.y*vec2(1.,.44))-coastBox.xy)/coastBox.zw,(64.-p.y)/112.,1.);
       col=vec4(1.);
       return;
     }
+    if(atlantic.x>0.&&surface.x>3.7&&surface.x<3.9){
+      float gust=sin(.71*p.z+.82*p.x+time*3.1)+.52*sin(1.38*p.z-time*2.45);
+      p.x+=.057*gust;p.z+=.038*gust;
+    }
     gl_Position=viewProj*vec4(p-eye,1.);
     float depth=gl_Position.w;
     vec3 rgb=paint;
-    float spec=surface.x;
+    float spec=(atlantic.x>0.&&surface.x>3.7&&surface.x<3.9)?0.:surface.x;
     // District meshes have vertical walls. Store the window coordinates
     // in the spare normal.y and opacity slots, without a second buffer.
     if(city&&spec>=10.&&spec<=12.){
@@ -180,7 +187,7 @@ export function renderer(canvas,forceSoftware=false){
     }
     if(spec>=0.){
       vec3 n=normalize(mat3(model)*norm);
-      vec3 sunDir=mountain>4.5?normalize(vec3(-.64,1.,-1.16)):vec3(.46,.81,-.36);
+      vec3 sunDir=atlantic.x>0.?normalize(vec3(.39,atlantic.z,-.92)):mountain>4.5?normalize(vec3(-.64,1.,-1.16)):vec3(.46,.81,-.36);
       float sun=max(0.,dot(n,sunDir));
       float l=.75+.16*n.y+.32*sun;
       float shine=0.,rim=0.;
@@ -218,6 +225,15 @@ export function renderer(canvas,forceSoftware=false){
         else if(paint.r>140.&&paint.r>paint.b*1.07&&paint.g>paint.r*.69&&
            spec>.01&&spec<.052&&abs((mat3(model)*norm).y)<.1)lane=2.;
       }
+    }
+    if(atlantic.x>.0){
+      if(road==2.)lane=norm.x;
+      if(spec< -1.32&&spec> -1.36)road=16.;
+      if(spec< -1.06&&spec> -1.07)road=17.;
+      if(spec< -1.03&&spec> -1.06)road=13.;
+      if(spec< -1.08&&spec> -1.10)road=14.;
+      if(spec< -1.10&&spec> -1.12)road=15.;
+      if(road==0.&&spec>=0.&&abs(paint.r-paint.b)<52.&&abs(paint.r-paint.g)<42.&&paint.r<193.)lane=1.;
     }
     if(night.x>.5){
       wp=p;
@@ -390,6 +406,220 @@ export function renderer(canvas,forceSoftware=false){
     }
     return sky;
   }
+  // Wild Atlantic Way. Use world coordinates so the cloud shadows, road
+  // repairs and rock strata remain fixed when a new tile streams in.
+  uniform vec4 atlantic;
+  uniform vec2 sunCast;
+  float bank(vec2 x){return texture(grit,x).g;}
+  vec3 atlSun(){return normalize(vec3(.39,atlantic.z,-.92));}
+  vec3 atlLight(){return mix(vec3(1.,.945,.84),vec3(1.,.63,.32),atlantic.w);}
+  vec3 atlAir(vec3 dir){
+    float facing=max(dot(dir,atlSun()),0.);
+    return hazeColour/255.*(.84+.13*facing)+atlLight()*(.09+.18*atlantic.w)*pow(facing,14.);
+  }
+  vec3 atlSky(vec3 dir){
+    float h=max(.0,dir.y);
+    vec3 sun=atlSun();
+    float aim=max(dot(dir,sun),0.);
+    vec3 air=atlAir(dir),light=atlLight();
+    vec3 sky=mix(air,skyMiddle/255.,smoothstep(.0,.32,h));
+    sky=mix(sky,skyTop/255.,smoothstep(.17,.8,h));
+    vec2 wind=vec2(.0016,-.00059)*time;
+    vec2 p=dir.xz/(h+.088);
+    vec2 uv=p*vec2(.048,.038)+wind+eye.xz*.000074;
+    float high=texture(grit,p*.052+wind*.41).b;
+    sky=mix(sky,vec3(1.,.953,.883),.19*smoothstep(.47,.8,high));
+    float big=bank(uv);
+    float mid=bank(uv.yx*2.7+wind.yx*.72);
+    float tiny=bank(uv*7.7+vec2(.06,.13));
+    float tuft=bank(uv.yx*18.1);
+    float cumulus=big+.46*(mid-.5)+.22*(tiny-.5)+.093*(tuft-.5);
+    float cloud=smoothstep(atlantic.x-.024,atlantic.x+.084,cumulus);
+    float nearSun=bank(uv+sun.xz*.008);
+    float farSun=bank(uv+sun.xz*.021);
+    float thick=smoothstep(atlantic.x-.11,atlantic.x+.27,.5*nearSun+.27*farSun+.23*cumulus+.13*(mid-.5));
+    float rim=clamp(.24+2.6*(big-nearSun)+.4*(tiny-.5),0.,1.);
+    vec3 shade=mix(vec3(.30,.37,.45),vec3(.32,.276,.34),atlantic.w);
+    vec3 cloudTop=mix(vec3(.996,.99,.973),vec3(1.,.693,.42),atlantic.w*.88);
+    vec3 body=mix(cloudTop,shade,clamp(thick*.96+.13*(.5-mid)-.17*rim,0.,1.));
+    body+=light*(.21*rim+.12*(tuft-.5)+.22*(tiny-.5))*pow(aim,4.);
+    float d=max(0.,1.-aim);
+    float beam=1.-cloud*(.37+.60*thick);
+    sky+=light*(.135*exp(-d*6.)+.21*exp(-d*45.));
+    sky=mix(sky,body,cloud);
+    sky=mix(air,sky,smoothstep(.005,.147,h));
+    // Perspective haze shafts through gaps in the cloud deck.
+    float stripe=bank(normalize(dir.xz+vec2(.0001))*.37+wind*.37);
+    sky+=light*exp(-d*7.)*(.18*max(.0,stripe-.33)+beam*(.115+.36*exp(-d*154.)));
+    sky+=light*beam*(.26*exp(-d*1200.)+2.6*(1.-smoothstep(.00019,.00024,d)));
+    return sky/(1.+.62*max(vec3(0.),sky-.86));
+  }
+  vec3 atlSea(vec3 dir,float dist){
+    vec2 q=wp.xz;
+    float detail=1.-smoothstep(49.,320.,dist);
+    vec3 a=texture(grit,q*vec2(.019,.046)+time*vec2(.009,.015)).rgb;
+    vec3 b=texture(grit,q.yx*vec2(.037,.013)+time*vec2(-.017,.006)).rgb;
+    vec3 c=texture(grit,q*vec2(.074,.141)+time*vec2(.025,-.03)).rgb;
+    float swell=sin(dot(q,vec2(.79,.41))+time*1.78+3.9*a.g);
+    vec2 perturb=(a.gb-.5)*.49+(b.bg-.5)*.37+(c.gb-.5)*.22*detail+vec2(.032,.015)*swell;
+    vec3 n=normalize(vec3(perturb.x,1.,perturb.y));
+    vec3 r=reflect(dir,n);
+    float glancing=1.-clamp(dot(n,-dir),.0,1.);
+    float foamZone=1.-smoothstep(4.,25.,lane);
+    vec3 deep=vec3(.018,.138,.18);
+    vec3 shoal=vec3(.052,.396,.384);
+    float shallows=clamp(foamZone*.72+.25+.5*(a.g+b.g-1.),.0,1.);
+    vec3 water=mix(deep,shoal,shallows);
+    vec3 mirror=mix(atlAir(r),skyMiddle/255.,smoothstep(.02,.43,r.y));
+    mirror*=.77+.21*b.g;
+    water=mix(water,mirror,.075+.64*pow(glancing,3.8));
+    float sun=max(dot(r,atlSun()),0.);
+    water+=atlLight()*(.097*pow(sun,15.)+.55*pow(sun,220.)+1.4*pow(sun,1300.));
+    float breaker=sin(.92*lane+time*2.1+4.*a.g+3.*b.b);
+    float foam=smoothstep(.675,.835,.42*a.b+.28*b.g+.30*c.g+.23*breaker+.09*swell);
+    float whitecap=smoothstep(.785,.885,a.g+.57*(b.b-.5)+.16*swell);
+    float lace=clamp(foamZone*(foam+.75*(1.-smoothstep(3.,7.,lane+3.*a.b)))+.53*whitecap,0.,1.);
+    return mix(water,vec3(.76,.884,.876)+.19*(c.r-.5),lace*detail);
+  }
+  vec3 atlStone(vec3 n,float dist){
+    vec2 p=vec2(wp.x+wp.z*.73,wp.y+.085*wp.x+.035*wp.z);
+    vec3 a=texture(grit,p*vec2(.048,.019)).rgb;
+    vec3 b=texture(grit,p*vec2(.012,.097)).rgb;
+    vec3 chip=texture(grit,p*.29).rgb;
+    float vein=p.y+.4*a.g+.15*chip.g;
+    float seam=abs(fract(vein*.69)-.5);
+    float band=smoothstep(.34,.48,seam)*(1.-smoothstep(60.,155.,dist));
+    float rust=smoothstep(.39,.73,b.g+.32*(a.g-.5));
+    vec3 rock=mix(vec3(.236,.232,.235),vec3(.479,.404,.32),rust);
+    float cracks=smoothstep(.64,.77,a.g+.13*b.b);
+    rock*=(.92+.64*(chip.g-.5)+.41*(chip.r-.5)+.35*(a.b-.5)-.31*band-.39*cracks);
+    rock*=.58+.42*smoothstep(-3.92,-.9,wp.y+1.2*b.g);
+    float moss=smoothstep(.61,.86,n.y+.29*(b.g-.46)+.34*(a.g-.5))*smoothstep(-2.,.7,wp.y);
+    return mix(rock,vec3(.33,.384,.168)*(.58+.86*b.g),moss);
+  }
+  vec3 atlGrass(vec3 n,float dist){
+    vec2 q=wp.xz+wp.y*vec2(.31,.44);
+    vec3 a=texture(grit,q*.0093).rgb;
+    vec3 b=texture(grit,q*.0617).rgb;
+    vec3 fine=texture(grit,q*vec2(.376,.26)).rgb;
+    float g=.58*a.g+.29*b.g+.13*fine.g;
+    float peat=smoothstep(.49,.74,g+.22*(b.b-.5)+.0016*wp.y);
+    vec3 grass=mix(vec3(.13,.25,.106),vec3(.526,.556,.187),smoothstep(.19,.62,g));
+    grass=mix(grass,vec3(.493,.373,.192),.73*peat);
+    grass+=vec3(.17,.116,.156)*smoothstep(.67,.89,b.g+.32*(a.g-.5));
+    grass*=.95+.45*(fine.g-.5)+.32*(fine.r-.5)+.2*(b.r-.5);
+    if(dist>29.&&n.y>.75){
+      vec2 p=mat2(.91,.42,-.42,.91)*q/vec2(54.,39.)+.123*(a.gg-.5);
+      vec2 border=abs(fract(p)-.5);
+      float hedge=smoothstep(.462,.493,max(border.x,border.y));
+      float plots=cells(vec3(floor(p),3.));
+      float f=smoothstep(29.,74.,dist)*(1.-smoothstep(100.,230.,dist));
+      grass*=1.+f*((plots-.5)*.24-hedge*.49);
+    }
+    float steep=1.-smoothstep(.31,.67,n.y+.32*(b.g-.5));
+    if(steep>0.)grass=mix(grass,atlStone(n,dist),steep);
+    return grass;
+  }
+  vec3 atlRoad(vec3 dir,float dist,vec3 n){
+    vec3 a=texture(grit,wp.xz*.24).rgb;
+    vec3 b=texture(grit,wp.xz*.043).rgb;
+    vec3 repairs=texture(grit,wp.xz*.008).rgb;
+    float edge=smoothstep(6.6,8.,abs(lane));
+    float tyre=abs(abs(abs(lane)-3.65)-.92+.21*(b.g-.5));
+    float wear=1.-smoothstep(.09,.47,tyre);
+    float detail=1.-smoothstep(24.,108.,dist);
+    float shine=atlantic.y;
+    float film=smoothstep(.57,.74,.46*b.g+.54*repairs.g+.087*a.g+.09*shine-.135*wear);
+    float rough=(a.r-.5)*.134+(a.g-.5)*.11+.095*(b.g-.5);
+    vec3 asphalt=mix(vec3(.307,.299,.282),vec3(.141,.155,.16),shine*.77+.23*film);
+    asphalt+=detail*(rough*(1.-film*.52)-.032*wear-.052*edge+.055*(repairs.g-.5));
+    vec3 reflected=reflect(dir,normalize(n+vec3(a.g-.5,.0,b.b-.5)*.082));
+    float glint=max(0.,dot(reflected,atlSun()));
+    float incidence=pow(1.-clamp(dot(-dir,n),0.,1.),4.);
+    vec3 sky=mix(atlAir(reflected),skyMiddle/255.,smoothstep(.0,.44,reflected.y));
+    float coat=(.055+shine*(.19+.57*film))*incidence;
+    asphalt=mix(asphalt,sky,coat*detail);
+    asphalt+=atlLight()*(.14+.7*shine)*(.15+.73*film)*pow(glint,68.)*detail*(.55+.67*a.g);
+    return asphalt;
+  }
+  vec3 atlScene(vec3 base){
+    if(road<-.5)return atlSky(normalize(wp));
+    vec3 v=wp-eye;float d=max(length(v),.001);vec3 dir=v/d;
+    vec3 n=normalize(cross(dFdx(wp),dFdy(wp)));
+    if(n.y<0.)n=-n;
+    vec3 sun=atlSun(),light=atlLight(),c=base;
+    float face=clamp(dot(n,sun),0.,1.);
+    float wet=atlantic.y;
+    bool water=road>1.5&&road<2.5;
+    bool land=road>4.5;
+    if(water)c=atlSea(dir,d);
+    else if(road>16.5){
+      vec2 ridgeUV=wp.xz*.78+wp.y*vec2(.13,.74);
+      float scrub=bank(ridgeUV*.027)+.55*(bank(ridgeUV*.09)-.5);
+      float moor=smoothstep(.35,.76,scrub+.12*n.y);
+      c=mix(atlStone(n,d),vec3(.385,.416,.194)*(.52+.92*bank(ridgeUV*.071)),moor);
+    }
+    else if(road>15.5){
+      float froth=bank(wp.xz*.19+time*.032)+.3*bank(wp.zx*.046-time*.016);
+      if(froth<.52)discard;
+      c=mix(vec3(.157,.427,.46),vec3(.87,.941,.92),smoothstep(.48,.77,froth));
+    }
+    else if(road>14.5)c=vec3(.71,.628,.495)*(.93+.35*(bank(wp.xz*.16)-.5));
+    else if(road>13.5)c=mix(vec3(.34,.31,.267),vec3(.65,.59,.488),bank(wp.xz*.11))*(.74+.48*texture(grit,wp.xz*.43).r-.23*wet);
+    else if(road>12.5)c=atlStone(n,d);
+    else if(land)c=atlGrass(n,d);
+    else if(road>.5)c=atlRoad(dir,d,n);
+    else{
+      float grey=dot(c,vec3(.265,.66,.075));
+      c=mix(vec3(grey),c,.82);
+      bool green=c.g>c.r*1.03&&c.g>c.b*1.18;
+      vec2 uv=wp.xz+wp.y*vec2(.47,.89);
+      vec3 grain=texture(grit,uv*.176).rgb;
+      if(green){
+        c*=vec3(.77,.85,.77)*(.88+.74*(grain.g-.44)+.41*(grain.r-.5));
+        c+=vec3(.18,.129,.033)*pow(max(0.,dot(dir,sun)),4.)*grain.g;
+      }else if(lane>.5&&abs(n.y)<.55){
+        vec2 st=vec2(dot(wp.xz,vec2(n.z,-n.x))*.99,wp.y*2.3);
+        st.x+=floor(st.y)*.5;
+        float gap=max(abs(fract(st.x)-.5),abs(fract(st.y)-.5));
+        c*=.93+.26*(grain.g-.5)+.105*(grain.r-.5)-.19*smoothstep(.43,.49,gap)*(1.-smoothstep(15.,47.,d));
+      }else if(c.b>c.r*1.3&&c.g>c.r*1.2&&grey<.49){
+        vec3 r=reflect(dir,n);
+        c=mix(c,skyMiddle/255.,.26*smoothstep(-.4,.4,r.y));
+        c+=.39*light*pow(max(dot(r,sun),0.),37.);
+      }else c*=.954+.117*(grain.g-.5);
+    }
+    float clouds=bank((wp.xz+wp.y*sunCast)*.00096+time*vec2(.0016,-.00059));
+    float dim=smoothstep(atlantic.x-.046,atlantic.x+.18,clouds);
+    float shade=0.;
+    if(hasCoastDepth&&d<84.){
+      vec2 u=(wp.xz+wp.y*sunCast-coastBox.xy)/(coastBox.zw*2.)+.5;
+      if(all(lessThan(abs(u-.5),vec2(.48)))){
+        float size=float(textureSize(coastDepth,0).x);
+        float bias=(.115+.28*(1.-n.y))*1536./size;
+        float z=.5+(altitude0-wp.y-bias)/448.;
+        vec2 step0=vec2(.84,-.35)/size;
+        float lit=texture(coastDepth,vec3(u,z))*.4;
+        lit+=.15*(texture(coastDepth,vec3(u+step0,z))+texture(coastDepth,vec3(u-step0,z))+
+           texture(coastDepth,vec3(u+step0.yx,z))+texture(coastDepth,vec3(u-step0.yx,z)));
+        shade=(1.-lit)*(1.-smoothstep(49.,84.,d));
+      }
+    }
+    if(!water){
+      float slope=road>16.5?.92+.16*face:land?.63+.31*n.y+.39*face:1.;
+      vec3 direct=mix(vec3(1.09,1.055,.964),vec3(1.164,.904,.689),atlantic.w);
+      c*=slope*mix(direct,vec3(.695,.769,.846),dim*.75);
+      c*=mix(vec3(1.),vec3(.509,.602,.729),shade*(1.-dim*.54));
+    }else c*=1.-.39*shade-.17*dim;
+    vec3 air=atlAir(dir);
+    float seaHaze=exp(-max(.0,wp.y+3.)*.039);
+    float fog=1.-exp(-max(0.,d-11.)*(.0028+.0019*wet+.0024*seaHaze));
+    float rim=pow(max(0.,dot(dir,sun)),9.);
+    air+=light*(.073+.115*atlantic.w)*rim;
+    c=mix(c,air,max(fog,smoothstep(300.,561.,d)));
+    c+=light*rim*(.017+.054*fog)*(1.-dim*.55);
+    return clamp((c-.36)*1.068+.362+vec3(.0,.006,.009),0.,1.);
+  }
   vec3 coastColour(vec3 c){
     vec3 ray=wp-eye;
     float dist=length(ray);
@@ -489,6 +719,7 @@ export function renderer(canvas,forceSoftware=false){
   void main(){
     vec3 c=col.rgb;
     if(mountain<-.5){outColor=vec4(1.);return;}
+    if(atlantic.x>0.){outColor=vec4(atlScene(c),col.a);return;}
     if(mountain>5.5){outColor=vec4(coastColour(c),col.a);return;}
     if(night.x>.5){
       vec2 delta=wp.xz-beam.xy;
@@ -761,7 +992,8 @@ export function renderer(canvas,forceSoftware=false){
   // square to the current district. It is stationary until the camera
   // leaves the central cell. The depth pass only includes static scenery.
   const altitudeU=loc('altitude0'),centre=V(),caster=new T.Sphere();
-  let district,framebuffer,localMap,lastSource;
+  const atlanticU=loc('atlantic'),castU=loc('sunCast');
+  let district,framebuffer,localMap,lastSource,castX=.64,castZ=1.16,oldCast;
   const shadowWidth=Math.min(globalThis.navigator?.deviceMemory<=4||globalThis.navigator?.hardwareConcurrency<=4?1024:1536,
    gl.getParameter(gl.MAX_TEXTURE_SIZE),...gl.getParameter(gl.MAX_VIEWPORT_DIMS));
   function stationary(p){
@@ -770,7 +1002,7 @@ export function renderer(canvas,forceSoftware=false){
     if(data&&data.idx.length){
       caster.copy(data.sphere).applyMatrix4(p.matrixWorld);
       const {center:c,radius:r}=caster;
-      if(Math.abs(c.x+.64*c.y-centre.x)<112+1.2*r&&Math.abs(c.z+1.16*c.y-centre.z)<112+1.54*r){
+      if(Math.abs(c.x+castX*c.y-centre.x)<112+(castX===.64?1.2:Math.hypot(1,castX))*r&&Math.abs(c.z+castZ*c.y-centre.z)<112+(castZ===1.16?1.54:Math.hypot(1,castZ))*r){
         gl.bindVertexArray(cache.get(data)||upload(data));
         gl.uniformMatrix4fv(model,false,p.matrixWorld.elements);
         gl.drawElements(gl.TRIANGLES,data.idx.length,gl.UNSIGNED_INT,0)
@@ -801,10 +1033,10 @@ export function renderer(canvas,forceSoftware=false){
       gl.bindFramebuffer(gl.FRAMEBUFFER,null)
     }
     if(!localMap)return;
-    const x=eye.x+.64*eye.y,z=eye.z+1.16*eye.y;
-    if(source===lastSource&&Math.abs(centre.x-x)<32&&Math.abs(centre.z-z)<32&&Math.abs(centre.y-eye.y)<90)return;
+    const x=eye.x+castX*eye.y,z=eye.z+castZ*eye.y;
+    if(oldCast===castZ&&source===lastSource&&Math.abs(centre.x-x)<32&&Math.abs(centre.z-z)<32&&Math.abs(centre.y-eye.y)<90)return;
     // Snap shadow texels to the same lattice across cache refreshes.
-    centre.set(Math.round(x/28)*28,Math.round(eye.y/28)*28,Math.round(z/28)*28);lastSource=source;
+    centre.set(Math.round(x/28)*28,Math.round(eye.y/28)*28,Math.round(z/28)*28);lastSource=source;oldCast=castZ;
     bindDepth(blank);
     gl.bindFramebuffer(gl.FRAMEBUFFER,framebuffer);
     gl.viewport(0,0,shadowWidth,shadowWidth);gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -817,6 +1049,12 @@ export function renderer(canvas,forceSoftware=false){
     gl.viewport(0,0,W,H);bindDepth(localMap);gl.uniform1i(coastDepthU,1)
   }
   gpu=(world,eye)=>{
+   const atl=backdrop?.atlantic;
+   // Quantised elevation keeps the local light map stable between updates.
+   const slope=atl?Math.max(.32,Math.round(atl[2]*32)/32):1;
+   castX=atl?-.39/slope:.64;castZ=atl?.92/slope:1.16;
+   gl.uniform2f(castU,castX,castZ);
+   if(atl)gl.uniform4f(atlanticU,...atl);else gl.uniform4f(atlanticU,0,0,0,0);
    const terrain=mountain>4.5&&mountain<5.5&&world.children.find(o=>o.terrain);
    if(mountain>=6){
      districtLight(null,eye);
@@ -894,6 +1132,7 @@ export function renderer(canvas,forceSoftware=false){
    }
    warmth=clamp((mist[0]-mist[2]+31)/116);
    if(backdrop?.wet)threshold+=backdrop.wet*.5;
+   if(backdrop?.atlantic){threshold=backdrop.atlantic[0];warmth=backdrop.atlantic[3];east=.39;north=-.92}
  }
  let mountain=false,clock=0,night=false,flash=0,beam=[0,0,0,-1],backdrop;
  function draw(scene,camera,options={}){
@@ -936,6 +1175,7 @@ export function renderer(canvas,forceSoftware=false){
     let r=v[i+6],g=v[i+7],b=v[i+8],spec=v[i+9];
     const district=spec>=10&&spec<=12;
     if(district)spec=.025;
+    if(backdrop?.atlantic&&spec>3.7&&spec<3.9)spec=0;
     if(spec>=0){
      const u=v[i+3],a=district?0:v[i+4],w=v[i+5],
       nx=wm[0]*u+wm[4]*a+wm[8]*w,ny=wm[1]*u+wm[5]*a+wm[9]*w,nz=wm[2]*u+wm[6]*a+wm[10]*w;
@@ -953,6 +1193,7 @@ export function renderer(canvas,forceSoftware=false){
     }
     if(night){
      let height=wm[1]*x+wm[5]*y+wm[9]*z+wm[13];
+     if(backdrop?.atlantic&&spec>3.7&&spec<3.9)spec=0;
      if(spec>=0){r*=.79;g*=.79;b*=.98}
      if(spec< -1.15){
       let dx=wm[0]*x+wm[4]*y+wm[8]*z+wm[12]-beam[0],dz=wm[2]*x+wm[6]*y+wm[10]*z+wm[14]-beam[1];

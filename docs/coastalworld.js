@@ -1,3 +1,4 @@
+import {atlanticSky} from './atlantic.js';
 import {heath} from './heather.js';
 import {northLand} from './northland.js';
 import {wildSigns} from './wildsigns.js';
@@ -12,5 +13,5 @@ export function coastalWorld(root){
  (current===WILD?wildSigns:northSigns)(root,stops);
  const moves=(current===WILD?[wildNorth,wildSouth]:[highlands]).map(fn=>fn(root,stops));
  moves.unshift(northLand(root,northern[current]),heath(root,northern[current]));
- return {update(t,q){for(const step of moves)step?.(t,q)}}
+ return {sky:current===WILD?atlanticSky:undefined,update(t,q){for(const step of moves)step?.(t,q)}}
 }

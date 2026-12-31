@@ -8,7 +8,7 @@ export function ribbonBatch(root,range){
  function pair(a,b,col,spec,x1=0,x2=0){
   const base=verts.length/11,r=col>>16,green=col>>8&255,blue=col&255;
   bounds.expandByPoint(a);bounds.expandByPoint(b);
-  verts.push(a.x,a.y,a.z,spec===-1.23?x1:0,1,0,r,green,blue,spec,1,b.x,b.y,b.z,spec===-1.23?x2:0,1,0,r,green,blue,spec,1);
+  verts.push(a.x,a.y,a.z,spec===-1.23?x1:(a.foam??0),1,0,r,green,blue,spec,1,b.x,b.y,b.z,spec===-1.23?x2:(b.foam??0),1,0,r,green,blue,spec,1);
   return base
  }
  function connect(i,j){indices.push(i,i+1,j+1,i,j+1,j)}

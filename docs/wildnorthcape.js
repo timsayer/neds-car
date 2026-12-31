@@ -26,20 +26,26 @@ function marker(p,label){
 // vertically from the grassy upper slopes right down to the Atlantic.
 export function massif(p,ridge,d,seed,meadow=false){
  const r=seeded(seed),layers=[0,.14,.32,.51,.72,.91,1];
+ // Cut gullies into the existing skyline with intermediate ledges.
+ ridge=ridge.flatMap(([x,y],i)=>{
+  if(!i)return [[x,y]];
+  const [a,b]=ridge[i-1];
+  return [.2,.38,.6,.81,1].map(t=>[a+(x-a)*t,b+(y-b)*t+(t===1?0:(r()-.47)*2.7)])
+ });
  const tones=[0x423f4d,0x6d5954,0x72645d,0x75685f,0x8c7c68,0xb5a485,0xbeb995];
  const rows=layers.map((u,k)=>ridge.map(([x,h],i)=>{
-  const jagged=.91+.18*r();
-  return [x*(1-.22*u),h*u+(k?0:-9),d*(.79-u*.9)*jagged+((i%2)*d*.13)]
+  const jagged=meadow?.98+.04*r():.946+.109*r();
+  return [x*(1-.22*u),h*u+(k?0:-9),d*(.79-u*.9)*jagged+((i%2)*d*(meadow?.012:.042))]
  }));
  for(let i=1;i<ridge.length;i++){
   for(let j=1;j<rows.length;j++){
    const tone=j===6||meadow&&j<4?[0x6d923f,0x88a445,0x9aa54c][i%3]:tones[(i*3+j)%tones.length];
    const a=rows[j-1][i-1],b=rows[j-1][i],c=rows[j][i],e=rows[j][i-1];
-   faces(p,tone,[a,b,c],[0,1,2]);
-   faces(p,j===6?grass:meadow&&j<4?0x7c8831:tones[(j+i*5+1)%7],[a,c,e],[0,1,2])
+   faces(p,tone,[a,b,c],[0,1,2],meadow?-1.065:j===6?-.95:-1.04);
+   faces(p,j===6?grass:meadow&&j<4?0x7c8831:tones[(j+i*5+1)%7],[a,c,e],[0,1,2],meadow?-1.065:j===6?-.95:-1.04)
   }
   const a=rows.at(-1)[i-1],b=rows.at(-1)[i];
-  quad(p,meadow?moss:stone,a,b,[1.16*b[0],-6,-d],[1.16*a[0],-6,-d])
+  quad(p,meadow?moss:stone,a,b,[1.16*b[0],-6,-d],[1.16*a[0],-6,-d]).gloss=meadow?-1.065:-1.04
  }
  for(const e of [0,ridge.length-1]){
   for(let j=0;j+1<layers.length;j++)faces(p,0x535058,[rows[j][e],rows[j+1][e],[ridge[e][0],-7,-d]],[0,1,2])
